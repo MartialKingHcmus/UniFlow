@@ -1,0 +1,1367 @@
+UNIFLOW
+ĐẶC TẢ PHÂN CÔNG NHIỆM VỤ VÀ KẾ HOẠCH TRIỂN KHAI
+Tên đề tài: UniFlow – Smart Student Planner & Project CollaborationQuy mô: 5 thành viênNền tảng: AndroidĐịnh hướng: Ứng dụng quản lý học tập cá nhân, hỗ trợ AI và cộng tác thực hiện dự án nhóm dành cho sinh viên.
+1. TỔNG QUAN DỰ ÁN
+1.1. Mô tả sản phẩm
+UniFlow là ứng dụng Android giúp sinh viên quản lý hoạt động học tập cá nhân và phối hợp thực hiện bài tập, seminar, đồ án nhóm trên cùng một nền tảng.
+Ứng dụng tập trung vào 5 nhóm nghiệp vụ:
+Academic Planner & Smart Schedule: quản lý lịch học, lịch thi, deadline và kế hoạch học tập.
+AI Learning Space & Google Drive: quản lý tài liệu môn học, kết nối Google Drive và hỗ trợ học tập bằng AI.
+Project Workspace & Task Management: quản lý dự án nhóm, thành viên, nhiệm vụ, deadline và milestone.
+Team Collaboration & Focus: giao tiếp, làm việc nhóm, tập trung và hỗ trợ thành viên.
+Team Progress & Tracking: theo dõi tiến độ, tình trạng hoàn thành nhiệm vụ và báo cáo dự án.
+1.2. Nguyên tắc thiết kế
+Đối tượng chính là sinh viên.
+Mỗi thành viên phụ trách 5 màn hình nghiệp vụ chính.
+Mỗi màn hình phải có hiển thị dữ liệu và tương tác dữ liệu thực tế.
+Các màn hình không chỉ là giao diện tĩnh hoặc trang hiển thị thông tin.
+Các thành viên phát triển song song theo phân hệ.
+Dữ liệu dùng chung phải có schema và quy ước thống nhất.
+AI phải giải quyết một nghiệp vụ cụ thể, có đầu vào, đầu ra và luồng kiểm soát.
+Tính năng theo dõi đóng góp chỉ dựa trên trạng thái nhiệm vụ và deadline; không chấm điểm năng lực hay đánh giá chất lượng đóng góp.
+Tài liệu ưu tiên liên kết Google Drive thay vì xây dựng hệ thống upload/download riêng.
+1.3. Phân công tổng quan
+Thành viên
+Phân hệ
+Số màn hình
+1
+Academic Planner & Smart Schedule
+5
+2
+AI Learning Space & Google Drive
+5
+3
+Project Workspace & Task Management
+5
+4
+Team Collaboration & Focus
+5
+5
+Team Progress & Tracking
+5
+2. THÀNH VIÊN 1 – ACADEMIC PLANNER & SMART SCHEDULE
+Mục tiêu: Xây dựng hệ thống quản lý lịch học, lịch thi, deadline và kế hoạch học tập cá nhân.
+2.1. Student Dashboard
+Chức năng
+Hiển thị tổng quan lịch học hôm nay.
+Hiển thị ca học tiếp theo, phòng học, thời gian bắt đầu và thời gian còn lại.
+Hiển thị deadline gần nhất.
+Hiển thị số lượng công việc cần hoàn thành trong ngày.
+Daily Briefing: tổng hợp các hoạt động quan trọng trong ngày.
+Exam Countdown: đếm ngược thời gian tới kỳ thi.
+Quick Actions: thêm lịch học, thêm deadline, xem thời khóa biểu.
+Nghiệp vụ
+Lấy dữ liệu lịch học và deadline của người dùng.
+Xác định ngày hiện tại theo timezone.
+Lọc các sự kiện trong ngày.
+Sắp xếp theo thời gian.
+Hiển thị lịch học tiếp theo và các deadline gần hạn.
+Cho phép mở trực tiếp chi tiết sự kiện.
+Dữ liệu
+users
+courses
+scheduleEvents
+deadlines
+tasks (chỉ đọc dữ liệu liên quan)
+Công nghệ
+Kotlin, Jetpack Compose, MVVM, ViewModel, StateFlow, Firestore, Room.
+2.2. Timetable Management & OCR Import
+Chức năng
+Tạo thời khóa biểu thủ công.
+Chỉnh sửa và xóa lịch học.
+Nhập tên môn, thứ, giờ học, phòng học, cơ sở.
+Chụp ảnh thời khóa biểu bằng camera.
+Chọn ảnh từ thư viện.
+OCR nhận diện nội dung bảng thời khóa biểu.
+AI hỗ trợ chuẩn hóa tên môn, ngày, giờ, phòng học.
+Hiển thị kết quả để người dùng chỉnh sửa trước khi lưu.
+Phát hiện lịch học bị trùng.
+Luồng xử lý
+Người dùng chụp ảnh hoặc chọn ảnh.
+Ứng dụng tiền xử lý ảnh.
+ML Kit nhận diện văn bản.
+Parser xác định cấu trúc bảng.
+Gemini hỗ trợ chuẩn hóa những trường chưa rõ nếu cần.
+Chuyển kết quả thành danh sách lịch học.
+Hiển thị màn hình xem trước.
+Người dùng xác nhận.
+Lưu vào Firestore và Room.
+Cập nhật Calendar và Widget.
+Đánh giá khả thi AI/OCR
+Mức độ: Trung bình – Khá.
+OCR chữ là khả thi, nhưng việc hiểu cấu trúc bảng thời khóa biểu mới là phần khó.
+Khuyến nghị triển khai:
+Dùng ML Kit Text Recognition để nhận diện chữ.
+Dùng bounding box để xác định vị trí các dòng và cột.
+Parser bằng Kotlin để nhận diện thứ, tiết, giờ và phòng.
+Chỉ dùng Gemini để chuẩn hóa những trường hợp chưa rõ.
+Không tự động lưu khi chưa có xác nhận của người dùng.
+Rủi ro:
+Ảnh nghiêng, mờ.
+Bảng có ô gộp.
+Nhiều định dạng thời khóa biểu.
+Ký hiệu tiết học không thống nhất.
+Tài liệu
+https://developers.google.com/ml-kit/vision/text-recognition/v2/android
+https://github.com/googlesamples/mlkit
+https://ai.google.dev/gemini-api/docs/structured-output
+2.3. Academic Calendar
+Chức năng
+Hiển thị lịch theo ngày, tuần và tháng.
+Hiển thị lịch học.
+Hiển thị deadline cá nhân.
+Hiển thị deadline dự án.
+Hiển thị lịch thi.
+Lọc theo loại sự kiện.
+Tạo sự kiện cá nhân.
+Phát hiện sự kiện trùng thời gian.
+Xuất lịch dưới dạng ICS.
+Luồng xử lý
+Chọn ngày, tuần hoặc tháng.
+Truy vấn các sự kiện trong khoảng thời gian.
+Gộp dữ liệu từ lịch học và deadline.
+Sắp xếp theo thời gian.
+Hiển thị theo dạng Calendar.
+Khi nhấn một sự kiện, mở chi tiết tương ứng.
+Dữ liệu
+scheduleEvents, deadlines, courses.
+Công nghệ
+Jetpack Compose, DatePicker, TimePicker, Firestore, Room.
+2.4. Deadline Center & AI Deadline Scanner
+Chức năng
+Tạo deadline thủ công.
+Chỉnh sửa và xóa deadline.
+Phân loại: bài tập, quiz, thi, báo cáo, đăng ký.
+Dán nội dung thông báo từ giảng viên.
+Chọn tài liệu PDF hoặc tài liệu từ Drive.
+AI tự động trích xuất deadline.
+Nhận diện tiêu đề, môn học, ngày, giờ và yêu cầu.
+Hiển thị nguồn trích xuất.
+Cho phép xác nhận hoặc chỉnh sửa trước khi lưu.
+Nhắc trước deadline.
+Phân loại: sắp đến hạn, quá hạn, đã hoàn thành.
+Luồng AI
+Người dùng dán thông báo hoặc chọn tài liệu.
+Ứng dụng gửi nội dung cần phân tích tới backend.
+Backend gọi Gemini API.
+Gemini trích xuất thông tin theo JSON Schema.
+Backend kiểm tra ngày giờ và dữ liệu.
+Nếu thiếu thông tin, đánh dấu cần xác nhận.
+Hiển thị màn hình review.
+Người dùng xác nhận.
+Lưu deadline.
+Tạo nhắc nhở.
+Đánh giá khả thi AI
+Mức độ: Cao đối với văn bản rõ ràng.
+Đây là tính năng AI nên ưu tiên hoàn thiện sớm vì có đầu vào và đầu ra rõ ràng.
+Không nên để AI tự quyết định ngày tháng mà không kiểm tra bằng code.
+Tài liệu
+https://ai.google.dev/gemini-api/docs
+https://ai.google.dev/gemini-api/docs/structured-output
+https://github.com/googleapis/js-genai
+2.5. Smart Schedule, Reminder & Widget
+Chức năng
+Đề xuất thời gian học dựa trên lịch trống.
+Đề xuất thời gian hoàn thành deadline.
+Chia nhỏ công việc thành các phiên học.
+Kiểm tra lịch học bị trùng.
+Người dùng xác nhận trước khi lưu lịch đề xuất.
+Nhắc lịch học và deadline.
+Home Screen Widget.
+Hiển thị ca học tiếp theo và deadline gần nhất.
+Hỗ trợ Lock Screen thông qua widget trên thiết bị tương thích hoặc notification làm phương án thay thế.
+Cho phép ẩn thông tin nhạy cảm trên màn hình khóa.
+Luồng AI
+Lấy lịch học, deadline và các khoảng thời gian bận.
+Tính thời gian trống.
+Rule-based scheduler tạo các khoảng thời gian hợp lệ.
+Gemini hỗ trợ đề xuất thứ tự ưu tiên và chia nhỏ công việc.
+Code kiểm tra xung đột.
+Hiển thị kế hoạch.
+Người dùng xác nhận.
+Lưu StudyPlan.
+Đánh giá khả thi AI
+Mức độ: Trung bình.
+Không nên giao toàn bộ việc sắp lịch cho AI.
+Nên kết hợp:
+Rule-based scheduling để đảm bảo tính hợp lệ.
+Gemini để giải thích và đề xuất thứ tự ưu tiên.
+Người dùng quyết định kế hoạch cuối cùng.
+Tài liệu
+https://developer.android.com/develop/ui/compose/glance
+https://developer.android.com/develop/background-work/background-tasks
+https://ai.google.dev/gemini-api/docs/structured-output
+Sản phẩm bàn giao TV1
+5 màn hình hoàn chỉnh.
+OCR thời khóa biểu.
+Deadline Scanner.
+Calendar.
+Widget và notification.
+Repository, ViewModel, UI State.
+Test các trường hợp lịch trùng và deadline mơ hồ.
+3. THÀNH VIÊN 2 – AI LEARNING SPACE & GOOGLE DRIVE
+Mục tiêu: Xây dựng không gian quản lý tài liệu học tập và trợ lý AI giúp sinh viên học từ chính tài liệu của mình.
+3.1. My Courses
+Chức năng
+Tạo môn học.
+Chỉnh sửa và xóa môn.
+Quản lý theo học kỳ.
+Mã môn học, tên môn, màu sắc, ghi chú.
+Gắn lịch học và deadline.
+Gắn tài liệu, ghi chú, quiz.
+Archive môn đã học.
+Tìm kiếm môn học.
+Course Sharing: chia sẻ môn học hoặc tài liệu với thành viên trong nhóm.
+Recently Opened: tài liệu vừa truy cập.
+Luồng xử lý
+Tạo môn học.
+Lưu ownerUid và courseId.
+Liên kết lịch học và deadline.
+Truy cập không gian học tập của môn.
+Quản lý tài liệu, AI Tutor, Notes và Quiz.
+Dữ liệu
+courses, courseResources, schedules, deadlines.
+Công nghệ
+Compose, MVVM, Firestore, Room.
+3.2. Course Resource Library & Google Drive
+Chức năng
+Kết nối Google Drive.
+Chọn tài liệu từ Drive.
+Lưu tham chiếu tài liệu.
+Phân loại theo môn học.
+Tìm kiếm tài liệu.
+Gắn Google Drive Folder.
+Gắn GitHub Repository.
+Mở tài liệu bằng ứng dụng phù hợp.
+Recently Opened.
+Xóa liên kết tài liệu.
+Chia sẻ link cho thành viên nhóm.
+Luồng xử lý
+Người dùng chọn kết nối Drive hoặc chọn tài liệu qua Android Storage Access Framework.
+Ứng dụng nhận file URI hoặc metadata.
+Lưu fileId, tên, loại file và link tham chiếu.
+Khi người dùng mở tài liệu, ứng dụng mở bằng trình xem phù hợp.
+Khi cần AI đọc tài liệu, ứng dụng lấy nội dung theo quyền được cấp.
+Trích xuất text.
+Chuyển nội dung cho AI xử lý sau khi người dùng đồng ý.
+Lưu ý kỹ thuật
+Google Sign-In không đồng nghĩa với quyền truy cập Google Drive.
+Cần phân biệt:
+Đăng nhập Google để xác thực tài khoản.
+OAuth/Drive scope để truy cập tài liệu.
+Khuyến nghị MVP:
+Dùng ACTION_OPEN_DOCUMENT để chọn file từ document provider.
+Sau đó mới mở rộng Google Drive API nếu cần duyệt file trực tiếp trong ứng dụng.
+Không xây dựng kho upload/download riêng nếu chỉ cần lưu tham chiếu.
+Dữ liệu
+courseResources:
+id
+ownerUid
+courseId
+provider
+fileId
+name
+mimeType
+webViewLink
+modifiedTime
+permissionState
+Không lưu access token trong Firestore.
+Tài liệu
+https://developer.android.com/guide/topics/providers/document-provider
+https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+https://developers.google.com/workspace/drive/api/guides/manage-downloads
+3.3. AI Course Tutor – RAG
+Chức năng
+Chọn tài liệu làm nguồn kiến thức.
+Hỏi đáp về nội dung tài liệu.
+Chat AI theo từng môn học.
+Trả lời dựa trên tài liệu đã chọn.
+Hiển thị nguồn trích dẫn.
+Hiển thị tên file và trang/đoạn tham chiếu nếu có.
+Lưu lịch sử trò chuyện.
+Xóa lịch sử.
+Xóa tài liệu khỏi knowledge base.
+Khi không tìm thấy nội dung, AI phải thông báo không đủ dữ liệu.
+Luồng xử lý RAG
+Người dùng chọn tài liệu.
+Backend lấy nội dung theo quyền.
+Trích xuất text.
+Chia tài liệu thành các chunk.
+Tạo embedding hoặc sử dụng dịch vụ File Search.
+Lưu/index tài liệu.
+Người dùng nhập câu hỏi.
+Hệ thống tìm các đoạn liên quan.
+Gửi câu hỏi và đoạn tài liệu cho Gemini.
+Gemini tạo câu trả lời.
+Hiển thị câu trả lời và nguồn.
+Đánh giá khả thi AI
+Mức độ: Trung bình – Khá.
+Đây là tính năng AI có độ khó cao nhất trong phân hệ TV2.
+Hai hướng triển khai:
+Phương án A – Gemini File Search
+Giảm lượng code phải tự xây.
+Có dịch vụ quản lý indexing và retrieval.
+Phù hợp MVP đồ án.
+Cần kiểm tra khả năng trả citation theo đúng yêu cầu UI.
+Phương án B – Tự xây RAG
+Trích xuất tài liệu.
+Chunking.
+Embedding.
+Vector Database.
+Retrieval.
+Gemini sinh câu trả lời.
+Phương án này có tính học thuật và khả năng tùy chỉnh cao hơn nhưng phức tạp hơn.
+Khuyến nghị: ưu tiên Gemini File Search, chỉ tự xây RAG nếu nhóm có đủ thời gian.
+Tài liệu
+https://ai.google.dev/gemini-api/docs/file-search
+https://github.com/run-llama/llama_index
+https://github.com/pgvector/pgvector
+https://github.com/google-gemini/cookbook
+3.4. AI Summary & Notes
+Chức năng
+Tóm tắt tài liệu.
+Tóm tắt theo chương.
+Tạo danh sách kiến thức trọng tâm.
+Giải thích thuật ngữ.
+Tạo ví dụ minh họa.
+Tạo câu hỏi ôn tập.
+Lưu ghi chú cá nhân.
+Gắn ghi chú với tài liệu.
+Chỉnh sửa và xóa ghi chú.
+Lịch sử tài liệu đã học.
+Luồng AI
+Người dùng chọn tài liệu hoặc chương.
+Backend trích xuất nội dung.
+Chia nội dung thành các phần nếu quá dài.
+Gemini tóm tắt theo JSON Schema.
+Backend kiểm tra kết quả.
+Hiển thị bản tóm tắt.
+Người dùng chỉnh sửa và lưu.
+Đánh giá khả thi AI
+Mức độ: Cao đối với tài liệu có text.
+Khó khăn chủ yếu nằm ở việc trích xuất PDF scan, slide nhiều hình và tài liệu có công thức.
+Nên tái sử dụng pipeline đọc tài liệu của AI Tutor.
+Tài liệu
+https://ai.google.dev/gemini-api/docs
+https://ai.google.dev/gemini-api/docs/structured-output
+3.5. Smart Quiz & Flashcards
+Chức năng
+Tạo bộ câu hỏi từ tài liệu.
+Trắc nghiệm 4 lựa chọn.
+Đúng/Sai.
+Câu hỏi ngắn.
+Tạo flashcards.
+Chọn số lượng câu hỏi.
+Chọn độ khó.
+Làm bài và chấm điểm.
+Giải thích đáp án.
+Lưu lịch sử luyện tập.
+Theo dõi câu sai.
+Đánh dấu flashcard đã biết/chưa biết.
+Luồng AI
+Người dùng chọn tài liệu hoặc summary.
+Chọn số lượng và mức độ câu hỏi.
+Gemini tạo bộ câu hỏi dạng JSON.
+Backend validate answerKey và số lựa chọn.
+Người dùng xem trước.
+Lưu bộ câu hỏi.
+Người dùng làm bài.
+App chấm điểm bằng logic code.
+Lưu kết quả.
+Đánh giá khả thi AI
+Mức độ: Cao – Trung bình.
+AI có thể sinh câu hỏi tương đối dễ, nhưng đáp án phải được kiểm tra.
+Không nên để AI trực tiếp chấm điểm một bài trắc nghiệm có đáp án xác định.
+Tài liệu
+https://ai.google.dev/gemini-api/docs/structured-output
+https://github.com/googleapis/js-genai
+Sản phẩm bàn giao TV2
+5 màn hình.
+Google Drive/SAF integration.
+AI Tutor.
+AI Summary.
+Quiz & Flashcards.
+Backend AI API.
+Tài liệu hướng dẫn xử lý file và RAG.
+4. THÀNH VIÊN 3 – PROJECT WORKSPACE & TASK MANAGEMENT
+Mục tiêu: Xây dựng hệ thống quản lý dự án nhóm, thành viên, task, deadline và milestone.
+TV3 là owner duy nhất của schema Project, ProjectMember, Task và Milestone.
+4.1. Project Dashboard & Creation
+Chức năng
+Tạo dự án.
+Chỉnh sửa và xóa dự án.
+Tên, mô tả, môn học, ngày bắt đầu và deadline tổng.
+Danh sách dự án đã tham gia.
+Project Templates: mẫu đồ án mobile, seminar, nghiên cứu, báo cáo.
+Gắn Google Drive Folder.
+Gắn GitHub Repository.
+Hiển thị số thành viên.
+Hiển thị tiến độ tổng quan.
+AI Project Planner.
+AI Project Planner
+Người dùng nhập:
+Đề bài.
+Mô tả dự án.
+Số thành viên.
+Deadline.
+Kết quả mong muốn.
+AI đề xuất:
+Các milestone.
+Danh sách task.
+Thời lượng dự kiến.
+Task dependency.
+Vai trò gợi ý.
+Luồng AI
+Nhập đề bài.
+Backend chuẩn hóa dữ liệu.
+Gọi Gemini.
+Gemini trả JSON gồm milestones và tasks.
+Backend kiểm tra thời gian, dependency và cấu trúc.
+Trưởng nhóm xem và chỉnh sửa.
+Trưởng nhóm xác nhận.
+Hệ thống mới tạo dự án, milestone và task thật.
+Đánh giá khả thi AI
+Mức độ: Trung bình – Khá.
+Không nên để AI tự tạo và phân công công việc mà không có xác nhận.
+Phần kiểm tra dependency vòng, thời gian và deadline phải do code thực hiện.
+Tài liệu
+https://ai.google.dev/gemini-api/docs/structured-output
+https://github.com/googleapis/js-genai
+4.2. Team Management & Invitation
+Chức năng
+Mời thành viên bằng email hoặc username.
+Tạo mã mời.
+Tạo link mời.
+Thành viên gửi yêu cầu tham gia.
+Trưởng nhóm chấp nhận/từ chối.
+Xem danh sách thành viên.
+Đổi vai trò.
+Xóa thành viên.
+Rời dự án.
+Phân quyền OWNER/LEADER và MEMBER.
+Luồng xử lý
+Leader tạo invitation.
+Hệ thống sinh token và thời hạn.
+Người nhận mở link hoặc nhập code.
+Backend kiểm tra token.
+Tạo join request.
+Leader duyệt.
+Lưu ProjectMember.
+Gửi thông báo cho các bên.
+Dữ liệu
+ProjectMember
+ProjectInvitation
+JoinRequest
+Công nghệ
+Firebase Auth, Firestore, Firestore Transactions, FCM, Deep Links, Security Rules.
+4.3. Project Task Board
+Chức năng
+Kanban Board.
+Các trạng thái:
+TO_DO
+IN_PROGRESS
+REVIEW
+DONE
+BLOCKED
+Tạo task.
+Chỉnh sửa task.
+Xóa task.
+Kéo thả task giữa các cột.
+Lọc theo thành viên.
+Lọc theo milestone.
+Lọc theo deadline.
+Lọc theo mức ưu tiên.
+Tìm kiếm task.
+Đồng bộ realtime.
+Luồng xử lý
+Truy vấn task theo projectId.
+Hiển thị theo status.
+Người dùng thay đổi trạng thái.
+ViewModel gọi Repository.
+Repository cập nhật Firestore.
+Ghi TaskStatusLog.
+Các thiết bị khác nhận dữ liệu realtime.
+Dữ liệu
+tasks, taskStatusLogs.
+4.4. Task Detail & Deadline Management
+Chức năng
+Tiêu đề và mô tả.
+Người tạo.
+Người phụ trách.
+Deadline.
+Mức ưu tiên.
+Checklist/Subtasks.
+Task Dependency.
+Ghi chú.
+Comment ngắn.
+Link Google Drive.
+Link GitHub.
+Lịch sử thay đổi.
+Nhắc deadline.
+Trạng thái Blocked và lý do bị chặn.
+Đổi người phụ trách.
+Thay đổi deadline.
+Luồng xử lý
+Leader tạo task.
+Chọn người phụ trách.
+Kiểm tra người được giao có thuộc project.
+Lưu task.
+Gửi thông báo.
+Thành viên cập nhật trạng thái.
+Ghi lịch sử thay đổi.
+Tự xác định overdue khi deadline đã qua mà task chưa Done.
+Dữ liệu
+Task:
+id
+projectId
+milestoneId
+title
+description
+assigneeUid
+createdBy
+dueAt
+priority
+status
+dependencyIds
+checklist
+referenceLinks
+TaskStatusLog:
+id
+taskId
+actorUid
+oldStatus
+newStatus
+changedAt
+4.5. Milestone & Project Timeline
+Chức năng
+Tạo milestone.
+Sửa milestone.
+Xóa milestone.
+Đặt thời gian bắt đầu và deadline.
+Gắn task vào milestone.
+Timeline.
+Gantt giản lược.
+Tự tính phần trăm hoàn thành.
+Hiển thị task chưa hoàn thành.
+Cảnh báo milestone sắp đến hạn.
+Cảnh báo task bị chặn.
+Luồng xử lý
+Leader tạo milestone.
+Gắn task vào milestone.
+Hệ thống lấy số lượng task.
+Tính số task Done.
+Tính tiến độ = Done / Total.
+Cập nhật Timeline.
+Cảnh báo khi có task quá hạn.
+Dữ liệu
+milestones, tasks.
+Quy tắc tích hợp
+TV3 sở hữu dữ liệu Project, ProjectMember, Task, Milestone.
+TV4 chỉ đọc contract để xây dựng Chat và Activity.
+TV5 chỉ đọc Task, TaskStatusLog và Milestone để thống kê.
+TV5 không tự tạo bộ task riêng hoặc ghi đè trạng thái task.
+Sản phẩm bàn giao TV3
+5 màn hình.
+Quản lý dự án.
+Invitation.
+Task Board realtime.
+Task Detail.
+Deadline.
+Milestone và Timeline.
+AI Project Planner.
+Firestore schema và Security Rules liên quan.
+5. THÀNH VIÊN 4 – TEAM COLLABORATION & FOCUS
+Mục tiêu: Xây dựng hệ thống cộng tác và hỗ trợ thành viên trong quá trình làm việc nhóm.
+5.1. Team Chat & Discussion
+Chức năng
+Chat nhóm realtime.
+Reply tin nhắn.
+Reaction.
+Ghim tin nhắn.
+Tìm kiếm nội dung.
+Gửi link Drive.
+Gửi link GitHub.
+Preview link cơ bản.
+Voice Message ngắn.
+Deep link tới task.
+Thông báo tin nhắn mới.
+Luồng xử lý
+Kiểm tra thành viên có quyền truy cập project.
+Người dùng gửi tin nhắn.
+Lưu chatMessages.
+Firestore listener cập nhật realtime.
+FCM gửi thông báo cho thành viên phù hợp.
+Khi mở tin nhắn gắn với task, điều hướng tới Task Detail.
+Dữ liệu
+chatMessages.
+Công nghệ
+Firestore, Firebase Storage (voice message), FCM, MediaRecorder.
+5.2. Live Team Activity
+Chức năng
+Trạng thái thành viên:
+AVAILABLE
+FOCUS
+BUSY
+NEED_HELP
+OFFLINE
+Các chức năng bổ sung:
+Tự chọn thời gian trạng thái.
+Trạng thái tự hết hạn.
+Hiển thị trạng thái thành viên trong dự án.
+Tắt chia sẻ trạng thái.
+Nút Need Help liên kết SOS.
+Luồng xử lý
+Người dùng chọn trạng thái.
+Lưu trạng thái và expiresAt.
+Các thành viên nhận cập nhật realtime.
+Khi hết thời gian, trạng thái chuyển về mặc định.
+Khi logout hoặc rời project, cập nhật presence.
+Dữ liệu
+MemberPresence.
+Không theo dõi GPS hoặc giám sát ứng dụng trên điện thoại.
+5.3. Group Focus Session
+Chức năng
+Tạo phiên Pomodoro.
+Thời lượng 25/5.
+Thời lượng 50/10.
+Tùy chỉnh thời gian.
+Đặt mục tiêu phiên.
+Tham gia/rời phiên.
+Hiển thị thành viên đang tập trung.
+Đồng bộ timer.
+Lưu lịch sử phiên.
+Thông báo khi bắt đầu/kết thúc.
+Luồng xử lý
+Người dùng tạo phiên.
+Lưu startAt và duration.
+Thành viên tham gia.
+Các thiết bị tính thời gian còn lại từ timestamp chung.
+Kết thúc phiên.
+Lưu lịch sử.
+Dữ liệu
+focusSessions, focusParticipants.
+5.4. SOS Collaboration
+Chức năng
+Tạo yêu cầu hỗ trợ.
+Loại hỗ trợ:
+Debug.
+Review code.
+Góp ý báo cáo.
+Thiết kế UI.
+Giải thích kiến thức.
+Brainstorm.
+Mô tả vấn đề.
+Mức độ ưu tiên.
+Gắn task liên quan.
+Thành viên nhận hỗ trợ.
+Bình luận hoặc mở chat.
+Đóng yêu cầu khi giải quyết.
+Trạng thái
+OPEN
+CLAIMED
+RESOLVED
+CANCELLED
+Luồng xử lý
+Thành viên tạo HelpRequest.
+Backend kiểm tra membership.
+Gửi notification.
+Thành viên khác claim bằng transaction.
+Trao đổi qua chat.
+Người tạo đánh dấu resolved.
+Dữ liệu
+helpRequests.
+Không chấm điểm người hỗ trợ.
+5.5. Project Activity Feed & Team Calendar
+Chức năng
+Activity Feed.
+Thành viên tham gia/rời nhóm.
+Task được tạo.
+Task thay đổi trạng thái.
+Deadline thay đổi.
+Milestone hoàn thành.
+Focus Session.
+Team Calendar.
+Quick Poll.
+Bình chọn thời gian họp.
+Hiển thị kết quả bình chọn.
+Deep link tới đối tượng liên quan.
+Luồng xử lý
+Các feature phát sinh sự kiện nghiệp vụ.
+Backend/repository ghi ActivityEvent.
+TV4 truy vấn activity theo project.
+Hiển thị theo thời gian.
+Team Calendar tổng hợp task và milestone.
+Quick Poll lưu lựa chọn của thành viên.
+Dữ liệu
+activityEvents, teamEvents, polls, pollVotes.
+Công nghệ
+Firestore, FCM, Compose, Lifecycle.
+Sản phẩm bàn giao TV4
+5 màn hình.
+Chat realtime.
+Presence.
+Focus Session.
+SOS Collaboration.
+Activity Feed.
+Team Calendar và Quick Poll.
+6. THÀNH VIÊN 5 – TEAM PROGRESS & TRACKING
+Mục tiêu: Theo dõi tiến độ dự án, nhiệm vụ của từng thành viên và tình trạng deadline.
+Nguyên tắc quan trọng: Không xây dựng hệ thống đánh giá chất lượng đóng góp. Chỉ ghi nhận trạng thái task và thời điểm hoàn thành.
+6.1. Team Progress Dashboard
+Chức năng
+Tổng số task.
+Task To Do.
+Task In Progress.
+Task Review.
+Task Done.
+Task Blocked.
+Task Overdue.
+Tỷ lệ hoàn thành.
+Tiến độ milestone.
+Biểu đồ task hoàn thành theo tuần.
+Lọc theo thành viên.
+Lọc theo milestone.
+AI Project Risk Radar.
+AI Project Risk Radar
+Phân tích:
+Task quá hạn.
+Deadline sắp tới.
+Task Blocked.
+Dependency chưa hoàn thành.
+Milestone gần deadline nhưng còn nhiều task chưa Done.
+Luồng xử lý AI
+Lấy dữ liệu task và milestone.
+Code tính các chỉ số rủi ro.
+Chuẩn hóa dữ liệu thành JSON.
+Gửi các tín hiệu cho Gemini.
+Gemini phân tích và đề xuất hành động.
+Backend kiểm tra kết quả.
+Hiển thị lý do cảnh báo.
+Người dùng tự quyết định phương án xử lý.
+Đánh giá khả thi AI
+Mức độ: Trung bình – Cao nếu dùng rule-based kết hợp AI.
+Không nên kỳ vọng AI dự đoán chính xác dự án có thất bại hay không.
+Khuyến nghị:
+Code xác định các tín hiệu rủi ro.
+Gemini diễn giải nguyên nhân và đưa ra gợi ý.
+Không để AI tự thay đổi deadline hoặc task.
+Tài liệu
+https://ai.google.dev/gemini-api/docs/structured-output
+https://github.com/googleapis/js-genai
+6.2. Member Task Overview
+Chức năng
+Danh sách thành viên.
+Số task được giao.
+Số task đang làm.
+Số task đã hoàn thành.
+Số task quá hạn.
+Số task bị Blocked.
+Nhấn vào thành viên để xem task.
+Lọc theo milestone.
+Lọc theo thời gian.
+Không tạo bảng xếp hạng thành viên.
+Luồng xử lý
+Lấy ProjectMember.
+Lấy Task.
+Group task theo assigneeUid.
+Tính số lượng theo status.
+Tính overdue.
+Hiển thị thống kê.
+Dữ liệu
+projectMembers, tasks, taskStatusLogs.
+6.3. Deadline Tracking
+Chức năng
+Danh sách deadline toàn dự án.
+Deadline hôm nay.
+Deadline trong 7 ngày.
+Deadline quá hạn.
+Deadline đã hoàn thành.
+Thống kê đúng hạn/trễ hạn.
+Hiển thị người phụ trách.
+Hiển thị milestone liên quan.
+Cảnh báo task sắp đến hạn.
+Mở Task Detail.
+Quy tắc tính toán
+Đúng hạn: completedAt <= dueAt.
+Hoàn thành trễ: completedAt > dueAt.
+Quá hạn: dueAt < now và status != DONE.
+Nếu deadline bị thay đổi, phải giữ lịch sử thay đổi để báo cáo minh bạch.
+Luồng xử lý
+Đọc Task và TaskStatusLog.
+Xác định thời điểm chuyển sang DONE.
+So sánh với dueAt.
+Phân loại đúng hạn/trễ hạn.
+Hiển thị thống kê.
+6.4. Milestone Progress Tracker
+Chức năng
+Danh sách milestone.
+Tổng số task.
+Số task Done.
+Số task chưa hoàn thành.
+Số task Overdue.
+Tỷ lệ hoàn thành.
+Cảnh báo milestone sắp đến hạn.
+Hiển thị dependency đang chặn tiến độ.
+Công thức
+Progress = Done Tasks / Total Tasks × 100%.
+Nếu không có task, hiển thị trạng thái chưa có nhiệm vụ.
+Luồng xử lý
+Đọc Milestone.
+Truy vấn Task theo milestoneId.
+Tính số task Done.
+Tính tỷ lệ hoàn thành.
+Kiểm tra deadline.
+Hiển thị trạng thái.
+6.5. Project Progress Report
+Chức năng
+Tạo báo cáo tiến độ.
+Chọn khoảng thời gian.
+Tổng quan dự án.
+Thống kê task.
+Thống kê milestone.
+Task hoàn thành đúng hạn/trễ hạn.
+Task còn tồn đọng.
+Thống kê theo thành viên.
+AI hỗ trợ viết phần diễn giải từ số liệu đã tính.
+Xuất PDF.
+Xuất CSV.
+Chia sẻ báo cáo.
+Luồng xử lý
+Chọn thời gian báo cáo.
+Truy vấn Task, Milestone, TaskStatusLog.
+Tính toán bằng code.
+Nếu cần, gửi số liệu đã tổng hợp cho Gemini viết phần diễn giải.
+Hiển thị Preview.
+Người dùng xác nhận.
+Xuất PDF/CSV.
+Nguyên tắc
+Không đánh giá năng lực hoặc chất lượng cá nhân từ số lượng task.
+Dữ liệu
+tasks, milestones, taskStatusLogs, projectReports.
+Công nghệ
+Firestore, Kotlin, Compose, PDF/CSV export.
+Sản phẩm bàn giao TV5
+5 màn hình.
+Progress Dashboard.
+Member Task Overview.
+Deadline Tracking.
+Milestone Tracker.
+Project Report.
+AI Project Risk Radar.
+Biểu đồ và xuất báo cáo.
+7. CHỨC NĂNG HỆ THỐNG DÙNG CHUNG
+Các chức năng dưới đây không thuộc riêng 5 phân hệ nghiệp vụ. Nhóm cần có người chịu trách nhiệm điều phối để tránh trùng code.
+7.1. Authentication & Account
+Chức năng
+Welcome/Onboarding.
+Đăng ký.
+Đăng nhập.
+Đăng nhập bằng Google.
+Quên mật khẩu.
+Đăng xuất.
+Hồ sơ cá nhân.
+Đổi avatar.
+Cập nhật username.
+Cập nhật timezone.
+Kết nối Google Drive.
+Quản lý tài khoản liên kết.
+Xóa tài khoản.
+Công nghệ
+Firebase Authentication, Google Credential Manager.
+Owner điều phối: TV1/Tech Lead.
+Lưu ý: Google Login và Drive OAuth là hai quyền riêng biệt.
+Tài liệu: https://developer.android.com/identity/sign-in/credential-manager
+7.2. Notification Center & Reminder Engine
+Chức năng
+Trung tâm thông báo.
+Đánh dấu đã đọc.
+Thông báo deadline.
+Thông báo lịch học.
+Thông báo được mời vào dự án.
+Thông báo được giao task.
+Thông báo thay đổi deadline.
+Thông báo chat.
+Thông báo SOS.
+Thông báo thanh toán thành công.
+Cài đặt bật/tắt từng loại thông báo.
+Chế độ yên lặng.
+Ẩn nội dung nhạy cảm trên màn hình khóa.
+Công nghệ
+Firebase Cloud Messaging, Notification Channel, WorkManager.
+Tài liệu:
+https://firebase.google.com/docs/cloud-messaging/android/get-started
+https://developer.android.com/develop/background-work/background-tasks
+https://developer.android.com/develop/ui/views/notifications/notification-permission
+7.3. Buy Me a Coffee – Support UniFlow
+Mục tiêu: Người dùng có thể tự nguyện mời nhà phát triển một ly cà phê để duy trì ứng dụng miễn phí.
+Các màn hình
+Màn hình 1 – Support UniFlow
+Giới thiệu mục đích ủng hộ.
+Chọn số tiền.
+Nhập tên hiển thị.
+Nhập lời nhắn.
+Chọn công khai hoặc ẩn danh.
+Màn hình 2 – Coffee Payment QR
+Tạo yêu cầu thanh toán.
+Hiển thị VietQR.
+Hiển thị số tiền.
+Hiển thị nội dung chuyển khoản riêng.
+Hiển thị thời gian hết hạn.
+Màn hình 3 – Payment Status
+Đang chờ thanh toán.
+Đã xác nhận.
+Hết hạn.
+Cần kiểm tra.
+Màn hình 4 – Supporter Wall
+Danh sách người ủng hộ công khai.
+Tên hiển thị.
+Lời nhắn.
+Thời gian ủng hộ.
+Không công khai thông tin ngân hàng.
+Màn hình 5 – Support Management
+Danh sách giao dịch.
+Intent đang chờ.
+Giao dịch thành công.
+Giao dịch không khớp.
+Đối soát.
+Luồng thanh toán
+App gọi backend tạo Support Intent.
+Backend tạo paymentCode ngẫu nhiên, ví dụ UFCF + token.
+Backend lưu intent với trạng thái PENDING.
+Backend tạo VietQR chứa tài khoản nhận, số tiền và paymentCode.
+Người dùng chuyển khoản.
+SePay gửi webhook tới backend.
+Backend xác thực webhook theo cơ chế bảo mật hiện hành của SePay.
+Kiểm tra giao dịch tiền vào.
+Kiểm tra tài khoản nhận.
+Kiểm tra số tiền.
+Kiểm tra paymentCode.
+Kiểm tra intent còn PENDING và chưa hết hạn.
+Kiểm tra mã giao dịch đã được xử lý chưa.
+Nếu hợp lệ, cập nhật intent PAID.
+Gửi thông báo cho app.
+Cập nhật Supporter Wall nếu người dùng cho phép công khai.
+Cách phân biệt tiền mời cà phê và chuyển khoản bên ngoài
+Đây là nghiệp vụ quan trọng nhất.
+Không được dựa vào số tiền để xác định một giao dịch là mời cà phê.
+Cần sử dụng paymentCode riêng cho từng yêu cầu.
+Ví dụ:
+Người A tạo yêu cầu 20.000đ, code UFCF-A82X.
+Người B tạo yêu cầu 50.000đ, code UFCF-B19Q.
+Khi SePay gửi giao dịch về:
+Có code UFCF-A82X, đúng số tiền và đúng tài khoản: xác nhận intent A.
+Không có code UFCF: không ghi nhận là mời cà phê.
+Có code nhưng sai số tiền: đưa vào kiểm tra.
+Code không tồn tại: không tự động xác nhận.
+Giao dịch bị gửi webhook lặp: không ghi nhận hai lần.
+Dữ liệu
+supportIntents:
+id
+paymentCode
+amount
+status
+displayName
+message
+showPublicly
+createdAt
+expiresAt
+paidAt
+bankTransactions:
+sepayId
+transferType
+accountNumber
+transferAmount
+content
+referenceCode
+receivedAt
+matchedIntentId
+Bảo mật
+Không đặt SePay secret trong Android.
+Webhook chỉ xử lý tại backend.
+Xác thực webhook theo tài liệu SePay.
+Dùng HTTPS.
+Chống xử lý giao dịch trùng bằng sepayId duy nhất.
+Không xác nhận thanh toán dựa trên ảnh chụp màn hình.
+Không ghi nhận giao dịch ngoài có nội dung không khớp mã.
+Lưu giao dịch unmatched để đối soát.
+Tài liệu
+https://developer.sepay.vn/vi/sepay-webhooks
+https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook
+https://developer.sepay.vn/vi/sepay-webhooks/bao-mat
+https://developer.sepay.vn/vi/tien-ich-khac/tao-qr-code
+https://developer.sepay.vn/vi/tien-ich-khac/test-mode/mo-phong-tao-ma-vietqr
+Owner: TV5 phụ trách UI/luồng Supporter; một thành viên phụ trách backend webhook và bảo mật, cần được chỉ định ngay từ đầu. TV5 không tự xử lý webhook bằng Android client.
+7.4. Các chức năng hệ thống khác
+Theme sáng/tối.
+Cài đặt ngôn ngữ.
+Cài đặt timezone.
+Quản lý quyền thông báo.
+Quản lý kết nối Drive.
+Deep Links.
+Điều hướng dùng chung.
+Search toàn ứng dụng.
+Loading/Empty/Error State.
+Offline Cache.
+Đồng bộ dữ liệu.
+Quản lý quyền truy cập.
+Xử lý lỗi API.
+Quản lý phiên đăng nhập.
+8. KIẾN TRÚC VÀ CƠ SỞ DỮ LIỆU DÙNG CHUNG
+8.1. Công nghệ
+Thành phần
+Công nghệ
+Ngôn ngữ
+Kotlin
+UI
+Jetpack Compose
+Architecture
+MVVM
+Local Database
+Room
+Authentication
+Firebase Auth
+Cloud Database
+Cloud Firestore
+Realtime
+Firestore Listeners
+Notification
+Firebase Cloud Messaging
+Backend
+Node.js + Express
+AI
+Gemini API
+OCR
+ML Kit
+Drive
+Google Drive API / SAF
+Payment
+SePay + VietQR
+8.2. Collections dùng chung
+Collection
+Owner
+users
+System/TV1
+courses
+TV2
+scheduleEvents
+TV1
+deadlines
+TV1
+courseResources
+TV2
+projects
+TV3
+projectMembers
+TV3
+projectInvitations
+TV3
+milestones
+TV3
+tasks
+TV3
+taskStatusLogs
+TV3
+chatMessages
+TV4
+memberPresence
+TV4
+focusSessions
+TV4
+helpRequests
+TV4
+activityEvents
+TV4
+notifications
+System
+supportIntents
+System
+bankTransactions
+System
+8.3. Nguyên tắc dữ liệu
+Mỗi dữ liệu phải có ID ổn định.
+Dữ liệu cá nhân phải gắn ownerUid.
+Dữ liệu nhóm phải gắn projectId.
+Timestamp phải thống nhất.
+Dùng timezone Asia/Ho_Chi_Minh làm mặc định.
+Không lưu token bí mật trong Firestore.
+Không để TV5 tạo dữ liệu task độc lập.
+Không để các thành viên tự đặt enum status khác nhau.
+9. QUY TẮC PHÁT TRIỂN SONG SONG VÀ MERGE CODE
+Đây là mục bắt buộc để 5 thành viên có thể code độc lập mà không gây conflict lớn khi tích hợp.
+9.1. Nguyên tắc phân chia quyền sở hữu code
+Mỗi thành viên sở hữu package riêng:
+Thành viên
+Package
+TV1
+feature/academic
+TV2
+feature/learning
+TV3
+feature/project
+TV4
+feature/collaboration
+TV5
+feature/progress
+Các thư mục core dùng chung phải có một owner duy nhất.
+9.2. Branch Strategy
+Sử dụng Git Flow đơn giản:
+main: phiên bản ổn định.
+develop: nhánh tích hợp.
+feature/tv1-academic-xxx.
+feature/tv2-learning-xxx.
+feature/tv3-project-xxx.
+feature/tv4-collab-xxx.
+feature/tv5-progress-xxx.
+fix/xxx: sửa lỗi.
+Quy tắc:
+Không code trực tiếp trên main.
+Không push trực tiếp lên develop.
+Mỗi chức năng tạo branch riêng.
+Hoàn thành chức năng mới tạo Pull Request.
+Phải build thành công trước khi merge.
+Phải có ít nhất một người review.
+Không tự ý sửa code của feature khác.
+9.3. Quyền sở hữu file
+File/khu vực
+Người quản lý
+Root Navigation
+Tech Lead
+MainActivity
+Tech Lead
+AndroidManifest.xml
+Tech Lead
+build.gradle / settings.gradle
+Tech Lead
+Version Catalog
+Tech Lead
+Firebase Configuration
+Tech Lead
+core/auth
+TV1/Tech Lead
+core/designsystem
+Tech Lead
+feature/academic
+TV1
+feature/learning
+TV2
+feature/project
+TV3
+feature/collaboration
+TV4
+feature/progress
+TV5
+Nếu cần sửa file của người khác, phải trao đổi trước.
+9.4. Quy tắc kiến trúc code
+Mỗi feature cần tách:
+Screen: giao diện.
+ViewModel: xử lý state và event.
+UiState: trạng thái màn hình.
+Repository: truy cập dữ liệu.
+Model: dữ liệu nghiệp vụ.
+DataSource: Firestore/Room/API.
+Không gọi Firestore trực tiếp trong Composable.
+Không để tất cả thành viên cùng sửa một ViewModel hoặc một Repository chung.
+Các màn hình cần có:
+Loading State.
+Success State.
+Empty State.
+Error State.
+9.5. Quy tắc đặt tên
+Package: chữ thường.
+Class: PascalCase.
+Function/variable: camelCase.
+Tên branch:
+feature/tv1-academic-timetable
+Tên commit:
+feat(academic): add timetable editor
+fix(project): prevent duplicate task assignment
+refactor(core): extract notification repository
+docs(api): update task contract
+test(progress): add overdue calculation tests
+9.6. Quy trình Pull Request
+Nhận task và tạo issue.
+Tạo branch từ develop.
+Code trong package của mình.
+Chạy build.
+Chạy test.
+Cập nhật branch với develop.
+Xử lý conflict.
+Tạo Pull Request.
+Mô tả chức năng và ảnh giao diện.
+Reviewer kiểm tra.
+Merge sau khi được chấp nhận.
+9.7. Checklist trước khi merge
+Build thành công.
+Không có API key trong source code.
+Không commit local.properties.
+Không commit file build.
+Không sửa file của feature khác ngoài phạm vi.
+Không làm hỏng Navigation.
+Không thay đổi schema chưa thống nhất.
+Có xử lý Loading/Empty/Error.
+Có kiểm tra quyền truy cập.
+Đã test chức năng.
+Đã cập nhật tài liệu API nếu có thay đổi.
+9.8. Quy tắc xử lý conflict
+Khi conflict:
+Không tự ý chọn Accept All.
+Xác định file bị conflict.
+Xác định owner.
+Trao đổi với người sở hữu.
+Ghép logic thủ công.
+Chạy lại test.
+Build toàn bộ ứng dụng.
+Chỉ merge khi không còn lỗi.
+Quy tắc vàng: Một file dùng chung chỉ có một người chịu trách nhiệm chính. Các thành viên còn lại gửi yêu cầu thay đổi thông qua issue hoặc Pull Request.
+10. MILESTONE TRIỂN KHAI
+M0 – Requirement & Architecture
+Chốt 25 màn hình.
+Chốt chức năng hệ thống.
+Thiết kế Figma.
+Vẽ Use Case.
+Thiết kế ERD.
+Thống nhất Firestore Schema.
+Thống nhất API Contract.
+Thiết lập Git Repository.
+Chia package và owner.
+Đầu ra: Có thể bắt đầu code song song.
+M1 – Core Application
+Firebase Authentication.
+Google Login.
+Navigation.
+Compose Theme.
+Room.
+Firestore.
+Base Repository.
+Notification skeleton.
+Đầu ra: Ứng dụng chạy được và các thành viên có thể phát triển feature độc lập.
+M2 – Personal Study & Learning
+TV1: lịch học, deadline, Calendar, OCR.
+TV2: Courses, Drive, AI Tutor, Summary, Quiz.
+Đầu ra: Có thể quản lý học tập cá nhân và sử dụng AI với tài liệu.
+M3 – Project Management
+TV3: Project, Invitation, Task Board, Task Detail, Milestone.
+TV5: bắt đầu tích hợp dữ liệu Task.
+TV4: xây dựng Chat skeleton.
+Đầu ra: Có thể tạo dự án, thêm thành viên và quản lý nhiệm vụ.
+M4 – Collaboration & Tracking
+TV4: Chat, Presence, Focus, SOS, Activity.
+TV5: Progress Dashboard, Deadline Tracking, Report.
+Tích hợp FCM.
+Tích hợp realtime.
+Đầu ra: Nhóm có thể làm việc và theo dõi tiến độ trên cùng nền tảng.
+M5 – System Integration
+Buy Me a Coffee.
+SePay.
+VietQR.
+Google Drive.
+Widget.
+Notification.
+Security Rules.
+Đầu ra: Các dịch vụ bên ngoài hoạt động với dữ liệu thật hoặc môi trường thử nghiệm.
+M6 – QA & Final Demo
+Kiểm thử 25 màn hình.
+Kiểm thử AI.
+Kiểm thử phân quyền.
+Kiểm thử thanh toán.
+Sửa lỗi.
+Hoàn thiện UI.
+Chuẩn bị dữ liệu demo.
+Viết tài liệu báo cáo.
+Chuẩn bị kịch bản thuyết trình.
+Đầu ra: Bản ứng dụng hoàn chỉnh phục vụ nghiệm thu.
+11. ÁNH XẠ KIẾN THỨC MOBILE ĐÃ HỌC
+Kiến thức
+Ứng dụng
+Kotlin
+Toàn bộ nghiệp vụ Android
+Activity Lifecycle
+Camera, timer, quản lý vòng đời
+Intent
+Mở tài liệu, chia sẻ, camera
+MVVM
+Kiến trúc toàn ứng dụng
+ViewModel
+Quản lý state
+Jetpack Compose
+Giao diện
+List-based UI
+Course, Task, Chat, Notification
+XML/JSON
+API, dữ liệu AI
+Room/SQLite
+Local Database
+Preferences/DataStore
+Cài đặt
+DatePicker/TimePicker
+Lịch và deadline
+Coroutine
+Xử lý bất đồng bộ
+REST API/Retrofit
+Backend và AI
+Firebase Authentication
+Đăng nhập
+Firestore
+Dữ liệu cloud
+Firebase Realtime
+Chat, task, trạng thái
+Firebase Storage
+Voice Message nếu triển khai
+Firebase Cloud Messaging
+Push Notification
+Nội dung cần tự học thêm
+Công nghệ
+Thành viên
+CameraX + ML Kit
+TV1
+Jetpack Glance
+TV1
+WorkManager
+TV1
+Gemini API
+TV1, TV2, TV3, TV5
+RAG/Embedding
+TV2
+Google Drive API/OAuth
+TV2
+Firestore Security Rules
+TV3
+Firestore Transactions
+TV3, TV4
+Firebase Storage
+TV4
+FCM
+TV4 và System
+PDF/CSV Export
+TV5
+SePay Webhook
+Người phụ trách System Backend
+Git Flow/PR
+Cả 5
+12. TIÊU CHÍ HOÀN THÀNH DỰ ÁN
+Ứng dụng được xem là hoàn thành khi:
+Có đủ 5 phân hệ.
+Mỗi thành viên hoàn thiện 5 màn hình nghiệp vụ chính.
+Mỗi màn hình có dữ liệu thực tế và tương tác.
+Có đăng nhập và phân quyền.
+Có lưu dữ liệu local và cloud.
+Có đồng bộ realtime cho dữ liệu nhóm.
+Có thông báo deadline.
+Có AI thực hiện các nghiệp vụ đã phân công.
+Có kết nối Google Drive hoặc cơ chế chọn tài liệu tương thích.
+Có Home Screen Widget.
+Có Project/Task/Milestone.
+Có theo dõi tiến độ và báo cáo.
+Có Buy Me a Coffee.
+SePay webhook phân biệt được giao dịch ủng hộ với chuyển khoản thông thường.
+Có kiểm thử và xử lý lỗi.
+Có tài liệu kỹ thuật và kịch bản demo.
+KẾT LUẬN
+UniFlow hướng tới một hệ sinh thái hỗ trợ sinh viên trong ba hoạt động chính:
+Học tập cá nhân thông minh.
+Quản lý tài liệu và khai thác AI.
+Cộng tác thực hiện dự án nhóm.
+Năm thành viên được phân chia theo các domain nghiệp vụ độc lập, có dữ liệu và giao diện riêng nhưng cùng sử dụng một hệ thống backend và cơ sở dữ liệu thống nhất.
+Mỗi thành viên chịu trách nhiệm trọn vẹn phân hệ của mình từ giao diện, xử lý nghiệp vụ, dữ liệu, tích hợp và kiểm thử.
+Đặc biệt, việc thống nhất schema, API Contract, Git Branch và quyền sở hữu file ngay từ đầu là điều kiện quan trọng để nhóm có thể phát triển song song mà không gây xung đột khi tích hợp.
+UniFlow – A smarter way to study and work together.

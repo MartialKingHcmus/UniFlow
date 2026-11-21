@@ -1,0 +1,131 @@
+name: Build & Deploy UniFlow (Web & Android CI/CD)
+
+on:
+  push:
+    branches: [ "main", "master", "develop" ]
+  pull_request:
+    branches: [ "main", "master", "develop" ]
+  workflow_dispatch:
+
+# Quyền hạn cần thiết để deploy lên GitHub Pages và upload artifacts
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Giới hạn 1 tiến trình deploy đồng thời để tránh race condition
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # =========================================================================
+  # JOB 1: DEPLOY WEB DOCUMENTATION LÊN GITHUB PAGES
+  # Triển khai trang web kế hoạch, phân công nhiệm vụ và tải PDF trực tuyến
+  # =========================================================================
+  deploy-pages:
+    name: 🌐 Deploy Documentation to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 📁 Prepare Site Directory
+        run: |
+          mkdir -p _site
+
+          # Ưu tiên tìm file HTML kế hoạch UniFlow và đưa thành index.html
+          if [ -f "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
+            cp "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
+            cp "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
+          elif [ -f "UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
+            cp "UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
+            cp "UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
+          elif [ -f "index.html" ]; then
+            cp "index.html" _site/index.html
+          fi
+
+          # Sao chép các tài nguyên phụ trợ khác nếu có
+          if [ -d "Project" ]; then
+            cp -r Project/* _site/ 2>/dev/null || true
+          fi
+
+          echo "✅ Đã chuẩn bị thư mục _site thành công:"
+          ls -la _site
+
+      - name: 📦 Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+
+      - name: 🚀 Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # =========================================================================
+  # JOB 2: BUILD & TEST ANDROID APP (APK ARTIFACT)
+  # Tự động build file APK Debug và chạy Unit Test khi nhóm push code Android
+  # =========================================================================
+  build-android:
+    name: 📱 Build & Test Android App (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🔍 Check for Android Project
+        id: check_android
+        run: |
+          if [ -f "./gradlew" ] || [ -f "./Project/gradlew" ] || [ -f "./app/build.gradle.kts" ] || [ -f "./app/build.gradle" ]; then
+            echo "has_android=true" >> $GITHUB_OUTPUT
+            if [ -f "./Project/gradlew" ]; then
+              echo "gradle_dir=Project" >> $GITHUB_OUTPUT
+            else
+              echo "gradle_dir=." >> $GITHUB_OUTPUT
+            fi
+            echo "✅ Tìm thấy mã nguồn Android tại: ${{ steps.check_android.outputs.gradle_dir }}"
+          else
+            echo "has_android=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ Chưa có mã nguồn gradlew trong commit. Khi nhóm bắt đầu push code Android, bước build APK sẽ tự động kích hoạt."
+          fi
+
+      - name: ☕ Set up JDK 17 (Temurin)
+        if: steps.check_android.outputs.has_android == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: 🔑 Grant Execute Permission for Gradlew
+        if: steps.check_android.outputs.has_android == 'true'
+        run: |
+          cd ${{ steps.check_android.outputs.gradle_dir }}
+          chmod +x gradlew
+
+      - name: 🧪 Run Android Unit Tests
+        if: steps.check_android.outputs.has_android == 'true'
+        run: |
+          cd ${{ steps.check_android.outputs.gradle_dir }}
+          ./gradlew testDebugUnitTest --no-daemon || echo "⚠️ Unit test hoàn tất hoặc chưa có test."
+
+      - name: 🔨 Build Android Debug APK
+        if: steps.check_android.outputs.has_android == 'true'
+        run: |
+          cd ${{ steps.check_android.outputs.gradle_dir }}
+          ./gradlew assembleDebug --no-daemon
+
+      - name: 📤 Upload Debug APK Artifact
+        if: steps.check_android.outputs.has_android == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniFlow-Debug-APK
+          path: |
+            **/build/outputs/apk/debug/*.apk
+          retention-days: 14

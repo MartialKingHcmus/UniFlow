@@ -1,0 +1,1063 @@
+Mình nghĩ những điều chỉnh này làm UniFlow thực tế và khả thi hơn rất nhiều. Đặc biệt, mình đồng ý với việc bỏ các tính năng đánh giá đóng góp phức tạp và thay bằng theo dõi nhiệm vụ, deadline và trạng thái hoàn thành.
+Mình muốn định hướng UniFlow thành một sản phẩm có 3 giá trị cốt lõi:
+Study Management: Quản lý lịch học, môn học, tài liệu và kế hoạch cá nhân.
+Team Project Management: Quản lý đồ án nhóm, thành viên, nhiệm vụ, milestone và deadline.
+Student Productivity: Hỗ trợ AI, nhắc lịch, widget màn hình khóa và theo dõi tiến độ.
+Ngoài ra, có hai tính năng mang tính sản phẩm riêng biệt mà mình rất muốn giữ:
+Lock Screen Schedule: Lịch học và deadline hiển thị ngay trên màn hình khóa điện thoại.
+Buy Me a Coffee: Người dùng có thể ủng hộ nhà phát triển qua VietQR/SePay, hệ thống tự xác nhận đúng giao dịch ủng hộ chứ không ghi nhận nhầm các khoản chuyển khoản khác.
+Mình sẽ thiết kế lại toàn bộ 5 phân hệ, phân biệt rõ tính năng chính, tính năng phụ, khả năng AI, công nghệ, nguồn tham khảo và kiến thức Android có thể áp dụng.
+1. Định vị sản phẩm UniFlow mới
+AI Mobile App Design Templates | FireVibe
+Taskban, Kanban Board App by Arief Rachman on Dribbble
+I made a class schedule widget - Amber's Blog
+10
+UniFlow
+Smart Student Planner & Project Collaboration
+Một nền tảng giúp sinh viên quản lý việc học, kiểm soát deadline và hoàn thành đồ án hiệu quả hơn.
+Những vấn đề UniFlow giải quyết
+Vấn đề của sinh viên
+Giải pháp
+Lịch học nằm trên Portal, phải nhập lại thủ công
+OCR thời khóa biểu
+Hay quên lịch học, deadline
+Lịch thông minh, widget màn hình khóa
+Tài liệu nằm rải rác trong Google Drive
+Kết nối Google Drive
+Khó hiểu tài liệu và slide dài
+AI Tutor, AI Summary
+Không biết bắt đầu đồ án từ đâu
+AI Project Planner
+Khó quản lý nhiệm vụ nhóm
+Project Workspace, Task Board
+Thành viên quên deadline
+Deadline tracking, push notification
+Không biết tiến độ nhóm đang ở đâu
+Team Progress Dashboard
+Khó tìm đồng đội
+Team Finder
+Muốn ủng hộ ứng dụng miễn phí
+Buy Me a Coffee qua SePay/VietQR
+Định hướng quan trọng: UniFlow chỉ tập trung vào sinh viên. Không xây dựng hệ thống dành riêng cho giảng viên, trợ giảng hay doanh nghiệp.
+2. Phân chia lại 5 thành viên và các màn hình chức năng
+Mình giữ nguyên nguyên tắc 5 người, mỗi người có 5 chức năng chính, nhưng mở rộng danh sách tính năng để bạn có thể lựa chọn.
+Thành viên 1 – Academic Planner & Smart Schedule
+Quản lý học tập cá nhân
+AI-Driven Study Planner & Productivity App by Mostafizur Rahaman on Dribbble
+Timetable app for university :: Behance
+I made a class schedule widget - Amber's Blog
+8
+STT
+Màn hình chức năng
+Nghiệp vụ
+1
+Student Dashboard
+Tổng quan lịch học hôm nay, deadline, nhiệm vụ cần làm, các sự kiện sắp tới
+2
+Timetable Management
+Thêm, sửa, xóa thời khóa biểu; OCR từ ảnh Portal để tự động tạo lịch
+3
+Academic Calendar
+Xem lịch học, lịch thi, deadline, sự kiện theo ngày, tuần, tháng; phát hiện trùng lịch
+4
+Deadline Center
+Quản lý deadline cá nhân, trích xuất deadline từ thông báo, PDF bằng AI, xác nhận và lưu vào lịch
+5
+Smart Schedule & Widget
+Đề xuất lịch học/làm việc, hiển thị ca học tiếp theo và deadline trên widget, màn hình khóa nếu thiết bị hỗ trợ
+Tính năng bổ sung có thể phát triển:
+AI Daily Briefing: Tổng hợp việc quan trọng trong ngày.
+Exam Countdown: Đếm ngược đến lịch thi.
+Smart Reminder: Nhắc trước giờ học, giờ kiểm tra.
+Location & Room Reminder: Nhắc phòng học, cơ sở học.
+Calendar Export: Đồng bộ hoặc xuất lịch theo định dạng ICS.
+Điểm nổi bật: Lịch trên màn hình khóa
+Mình đề xuất thiết kế một widget có dạng:
+THỨ SÁU, 21 THÁNG 11
+07:15
+LỊCH HỌC TIẾP THEO
+Mobile Application Development
+07:30 – 09:30 · Phòng B.302
+Sắp học
+DEADLINE SẮP TỚI
+Mobile Assignment
+Còn 2 ngày
+Đồ án nhóm
+Còn 4 ngày
+Minh họa giao diện lịch nhanh trên màn hình khóa.
+Lưu ý kỹ thuật quan trọng: Android có hỗ trợ App Widget, nhưng việc hiển thị widget ngay trên màn hình khóa phụ thuộc phiên bản hệ điều hành và nhà sản xuất thiết bị. Google đã công bố hỗ trợ lock-screen widgets trong AOSP cho tablet và mobile sau Android 16 QPR1; không thể bảo đảm mọi điện thoại đều bật tính năng này. 
+Android Developers Blog+1
+Vì vậy, mình khuyên xây dựng đồng thời:
+Android Home Screen Widget bằng Jetpack Glance: giải pháp chính, ổn định.
+Lock Screen Widget: hỗ trợ trên thiết bị tương thích.
+Lock Screen Notification: phương án dự phòng để hiện lịch học sắp tới và deadline.
+Notification vẫn phụ thuộc quyền và cài đặt hiển thị màn hình khóa của người dùng. 
+Android Developers+1
+Thành viên 2 – AI Learning Space & Google Drive
+Không gian tài liệu và tự học
+AI-Powered Document Chat App Design by Mostafizur Rahaman on Dribbble
+Tour | Workona
+Online course app - Dark mode by Jubayer ✨ on Dribbble
+7
+STT
+Màn hình chức năng
+Nghiệp vụ
+1
+My Courses
+Quản lý các môn học, học kỳ, thông tin môn học và không gian học tập riêng
+2
+Course Resource Library
+Kết nối Google Drive, chọn tài liệu, quản lý link, phân loại tài liệu theo môn học
+3
+AI Course Tutor
+Chatbot hỏi đáp theo tài liệu đã chọn, tìm kiếm nội dung liên quan và trích dẫn trang nguồn
+4
+AI Summary & Notes
+Tóm tắt PDF, slide, tài liệu thành ghi chú có cấu trúc; lưu ghi chú cá nhân
+5
+Smart Quiz & Flashcards
+AI tạo câu hỏi trắc nghiệm, thẻ ghi nhớ, giải thích đáp án và theo dõi kết quả luyện tập
+Tính năng bổ sung:
+Document Search: Tìm kiếm nội dung trong nhiều tài liệu.
+Learning History: Lưu lịch sử học và hỏi đáp AI.
+Course Sharing: Chia sẻ tài liệu và liên kết học liệu cho thành viên trong nhóm.
+Recently Opened: Các tài liệu mới truy cập.
+Google Drive – Có thể kết nối mà không phải tải file lên UniFlow không?
+Khả thi
+Mình rất khuyến khích dùng Google Drive thay vì xây dựng một hệ thống upload và quản lý file riêng.
+Có hai cách triển khai:
+Cách 1 – Android Storage Access Framework (dễ triển khai)
+Người dùng nhấn chọn tài liệu.
+Android mở trình chọn file hệ thống.
+Người dùng có thể chọn tài liệu từ Google Drive nếu Drive cung cấp document provider trên thiết bị.
+UniFlow nhận URI của file để đọc nội dung.
+Ứng dụng lưu thông tin tham chiếu thay vì tự xây dựng một kho file riêng.
+Android hỗ trợ truy cập các document provider, bao gồm cả dịch vụ lưu trữ đám mây, thông qua Storage Access Framework. 
+Android Developers+1
+Cách 2 – Tích hợp Google Drive chính thức (mình ưu tiên về lâu dài)
+UniFlow
+Connect Google Drive
+Người dùng cấp quyền truy cập theo lựa chọn
+My Google Drive
+Mobile_Development.pdf
+PDF · Tài liệu môn học
+Đã chọn
+Operating_System.docx
+DOCX · Tài liệu môn học
+Đã chọn
+UniFlow Resource Library
+Lưu file ID, tên, loại tài liệu, link Drive và trạng thái truy cập
+Google có Google Picker hỗ trợ ứng dụng desktop và mobile, cho phép người dùng chọn file trực tiếp từ Drive và cấp quyền truy cập cho ứng dụng. 
+Google for Developers
+Mình đề xuất dùng OAuth scope drive.file, chỉ cấp quyền với những file người dùng chủ động chọn hoặc chia sẻ cho UniFlow, thay vì yêu cầu quyền truy cập toàn bộ Drive. 
+Google for Developers+1
+Có một điểm cần hiểu rõ: UniFlow không cần lưu bản sao file lên Firebase Storage. Tuy nhiên, khi AI đọc tài liệu, nội dung vẫn phải được truy cập và gửi tới dịch vụ AI hoặc hệ thống xử lý tài liệu. Nếu sử dụng Gemini File Search để lập chỉ mục, nội dung được đưa vào kho tìm kiếm AI riêng. Người dùng cần đồng ý với việc xử lý này.
+Đối với tài liệu đồ án nhóm, UniFlow có thể lưu link thư mục Drive chung. Các thành viên vẫn cần được chủ sở hữu cấp quyền trên Google Drive.
+Thành viên 3 – Project Workspace & Task Management
+Phân hệ quan trọng nhất của làm việc nhóm
+Kanban Board UI by Budiarti R. on Dribbble
+Taskly – Task & Team Management Mobile App UI by SHEIKH NAEEM on Dribbble
+Quire Mobile App — Chieh-Hsi Chen
+12
+Mình muốn phân hệ này thực sự có chiều sâu nghiệp vụ, không chỉ là danh sách công việc.
+STT
+Màn hình chức năng
+Nghiệp vụ
+1
+Project Dashboard & Creation
+Tạo dự án, nhập tên, mô tả, môn học, deadline tổng thể, quản lý các dự án đang tham gia
+2
+Team Management & Invitation
+Thêm thành viên qua email, username, mã mời hoặc liên kết mời; quản lý trưởng nhóm và thành viên
+3
+Project Task Board
+Quản lý nhiệm vụ dạng Kanban: To Do, In Progress, Review, Done, Blocked
+4
+Task Detail & Deadline Management
+Tạo task, phân công người thực hiện, đặt ưu tiên, deadline, checklist, cập nhật trạng thái và ghi chú
+5
+Milestone & Project Timeline
+Tạo các giai đoạn dự án, gắn task vào milestone, đặt ngày bắt đầu, ngày kết thúc và theo dõi tiến độ
+Các nghiệp vụ quan trọng phải có
+Quản lý thành viên:
+Trưởng nhóm tạo dự án.
+Sinh mã mời hoặc link mời.
+Sinh viên khác nhập mã hoặc mở link.
+Gửi yêu cầu tham gia.
+Trưởng nhóm duyệt hoặc từ chối.
+Thành viên được thêm vào dự án.
+Quản lý nhiệm vụ:
+Trưởng nhóm tạo task.
+Chỉ định người phụ trách.
+Đặt deadline.
+Thành viên nhận thông báo khi được giao việc.
+Thành viên tự cập nhật trạng thái.
+Khi hoàn thành, hệ thống ghi nhận người cập nhật và thời gian hoàn thành.
+Theo dõi deadline:
+Nhắc trước hạn 24 giờ.
+Nhắc trước hạn 1 giờ.
+Khi quá hạn, task tự động hiển thị trạng thái quá hạn nếu chưa hoàn thành.
+Cập nhật lại deadline khi nhóm thống nhất thay đổi.
+Các thành viên có thể xem deadline của toàn bộ dự án.
+Các mốc nhắc 24 giờ và 1 giờ là cấu hình mặc định đề xuất, người dùng có thể thay đổi.
+Milestone là gì trong UniFlow?
+Ví dụ nhóm làm đồ án môn Mobile:
+Project: UniFlow Development
+Ví dụ dự án học thuật
+Milestone 1 – Phân tích & thiết kế
+Hoàn thành
+4/4 nhiệm vụ hoàn thành
+Milestone 2 – Phát triển chức năng
+Đang thực hiện
+6/10 nhiệm vụ hoàn thành
+Milestone 3 – Tích hợp hệ thống
+Chưa bắt đầu
+0/5 nhiệm vụ hoàn thành
+Milestone 4 – Kiểm thử & hoàn thiện
+Chưa bắt đầu
+0/4 nhiệm vụ hoàn thành
+Milestone là cột mốc lớn của dự án. Mỗi milestone chứa nhiều task, có thời gian bắt đầu, deadline và tiến độ được tính từ trạng thái các task.
+Tính năng bổ sung:
+AI Project Planner: Phân tích đề bài và đề xuất milestone, task.
+Task Dependency: Công việc A phải hoàn thành trước khi B bắt đầu.
+Project Resource Links: Gắn thư mục Google Drive và GitHub repository vào dự án.
+Task Comment: Bình luận, trao đổi trong từng nhiệm vụ.
+Project Templates: Tạo dự án từ mẫu có sẵn.
+Thành viên 4 – Team Collaboration & Focus
+Tăng khả năng phối hợp nhóm
+Download Wrike app for iOS & Android | Try free mobile app
+Kaveri Priya Putti
+Learning App - Chat by Aleksandra Niewiadomska-Ptak for Software Mansion on Dribbble
+9
+STT
+Màn hình chức năng
+Nghiệp vụ
+1
+Team Chat & Discussion
+Trao đổi trong nhóm, gửi tin nhắn, phản hồi và thảo luận
+2
+Live Team Activity
+Hiển thị trạng thái thành viên: đang tập trung, đang bận, sẵn sàng hỗ trợ, cần trợ giúp
+3
+Group Focus Session
+Tổ chức phiên Pomodoro chung, đặt mục tiêu, đồng bộ bộ đếm giờ
+4
+SOS Collaboration
+Gửi yêu cầu hỗ trợ về lập trình, debug, review, brainstorm; thành viên khác nhận và tham gia
+5
+Project Activity Feed
+Theo dõi các thay đổi trong dự án: task mới, thay đổi deadline, cập nhật trạng thái, thành viên tham gia
+Tính năng bổ sung:
+Group Study Room: Phòng học tập trung chung.
+Shared Notes: Ghi chú chung của nhóm.
+Team Calendar: Lịch làm việc và lịch họp của nhóm.
+Quick Poll: Bình chọn thời gian họp hoặc lựa chọn phương án.
+Voice Message: Gửi tin nhắn thoại.
+Mình đã bỏ AI Meeting Assistant theo yêu cầu. Thay vào đó, nhóm có thể sử dụng Task Comment, Team Chat và Project Activity Feed để giải quyết nhu cầu trao đổi mà không phải xây dựng xử lý ghi âm, chuyển giọng nói và phân tích cuộc họp.
+Thành viên 5 – Team Progress & Tracking
+Theo dõi tiến độ, không đánh giá đóng góp
+Project Management by Raju Husen ✪ for Piqo Studio on Dribbble
+Project Management App by Ronas IT | UI/UX Team on Dribbble
+Shop Contributor Dashboard UI Kit by NanoAgency ~ EpicPxls
+10
+Mình hoàn toàn đồng ý với bạn: không nên đánh giá ai đóng góp nhiều hay ít bằng những dữ liệu khó xác minh.
+Thay vào đó, UniFlow chỉ ghi nhận những gì hệ thống thực sự biết: nhiệm vụ được giao, trạng thái do thành viên cập nhật và thời điểm cập nhật.
+STT
+Màn hình chức năng
+Nghiệp vụ
+1
+Team Progress Dashboard
+Tổng quan số task, task hoàn thành, đang thực hiện, bị chặn, quá hạn
+2
+Member Task Overview
+Xem nhiệm vụ của từng thành viên, số lượng hoàn thành, đang làm và chưa hoàn thành
+3
+Deadline Tracking
+Theo dõi deadline sắp tới, quá hạn, hoàn thành đúng hạn và hoàn thành trễ
+4
+Milestone Progress Tracker
+Theo dõi tiến độ từng milestone, số task đã hoàn thành và thời hạn còn lại
+5
+Project Progress Report
+Tự động tổng hợp trạng thái công việc, deadline, milestone và các nhiệm vụ tồn đọng
+Ví dụ màn hình theo dõi thành viên
+Thành viên
+Tổng task
+Hoàn thành
+Quá hạn
+Nguyễn A
+8
+6
+0
+Trần B
+7
+4
+1
+Lê C
+6
+5
+0
+Phạm D
+5
+3
+1
+Võ E
+6
+6
+0
+Dữ liệu minh họa. Không dùng bảng này để xếp hạng năng lực hoặc chất lượng đóng góp.
+Các chỉ số sẽ được tính tự động:
+Tỷ lệ hoàn thành = Task Done / Tổng Task.
+Tỷ lệ đúng hạn = Task hoàn thành trước hoặc đúng deadline / Tổng task đã hoàn thành.
+Task quá hạn = Deadline đã qua và trạng thái chưa Done.
+Milestone progress = Số task Done / Tổng task thuộc milestone.
+Không có điểm đóng góp, không có xếp hạng ai làm nhiều hơn ai, không cần upload bằng chứng hoàn thành.
+3. Buy Me a Coffee – Tính năng ủng hộ nhà phát triển
+Có thể triển khai bằng SePay + VietQR
+Đây là tính năng mình nghĩ nên có vì UniFlow là ứng dụng miễn phí, bạn tự bỏ công sức phát triển và duy trì.
+Mình đề xuất đặt tại:
+Profile → Support UniFlow → Mời mình một ly cà phê ☕
+Buy Me A Coffee Introduces Monthly Support for Recurring Creator Support — Lindsey Gamble
+When you receive emails claiming to be "sent from the bank," you should immediately suspect a scam.
+Help Center
+7
+3.1. Các màn hình cần có
+STT
+Màn hình
+Chức năng
+1
+Support UniFlow
+Giới thiệu ứng dụng, chọn mức ủng hộ, nhập tên hiển thị và lời nhắn
+2
+Coffee Payment QR
+Tạo mã QR theo số tiền và mã giao dịch riêng, hiển thị thông tin nhận tiền
+3
+Payment Status
+Hiển thị đang chờ thanh toán, xác nhận thành công hoặc hết hạn
+4
+Supporter Wall
+Danh sách những người đã ủng hộ, lời cảm ơn và số tiền nếu người ủng hộ đồng ý công khai
+5
+Support Management
+Khu vực riêng của chủ ứng dụng để xem lịch sử, số tiền, mã giao dịch và trạng thái thanh toán
+Đây là nhóm màn hình bổ sung, không cần lấy mất 5 màn hình chức năng học tập của thành viên nào.
+3.2. Vấn đề bạn quan tâm: Làm sao phân biệt tiền mời cà phê với những khoản chuyển khoản khác?
+Đây là phần quan trọng nhất.
+Mình đề xuất dùng mã giao dịch riêng cho mỗi lần tạo yêu cầu ủng hộ, không dùng một nội dung chuyển khoản chung.
+Ví dụ:
+Người dùng chọn ủng hộ 20.000 đồng.
+UniFlow tạo một yêu cầu:
+Yêu cầu ủng hộ
+20.000đ
+Mã giao dịch riêng
+UFCF12345678
+Sao chép
+Nội dung chuyển khoản
+UFCF12345678
+Đang chờ thanh toán
+Mỗi lần tạo yêu cầu sẽ có một mã khác nhau, kể cả khi hai người cùng chọn 20.000 đồng.
+Quy trình xử lý
+SePay + VietQR Payment Flow
+Tạo yêu cầu ủng hộ
+Backend tạo mã riêng, số tiền và trạng thái PENDING.
+Sinh mã QR VietQR
+QR chứa số tài khoản, ngân hàng, số tiền và nội dung chuyển khoản riêng.
+Người dùng chuyển khoản
+Người ủng hộ quét QR bằng ứng dụng ngân hàng và xác nhận giao dịch.
+SePay nhận giao dịch
+SePay gửi thông tin giao dịch vào Webhook Backend khi tiền vào tài khoản.
+Backend đối chiếu giao dịch
+Kiểm tra mã giao dịch, số tiền, tài khoản nhận, chiều giao dịch và trạng thái yêu cầu.
+Xác nhận thành công
+Nếu khớp, cập nhật trạng thái PAID, ghi nhận người ủng hộ và thông báo về UniFlow.
+SePay có tài liệu chính thức về tạo QR động và kết hợp webhook để tự động xác nhận khi tiền vào tài khoản. 
+SePay Developer+1
+Làm sao bỏ qua các giao dịch không phải mời cà phê?
+Mình đề xuất cấu hình SePay nhận diện mã thanh toán với:
+Tiền tố: UFCF
+Hậu tố: 8 chữ số.
+Chỉ nhận giao dịch tiền vào.
+Chỉ gửi webhook có mã thanh toán thuộc tiền tố UFCF.
+SePay hỗ trợ cấu hình tiền tố, độ dài hậu tố và bộ lọc webhook theo mã thanh toán. 
+SePay Developer+1
+Ví dụ:
+Giao dịch
+Nội dung chuyển khoản
+Kết quả
+Người mời cà phê A
+UFCF12345678
+Đối chiếu
+Người mời cà phê B
+UFCF87654321
+Đối chiếu
+Chuyển khoản cá nhân
+Chuyen tien ca nhan
+Bỏ qua
+Chuyển khoản khác
+THANHTOAN123
+Bỏ qua
+Mã cà phê đúng nhưng sai số tiền
+UFCF12345678
+Kiểm tra thêm
+Backend chỉ ghi nhận là ủng hộ khi tìm thấy yêu cầu tương ứng và số tiền thực nhận khớp với số tiền yêu cầu.
+Không được xác nhận chỉ dựa vào số tiền, vì có thể có nhiều người chuyển cùng một mức tiền.
+Các lớp bảo vệ cần có:
+Xác thực webhook bằng HMAC-SHA256.
+Kiểm tra đúng tài khoản ngân hàng nhận tiền.
+Kiểm tra transferType = in.
+Kiểm tra mã UFCF tồn tại và còn hiệu lực.
+Kiểm tra số tiền chính xác.
+Dùng sepay_id làm khóa duy nhất để tránh ghi nhận giao dịch trùng khi webhook gửi lại.
+SePay đã có ví dụ Node.js triển khai HMAC-SHA256 và chống trùng giao dịch bằng khóa duy nhất. 
+SePay Developer+1
+3.3. Database cho tính năng ủng hộ
+Bảng
+Trường quan trọng
+SupportIntents
+id, payment_code, amount, status, expires_at
+SupporterInfo
+intent_id, display_name, message, show_publicly
+BankTransactions
+sepay_id, code, amount, transaction_date, reference_code
+SupportRecords
+id, intent_id, transaction_id, confirmed_at
+Mình khuyên tên người ủng hộ được nhập tự nguyện, có tùy chọn ẩn danh. Không nên tự động công khai tên hoặc thông tin tài khoản ngân hàng của người chuyển khoản.
+Lưu ý kiến trúc: QR được tạo ở ứng dụng hoặc backend, nhưng webhook phải được xử lý ở backend. Không để Android app tự xác nhận thanh toán bằng kết quả hiển thị từ ứng dụng ngân hàng.
+4. Những tính năng hệ thống bổ sung – Không tính vào 25 màn hình chính
+Mình muốn tách rõ các tính năng dùng chung để khi chia việc không bị nhầm thành các phân hệ riêng.
+4.1. Authentication & Account
+Màn hình
+Chức năng
+Welcome / Onboarding
+Giới thiệu UniFlow
+Login
+Đăng nhập bằng email/password hoặc Google
+Register
+Đăng ký tài khoản
+Forgot Password
+Khôi phục mật khẩu
+Profile
+Thông tin cá nhân, avatar, tên hiển thị
+Account Settings
+Cài đặt tài khoản và quyền riêng tư
+Connected Accounts
+Kết nối Google Drive, GitHub
+Notification Settings
+Cấu hình thông báo
+Support UniFlow
+Mời cà phê
+Logout
+Đăng xuất
+Đăng nhập bên thứ ba
+Mình đề xuất:
+Google Sign-In: ưu tiên.
+Email/Password: dự phòng.
+GitHub Login: tùy chọn, hữu ích cho sinh viên IT.
+Facebook Login: có thể bỏ để tránh phát triển quá nhiều phương thức.
+Trong tài liệu môn Mobile của bạn có Firebase Authentication, Google Sign-In và Facebook Login. Đây là phần có thể tận dụng trực tiếp.
+Quan trọng: Đăng nhập Google không đồng nghĩa với việc UniFlow đã có quyền truy cập Google Drive. Muốn đọc file Drive phải xin thêm quyền OAuth riêng.
+4.2. Notification Center
+Thông báo tập trung:
+Lịch học sắp tới.
+Deadline cá nhân.
+Deadline nhóm.
+Được giao nhiệm vụ.
+Được mời vào dự án.
+Có thành viên tham gia nhóm.
+Task được cập nhật trạng thái.
+Milestone sắp đến hạn.
+Phiên tập trung nhóm bắt đầu.
+Giao dịch mời cà phê thành công.
+4.3. Các chức năng dùng chung khác
+Tìm kiếm toàn ứng dụng.
+Đồng bộ dữ liệu.
+Hỗ trợ offline.
+Quản lý theme sáng/tối.
+Deep Link mở thẳng dự án hoặc nhiệm vụ.
+Android Home Screen Widget.
+Lock Screen Notification/Widget tương thích.
+5. Đánh giá khả năng triển khai AI
+Đây là phần mình muốn bạn cân nhắc kỹ nhất. Mình không muốn nhóm gắn nhãn AI cho mọi tính năng chỉ để đồ án trông hiện đại.
+Mình phân biệt ba nhóm:
+AI dễ triển khai: dùng mô hình có sẵn, đầu vào và đầu ra rõ.
+AI trung bình: cần kết hợp xử lý dữ liệu, prompt, kiểm tra kết quả.
+AI khó hơn: cần xây dựng pipeline dữ liệu, truy xuất và đánh giá độ chính xác.
+5.1. Bảng đánh giá AI của UniFlow
+Tính năng
+Độ khả thi
+Độ phức tạp
+OCR thời khóa biểu
+Khá
+Trung bình
+AI trích xuất deadline
+Cao
+Thấp – trung bình
+AI Smart Planner
+Khá
+Trung bình
+AI Course Tutor (RAG)
+Khá
+Cao
+AI Summary & Notes
+Cao
+Thấp – trung bình
+AI Quiz & Flashcards
+Cao
+Trung bình
+AI Project Planner
+Khá
+Trung bình
+5.2. Phân tích từng tính năng
+A. OCR thời khóa biểu
+Khả thi mức khá
+Đầu vào: ảnh chụp Portal hoặc ảnh thời khóa biểu.
+Xử lý:
+Camera hoặc thư viện ảnh lấy hình.
+ML Kit OCR nhận diện văn bản.
+Bộ xử lý nhận diện cấu trúc thứ, tiết, mã môn, phòng học.
+AI chuẩn hóa kết quả thành JSON.
+Người dùng kiểm tra và xác nhận trước khi lưu.
+Ví dụ dữ liệu AI trả về:
+{
+  "course": "Mobile Application Development",
+  "day": "Monday",
+  "start_time": "07:30",
+  "end_time": "09:30",
+  "room": "B.302"
+}
+Điểm khó là bảng thời khóa biểu có các ô gộp, nhiều cột và nhiều định dạng Portal khác nhau. OCR chỉ đọc chữ không đồng nghĩa với hiểu đúng cấu trúc bảng.
+MVP nên hỗ trợ một vài định dạng thời khóa biểu cụ thể và luôn có bước xác nhận.
+Nguồn tham khảo:
+Google ML Kit Samples
+ML Kit Text Recognition
+ML Kit có thể xử lý nhận diện văn bản trực tiếp trên thiết bị, kể cả offline. 
+Google for Developers+1
+B. AI Deadline Scanner
+Rất nên triển khai
+Đầu vào:
+Thông báo môn học.
+Nội dung văn bản.
+Nội dung PDF được lấy từ Google Drive.
+Ví dụ:
+Tuần sau nhóm nộp bản thiết kế trước thứ 6, ngày 28/11.
+AI trích xuất:
+{
+  "title": "Nộp bản thiết kế",
+  "due_date": "2026-11-28",
+  "type": "group_assignment",
+  "confidence": 0.95
+}
+Sau đó:
+Hiển thị kết quả.
+Cho người dùng chỉnh sửa.
+Xác nhận tạo deadline.
+Đồng bộ vào Calendar và Widget.
+Đây là bài toán rất phù hợp với mô hình ngôn ngữ vì đầu vào là ngôn ngữ tự nhiên, đầu ra có cấu trúc.
+C. AI Course Tutor – RAG
+Có chiều sâu, nhưng khó nhất
+Ví dụ sinh viên hỏi:
+Trong tài liệu Mobile, sự khác nhau giữa SQLite và Realm là gì?
+Hệ thống phải:
+Lấy tài liệu đã chọn từ Drive.
+Đọc nội dung tài liệu.
+Chia tài liệu thành các đoạn nhỏ.
+Tạo chỉ mục tìm kiếm.
+Tìm những đoạn liên quan đến câu hỏi.
+Gửi nội dung tìm được cho AI.
+Trả lời kèm nguồn và trang tài liệu.
+Đây là mô hình RAG (Retrieval-Augmented Generation).
+Có hai hướng:
+Gemini File Search: Google xử lý việc chia đoạn, embedding và tìm kiếm giúp bạn. Ít phải tự xây dựng pipeline hơn. 
+Google Codelabs+1
+LlamaIndex + pgvector: Tự xây dựng pipeline, quản lý chunking, embeddings, vector search và retrieval. Linh hoạt nhưng phức tạp hơn. 
+GitHub+1
+Nguồn:
+LlamaIndex GitHub
+pgvector GitHub
+Gemini File Search Codelab
+Mình khuyên nhóm dùng Gemini File Search cho bản đầu tiên, nhưng phải hiểu rõ tài liệu được gửi vào kho xử lý AI và cần có sự đồng ý của người dùng.
+D. AI Summary & Notes
+Dễ triển khai hơn RAG
+Đầu vào: tài liệu PDF hoặc slide.
+AI:
+Tóm tắt theo chương.
+Rút ra ý chính.
+Giải thích thuật ngữ.
+Tạo ghi chú dạng bullet.
+Tạo câu hỏi ôn tập.
+Phần này có thể sử dụng chung API AI với Course Tutor, không phải xây dựng một hệ thống AI hoàn toàn khác.
+E. AI Quiz & Flashcards
+Khả thi cao
+Đầu vào: nội dung tài liệu.
+Đầu ra:
+Câu hỏi.
+4 đáp án.
+Đáp án đúng.
+Giải thích.
+Thẻ ghi nhớ.
+Yêu cầu quan trọng: người dùng có thể chỉnh sửa câu hỏi AI tạo ra, không mặc định coi mọi đáp án AI là chính xác.
+F. AI Project Planner
+Khá khả thi
+Đầu vào:
+Tên đồ án.
+Mô tả yêu cầu.
+Deadline tổng.
+Số lượng thành viên.
+Những đầu ra cần hoàn thành.
+AI đề xuất:
+Milestone.
+Task.
+Người phụ trách đề xuất.
+Thời gian thực hiện.
+Thứ tự phụ thuộc.
+Sau đó trưởng nhóm chỉnh sửa và xác nhận.
+AI không tự giao việc cho thành viên khi chưa có sự đồng ý của trưởng nhóm.
+G. AI Smart Planner
+Khá khả thi
+Kết hợp AI với thuật toán lập lịch.
+Ví dụ:
+Thứ 2 có lịch học buổi sáng.
+Thứ 3 phải nộp bài.
+Thứ 5 có deadline đồ án.
+AI gợi ý phân bổ thời gian, nhưng việc sắp lịch cuối cùng phải dựa trên những ràng buộc cụ thể: thời gian rảnh, lịch học, độ ưu tiên và thời lượng dự kiến.
+Mình khuyên không để LLM tự tính toàn bộ lịch bằng câu trả lời văn bản.
+5.3. Những nguồn GitHub và tài liệu nên sử dụng
+Mình chọn các nguồn có mã nguồn thực tế, ưu tiên tài liệu chính thức thay vì những repository demo không rõ chất lượng.
+Google ML Kit Logo PNG Vector (AI) Free Download
+1. Google ML Kit
+Nên dùng
+Nhận diện văn bản từ ảnh.
+OCR thời khóa biểu.
+Xử lý ảnh trên thiết bị.
+GitHub – ML Kit Samples
+Gemini – Google’s AI Assistant for Smart Conversations & Productivity – Daidu.ai
+2. Google Gen AI SDK
+Nên dùng
+Kết nối Gemini API.
+Sinh JSON có cấu trúc.
+Tóm tắt, trích xuất deadline, lập kế hoạch.
+GitHub – Google Gen AI SDK
+Manual da API Gemini  |  Gemini API  |  Google AI for Developers
+3. Gemini Cookbook
+Ví dụ xử lý PDF, hình ảnh và nội dung đa phương thức.
+Hướng dẫn tích hợp Gemini.
+Các mẫu xử lý dữ liệu.
+GitHub – Gemini Cookbook
+LlamaIndex IA - Construye agentes LLM sobre datos empresariales
+4. LlamaIndex
+Xây dựng RAG.
+Đọc và chia nhỏ tài liệu.
+Truy xuất thông tin.
+Tạo hệ thống hỏi đáp theo học liệu.
+GitHub – LlamaIndex
+How to Install and Configure PGVector - A Detailed Guide
+5. pgvector
+Lưu embeddings.
+Tìm kiếm tài liệu theo ngữ nghĩa.
+Là nền tảng cho RAG tự quản lý.
+GitHub – pgvector
+Kiến trúc AI mình khuyên dùng:
+UniFlow Android
+Kotlin • Jetpack Compose • Camera • Drive Picker
+Backend API
+Node.js • Express • Authentication • Business Logic
+ML Kit
+OCR trên Android
+Gemini API
+AI và RAG
+Không nên gọi Gemini trực tiếp từ Android bằng API key cố định trong mã nguồn. Backend sẽ giữ secret key, kiểm soát quyền truy cập và giới hạn số lần sử dụng. Google cũng khuyến nghị triển khai server-side để bảo vệ API key. 
+GitHub
+6. Đối chiếu với kiến thức môn Mobile bạn đã học
+Mình đã kiểm tra nội dung trong file Mobile Software Development.zip bạn gửi, thay vì chỉ dựa trên danh sách công nghệ mình từng đề xuất.
+Dưới đây là những bài học thực sự có trong tài liệu và cách áp dụng vào UniFlow.
+6.1. Bản đồ kiến thức theo tuần
+Tuần
+Tài liệu trong ZIP
+Nội dung được học
+W01
+A02 – Kotlin
+Cú pháp Kotlin, kiểu dữ liệu, hàm, lambda
+W01
+A03 – Android Development Introduction
+Android OS, Manifest, thành phần Android, thiết bị và phần cứng
+W02
+A04 – Life Cycle and Basic App
+Activity Lifecycle, ứng dụng Android cơ bản
+W02
+A05.a – MVC
+MVC, MVVM, ViewModel, UI State
+W02
+A05.b – Activity and Fragment
+Activity, Intent, Fragment
+W03
+A06 – ConstraintLayout
+Thiết kế giao diện responsive
+W03
+A07 – Basic Controls and Layouts
+Control, Widget, Layout
+W03
+A12 – Fonts, Resources, Files and Preferences
+Resources, đọc file, lưu Preferences
+W04
+A08 – List-based Widgets
+ListView, RecyclerView
+W04
+A13.1 – XML and JSON
+Đọc, ghi, phân tích XML/JSON
+W05
+A18 – Jetpack Compose
+Composable, State, Recomposition, Scaffold, LazyColumn, Navigation
+W06
+A13.3 – Realm
+Cơ sở dữ liệu Realm, truy vấn và transaction
+W07-a
+A09 – Pop-up messages, Dialogs and Toast
+Toast, Dialog, DatePicker, TimePicker, ProgressBar, Thread
+W07-a
+A13.2 – SQLite
+SQLite và Room Persistence Library
+W07-b
+A15.1 – Webservices2
+REST API, HTTP/HTTPS, JSON, Retrofit
+W07-b
+A15.2 – Firebase Auth
+Authentication, Email/Password, Google Sign-In, Facebook Login
+W07-b
+A15.3 – Firebase Realtime Database + Cloud Storage
+Realtime Database, Firestore, Cloud Storage, Cloud Messaging
+6.2. Áp dụng từng kiến thức vào UniFlow
+Đây là bảng mình muốn bạn giữ lại khi chia việc cho nhóm.
+Thành viên
+Chức năng
+Kiến thức đã học áp dụng
+Cần học thêm
+1
+Dashboard, Calendar
+Compose, State, Lifecycle
+Calendar integration
+1
+OCR thời khóa biểu
+Kotlin, Intent, Camera cơ bản
+CameraX, ML Kit, OCR parser
+1
+Deadline
+DatePicker, TimePicker, SQLite/Room
+FCM, background scheduling
+1
+Widget
+Kotlin, State, dữ liệu cục bộ
+AppWidget, Jetpack Glance
+2
+My Courses
+Compose, LazyColumn, RecyclerView
+Không nhiều
+2
+Google Drive
+Intent, REST, OAuth nền tảng
+Google Picker, Drive API
+2
+AI Tutor
+REST API, JSON, Files
+Gemini, RAG, embeddings
+2
+Summary/Quiz
+REST API, JSON
+Prompt engineering, structured output
+3
+Project Workspace
+Compose, MVVM, State
+Firestore data modeling
+3
+Team Management
+Firebase Auth, Realtime Database
+Firestore Security Rules
+3
+Task Board
+LazyColumn, RecyclerView, Room
+Realtime synchronization
+3
+Deadline & Milestone
+DatePicker, SQLite/Room
+FCM, scheduled notifications
+4
+Team Chat
+Compose, JSON, Realtime Database
+Realtime chat, pagination
+4
+Live Activity
+Firebase Realtime Database
+Presence, online/offline state
+4
+Group Focus
+Kotlin, State, Lifecycle
+Timer/background handling
+4
+SOS
+REST, Firebase
+Push notification
+5
+Progress Dashboard
+Compose, LazyColumn, SQLite
+Chart library
+5
+Member Task Tracking
+Firebase Realtime Database/Firestore
+Query, aggregation
+5
+Deadline Tracking
+DatePicker, Room
+Background notification
+5
+Milestone Tracking
+Room, JSON, Compose
+Không nhiều
+5
+Progress Report
+Files, JSON, REST
+Xuất PDF/Excel nếu cần
+Những kiến thức nhóm có thể tái sử dụng trực tiếp
+Đã học
+Nền tảng triển khai
+Kotlin.
+Android Activity, Intent, Fragment, Lifecycle.
+MVC/MVVM và ViewModel.
+Jetpack Compose.
+RecyclerView, LazyColumn.
+SQLite và Room.
+Realm.
+JSON/XML.
+REST API và Retrofit.
+Firebase Authentication.
+Firebase Realtime Database và Firestore.
+Firebase Cloud Storage.
+Những kiến thức cần tự nghiên cứu thêm
+Cần học thêm
+Phần mở rộng của đồ án
+CameraX và ML Kit OCR.
+Google Drive API, Google Picker.
+Google OAuth scope cho Drive.
+Jetpack Glance và Android App Widget.
+Firebase Cloud Messaging implementation.
+Gemini API, prompt engineering, RAG.
+Node.js/Express hoặc Firebase Cloud Functions.
+SePay Webhook, VietQR, HMAC-SHA256.
+GitHub API nếu tích hợp repository.
+Một điểm đáng chú ý: tài liệu Firebase có đề cập Cloud Messaging, nhưng mình không thấy phần triển khai thông báo đẩy được trình bày sâu như phần Authentication và Realtime Database. Vì vậy, hãy xem FCM là phần cần bổ sung thực hành, không nên mặc định nhóm đã nắm toàn bộ.
+Kết luận về kiến thức môn học: UniFlow tận dụng được khá nhiều kiến thức Mobile đã học, đặc biệt là Compose, Room, Retrofit và Firebase. Những phần AI, Google Drive và SePay là phần mở rộng có giá trị để chứng minh khả năng tự nghiên cứu của nhóm.
+7. Kiến trúc công nghệ mình đề xuất cho UniFlow
+Sau khi đối chiếu với tài liệu môn học, mình nghiêng về việc sử dụng Firebase làm nền tảng chính thay vì đưa quá nhiều công nghệ mới vào đồ án.
+UniFlow – System Architecture
+ANDROID APPLICATION
+Kotlin • Jetpack Compose • MVVM • Navigation
+Local Data
+Room • Preferences
+Remote Data
+Firebase SDK • REST
+BACKEND SERVICES
+Node.js • Express • Firebase Admin SDK
+AI Services
+Gemini • ML Kit • RAG
+External Services
+Google Drive • SePay • VietQR
+Công nghệ chính
+Thành phần
+Công nghệ
+Vai trò
+Android
+Kotlin
+Ngôn ngữ phát triển
+UI
+Jetpack Compose
+Giao diện
+Architecture
+MVVM
+Tổ chức mã nguồn
+Local DB
+Room
+Lưu lịch, cache, dữ liệu offline
+Authentication
+Firebase Auth
+Email, Google Login
+Database
+Cloud Firestore
+Lưu dữ liệu học tập và nhóm
+Realtime
+Firestore Listeners
+Đồng bộ task, chat, trạng thái
+Notification
+FCM
+Nhắc deadline và lịch học
+Backend
+Node.js + Express
+Xử lý nghiệp vụ và AI
+AI
+Gemini API
+Xử lý nội dung, RAG
+OCR
+ML Kit
+Đọc thời khóa biểu
+File
+Google Drive API
+Tài liệu bên ngoài
+Payment
+SePay + VietQR
+Ủng hộ ứng dụng
+Vì sao chọn Firestore?
+Dữ liệu được tổ chức theo collections và documents.
+Hỗ trợ truy vấn theo điều kiện và sắp xếp.
+Có khả năng đồng bộ realtime.
+Phù hợp với dự án, thành viên, nhiệm vụ và tin nhắn.
+Không nhất thiết phải dùng cả Realtime Database và Firestore. Với phiên bản đồ án, Firestore có thể xử lý phần lớn nghiệp vụ. Nếu cần trạng thái online/presence chuyên sâu thì mới cân nhắc bổ sung Realtime Database.
+Cấu trúc dữ liệu cần thống nhất
+Collection
+Nội dung
+users
+Tài khoản sinh viên
+courses
+Môn học
+schedules
+Thời khóa biểu
+deadlines
+Deadline cá nhân
+course_resources
+Tài liệu và liên kết Drive
+projects
+Dự án nhóm
+project_members
+Thành viên dự án
+milestones
+Các cột mốc
+tasks
+Nhiệm vụ
+task_status_logs
+Lịch sử thay đổi trạng thái
+chat_messages
+Tin nhắn nhóm
+focus_sessions
+Phiên tập trung
+notifications
+Thông báo
+support_intents
+Yêu cầu mời cà phê
+bank_transactions
+Giao dịch SePay
+Không cần có bảng contribution_evidence, peer_reviews hay hệ thống điểm đóng góp nữa.
+8. Milestone triển khai đồ án cho 5 thành viên
+Mình đề xuất chia thành 6 milestone phát triển. Đây là các cột mốc của chính nhóm làm đồ án, khác với milestone bên trong một dự án mà người dùng tạo trên UniFlow.
+UniFlow Development Roadmap
+M0 – Requirement & Architecture
+Chốt 25 màn hình chính.
+Vẽ Use Case và ERD.
+Thiết kế Figma.
+Thống nhất Firebase Schema, API Contract.
+Chia quyền và nhiệm vụ 5 thành viên.
+Nền tảng bắt buộc
+M1 – Core Application
+Login, Register, Google Sign-In.
+Navigation và giao diện chung.
+Firebase Auth.
+Firestore.
+Room và đồng bộ dữ liệu cơ bản.
+Nền tảng bắt buộc
+M2 – Personal Study Management
+Thời khóa biểu.
+Calendar và Deadline.
+Quản lý môn học.
+Google Drive.
+AI Tutor và tài liệu học tập.
+M3 – Team Project Management
+Tạo dự án.
+Mời thành viên.
+Task Board.
+Deadline nhóm.
+Milestone và Timeline.
+M4 – Collaboration & Intelligence
+Team Chat.
+Group Focus.
+SOS Collaboration.
+Progress Dashboard.
+AI Planner.
+Widget và thông báo.
+M5 – Integration & Finalization
+SePay/VietQR.
+Buy Me a Coffee.
+Kiểm thử 25 màn hình.
+Kiểm thử AI và dữ liệu.
+Kiểm thử phân quyền.
+Hoàn thiện UI/UX, tài liệu và demo.
+Sẵn sàng demo
+Phân chia trách nhiệm tích hợp
+Để tránh phụ thuộc lẫn nhau, mình đề xuất:
+Thành viên
+Phụ trách chính
+Phần tích hợp
+1
+Lịch học và deadline
+Widget, FCM
+2
+Tài liệu và AI học tập
+Google Drive, Gemini
+3
+Project, Task, Milestone
+Cấu trúc dữ liệu nhóm
+4
+Chat, Focus, SOS
+Realtime, FCM
+5
+Progress Tracking
+Báo cáo, SePay, VietQR
+Tất cả cùng thống nhất một cấu trúc dữ liệu chung. Thành viên 5 không phải chờ thành viên 3 hoàn thiện toàn bộ giao diện mới làm được báo cáo; chỉ cần API và schema của Task được chốt từ M0.
+9. Những gì nên ưu tiên để không bị quá tải
+Mình đánh giá UniFlow có nhiều tiềm năng nhưng 5 người cùng triển khai 25 màn hình và nhiều tích hợp là một khối lượng khá lớn.
+Đặc biệt, đừng cố làm tất cả AI ngay từ đầu.
+Ưu tiên triển khai
+P0 – Bắt buộc
+Authentication và Google Sign-In.
+Quản lý lịch học, deadline.
+Course và tài liệu.
+Project, thành viên, Task Board.
+Milestone.
+Cập nhật trạng thái và theo dõi tiến độ.
+Realtime và thông báo.
+P1 – Điểm nhấn đồ án
+AI Deadline Scanner.
+AI Course Tutor.
+AI Project Planner.
+Google Drive.
+Home Screen Widget.
+Buy Me a Coffee với SePay.
+P2 – Mở rộng
+OCR thời khóa biểu nâng cao.
+Lock Screen Widget trên thiết bị hỗ trợ.
+AI Quiz & Flashcards.
+GitHub Integration.
+Smart Study Planner.
+Group Study Room.
+10. Kết luận – Cấu trúc UniFlow sau khi điều chỉnh
+UniFlow
+Smart Student Planner & Project Collaboration
+A smarter way to study and work together.
+25
+Màn hình chính
+5
+Thành viên
+5 phân hệ
+Academic Planner & Smart Schedule.
+AI Learning Space & Google Drive.
+Project Workspace & Task Management.
+Team Collaboration & Focus.
+Team Progress & Tracking.
+Các tích hợp nổi bật
+AI và OCR.
+Google Drive.
+Android Widget và Lock Screen.
+Firebase Realtime và FCM.
+SePay và VietQR.
+Google/GitHub Login.
+Buy Me a Coffee.
+Mình có 4 quyết định thiết kế muốn nhấn mạnh:
+Bỏ hoàn toàn AI Pre-flight Submission, AI Meeting Assistant, Evidence & Peer Review và Contribution Analytics như bạn yêu cầu.
+Progress chỉ đo bằng trạng thái task, thời gian hoàn thành và deadline; không đánh giá năng lực hoặc chất lượng đóng góp.
+Tài liệu được tham chiếu từ Google Drive, GitHub thay vì bắt người dùng tải mọi file lên UniFlow.
+AI tập trung vào các bài toán có đầu vào, đầu ra và giá trị sử dụng rõ ràng; không biến mọi chức năng thành AI.
+Theo mình, UniFlow đã có một định hướng khá hoàn chỉnh để trở thành đồ án tốt nghiệp/môn học có thể trình bày như một sản phẩm thực tế, thay vì chỉ là ứng dụng CRUD quản lý công việc. Điểm nổi bật nhất là kết nối được học tập cá nhân, tài liệu AI và quy trình thực hiện đồ án nhóm trong cùng một hệ sinh thái. 🚀
