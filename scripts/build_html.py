@@ -8,8 +8,9 @@ import os
 import sys
 
 # Add gen_sections to python path
-current_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(current_dir, "gen_sections"))
+script_dir = os.path.dirname(os.path.abspath(__file__))
+repo_root = os.path.dirname(script_dir)
+sys.path.insert(0, os.path.join(repo_root, "gen_sections"))
 
 from head_css import HEAD_CSS
 from overview import OVERVIEW_HTML
@@ -40,9 +41,12 @@ full_html = "".join([
     FOOTER_JS
 ])
 
-out_project = "D:/Mobile/Project/UniFlow_KeHoach_PhanCong_NhiemVu.html"
-out_root = "D:/Mobile/UniFlow_KeHoach_PhanCong_NhiemVu.html"
+out_project = os.path.join(
+    repo_root, "docs", "reports", "UniFlow_KeHoach_PhanCong_NhiemVu.html"
+)
+out_root = os.path.join(repo_root, "index.html")
 
+os.makedirs(os.path.dirname(out_project), exist_ok=True)
 with open(out_project, "w", encoding="utf-8") as f:
     f.write(full_html)
 

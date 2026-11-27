@@ -41,7 +41,10 @@ jobs:
           mkdir -p _site
 
           # Ưu tiên tìm file HTML kế hoạch UniFlow và đưa thành index.html
-          if [ -f "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
+          if [ -f "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
+            cp "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
+            cp "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
+          elif [ -f "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
             cp "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
             cp "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
           elif [ -f "UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
@@ -82,9 +85,11 @@ jobs:
       - name: 🔍 Check for Android Project
         id: check_android
         run: |
-          if [ -f "./gradlew" ] || [ -f "./Project/gradlew" ] || [ -f "./app/build.gradle.kts" ] || [ -f "./app/build.gradle" ]; then
+          if [ -f "./android/gradlew" ] || [ -f "./gradlew" ] || [ -f "./Project/gradlew" ] || [ -f "./app/build.gradle.kts" ] || [ -f "./app/build.gradle" ]; then
             echo "has_android=true" >> $GITHUB_OUTPUT
-            if [ -f "./Project/gradlew" ]; then
+            if [ -f "./android/gradlew" ]; then
+              echo "gradle_dir=android" >> $GITHUB_OUTPUT
+            elif [ -f "./Project/gradlew" ]; then
               echo "gradle_dir=Project" >> $GITHUB_OUTPUT
             else
               echo "gradle_dir=." >> $GITHUB_OUTPUT

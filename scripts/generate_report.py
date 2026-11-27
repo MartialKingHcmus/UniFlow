@@ -1,5 +1,10 @@
 import os
 
+repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+output_path = os.path.join(
+    repo_root, "docs", "reports", "generated_report_part1.html"
+)
+
 html_parts = []
 
 # Part 1: Head, Styles, Scripts
@@ -863,6 +868,7 @@ part1 = """<!DOCTYPE html>
 """
 html_parts.append(part1)
 
-with open('D:/Mobile/Project/generate_report.py', 'w', encoding='utf-8') as f:
+os.makedirs(os.path.dirname(output_path), exist_ok=True)
+with open(output_path, 'w', encoding='utf-8') as f:
     f.write(''.join(html_parts))
-print('Part 1 written.')
+print(f'Part 1 written to {output_path}.')
