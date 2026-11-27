@@ -1,0 +1,161 @@
+/**
+ * UniFlow Developer Handbook - Design Tokens
+ * Baseline v3.1 Architecture
+ */
+
+:root {
+  /* Fonts */
+  --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, Monaco, Consolas, monospace;
+
+  /* Typography scale */
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.84375rem;  /* 13.5px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-md: 1.0625rem;   /* 17px */
+  --text-lg: 1.1875rem;   /* 19px */
+  --text-xl: 1.375rem;    /* 22px */
+  --text-2xl: 1.625rem;   /* 26px */
+  --text-3xl: 2rem;       /* 32px */
+  --text-4xl: 2.5rem;     /* 40px */
+
+  /* Line Heights */
+  --leading-tight: 1.25;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  /* Spacing */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+
+  /* Border Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* Layout Dimensions */
+  --topbar-height: 60px;
+  --sidebar-width: 280px;
+  --toc-width: 250px;
+  --content-max-width: 960px;
+
+  /* Member Distinct Accents */
+  --color-tv1: #0d9488;         /* Academic Planner: Teal */
+  --color-tv1-light: #14b8a6;
+  --color-tv1-bg: rgba(13, 148, 136, 0.12);
+  --color-tv1-border: rgba(20, 184, 166, 0.28);
+
+  --color-tv2: #6366f1;         /* AI Learning: Indigo */
+  --color-tv2-light: #818cf8;
+  --color-tv2-bg: rgba(99, 102, 241, 0.12);
+  --color-tv2-border: rgba(129, 140, 248, 0.28);
+
+  --color-tv3: #3b82f6;         /* Project Management: Blue */
+  --color-tv3-light: #60a5fa;
+  --color-tv3-bg: rgba(59, 130, 246, 0.12);
+  --color-tv3-border: rgba(96, 165, 250, 0.28);
+
+  --color-tv4: #f59e0b;         /* Academic Performance: Amber */
+  --color-tv4-light: #fbbf24;
+  --color-tv4-bg: rgba(245, 158, 11, 0.12);
+  --color-tv4-border: rgba(251, 191, 36, 0.28);
+
+  --color-tv5: #a855f7;         /* Student Growth: Purple */
+  --color-tv5-light: #c084fc;
+  --color-tv5-bg: rgba(168, 85, 247, 0.12);
+  --color-tv5-border: rgba(192, 132, 252, 0.28);
+
+  /* Priorities & Badges */
+  --color-p0: #ef4444;
+  --color-p0-bg: rgba(239, 68, 68, 0.14);
+  --color-p0-border: rgba(239, 68, 68, 0.3);
+
+  --color-p1: #f59e0b;
+  --color-p1-bg: rgba(245, 158, 11, 0.14);
+  --color-p1-border: rgba(245, 158, 11, 0.3);
+
+  --color-p2: #64748b;
+  --color-p2-bg: rgba(100, 116, 139, 0.14);
+  --color-p2-border: rgba(100, 116, 139, 0.3);
+
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-slow: 0.35s ease;
+}
+
+/* Dark Theme (Default) */
+[data-theme="dark"],
+:root:not([data-theme="light"]) {
+  --bg-body: #0b0f17;
+  --bg-sidebar: #0f1420;
+  --bg-topbar: rgba(11, 15, 23, 0.85);
+  --bg-surface: #141b2a;
+  --bg-surface-elevated: #1a2336;
+  --bg-surface-hover: #212c44;
+  --bg-surface-active: #283754;
+
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text-main: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #0b0f17;
+
+  --accent-brand: #3b82f6;
+  --accent-brand-bg: rgba(59, 130, 246, 0.15);
+  --accent-brand-hover: #60a5fa;
+
+  --code-bg: #090d14;
+  --code-border: rgba(255, 255, 255, 0.08);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.45), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.55), 0 4px 6px -4px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.15);
+}
+
+/* Light Theme */
+[data-theme="light"] {
+  --bg-body: #f8fafc;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: rgba(255, 255, 255, 0.88);
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f1f5f9;
+  --bg-surface-hover: #e2e8f0;
+  --bg-surface-active: #cbd5e1;
+
+  --border-subtle: rgba(0, 0, 0, 0.04);
+  --border-default: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-main: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-inverse: #ffffff;
+
+  --accent-brand: #2563eb;
+  --accent-brand-bg: rgba(37, 99, 235, 0.08);
+  --accent-brand-hover: #1d4ed8;
+
+  --code-bg: #f8fafc;
+  --code-border: #e2e8f0;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --shadow-glow: 0 0 20px rgba(37, 99, 235, 0.1);
+}
