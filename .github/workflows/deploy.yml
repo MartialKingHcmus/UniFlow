@@ -45,27 +45,36 @@ jobs:
         run: |
           mkdir -p _site
 
-          # Ưu tiên tìm file HTML kế hoạch UniFlow và đưa thành index.html
-          if [ -f "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
-            cp "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
-            cp "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
-          elif [ -f "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
-            cp "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
-            cp "Project/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
-          elif [ -f "UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
-            cp "UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/index.html
-            cp "UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/
-          elif [ -f "index.html" ]; then
+          # 1. Triển khai website tài liệu đa trang UniFlow mới
+          if [ -f "index.html" ]; then
             cp "index.html" _site/index.html
           fi
 
-          # Sao chép các tài nguyên phụ trợ khác nếu có
-          if [ -d "Project" ]; then
-            cp -r Project/* _site/ 2>/dev/null || true
+          if [ -d "members" ]; then
+            cp -r members _site/
           fi
 
-          echo "✅ Đã chuẩn bị thư mục _site thành công:"
+          if [ -d "assets" ]; then
+            cp -r assets _site/
+          fi
+
+          if [ -d "uniflow-assets" ]; then
+            cp -r uniflow-assets _site/
+          fi
+
+          # 2. Lưu trữ bản báo cáo cũ để tham khảo lịch sử
+          mkdir -p _site/docs/reports
+          if [ -f "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then
+            cp "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" _site/docs/reports/
+          fi
+
+          # 3. Tạo file .nojekyll để GitHub Pages không bỏ sót asset tĩnh
+          touch _site/.nojekyll
+
+          echo "✅ Đã chuẩn bị thư mục _site đa trang thành công:"
           ls -la _site
+          ls -la _site/members || true
+          ls -la _site/assets || true
 
       - name: 📦 Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
@@ -117,7 +126,11 @@ jobs:
       - name: 📱 Accept Android SDK Licenses
         if: steps.check_android.outputs.has_android == 'true'
         run: |
-          yes | sdkmanager --licenses || true
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses || true
+          fi
 
       - name: ⚙️ Setup Gradle
         if: steps.check_android.outputs.has_android == 'true'

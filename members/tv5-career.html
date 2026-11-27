@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TV5 – Trần Tiến Đạt · Student Growth — UniFlow Developer Handbook</title>
+<!-- Design System CSS -->
+<link href="../assets/css/tokens.css" rel="stylesheet"/>
+<link href="../assets/css/base.css" rel="stylesheet"/>
+<link href="../assets/css/layout.css" rel="stylesheet"/>
+<link href="../assets/css/components.css" rel="stylesheet"/>
+<link href="../assets/css/documentation.css" rel="stylesheet"/>
+<link href="../assets/css/responsive.css" rel="stylesheet"/>
+<!-- Inter & JetBrains Mono Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+</head>
+<body id="top">
+<div class="app-wrapper">
+<header class="topbar">
+<div class="topbar-left">
+<button aria-label="Open menu" class="btn-icon mobile-menu-btn" id="mobile-menu-btn" style="display: none;">
+<svg fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="20">
+<line x1="3" x2="21" y1="12" y2="12"></line>
+<line x1="3" x2="21" y1="6" y2="6"></line>
+<line x1="3" x2="21" y1="18" y2="18"></line>
+</svg>
+</button>
+<a class="brand-badge" href="../index.html">
+<div class="brand-icon">UF</div>
+<div class="brand-title">
+<span>UniFlow</span>
+<span class="sub">Developer Handbook</span>
+</div>
+</a>
+<div class="topbar-breadcrumbs">
+<a href="../index.html">UniFlow</a>
+<span>/</span>
+<a href="../index.html#team-overview">Members</a> <span>/</span>
+<span class="current">TV5 – Trần Tiến Đạt · Student Growth</span>
+</div>
+</div>
+<div class="topbar-right">
+<span class="version-pill">
+<svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="color: #10b981" viewbox="0 0 24 24" width="12">
+<polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+          Baseline v3.1
+        </span>
+<button class="search-trigger-btn" id="search-trigger-btn" title="Tìm kiếm (Ctrl+K)">
+<svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="15">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<span>Tìm kiếm...</span>
+<span class="kbd-shortcut">Ctrl K</span>
+</button>
+<button aria-label="Toggle theme" class="btn-icon theme-toggle-btn" id="theme-toggle" title="Đổi giao diện">
+<!-- icon will be rendered by theme.js -->
+</button>
+</div>
+</header>
+<div class="main-layout">
+<aside class="sidebar" id="sidebar">
+<div>
+<div class="sidebar-section-title">GENERAL</div>
+<ul class="sidebar-nav">
+<li>
+<a class="sidebar-link" href="../index.html">
+<span style="display: flex; align-items: center; gap: 0.5rem;">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16">
+<rect height="7" width="7" x="3" y="3"></rect>
+<rect height="7" width="7" x="14" y="3"></rect>
+<rect height="7" width="7" x="14" y="14"></rect>
+<rect height="7" width="7" x="3" y="14"></rect>
+</svg>
+                Overview
+              </span>
+<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">74</span>
+</a>
+</li>
+</ul>
+</div>
+<div>
+<div class="sidebar-section-title">MEMBER WORKSPACE</div>
+<div style="display: flex; flex-direction: column; gap: 0.35rem;">
+<a class="sidebar-member-card tv1" href="../members/tv1-academic.html">
+<div class="sidebar-member-header">
+<span class="sidebar-member-name">TV1 – Khoa</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">11 feats</span>
+</div>
+<span class="sidebar-member-role">Academic Planner &amp; Schedule</span>
+</a>
+<a class="sidebar-member-card tv2" href="../members/tv2-learning.html">
+<div class="sidebar-member-header">
+<span class="sidebar-member-name">TV2 – An</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">12 feats</span>
+</div>
+<span class="sidebar-member-role">AI Learning &amp; Web Upload</span>
+</a>
+<a class="sidebar-member-card tv3" href="../members/tv3-project.html">
+<div class="sidebar-member-header">
+<span class="sidebar-member-name">TV3 – Nam</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">18 feats</span>
+</div>
+<span class="sidebar-member-role">Project &amp; Team Kanban</span>
+</a>
+<a class="sidebar-member-card tv4" href="../members/tv4-performance.html">
+<div class="sidebar-member-header">
+<span class="sidebar-member-name">TV4 – Hoàng</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">16 feats</span>
+</div>
+<span class="sidebar-member-role">Academic Performance &amp; GPA</span>
+</a>
+<a class="sidebar-member-card tv5 active" href="../members/tv5-career.html">
+<div class="sidebar-member-header">
+<span class="sidebar-member-name">TV5 – Đạt</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">17 feats</span>
+</div>
+<span class="sidebar-member-role">Student Growth &amp; Opportunity</span>
+</a>
+</div>
+</div>
+<div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-subtle); font-size: 0.75rem; color: var(--text-muted);">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+<span>Group 08 · HCMUS</span>
+<span style="color: #10b981">Baseline · tham chiếu</span>
+</div>
+<div style="display: flex; gap: 0.75rem;">
+<a href="../docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" rel="noopener noreferrer" style="color: var(--text-muted); font-size: 0.7rem;" target="_blank">Report cũ (lưu trữ) ↗</a>
+<a href="https://github.com/MartialKingHcmus/UniFlow" rel="noopener noreferrer" style="color: var(--text-muted); font-size: 0.7rem;" target="_blank">GitHub Repo ↗</a>
+</div>
+</div>
+</aside>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<main class="content-area">
+<div class="content-container">
+<!-- A. MEMBER OVERVIEW -->
+<section class="doc-section" id="member-overview">
+<div class="member-header">
+<div class="member-avatar-badge tv5">05</div>
+<div class="member-meta">
+<div style="font-size: 0.8rem; font-weight: 700; color: var(--color-tv5); text-transform: uppercase; letter-spacing: 0.05em;">
+            MEMBER WORKSPACE · TV5
+          </div>
+<h1>Student Growth &amp; Career Development</h1>
+<div class="member-details-row">
+<span><strong>Trần Tiến Đạt</strong> · MSSV: <code>24120284</code></span>
+<span>·</span>
+<span class="package-pill">package vn.hcmus.uniflow.feature.career</span>
+</div>
+</div>
+</div>
+<!-- Quick Nav Pills -->
+<div class="member-nav-pills">
+<a class="pill-btn active" href="#member-overview">Overview</a>
+<a class="pill-btn" href="#features-list">Features (17)</a>
+<a class="pill-btn" href="#screens-spec">5 Screens Spec</a>
+<a class="pill-btn" href="#opportunity-crawler" style="border-color: var(--color-tv5); color: var(--color-tv5-light);">★ Opportunity Crawler Pipeline</a>
+<a class="pill-btn" href="#eligibility-engine">Eligibility Engine</a>
+<a class="pill-btn" href="#ai-fallback">5-Level Fallback</a>
+<a class="pill-btn" href="#module-structure">Folder Structure</a>
+<a class="pill-btn" href="#testing">Testing</a>
+</div>
+<div class="callout callout-info">
+<div class="callout-icon">🚀</div>
+<div class="callout-body">
+<div class="callout-title">Mục tiêu nghiệp vụ của TV5</div>
+<p style="margin: 0;">
+            Đồng hành cùng sinh viên từ giảng đường đại học đến cánh cửa nghề nghiệp (<strong>From University to Career</strong>).
+            Xây dựng <strong>Hồ sơ định hướng kỹ năng</strong>, <strong>Cổng thu thập học bổng &amp; việc làm tự động từ website trường</strong>,
+            bộ công cụ <strong>đối chiếu điều kiện ứng tuyển (Eligibility Checker)</strong> dựa trên kết quả GPA/rèn luyện thực tế từ TV4,
+            và <strong>Portfolio năng lực sinh viên</strong> tổng hợp từ các đồ án môn học hoàn thành ở TV3.
+          </p>
+</div>
+</div>
+<!-- Diagram Overview -->
+<div class="diagram-card">
+<div class="diagram-header">
+<span>TV5 — Bộ mockup tổng hợp 5 màn hình Android chính</span>
+<span class="badge badge-confirmed">UI Overview</span>
+</div>
+<div class="diagram-image-wrapper" data-caption="Tổng hợp 5 màn hình Android chính của phân hệ Student Growth (TV5)" data-lightbox="">
+<img alt="TV5 Tổng hợp 5 màn hình" src="../uniflow-assets/tv5-overview.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="18">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+            Click để phóng to ảnh
+          </div>
+</div>
+<div class="diagram-caption">
+          Hình 7.1: Toàn bộ 5 màn hình chính TV5: (5.1) Career Profile ➔ (5.2) Career Roadmap ➔ (5.3) Opportunity Hub ➔ (5.4) Eligibility &amp; Application ➔ (5.5) Portfolio.
+        </div>
+</div>
+</section>
+<!-- B. FEATURES LIST -->
+<section class="doc-section" id="features-list">
+<div class="doc-section-title">
+<span>B. Danh mục 17 Tính năng nghiệp vụ (Baseline v3.1)</span>
+<span class="badge" style="background: var(--color-tv5-bg); color: var(--color-tv5);">17 Features</span>
+</div>
+<!-- Filter Bar -->
+<div class="feature-filters-bar">
+<div class="filter-btn-group">
+<button class="filter-btn active" data-filter="all">Tất cả (17)</button>
+<button class="filter-btn" data-filter="P0">P0 – MVP (10)</button>
+<button class="filter-btn" data-filter="P1">P1 – Nâng cao (6)</button>
+<button class="filter-btn" data-filter="P2">P2 – Mở rộng (3)</button>
+</div>
+<div class="feature-search-box">
+<span class="feature-search-icon">🔍</span>
+<input class="feature-search-input" id="feature-search-input" placeholder="Lọc theo mã F5.xx hoặc tên..." type="text"/>
+</div>
+</div>
+<div class="table-responsive">
+<table class="doc-table">
+<thead>
+<tr>
+<th style="width: 90px;">Mã</th>
+<th>Tên tính năng</th>
+<th style="width: 100px;">Ưu tiên</th>
+<th>Mô tả nghiệp vụ &amp; Hướng xử lý đề xuất</th>
+<th>Data Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="feature-row" data-priority="P0" id="f5-01">
+<td><code>F5.01</code></td>
+<td><strong>Career Explorer</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Danh mục nghề nghiệp mẫu, có thể tự thêm vị trí</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Danh mục hoặc mục tiêu tự nhập</dd><dt>Output</dt><dd>Career options</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Cho phép vị trí ngoài CNTT.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-1">5.1</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>careerPositions</code></td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-02">
+<td><code>F5.02</code></td>
+<td><strong>Career Goal Management</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>CRUD mục tiêu nghề nghiệp, thời hạn, trạng thái</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Vị trí, thời hạn</dd><dt>Output</dt><dd>Career goal</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>CRUD đúng UID; không bắt buộc mức lương.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-1">5.1</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>careerGoals</code></td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-03">
+<td><code>F5.03</code></td>
+<td><strong>Personal Skill Profile</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Kỹ năng tự khai báo, mức độ và minh chứng</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Skill, mức tự khai, evidence</dd><dt>Output</dt><dd>Skill profile</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Không tự suy ra thành thạo từ điểm.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-1">5.1</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>skills</code></td>
+</tr>
+<tr class="feature-row" data-priority="P0 P2" id="f5-04">
+<td><code>F5.04</code></td>
+<td><strong>Job Description Analyzer</strong></td>
+<td><span class="badge badge-p0">P0 thủ công/P2 AI</span></td>
+<td><p>Lưu JD/link, nhập skill; tùy chọn tái sử dụng extraction</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>JD link/text, skill yêu cầu</dd><dt>Output</dt><dd>JD record</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Nhập tay P0; AI tùy chọn và duyệt lại.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-1">5.1</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>jobDescriptions</code></td>
+</tr>
+<tr class="feature-row" data-priority="P1" id="f5-05">
+<td><code>F5.05</code></td>
+<td><strong>Skill Gap Analysis</strong></td>
+<td><span class="badge badge-p1">P1</span></td>
+<td><p>Chuẩn hóa và đối chiếu tập skill, không AI</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Hai tập skill chuẩn hóa</dd><dt>Output</dt><dd>Khớp/thiếu/chưa biết</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>JD rỗng → unknown, không chia 0.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-1">5.1</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>Set Difference Logic</td>
+</tr>
+<tr class="feature-row" data-priority="P1" id="f5-06">
+<td><code>F5.06</code></td>
+<td><strong>Personalized Career Roadmap</strong></td>
+<td><span class="badge badge-p1">P1</span></td>
+<td><p>Roadmap mẫu và tùy chỉnh, không AI tạo tự do</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Roadmap mẫu, mục tiêu</dd><dt>Output</dt><dd>Roadmap tùy chỉnh</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Không cần AI; sửa thứ tự lưu được.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-2">5.2</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>roadmaps</code></td>
+</tr>
+<tr class="feature-row" data-priority="P1" id="f5-07">
+<td><code>F5.07</code></td>
+<td><strong>Skill Progress Tracking</strong></td>
+<td><span class="badge badge-p1">P1</span></td>
+<td><p>Checklist/mục tiêu, liên kết deadline TV1</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Roadmap item, deadline</dd><dt>Output</dt><dd>Tiến độ</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Liên kết lịch bằng sourceId, không trùng.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-2">5.2</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>roadmapItems</code></td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-08">
+<td><code>F5.08</code></td>
+<td><strong>Student Opportunity Hub</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Danh mục, tìm kiếm, lọc, lưu cơ hội, mở nguồn gốc</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Danh mục, filter</dd><dt>Output</dt><dd>Feed/bookmark</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Mở nguồn gốc, deadline thiếu → unknown.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-3">5.3</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>opportunities</code></td>
+</tr>
+<tr class="feature-row" data-priority="P1" id="f5-09">
+<td><code>F5.09</code></td>
+<td><strong>Automated Opportunity Collection</strong></td>
+<td><span class="badge badge-p1">P1 PoC</span></td>
+<td><p>RSS/HTML polling định kỳ 1–2 nguồn được phép, mở rộng P2</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Source config, recent items</dd><dt>Output</dt><dd>Bản ghi + outbox</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Cùng ngày/backdated/thiếu ngày không bỏ sót trong cửa sổ; retry không trùng.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-3">5.3</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>Cloud Scheduler &amp; Node Crawler</td>
+</tr>
+<tr class="feature-row" data-priority="P0 P2" id="f5-10">
+<td><code>F5.10</code></td>
+<td><strong>Opportunity Import</strong></td>
+<td><span class="badge badge-p0">P0 thủ công/P2 AI</span></td>
+<td><p>URL/text/ảnh/PDF, nhập trường dữ liệu; tùy chọn dùng extraction chung</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>URL/ảnh/PDF/text/form</dd><dt>Output</dt><dd>Private opportunity</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Manual P0; không tự công khai.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-3">5.3</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>Import Pipeline</td>
+</tr>
+<tr class="feature-row" data-priority="P1" id="f5-11">
+<td><code>F5.11</code></td>
+<td><strong>Opportunity Recommendation</strong></td>
+<td><span class="badge badge-p1">P1</span></td>
+<td><p>Bộ lọc theo ngành, năm học, loại, sở thích, deadline</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Ngành, năm, sở thích</dd><dt>Output</dt><dd>Gợi ý có lý do</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Không loại cơ hội chỉ vì thiếu dữ liệu.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-3">5.3</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>Filter Engine</td>
+</tr>
+<tr class="feature-row" data-priority="P1" id="f5-12">
+<td><code>F5.12</code></td>
+<td><strong>Eligibility Checker</strong></td>
+<td><span class="badge badge-p1">P1</span></td>
+<td><p>So sánh dữ liệu điều kiện đã xác nhận với GPA/rèn luyện/tín chỉ/skill</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Requirements, snapshot</dd><dt>Output</dt><dd>MET/NOT_MET/UNKNOWN</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Thiếu GPA → unknown; không cam kết nhận học bổng.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-4">5.4</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>Rule Engine</td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-13">
+<td><code>F5.13</code></td>
+<td><strong>Application Workspace</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Checklist hồ sơ, file/link, deadline, lịch phỏng vấn</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Opportunity, checklist, ref</dd><dt>Output</dt><dd>Hồ sơ</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Giấy tờ tùy chọn tách rõ; không tự upload CCCD.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-4">5.4</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>applications</code></td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-14">
+<td><code>F5.14</code></td>
+<td><strong>Application Tracking</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Saved, Preparing, Applied, Interview, Accepted/Rejected, Withdrawn hoặc trạng thái tương ứng</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>ApplicationId, status</dd><dt>Output</dt><dd>Lịch sử trạng thái</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Saved/Preparing/Applied/Interview/Accepted/Rejected/Withdrawn được lưu.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-4">5.4</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>State Machine</td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-15">
+<td><code>F5.15</code></td>
+<td><strong>Project Portfolio</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Dự án cá nhân/đồ án, vai trò, mô tả, minh chứng, link GitHub</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Project summary, user confirmation</dd><dt>Output</dt><dd>Portfolio</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Chỉ dự án có quyền, duyệt mô tả trước lưu.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-5">5.5</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>portfolioItems</code></td>
+</tr>
+<tr class="feature-row" data-priority="P0" id="f5-16">
+<td><code>F5.16</code></td>
+<td><strong>Certificate &amp; Achievement Management</strong></td>
+<td><span class="badge badge-p0">P0</span></td>
+<td><p>Chứng chỉ, giải thưởng, hoạt động, minh chứng, ngày cấp</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Chứng chỉ, ngày, file ref</dd><dt>Output</dt><dd>Achievement</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Chứng chỉ hết hạn hiển thị; đúng quyền.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-5">5.5</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><code>certificates</code></td>
+</tr>
+<tr class="feature-row" data-priority="P2" id="f5-17">
+<td><code>F5.17</code></td>
+<td><strong>Opportunity Contribution</strong></td>
+<td><span class="badge badge-p2">P2</span></td>
+<td><p>Đóng góp thông báo, kiểm duyệt trước công khai</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Submission, nguồn</dd><dt>Output</dt><dd>Moderation status</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Private/pending không public; chỉ admin duyệt.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-5-3">5.3</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td>Moderation Queue</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Cách đếm:</strong> 1 Feature ID có thể thuộc nhiều mức ưu tiên; tổng các bộ lọc có thể lớn hơn số Feature ID. P0 là phần thủ công/lõi, P1/P2 là phần mở rộng khi có ghi rõ.</p>
+</section>
+<!-- C. SCREENS SPECIFICATION -->
+<section class="doc-section" id="screens-spec">
+<div class="doc-section-title">
+<span>C. Đặc tả chi tiết 5 Màn hình Android chính</span>
+<span class="badge badge-p0">5 Screens</span>
+</div>
+<p>
+        Dưới đây là đặc tả kỹ thuật chi tiết của 5 màn hình chính thuộc phân hệ TV5:
+      </p>
+<div class="screen-spec-card" id="screen-5-1">
+<div class="screen-card-header">
+<div class="screen-title-area">
+<span class="badge badge-p0">P0 (Profile) / P1 (Skill Gap)</span>
+<span class="screen-title">Screen 5.1 Career Profile &amp; Skill Gap Analysis</span>
+</div>
+<div class="screen-features-list">Features: <a href="#f5-01">F5.01</a> · <a href="#f5-02">F5.02</a> · <a href="#f5-03">F5.03</a> · <a href="#f5-04">F5.04</a> · <a href="#f5-05">F5.05</a></div>
+</div>
+<div class="screen-card-grid">
+<!-- Phone Mockup Frame Column -->
+<div class="phone-mockup-frame">
+<div class="phone-mockup-notch">
+<span>9:41</span>
+<div class="phone-notch-pill"></div>
+<span>📶 100%</span>
+</div>
+<div class="screen-thumb-wrapper" data-caption="Screen 5.1 Career Profile &amp; Skill Gap Analysis — UI Reference" data-lightbox="">
+<img alt="Screen 5.1 Career Profile &amp; Skill Gap Analysis" src="../uniflow-assets/tv5-1.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+              Xem ảnh gốc
+            </div>
+</div>
+<div class="phone-mockup-label">Android UI Mockup · Reference Only</div>
+</div>
+<!-- Specifications Column -->
+<div class="screen-specs-col">
+<div>
+<div class="spec-block-title">Mục đích &amp; Tình huống sử dụng</div>
+<p style="font-size: 0.875rem; margin-bottom: 0.75rem;">Hồ sơ định hướng nghề nghiệp và đối chiếu kỹ năng. Sinh viên chọn mục tiêu vị trí (ví dụ: Android Engineer, AI Engineer, Fullstack Web), tự đánh giá mức độ thành thạo các kỹ năng cốt lõi và dán nội dung mô tả công việc (JD) để đối chiếu tìm ra các kỹ năng còn thiếu.</p>
+</div>
+<div>
+<div class="spec-block-title">Kỹ thuật &amp; Data Source</div>
+<div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+<strong>Thuật toán:</strong> Set Intersection &amp; Difference đối chiếu tập kỹ năng chuẩn hóa (không dùng AI để đảm bảo minh bạch).<br/><strong>Firestore:</strong> <code>skills</code>, <code>careerGoals</code>, <code>jobDescriptions</code>.<br/><strong>Đầu ra:</strong> Danh sách kỹ năng đã đáp ứng (Match) và kỹ năng cần học thêm (Gap).
+            </div>
+</div>
+<div>
+<div class="spec-block-title">Required UI States</div>
+<div class="states-badges-row">
+<span class="state-chip">Loading (Shimmer Profile)</span> <span class="state-chip">Success (Skill Radar &amp; Gap List)</span> <span class="state-chip">Empty (Chưa khai báo kỹ năng)</span> <span class="state-chip">Error</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Processing Flow -->
+<div class="processing-flow-card">
+<div class="spec-block-title">Processing Flow</div>
+<div class="flow-steps-row">
+<div class="flow-step-box">Chọn Vị trí mục tiêu</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Khai báo kỹ năng hiện có</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Dán JD tuyển dụng</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Đối chiếu tập kỹ năng</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Hiển thị kỹ năng còn thiếu</div>
+</div>
+</div>
+<!-- Acceptance Criteria Checklist -->
+<div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+<div class="spec-block-title" style="display: flex; justify-content: space-between; align-items: center;">
+<span>Acceptance Criteria Checklist</span>
+<span style="font-size: 0.7rem; font-weight: normal; color: var(--text-muted); text-transform: none;">* Lưu trạng thái cục bộ tại trình duyệt</span>
+</div>
+<div class="checklist-group">
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_1_0" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_1_0">Danh mục kỹ năng mẫu ngành CNTT chuẩn hóa (Kotlin, Jetpack Compose, Firebase, Git, RESTful API)</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_1_1" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_1_1">Thuật toán đối chiếu kỹ năng chính xác, phân loại rõ Đã có / Chưa có</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_1_2" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_1_2">Lưu mục tiêu nghề nghiệp và thời hạn hoàn thành mục tiêu</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_1_3" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_1_3">Cho phép gắn tệp chứng chỉ hoặc link GitHub chứng minh kỹ năng</label>
+</div>
+</div>
+</div>
+<p><strong>Contract UI / Output theo baseline:</strong> Career goal, skill profile, JD input, đối chiếu → <code>careerGoals</code>, <code>skills</code>, <code>jobDescriptions</code>.</p>
+</div>
+<div class="screen-spec-card" id="screen-5-2">
+<div class="screen-card-header">
+<div class="screen-title-area">
+<span class="badge badge-p1">P1 – Phân hệ nâng cao</span>
+<span class="screen-title">Screen 5.2 Personalized Career Roadmap</span>
+</div>
+<div class="screen-features-list">Features: <a href="#f5-06">F5.06</a> · <a href="#f5-07">F5.07</a></div>
+</div>
+<div class="screen-card-grid">
+<!-- Phone Mockup Frame Column -->
+<div class="phone-mockup-frame">
+<div class="phone-mockup-notch">
+<span>9:41</span>
+<div class="phone-notch-pill"></div>
+<span>📶 100%</span>
+</div>
+<div class="screen-thumb-wrapper" data-caption="Screen 5.2 Personalized Career Roadmap — UI Reference" data-lightbox="">
+<img alt="Screen 5.2 Personalized Career Roadmap" src="../uniflow-assets/tv5-2.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+              Xem ảnh gốc
+            </div>
+</div>
+<div class="phone-mockup-label">Android UI Mockup · Reference Only</div>
+</div>
+<!-- Specifications Column -->
+<div class="screen-specs-col">
+<div>
+<div class="spec-block-title">Mục đích &amp; Tình huống sử dụng</div>
+<p style="font-size: 0.875rem; margin-bottom: 0.75rem;">Lộ trình phát triển sự nghiệp cá nhân hóa. Hiển thị cây lộ trình các cột mốc kỹ năng cần tích lũy theo từng giai đoạn (Năm 1-2: Nền tảng lập trình; Năm 3: Chuyên sâu Android &amp; Đồ án; Năm 4: Đi thực tập và hoàn thiện CV). Hỗ trợ gắn deadline vào Calendar của TV1.</p>
+</div>
+<div>
+<div class="spec-block-title">Kỹ thuật &amp; Data Source</div>
+<div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+<strong>Lộ trình chuẩn:</strong> Sử dụng các template lộ trình do nhóm chuẩn bị và ghi rõ nguồn.<br/><strong>Đồng bộ TV1:</strong> Mỗi cột mốc kỹ năng có hạn chót có thể đồng bộ sang <code>deadlines</code> của TV1.<br/><strong>Tiến độ:</strong> Thanh tiến độ % hoàn thành các mục tiêu kỹ năng theo năm học.
+            </div>
+</div>
+<div>
+<div class="spec-block-title">Required UI States</div>
+<div class="states-badges-row">
+<span class="state-chip">Loading</span> <span class="state-chip">Success (Roadmap Tree)</span> <span class="state-chip">Empty (Chưa chọn lộ trình)</span> <span class="state-chip">Error</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Processing Flow -->
+<div class="processing-flow-card">
+<div class="spec-block-title">Processing Flow</div>
+<div class="flow-steps-row">
+<div class="flow-step-box">Chọn Roadmap mẫu</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Tùy chỉnh thứ tự ưu tiên</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Tick chọn hoàn thành từng bước</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Đồng bộ deadline sang Lịch</div>
+</div>
+</div>
+<!-- Acceptance Criteria Checklist -->
+<div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+<div class="spec-block-title" style="display: flex; justify-content: space-between; align-items: center;">
+<span>Acceptance Criteria Checklist</span>
+<span style="font-size: 0.7rem; font-weight: normal; color: var(--text-muted); text-transform: none;">* Lưu trạng thái cục bộ tại trình duyệt</span>
+</div>
+<div class="checklist-group">
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_2_0" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_2_0">Lộ trình trực quan, phân nhánh rõ ràng theo từng giai đoạn học tập</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_2_1" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_2_1">Sinh viên có thể tự thêm mục tiêu kỹ năng cá nhân vào lộ trình</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_2_2" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_2_2">Checklist tiến độ lưu trữ trạng thái hoàn thành thời gian thực</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_2_3" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_2_3">Tự động nhắc nhở khi sắp đến hạn chót đạt chứng chỉ / kỹ năng</label>
+</div>
+</div>
+</div>
+<p><strong>Contract UI / Output theo baseline:</strong> Chọn roadmap mẫu, sửa thứ tự, checklist, deadline → <code>roadmaps</code>, <code>roadmapItems</code>; lịch TV1.</p>
+</div>
+<div class="screen-spec-card" id="screen-5-3">
+<div class="screen-card-header">
+<div class="screen-title-area">
+<span class="badge badge-p0">P0 (Feed/Search) / P1 (Crawler)</span>
+<span class="screen-title">Screen 5.3 Student Opportunity Hub</span>
+</div>
+<div class="screen-features-list">Features: <a href="#f5-08">F5.08</a> · <a href="#f5-09">F5.09</a> · <a href="#f5-10">F5.10</a> · <a href="#f5-11">F5.11</a> · <a href="#f5-17">F5.17</a></div>
+</div>
+<div class="screen-card-grid">
+<!-- Phone Mockup Frame Column -->
+<div class="phone-mockup-frame">
+<div class="phone-mockup-notch">
+<span>9:41</span>
+<div class="phone-notch-pill"></div>
+<span>📶 100%</span>
+</div>
+<div class="screen-thumb-wrapper" data-caption="Screen 5.3 Student Opportunity Hub — UI Reference" data-lightbox="">
+<img alt="Screen 5.3 Student Opportunity Hub" src="../uniflow-assets/tv5-3.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+              Xem ảnh gốc
+            </div>
+</div>
+<div class="phone-mockup-label">Android UI Mockup · Reference Only</div>
+</div>
+<!-- Specifications Column -->
+<div class="screen-specs-col">
+<div>
+<div class="spec-block-title">Mục đích &amp; Tình huống sử dụng</div>
+<p style="font-size: 0.875rem; margin-bottom: 0.75rem;">Cổng tổng hợp cơ hội dành cho sinh viên: Học bổng khuyến khích, học bổng doanh nghiệp, cuộc thi Hackathon, hội thảo khoa học và tin tuyển dụng thực tập. Hỗ trợ tìm kiếm, lọc theo danh mục, lưu tin yêu thích và mở link bài gốc tại website trường.</p>
+</div>
+<div>
+<div class="spec-block-title">Kỹ thuật &amp; Data Source</div>
+<div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+<strong>Backend Crawler:</strong> Cloud Scheduler (P1 PoC) quét nguồn được phép; manual/import P0 hoạt động độc lập.<br/><strong>Firestore:</strong> Collection <code>opportunities</code> với các trường <code>title</code>, <code>category</code>, <code>deadlineAt / deadlineDate</code>, <code>canonicalUrl</code>, <code>verificationStatus</code>.<br/><strong>Lọc:</strong> Phân loại Học bổng, Cuộc thi, Nghiên cứu, Hội thảo, Việc làm.
+            </div>
+</div>
+<div>
+<div class="spec-block-title">Required UI States</div>
+<div class="states-badges-row">
+<span class="state-chip">Loading (Feed Skeleton)</span> <span class="state-chip">Success (Opportunity Cards)</span> <span class="state-chip">Empty (Không có tin mới trong mục này)</span> <span class="state-chip">Error</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Processing Flow -->
+<div class="processing-flow-card">
+<div class="spec-block-title">Processing Flow</div>
+<div class="flow-steps-row">
+<div class="flow-step-box">Mở Hub cơ hội</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Chọn danh mục (Học bổng / Việc làm)</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Tìm kiếm &amp; Lọc</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Lưu bài viết yêu thích</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Xem chi tiết &amp; Mở link gốc</div>
+</div>
+</div>
+<!-- Acceptance Criteria Checklist -->
+<div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+<div class="spec-block-title" style="display: flex; justify-content: space-between; align-items: center;">
+<span>Acceptance Criteria Checklist</span>
+<span style="font-size: 0.7rem; font-weight: normal; color: var(--text-muted); text-transform: none;">* Lưu trạng thái cục bộ tại trình duyệt</span>
+</div>
+<div class="checklist-group">
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_3_0" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_3_0">P0 hiển thị tin đã nhập/seed có nguồn; P1 tự động nếu PoC đạt</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_3_1" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_3_1">Đánh dấu thời hạn nộp hồ sơ rõ ràng kèm nhãn đếm ngược số ngày còn lại</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_3_2" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_3_2">Lưu tin yêu thích (Bookmark) hoạt động ngoại tuyến mượt mà</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_3_3" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_3_3">Nút 'Mở nguồn gốc' mở bài đăng chính thức trên trình duyệt an toàn</label>
+</div>
+</div>
+</div>
+<p><strong>Contract UI / Output theo baseline:</strong> Feed, search, category, bookmark, chi tiết/link nguồn, import → <code>opportunities</code>, <code>opportunitySources</code>, <code>savedOpportunities</code>.</p>
+</div>
+<div class="screen-spec-card" id="screen-5-4">
+<div class="screen-card-header">
+<div class="screen-title-area">
+<span class="badge badge-p0">P0 (Workspace) / P1 (Eligibility)</span>
+<span class="screen-title">Screen 5.4 Eligibility &amp; Application Workspace</span>
+</div>
+<div class="screen-features-list">Features: <a href="#f5-12">F5.12</a> · <a href="#f5-13">F5.13</a> · <a href="#f5-14">F5.14</a></div>
+</div>
+<div class="screen-card-grid">
+<!-- Phone Mockup Frame Column -->
+<div class="phone-mockup-frame">
+<div class="phone-mockup-notch">
+<span>9:41</span>
+<div class="phone-notch-pill"></div>
+<span>📶 100%</span>
+</div>
+<div class="screen-thumb-wrapper" data-caption="Screen 5.4 Eligibility &amp; Application Workspace — UI Reference" data-lightbox="">
+<img alt="Screen 5.4 Eligibility &amp; Application Workspace" src="../uniflow-assets/tv5-4.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+              Xem ảnh gốc
+            </div>
+</div>
+<div class="phone-mockup-label">Android UI Mockup · Reference Only</div>
+</div>
+<!-- Specifications Column -->
+<div class="screen-specs-col">
+<div>
+<div class="spec-block-title">Mục đích &amp; Tình huống sử dụng</div>
+<p style="font-size: 0.875rem; margin-bottom: 0.75rem;">Đối chiếu điều kiện ứng tuyển và không gian chuẩn bị hồ sơ. Tự động so sánh điều kiện của học bổng (GPA tối thiểu, Điểm rèn luyện, Tín chỉ tích lũy) với dữ liệu thực tế từ TV4 để báo trạng thái Đạt / Thiếu / Chưa đủ thông tin. Kèm checklist tài liệu hồ sơ (CV, Bảng điểm, Minh chứng).</p>
+</div>
+<div>
+<div class="spec-block-title">Kỹ thuật &amp; Data Source</div>
+<div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+<strong>Engine:</strong> Thuật toán <code>EligibilityChecker</code> so sánh <code>requirements</code> với <code>userAcademicProfile</code> (TV4).<br/><strong>Trạng thái hồ sơ:</strong> Saved → Preparing → Applied → Interview → Accepted / Rejected; Withdrawn khi rút.<br/><strong>Lịch phỏng vấn:</strong> Đẩy lịch phỏng vấn sang Academic Calendar của TV1.
+            </div>
+</div>
+<div>
+<div class="spec-block-title">Required UI States</div>
+<div class="states-badges-row">
+<span class="state-chip">Loading</span> <span class="state-chip">Success (Eligibility Match + Checklist)</span> <span class="state-chip">Empty (Chưa ứng tuyển cơ hội nào)</span> <span class="state-chip">Error</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Processing Flow -->
+<div class="processing-flow-card">
+<div class="spec-block-title">Processing Flow</div>
+<div class="flow-steps-row">
+<div class="flow-step-box">Chọn Cơ hội muốn nộp</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Chạy kiểm tra điều kiện</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Hiển thị Đạt / Chưa đạt</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Quản lý Checklist hồ sơ</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Cập nhật trạng thái ứng tuyển</div>
+</div>
+</div>
+<!-- Acceptance Criteria Checklist -->
+<div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+<div class="spec-block-title" style="display: flex; justify-content: space-between; align-items: center;">
+<span>Acceptance Criteria Checklist</span>
+<span style="font-size: 0.7rem; font-weight: normal; color: var(--text-muted); text-transform: none;">* Lưu trạng thái cục bộ tại trình duyệt</span>
+</div>
+<div class="checklist-group">
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_4_0" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_4_0">Đối chiếu chính xác điều kiện GPA và Điểm rèn luyện với kết quả thực tế từ TV4</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_4_1" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_4_1">Checklist chuẩn bị hồ sơ ứng tuyển (CV, Thư giới thiệu, Bảng điểm, Minh chứng)</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_4_2" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_4_2">Theo dõi vòng đời ứng tuyển từ lúc chuẩn bị đến khi có kết quả phỏng vấn</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_4_3" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_4_3">Đẩy hạn nộp hồ sơ và ngày phỏng vấn sang Calendar của TV1</label>
+</div>
+</div>
+</div>
+<p><strong>Contract UI / Output theo baseline:</strong> Điều kiện, trạng thái đáp ứng/thiếu/chưa biết, checklist, hồ sơ, trạng thái → <code>applications</code>, <code>requirements</code>, metadata file.</p>
+</div>
+<div class="screen-spec-card" id="screen-5-5">
+<div class="screen-card-header">
+<div class="screen-title-area">
+<span class="badge badge-p0">P0 – MVP</span>
+<span class="screen-title">Screen 5.5 Portfolio &amp; Achievements</span>
+</div>
+<div class="screen-features-list">Features: <a href="#f5-15">F5.15</a> · <a href="#f5-16">F5.16</a></div>
+</div>
+<div class="screen-card-grid">
+<!-- Phone Mockup Frame Column -->
+<div class="phone-mockup-frame">
+<div class="phone-mockup-notch">
+<span>9:41</span>
+<div class="phone-notch-pill"></div>
+<span>📶 100%</span>
+</div>
+<div class="screen-thumb-wrapper" data-caption="Screen 5.5 Portfolio &amp; Achievements — UI Reference" data-lightbox="">
+<img alt="Screen 5.5 Portfolio &amp; Achievements" src="../uniflow-assets/tv5-5.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+              Xem ảnh gốc
+            </div>
+</div>
+<div class="phone-mockup-label">Android UI Mockup · Reference Only</div>
+</div>
+<!-- Specifications Column -->
+<div class="screen-specs-col">
+<div>
+<div class="spec-block-title">Mục đích &amp; Tình huống sử dụng</div>
+<p style="font-size: 0.875rem; margin-bottom: 0.75rem;">Hồ sơ năng lực sinh viên (Student Portfolio). Tổng hợp các đồ án môn học tiêu biểu đã hoàn thành từ TV3 (kèm link GitHub, vai trò, công nghệ sử dụng), danh mục chứng chỉ trực tuyến, giải thưởng cuộc thi và giấy chứng nhận hoạt động rèn luyện.</p>
+</div>
+<div>
+<div class="spec-block-title">Kỹ thuật &amp; Data Source</div>
+<div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+<strong>Firestore:</strong> Collection <code>portfolioItems</code>, <code>certificates</code>.<br/><strong>Tích hợp:</strong> Liên kết đồ án TV3 khi người dùng chọn, xác nhận và có quyền.<br/><strong>Đính kèm:</strong> Tải lên ảnh chụp chứng chỉ và giấy khen lưu trữ trên Firebase Storage.
+            </div>
+</div>
+<div>
+<div class="spec-block-title">Required UI States</div>
+<div class="states-badges-row">
+<span class="state-chip">Loading</span> <span class="state-chip">Success (Portfolio Showcase)</span> <span class="state-chip">Empty (Chưa có dự án trong Portfolio)</span> <span class="state-chip">Error</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Processing Flow -->
+<div class="processing-flow-card">
+<div class="spec-block-title">Processing Flow</div>
+<div class="flow-steps-row">
+<div class="flow-step-box">Xem danh sách đồ án từ TV3</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Bấm 'Đưa vào Portfolio'</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Thêm link GitHub &amp; Demo</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Upload ảnh chứng chỉ / giải thưởng</div>
+</div>
+</div>
+<!-- Acceptance Criteria Checklist -->
+<div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+<div class="spec-block-title" style="display: flex; justify-content: space-between; align-items: center;">
+<span>Acceptance Criteria Checklist</span>
+<span style="font-size: 0.7rem; font-weight: normal; color: var(--text-muted); text-transform: none;">* Lưu trạng thái cục bộ tại trình duyệt</span>
+</div>
+<div class="checklist-group">
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_5_0" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_5_0">Hiển thị danh sách đồ án môn học tiêu biểu kèm mô tả vai trò của sinh viên trong nhóm</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_5_1" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_5_1">Gắn link GitHub repository và link video demo hoạt động tốt</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_5_2" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_5_2">Quản lý danh mục chứng chỉ (IELTS, TOEIC, Coursera, AWS, Google Cloud)</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="chk_s5_5_3" type="checkbox"/>
+<label class="checklist-label" for="chk_s5_5_3">Xem ảnh chứng chỉ kích thước đầy đủ qua Lightbox an toàn</label>
+</div>
+</div>
+</div>
+<p><strong>Contract UI / Output theo baseline:</strong> Dự án, chứng chỉ, giải thưởng, hoạt động, minh chứng → <code>portfolioItems</code>, <code>certificates</code>, <code>activities</code>.</p>
+</div>
+</section>
+<!-- D. OPPORTUNITY CRAWLER PIPELINE -->
+<section class="doc-section" id="opportunity-crawler"><div class="doc-section-title">
+<span>D. Cổng Cơ hội &amp; Kiến trúc Crawler tự động</span>
+<span class="badge badge-confirmed">Data Pipeline Architecture</span>
+</div><p>Các loại chính: Scholarship (học bổng), Competition (cuộc thi/Hackathon), Research (nghiên cứu), Exchange (trao đổi), Student Activity (workshop, tình nguyện, seminar), Internship (thực tập). MVP có thể bắt đầu từ học bổng và thông báo CNTT, không bắt buộc đủ tất cả loại từ nguồn tự động ngay ngày đầu.</p>
+<div class="table-responsive"><table class="doc-table">
+<thead>
+<tr>
+<th>Nguồn ứng viên</th>
+<th>Loại dữ liệu</th>
+<th>Địa chỉ</th>
+<th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CTSV HCMUS</td>
+<td>Học bổng, hoạt động, thông báo</td>
+<td>https://ctsv.hcmus.edu.vn/category/hoc-bong</td>
+<td>Ưu tiên PoC</td>
+</tr>
+<tr>
+<td>Khoa CNTT HCMUS</td>
+<td>Seminar, cuộc thi, nghiên cứu, tuyển dụng</td>
+<td>https://www.fit.hcmus.edu.vn/</td>
+<td>Ưu tiên PoC</td>
+</tr>
+<tr>
+<td>HCMUS</td>
+<td>Sự kiện, chương trình</td>
+<td>https://hcmus.edu.vn/</td>
+<td>Mở rộng</td>
+</tr>
+<tr>
+<td>ĐHQG-HCM</td>
+<td>Cơ hội liên trường</td>
+<td>https://vnuhcm.edu.vn/</td>
+<td>Mở rộng</td>
+</tr>
+<tr>
+<td>Đoàn–Hội, khoa, doanh nghiệp</td>
+<td>Hoạt động, cuộc thi, thực tập</td>
+<td>Kênh chính thức được phép</td>
+<td>Mở rộng</td>
+</tr>
+<tr>
+<td>Người dùng/admin</td>
+<td>URL, nội dung, ảnh/PDF thông báo</td>
+<td>Import thủ công</td>
+<td>Fallback P0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Danh sách trên là nguồn ứng viên từ thảo luận; chưa xác nhận RSS/API, robots.txt, điều khoản sử dụng, HTML selector, quyền sao chép, hoặc chạy thử Node.js. Không ghi các học bổng năm 2026 như đang mở nếu chưa kiểm tra. Tôn trọng robots.txt, điều khoản, rate limit; ưu tiên API/RSS nếu có, không vượt đăng nhập/chặn truy cập, không thu thập danh sách sinh viên nhận học bổng hoặc dữ liệu cá nhân không cần thiết. Hiển thị tiêu đề, mô tả ngắn, nguồn/link và ngày cập nhật; không sao chép nguyên bài không có quyền.</p>
+<p>Ý tưởng gốc: kiểm tra <code>pubDate</code> của một/nhiều bài; nếu <code>pubDate &gt; lastCheckedDate</code> thì xác định tin mới; cập nhật <code>lastCheckedDate</code> và link mới nhất để debug; gửi lên channel (mỗi server một channel).</p>
+<p><strong>Áp dụng cho UniFlow:</strong> polling + incremental synchronization, chuyển đích chính từ channel bên ngoài sang Firestore Opportunity Hub và FCM; nếu nhóm muốn tiếp tục Discord/channel nội bộ thì đó là adapter tùy chọn, không bắt buộc và không cần AI. Phân biệt FCM topic (người đăng ký nhận push), Android Notification Channel (cài đặt loại thông báo trên thiết bị), và channel của server chat bên ngoài.</p>
+<details><summary>Mã sơ đồ Mermaid (tham chiếu)</summary><button class="btn-copy-code audit-copy" data-copy="#audit-code-0" type="button">Copy code</button><pre id="audit-code-0"><code class="language-mermaid">flowchart TD
+    A[RSS hoặc HTML công khai được phép] --&gt; B[Cloud Scheduler / Scheduled Function]
+    B --&gt; C[Source adapter: title, link, pubDate]
+    C --&gt; D[Chuẩn hóa GUID hoặc URL, loại trùng]
+    D --&gt; E[Firestore: opportunities và sync state]
+    E --&gt; F[Android Opportunity Hub]
+    E --&gt; G[Outbox / Notification event]
+    G --&gt; H[FCM topic hoặc token phù hợp]
+    G -. tùy chọn .-&gt; I[Channel server ngoài]
+</code></pre></details>
+<p><strong>Tại sao không chỉ dựa pubDate?</strong> Có bài cùng thời gian đăng, bài được cập nhật/gán ngày cũ, nguồn không có ngày, lỗi giữa lúc cập nhật mốc và ghi DB, hoặc hai lần job chạy chồng nhau. RSS cũng có thể thiếu <code>guid</code>/<code>pubDate</code>. Cần ID bài ổn định, mốc riêng từng nguồn và retry.</p>
+<p>Ví dụ metadata nguồn (dữ liệu minh họa, không phải kết quả crawl):</p>
+<button class="btn-copy-code audit-copy" data-copy="#audit-code-1" type="button">Copy code</button><pre id="audit-code-1"><code class="language-json">{
+  "sourceId": "hcmus_ctsv_scholarship",
+  "type": "HTML",
+  "url": "https://ctsv.hcmus.edu.vn/category/hoc-bong",
+  "defaultCategory": "SCHOLARSHIP",
+  "enabled": true,
+  "crawlIntervalHours": 12,
+  "lastCheckedAt": null,
+  "latestPublishedAt": null,
+  "latestArticleUrl": null,
+  "lastSuccessfulAt": null,
+  "parserType": "HCMUS_CTSV",
+  "etag": null,
+  "lastModified": null
+}
+</code></pre>
+<p>Ví dụ bản ghi cơ hội tối thiểu:</p>
+<button class="btn-copy-code audit-copy" data-copy="#audit-code-2" type="button">Copy code</button><pre id="audit-code-2"><code class="language-json">{
+  "id": "deterministic-id",
+  "sourceId": "hcmus_ctsv_scholarship",
+  "title": "Thông báo học bổng (ví dụ)",
+  "category": "SCHOLARSHIP",
+  "canonicalUrl": "https://example.com/notice",
+  "publishedAt": null,
+  "deadlineAt": null,
+  "deadlineDate": null,
+  "summary": "Mô tả ngắn",
+  "verificationStatus": "PENDING_REVIEW",
+  "sourceUpdatedAt": null,
+  "contentHash": null
+}
+</code></pre>
+<p><strong>Pseudocode triển khai:</strong></p>
+<button class="btn-copy-code audit-copy" data-copy="#audit-code-3" type="button">Copy code</button><pre id="audit-code-3"><code class="language-text">for source in enabledSources:
+    acquire short-lived lease for source (avoid overlapping runs)
+    try:
+        fetch feed/list with timeout, polite rate limit, conditional headers if supported
+        parse recent items; normalize dates/time zone, title, link, category
+        for item in recent items (do not skip solely because pubDate &lt;= cursor):
+            key = stable source GUID or normalized canonical URL
+            upsert using deterministic ID / transaction
+            if new and publishable: create durable notification event once
+            if changed: update content/version, mark review if necessary
+        after successful persistence: update latestPublishedAt, latestArticleUrl,
+            lastSuccessfulAt, lastCheckedAt and HTTP metadata
+    except error:
+        log error; preserve successful cursor; retry with backoff
+    finally:
+        release lease
+
+process pending notification events separately:
+    send FCM to subscribed audience
+    record result; retry failures (best-effort delivery, dedupe using eventId)
+</code></pre>
+<ul>
+<li>Initial sync: lấy N bài gần đây có giới hạn để seed dữ liệu, tránh gửi hàng loạt thông báo cũ. Có thể chạy 06:00/18:00 theo Asia/Ho_Chi_Minh (đề xuất 2 lần/ngày); tần suất theo nguồn/chi phí.</li>
+<li><code>lastCheckedAt</code> là thời điểm job kiểm tra, <code>latestPublishedAt</code> là mốc ngày đăng; không dùng lẫn. Quét một cửa sổ bài gần đây để nhận diện bài backdated/same timestamp. URL/GUID ổn định chống trùng trong cùng nguồn; nếu trùng xuyên nguồn, dùng title/organizer/deadline hoặc canonical URL để gợi ý merge, không tự gộp mơ hồ.</li>
+<li>Chỉ cập nhật cursor thành công sau khi lưu. Notification outbox giúp không mất bài khi FCM lỗi; FCM không đảm bảo exactly-once, client có thể dedupe bằng eventId. Nếu source có nhiều trang, giới hạn và ghi checkpoint; không tuyên bố đảm bảo thu thập toàn bộ.</li>
+<li>Ngày đăng/hạn đăng ký thiếu thì để <code>null</code>; nếu chỉ có ngày không có giờ thì giữ date-only, không bịa 23:59. Tính hết hạn theo độ chính xác và quy tắc nguồn; trường hợp không biết thì hiển thị chưa xác định. Lưu thời điểm kiểm tra gần nhất, link đăng ký đã kiểm chứng, phiên bản nội dung. Nếu deadline sửa, cập nhật và nhắc người đã lưu khi xác minh được.</li>
+<li>Phân loại từ danh mục nguồn (<code>SCHOLARSHIP</code>, <code>RESEARCH</code>...), không gọi Gemini cho toàn bộ bài. Dữ liệu đã review hoặc từ nguồn tin cậy đáp ứng policy mới được công khai; admin có thể sửa/xóa/ẩn và đánh dấu hết hạn.</li>
+<li>Công nghệ: <code>onSchedule</code> Firebase Functions + Cloud Scheduler, Node.js/TypeScript, RSS parser nếu có, Fetch/Axios + Cheerio cho HTML tĩnh, schema validation (Zod hoặc tương đương), Firestore, FCM. Mỗi nguồn một adapter. Không triển khai headless browser/crawler phức tạp trong MVP.</li>
+</ul>
+<p><strong>Sơ đồ minh họa quy trình polling, lưu dữ liệu và gửi thông báo</strong></p>
+<p><div class="diagram-image-wrapper" data-caption="Luồng polling và FCM thông báo cơ hội" data-lightbox=""><img alt="Luồng polling và FCM thông báo cơ hội" class="baseline-image" loading="lazy" src="../uniflow-assets/flow-opportunity.png"/></div></p>
+<p><em><a href="../uniflow-assets/flow-opportunity.png">Xem hình gốc</a></em></p>
+<ol>
+<li>Kiểm tra quyền truy cập và RSS/API/HTML của một nguồn CTSV; lấy danh sách bài thực tế nếu được phép.</li>
+<li>Chạy adapter lấy title/link/pubDate, lưu Firestore, chống trùng khi chạy lại; xử lý cùng ngày/thiếu ngày.</li>
+<li>Hiển thị danh sách Android, filter/bookmark, mở link gốc; sau đó thử scheduler và FCM. Nếu không được phép hoặc parser không ổn, giữ import/admin seed làm luồng chính, không cam kết crawling.</li>
+<li>Tích hợp dữ liệu GPA/rèn luyện TV4 (user đồng ý), lịch/deadline TV1, file TV2, Portfolio từ TV3.</li>
+<li>Test JD/skill gap thiếu dữ liệu, source lỗi/timeout, bài trùng, bài hết hạn, bài update, job chồng nhau, retry FCM, quyền hồ sơ riêng tư.</li>
+<li>Demo P0: import thông báo có nguồn → lọc/lưu → checklist hồ sơ → đặt deadline → lưu thành tích. Demo crawler nếu PoC đạt. Career: chọn mục tiêu → nhập skill/JD → đối chiếu → tạo roadmap.</li>
+</ol>
+<p><strong>Cân tải TV5:</strong> ưu tiên opportunity feed/import và profile/portfolio cơ bản. Roadmap mẫu, eligibility và một nguồn crawler là P1; đa nguồn, AI import, moderation công khai nâng cao là P2. Không bắt một người vừa xây AI phức tạp, crawler Internet, social matching và job board.</p>
+<div class="diagram-card">
+<div class="diagram-header">
+<span>Giao diện Cổng Cơ hội &amp; Nguồn dữ liệu tham khảo</span>
+<span class="badge badge-confirmed">UI &amp; Feed Reference</span>
+</div>
+<div class="diagram-image-wrapper" data-caption="Giao diện cổng cơ hội sinh viên: Lọc theo Học bổng, Cuộc thi, Việc làm kèm nguồn bài viết chính thức" data-lightbox="">
+<img alt="Giao diện Opportunity Hub" src="../uniflow-assets/opportunity-reference.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="18">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+            Click để phóng to ảnh
+          </div>
+</div>
+<div class="diagram-caption">
+          Hình 7.2: Giao diện Opportunity Feed: Bộ lọc danh mục, nhãn thời hạn chót còn lại, huy hiệu nguồn xác thực (Verified) và nút Lưu yêu thích.
+        </div>
+</div><div class="processing-flow-card audit-flow"><h3>Polling</h3><div class="flow-steps-row"><div class="flow-step-box">Scheduler + lease</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Fetch recent items</div><div class="flow-step-arrow">→</div><div class="flow-step-box">GUID / URL stable</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Upsert + outbox</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Checkpoint</div><div class="flow-step-arrow">→</div><div class="flow-step-box">FCM</div></div></div><div class="processing-flow-card audit-flow"><h3>Lỗi dữ liệu</h3><div class="flow-steps-row"><div class="flow-step-box">Fetch / DB lỗi</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Giữ cursor</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Retry backoff</div></div></div><div class="processing-flow-card audit-flow"><h3>Lỗi thông báo</h3><div class="flow-steps-row"><div class="flow-step-box">FCM lỗi</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Event pending</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Retry + dedupe</div></div></div></section>
+<!-- E. ELIGIBILITY ENGINE -->
+<section class="doc-section" id="eligibility-engine"><div class="doc-section-title">
+<span>E. Thuật toán Đối chiếu Điều kiện &amp; Kỹ năng</span>
+<span class="badge badge-confirmed">Deterministic Matching</span>
+</div><ul>
+<li><strong>Fallback dữ liệu P0:</strong> user dán URL, nội dung, ảnh hoặc PDF; form nhập tên, category, nguồn, ngày, deadline, điều kiện. Lưu cá nhân ngay nếu hợp lệ. Admin seed một danh mục nguồn chính thức có ngày kiểm tra. Không phụ thuộc crawler để demo.</li>
+<li>Android Share Intent có thể nhận text/link/ảnh do user chia sẻ; không cần tích hợp Facebook/Zalo API. Đóng góp công khai (P2) cần trạng thái <code>PRIVATE</code>, <code>PENDING_REVIEW</code>, <code>APPROVED</code> hoặc <code>REJECTED</code>; admin kiểm nguồn, URL, spam/lừa đảo, PII. Nếu backend nhận URL để fetch, giới hạn allowlist nguồn, chặn địa chỉ nội bộ, redirect nguy hiểm và file quá lớn (SSRF protection).</li>
+<li>AI import/đọc điều kiện chỉ tùy chọn on-demand dùng lại Information Extraction của TV1. Không yêu cầu pipeline AI riêng. <em>(Nếu AI không giải quyết được việc đọc poster/thông báo/điều kiện, tham khảo form nhập liệu, OCR + người dùng xác nhận, parser cho trường rõ ràng, hoặc tìm phương án khác.)</em></li>
+<li>Eligibility: lưu điều kiện có cấu trúc do admin/user xác nhận, ví dụ <code>minGPA</code>, <code>scale</code>, <code>minConduct</code>, <code>yearIn</code>, <code>majorIn</code>, <code>requiredSkills</code>, <code>requiredCertificates</code>, <code>requiredDocuments</code>. Đối chiếu dữ liệu TV4/TV5 với đúng kỳ, thang điểm và thời hạn chứng chỉ. Ba trạng thái <code>MET</code>, <code>NOT_MET</code>, <code>UNKNOWN</code>; optional tách riêng. Điều kiện định tính (hoàn cảnh, bài luận...) để user tự kiểm. Không quy đổi học lực Khá sang GPA tùy tiện, không xác suất nhận học bổng. Hiện nguồn và yêu cầu chính thức để người dùng kiểm lại.</li>
+<li>Recommendation: lọc theo category, ngành, năm học, sở thích, trạng thái mở và điều kiện đã biết; sắp theo deadline/ngày đăng. Không dùng ML recommender hoặc AI tự tìm Internet trong MVP. Có thể hiện lý do gợi ý, không loại bỏ cơ hội có dữ liệu chưa rõ.</li>
+<li>Application: checklist giấy tờ, deadline, file/minh chứng hoặc tham chiếu; lưu trạng thái ứng tuyển, lịch phỏng vấn, kết quả. Không tự đăng ký/nộp hồ sơ. CCCD/thẻ sinh viên và tài liệu định danh không upload mặc định; nếu cần, user giữ cục bộ hoặc chỉ đánh dấu đã chuẩn bị. Lưu điểm rèn luyện/hoạt động liên kết TV4, thành tích liên kết Portfolio, không nhân bản file.</li>
+<li>Teammate/Research Matching, tìm đội Hackathon: ý tưởng mở rộng P2/ngoài MVP do cần cộng đồng và moderation; có thể dùng tính năng mời thành viên TV3 nếu đã biết đồng đội. Không xây mạng xã hội riêng.</li>
+</ul>
+<ul>
+<li>Danh mục mẫu: AI Engineer, Cloud Engineer, Software Engineer, Business Analyst, Data Analyst, Cybersecurity và các vị trí người dùng tự tạo. Không coi danh mục mẫu là chuẩn tuyển dụng cập nhật. Mỗi role có skill ID, tên, yêu cầu/mức độ, tài nguyên/link tùy chọn, thứ tự học; user chỉnh sửa.</li>
+<li>Skill profile: user tự xác nhận kỹ năng, mức độ, liên kết môn đã học, task/dự án, chứng chỉ. Không mặc định đã thành thạo kỹ năng chỉ vì có điểm môn học. Portfolio chỉ đưa nội dung người dùng có quyền và đồng ý công khai; mặc định riêng tư.</li>
+<li>Skill gap: chuẩn hóa tên skill/alias (ví dụ <code>js</code>/<code>javascript</code>), tách yêu cầu bắt buộc/ưu tiên. So sánh kỹ năng yêu cầu với hồ sơ; nếu thiếu mức độ hoặc minh chứng thì unknown/cần bổ sung. <code>matchRate = matchedRequiredSkills / totalRequiredSkills</code> khi mẫu số &gt; 0; ghi rõ đây là độ khớp danh sách khai báo, không phải xác suất trúng tuyển.</li>
+<li>Roadmap: chọn template theo role, cho thêm/xóa/sửa mục và milestone, xác nhận prerequisite đơn giản, deadline và tiến độ. Ưu tiên kỹ năng thiếu theo yêu cầu user; liên kết lịch học tự chọn với TV1. Không để AI tự xây kế hoạch nhiều tháng hay bắt buộc AI cập nhật liên tục.</li>
+<li>JD: lưu link, nội dung, công ty, vị trí, ngày lưu; user nhập danh sách kỹ năng. <em>(Nếu AI trích xuất JD không giải quyết được, tham khảo nhập kỹ năng thủ công từ JD hoặc dùng từ điển/keyword matcher rồi cho xác nhận, hoặc tìm phương án khác.)</em></li>
+<li>Application Tracker: theo dõi hồ sơ/ứng tuyển do user tự cập nhật; lịch phỏng vấn, deadline và checklist. Không tự tìm, gửi CV hay ứng tuyển; không xây job board/scraping LinkedIn. Portfolio có thể gợi ý mô tả theo task thực tế bằng template; AI viết CV/portfolio hoãn.</li>
+</ul>
+<p><strong>Tổng hợp:</strong> nếu bất kỳ điều kiện bắt buộc đã kiểm chứng NOT_MET → NOT_ELIGIBLE; nếu còn dữ liệu/điều kiện chưa rõ → UNKNOWN/NEEDS_REVIEW; nếu các điều kiện đã biết đều MET → MEETS_KNOWN_REQUIREMENTS. Không phải xác suất trúng tuyển.</p>
+<p><strong>Application status đề xuất:</strong> SAVED → PREPARING → APPLIED → INTERVIEW → ACCEPTED/REJECTED; WITHDRAWN khi user rút. Cho phép cập nhật trạng thái theo thực tế, lưu lịch sử. Private import không công khai; chỉ admin/moderator được approve.</p>
+<div class="diagram-card">
+<div class="diagram-header">
+<span>Chi tiết màn hình Quản lý Checklist hồ sơ ứng tuyển</span>
+<span class="badge badge-confirmed">UI Detail Reference</span>
+</div>
+<div class="diagram-image-wrapper" data-caption="Giao diện Checklist hồ sơ ứng tuyển: CV, Bảng điểm, Thư giới thiệu, Chứng chỉ kèm trạng thái hoàn thành" data-lightbox="">
+<img alt="Chi tiết Application Checklist" src="../uniflow-assets/detail-application-checklist.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="18">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+            Click để phóng to ảnh
+          </div>
+</div>
+<div class="diagram-caption">
+          Hình 7.4: Giao diện Application Checklist: Theo dõi đầy đủ các tài liệu cần chuẩn bị trước hạn nộp và lưu trữ file PDF tương ứng.
+        </div>
+</div></section>
+<!-- F. AI FEASIBILITY & 5-LEVEL FALLBACK -->
+<section class="doc-section" id="ai-fallback"><div class="doc-section-title">
+<span>F. Đánh giá tính khả thi AI &amp; Phương án Fallback 5 Cấp độ</span>
+<span class="badge badge-warning">5-Level Fallback</span>
+</div><p><strong>TV5 không có pipeline AI riêng.</strong> JD và opportunity import P0 dùng form; P2 tùy chọn tái sử dụng Information Extraction TV1. Không phân tích toàn bộ feed bằng AI.</p>
+<p><em>(Nếu không giải quyết được bằng AI, tham khảo dán URL/nội dung, OCR ảnh, PDF đọc thủ công, form nhập trực tiếp hoặc tìm phương án khác; thống nhất với nhóm trước khi đổi phạm vi.)</em></p>
+<p>Crawler P1 PoC không đạt: dùng import cá nhân và admin seed có nguồn/ngày kiểm tra. Không phụ thuộc crawler để nghiệm thu P0.</p>
+<div class="diagram-card">
+<div class="diagram-header">
+<span>Chi tiết Màn hình Import Cơ hội &amp; Các phương án dự phòng</span>
+<span class="badge badge-confirmed">Import Fallback Detail</span>
+</div>
+<div class="diagram-image-wrapper" data-caption="Giao diện Import cơ hội: Hỗ trợ 5 phương án dự phòng từ Import URL, Quét ảnh, Tải PDF đến Nhập thủ công" data-lightbox="">
+<img alt="Chi tiết Import Cơ hội TV5" src="../uniflow-assets/detail-opportunity-import.png"/>
+<div class="zoom-overlay-hint">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="18">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+<line x1="11" x2="11" y1="8" y2="14"></line>
+<line x1="8" x2="14" y1="11" y2="11"></line>
+</svg>
+            Click để phóng to ảnh
+          </div>
+</div>
+<div class="diagram-caption">
+          Hình 7.5: Quy trình Import cơ hội linh hoạt: Nếu crawler tự động gặp lỗi hoặc website thay đổi cấu trúc, người dùng có 5 phương án thay thế để không bị gián đoạn.
+        </div>
+</div></section>
+<!-- G. MODULE & FOLDER STRUCTURE -->
+<section class="doc-section" id="module-structure">
+<div class="doc-section-title">
+<span>G. Cấu trúc Package &amp; Thư mục triển khai</span>
+<span class="badge badge-confirmed">Target Structure</span>
+</div>
+<div class="folder-tree-card">
+<div class="folder-tree-header">
+<span class="title">📁 feature/career/</span>
+<button class="btn-copy-code" data-copy="#code-tree-tv5">Copy cấu trúc</button>
+</div>
+<pre class="folder-tree-body" id="code-tree-tv5"><code>android/app/src/main/java/vn/hcmus/uniflow/feature/career/
+├── ui/
+│   ├── profile/
+│   │   ├── CareerProfileScreen.kt       # Màn hình 5.1 Hồ sơ định hướng &amp; Skill gap
+│   │   └── CareerProfileViewModel.kt
+│   ├── roadmap/
+│   │   ├── CareerRoadmapScreen.kt       # Màn hình 5.2 Lộ trình kỹ năng cá nhân
+│   │   └── CareerRoadmapViewModel.kt
+│   ├── opportunity/
+│   │   ├── OpportunityHubScreen.kt      # Màn hình 5.3 Cổng cơ hội sinh viên
+│   │   ├── OpportunityDetailScreen.kt
+│   │   ├── OpportunityImportDialog.kt
+│   │   └── OpportunityViewModel.kt
+│   ├── application/
+│   │   ├── ApplicationWorkspaceScreen.kt# Màn hình 5.4 Đối chiếu &amp; Checklist nộp đơn
+│   │   └── ApplicationViewModel.kt
+│   ├── portfolio/
+│   │   ├── PortfolioScreen.kt           # Màn hình 5.5 Showcase đồ án &amp; Chứng chỉ
+│   │   └── PortfolioViewModel.kt
+│   └── navigation/
+│       └── CareerNavGraph.kt            # Điều hướng nội bộ TV5
+├── domain/
+│   ├── model/
+│   │   ├── SkillItem.kt                 # Entity kỹ năng
+│   │   ├── Opportunity.kt               # Entity học bổng/việc làm
+│   │   ├── ApplicationItem.kt           # Entity hồ sơ ứng tuyển
+│   │   └── PortfolioProject.kt          # Entity đồ án trưng bày
+│   └── usecase/
+│       ├── CheckEligibilityUseCase.kt   # UseCase đối chiếu điều kiện
+│       └── AnalyzeSkillGapUseCase.kt    # UseCase phân tích khoảng cách kỹ năng
+└── tests/
+    ├── EligibilityMatchingTest.kt       # Unit test đối chiếu điều kiện GPA/ĐRL
+    └── SkillGapAnalysisTest.kt          # Unit test trừ tập hợp kỹ năng</code></pre>
+</div>
+<p><strong>Quy ước cấu trúc:</strong> tên Screen.kt chỉ là ví dụ Compose; XML thay bằng Fragment/Activity + res/layout. Mỗi UI có ViewModel, UiState, UiEvent; domain/model, repository, usecase; data/datasource, dto, mapper, repository implementation; test theo src/test và src/androidTest. <a href="../index.html#repo-structure">Quy chuẩn chung</a>.</p>
+</section>
+<!-- H. DATA CONTRACTS -->
+<section class="doc-section" id="data-contracts"><div class="doc-section-title">
+<span>H. Data Model &amp; Liên kết phân hệ</span>
+<span class="badge badge-confirmed">Data Schema</span>
+</div><p><strong>Nguồn chuẩn:</strong> <a href="../index.html#shared-contracts">Shared Data Contracts</a>. Các tên dưới đây là logical collections, chưa khóa physical path.</p>
+<div class="table-responsive"><table class="doc-table">
+<thead>
+<tr>
+<th>Domain / logical collection</th>
+<th>Owner</th>
+<th>Consumers / mục đích</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>semesters</code>, <code>curricula</code>, <code>curriculumCourses</code>, <code>courses</code>, <code>courseAttempts</code>, <code>assessmentItems</code>, <code>gradeRules</code>, <code>semesterPlans</code>, <code>graduationGoals</code></td>
+<td>TV4</td>
+<td>TV1/2/3 tham chiếu courseId; TV5 đọc kết quả khi được phép</td>
+</tr>
+<tr>
+<td><code>conductRecords</code>, <code>activities</code>, evidence references</td>
+<td>TV4 (activity contract chung TV5)</td>
+<td>TV5 eligibility/portfolio</td>
+</tr>
+<tr>
+<td><code>scheduleEvents</code>, <code>deadlines</code>, <code>studyPlans</code>, <code>studySessions</code></td>
+<td>TV1</td>
+<td>TV3 free/busy, TV5 lịch đăng ký, TV2 ôn tập</td>
+</tr>
+<tr>
+<td><code>projects</code>, <code>projectMembers</code>, <code>invites</code>, <code>tasks</code>, <code>milestones</code>, <code>taskComments</code>, <code>submissions</code>, <code>deliverables</code>, <code>meetingPolls</code>, <code>meetings</code>, <code>activityLogs</code></td>
+<td>TV3</td>
+<td>TV1 lịch/deadline, TV5 portfolio</td>
+</tr>
+<tr>
+<td><code>careerGoals</code>, <code>skills</code>, <code>jobDescriptions</code>, <code>roadmaps</code>, <code>roadmapItems</code>, <code>portfolioItems</code>, <code>certificates</code></td>
+<td>TV5</td>
+<td>TV3 phân công tùy opt-in; TV1 lịch học kỹ năng</td>
+</tr>
+<tr>
+<td><code>opportunitySources</code>, <code>opportunities</code>, <code>opportunitySubmissions</code>, <code>savedOpportunities</code>, <code>applications</code>, <code>userOpportunityPreferences</code>, <code>crawlLogs</code></td>
+<td>TV5</td>
+<td>TV1 reminders; TV4/5 eligibility; admin kiểm duyệt</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-responsive"><table class="doc-table">
+<thead>
+<tr>
+<th>Contract</th>
+<th>Bên cung cấp</th>
+<th>Bên sử dụng</th>
+<th>Quy tắc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calendar event integration</td>
+<td>TV1</td>
+<td>TV3, TV5</td>
+<td>Dùng sourceType/sourceId; cập nhật không tạo trùng, xóa liên kết đúng quyền</td>
+</tr>
+<tr>
+<td>FileRepository</td>
+<td>TV2</td>
+<td>TV3, TV4, TV5</td>
+<td>upload/get/download/delete theo DocumentRef và access context</td>
+</tr>
+<tr>
+<td>Project summary / task events</td>
+<td>TV3</td>
+<td>TV1, TV5</td>
+<td>Chỉ dữ liệu user có quyền; Portfolio do user xác nhận</td>
+</tr>
+<tr>
+<td>Academic eligibility snapshot</td>
+<td>TV4</td>
+<td>TV5</td>
+<td>GPA đúng kỳ/thang, credits, conduct, thiếu dữ liệu = unknown; opt-in</td>
+</tr>
+<tr>
+<td>Activity/evidence link</td>
+<td>TV4 + TV5</td>
+<td>Hai module</td>
+<td>Cùng activityId/documentId, không nhân bản file</td>
+</tr>
+<tr>
+<td>Notification / deep link</td>
+<td>Core</td>
+<td>Tất cả</td>
+<td>eventId, type, entityId, audience; kiểm quyền khi mở</td>
+</tr>
+<tr>
+<td>AI extraction/client</td>
+<td>Backend + TV1/TV2/TV3</td>
+<td>TV5 tùy chọn</td>
+<td>Schema version, operation, auth, quota; fallback</td>
+</tr>
+</tbody>
+</table></div>
+<p>Xem <a href="../index.html#shared-contracts">Cloud Functions contracts, DTO, ownership</a>. Không import UI/implementation phân hệ khác; dùng interface và fake repository. Phân quyền theo UID/membership; thay schema qua PR.</p>
+</section>
+<!-- I. CHECKLIST -->
+<section class="doc-section" id="checklist">
+<div class="doc-section-title">
+<span>I. Implementation Checklist theo giai đoạn</span>
+<span class="badge badge-p0">Checklist</span>
+</div>
+<div class="checklist-group">
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv5_chk_1" type="checkbox"/>
+<label class="checklist-label" for="tv5_chk_1"><strong>[P0] Setup:</strong> Hoàn thiện skeleton package <code>feature/career</code> và kết nối vào <code>RootNavGraph.kt</code>.</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv5_chk_2" type="checkbox"/>
+<label class="checklist-label" for="tv5_chk_2"><strong>[P0] Opportunity Feed:</strong> Xây dựng giao diện hiển thị danh sách cơ hội, tìm kiếm và bộ lọc theo danh mục.</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv5_chk_3" type="checkbox"/>
+<label class="checklist-label" for="tv5_chk_3"><strong>[P0] Portfolio:</strong> Trưng bày các đồ án môn học hoàn thành từ TV3 kèm link GitHub.</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv5_chk_4" type="checkbox"/>
+<label class="checklist-label" for="tv5_chk_4"><strong>[P1] Crawler PoC:</strong> Xây dựng script Cloud Function thu thập tin tức từ <code>ctsv.hcmus.edu.vn</code> kèm quản lý Checkpoint an toàn.</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv5_chk_5" type="checkbox"/>
+<label class="checklist-label" for="tv5_chk_5"><strong>[P1] Eligibility Engine:</strong> Thuật toán đối chiếu GPA và điểm rèn luyện với điều kiện học bổng (Màn hình 5.4).</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv5_chk_6" type="checkbox"/>
+<label class="checklist-label" for="tv5_chk_6"><strong>[P1] Skill Gap Analysis:</strong> Thuật toán đối chiếu kỹ năng hiện có với yêu cầu JD tuyển dụng.</label>
+</div>
+</div>
+<p>Checkbox chỉ lưu cục bộ trên trình duyệt, không phản ánh tiến độ nhóm hoặc kết quả nghiệm thu thực tế.</p>
+</section>
+<!-- J. TESTING -->
+<section class="doc-section" id="testing"><div class="doc-section-title">
+<span>J. Test Cases &amp; Tiêu chuẩn nghiệm thu</span>
+<span class="badge badge-confirmed">QA Matrix</span>
+</div><p><strong>Ma trận kiểm thử đề xuất theo Feature ID — chưa chạy trên Android/backend thật.</strong></p>
+<div class="table-responsive"><table class="doc-table">
+<thead>
+<tr>
+<th>Feature</th>
+<th>Input / tình huống</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F5.01</td>
+<td>Danh mục hoặc mục tiêu tự nhập</td>
+<td>Cho phép vị trí ngoài CNTT.</td>
+</tr>
+<tr>
+<td>F5.02</td>
+<td>Vị trí, thời hạn</td>
+<td>CRUD đúng UID; không bắt buộc mức lương.</td>
+</tr>
+<tr>
+<td>F5.03</td>
+<td>Skill, mức tự khai, evidence</td>
+<td>Không tự suy ra thành thạo từ điểm.</td>
+</tr>
+<tr>
+<td>F5.04</td>
+<td>JD link/text, skill yêu cầu</td>
+<td>Nhập tay P0; AI tùy chọn và duyệt lại.</td>
+</tr>
+<tr>
+<td>F5.05</td>
+<td>Hai tập skill chuẩn hóa</td>
+<td>JD rỗng → unknown, không chia 0.</td>
+</tr>
+<tr>
+<td>F5.06</td>
+<td>Roadmap mẫu, mục tiêu</td>
+<td>Không cần AI; sửa thứ tự lưu được.</td>
+</tr>
+<tr>
+<td>F5.07</td>
+<td>Roadmap item, deadline</td>
+<td>Liên kết lịch bằng sourceId, không trùng.</td>
+</tr>
+<tr>
+<td>F5.08</td>
+<td>Danh mục, filter</td>
+<td>Mở nguồn gốc, deadline thiếu → unknown.</td>
+</tr>
+<tr>
+<td>F5.09</td>
+<td>Source config, recent items</td>
+<td>Cùng ngày/backdated/thiếu ngày không bỏ sót trong cửa sổ; retry không trùng.</td>
+</tr>
+<tr>
+<td>F5.10</td>
+<td>URL/ảnh/PDF/text/form</td>
+<td>Manual P0; không tự công khai.</td>
+</tr>
+<tr>
+<td>F5.11</td>
+<td>Ngành, năm, sở thích</td>
+<td>Không loại cơ hội chỉ vì thiếu dữ liệu.</td>
+</tr>
+<tr>
+<td>F5.12</td>
+<td>Requirements, snapshot</td>
+<td>Thiếu GPA → unknown; không cam kết nhận học bổng.</td>
+</tr>
+<tr>
+<td>F5.13</td>
+<td>Opportunity, checklist, ref</td>
+<td>Giấy tờ tùy chọn tách rõ; không tự upload CCCD.</td>
+</tr>
+<tr>
+<td>F5.14</td>
+<td>ApplicationId, status</td>
+<td>Saved/Preparing/Applied/Interview/Accepted/Rejected/Withdrawn được lưu.</td>
+</tr>
+<tr>
+<td>F5.15</td>
+<td>Project summary, user confirmation</td>
+<td>Chỉ dự án có quyền, duyệt mô tả trước lưu.</td>
+</tr>
+<tr>
+<td>F5.16</td>
+<td>Chứng chỉ, ngày, file ref</td>
+<td>Chứng chỉ hết hạn hiển thị; đúng quyền.</td>
+</tr>
+<tr>
+<td>F5.17</td>
+<td>Submission, nguồn</td>
+<td>Private/pending không public; chỉ admin duyệt.</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Kiểm tra quyền truy cập và RSS/API/HTML của một nguồn CTSV; lấy danh sách bài thực tế nếu được phép.</li>
+<li>Chạy adapter lấy title/link/pubDate, lưu Firestore, chống trùng khi chạy lại; xử lý cùng ngày/thiếu ngày.</li>
+<li>Hiển thị danh sách Android, filter/bookmark, mở link gốc; sau đó thử scheduler và FCM. Nếu không được phép hoặc parser không ổn, giữ import/admin seed làm luồng chính, không cam kết crawling.</li>
+<li>Tích hợp dữ liệu GPA/rèn luyện TV4 (user đồng ý), lịch/deadline TV1, file TV2, Portfolio từ TV3.</li>
+<li>Test JD/skill gap thiếu dữ liệu, source lỗi/timeout, bài trùng, bài hết hạn, bài update, job chồng nhau, retry FCM, quyền hồ sơ riêng tư.</li>
+<li>Demo P0: import thông báo có nguồn → lọc/lưu → checklist hồ sơ → đặt deadline → lưu thành tích. Demo crawler nếu PoC đạt. Career: chọn mục tiêu → nhập skill/JD → đối chiếu → tạo roadmap.</li>
+</ol>
+<p><strong>Cân tải TV5:</strong> ưu tiên opportunity feed/import và profile/portfolio cơ bản. Roadmap mẫu, eligibility và một nguồn crawler là P1; đa nguồn, AI import, moderation công khai nâng cao là P2. Không bắt một người vừa xây AI phức tạp, crawler Internet, social matching và job board.</p>
+<p>Kiểm thử thêm: unauthorized, offline, retry, dữ liệu rỗng, UI lifecycle; <a href="../index.html#milestones">ma trận nghiệm thu chung</a>.</p>
+</section>
+<section class="doc-section" id="references"><div class="doc-section-title"><span>Tài liệu tham khảo</span></div><p><a href="../index.html#risks-refs">Nguồn tham khảo chính thức theo baseline</a> · <a href="../UniFlow_Project_Scope_and_Development_Guide_v3.1.md">Markdown v3.1</a>.</p>
+<p><a href="https://firebase.google.com/docs/functions/schedule-functions">Scheduled Functions</a> · <a href="https://www.rssboard.org/rss-specification">RSS</a> · <a href="https://cheerio.js.org/docs/intro">Cheerio</a></p>
+</section></div>
+</main>
+<aside class="toc-sidebar">
+<div class="toc-title">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="14">
+<line x1="8" x2="21" y1="6" y2="6"></line>
+<line x1="8" x2="21" y1="12" y2="12"></line>
+<line x1="8" x2="21" y1="18" y2="18"></line>
+<line x1="3" x2="3.01" y1="6" y2="6"></line>
+<line x1="3" x2="3.01" y1="12" y2="12"></line>
+<line x1="3" x2="3.01" y1="18" y2="18"></line>
+</svg>
+          Mục lục trang
+        </div>
+<ul class="toc-nav">
+<li class="toc-item"><a class="toc-link" href="#member-overview">A. Tổng quan TV5</a></li>
+<li class="toc-item"><a class="toc-link" href="#features-list">B. Danh mục tính năng (17)</a></li>
+<li class="toc-item"><a class="toc-link" href="#screens-spec">C. Đặc tả 5 màn hình Android</a></li>
+<li class="toc-item"><a class="toc-link" href="#opportunity-crawler">D. Cổng cơ hội &amp; Kiến trúc Crawler</a></li>
+<li class="toc-item"><a class="toc-link" href="#eligibility-engine">E. Thuật toán Đối chiếu Điều kiện &amp; Kỹ năng</a></li>
+<li class="toc-item"><a class="toc-link" href="#ai-fallback">F. AI Feasibility &amp; 5-Level Fallback</a></li>
+<li class="toc-item"><a class="toc-link" href="#module-structure">G. Cấu trúc Package &amp; Files</a></li>
+<li class="toc-item"><a class="toc-link" href="#data-contracts">H. Data Model &amp; Integration</a></li>
+<li class="toc-item"><a class="toc-link" href="#checklist">I. Implementation Checklist</a></li>
+<li class="toc-item"><a class="toc-link" href="#testing">J. Test Cases &amp; Nghiệm thu</a></li>
+<li class="toc-item"><a class="toc-link" href="#references">Tài liệu tham khảo</a></li></ul>
+</aside>
+</div>
+<footer class="site-footer">
+<div class="footer-left">
+<span>UniFlow Developer Handbook · <strong>Baseline v3.1</strong> (27/11/2026)</span>
+<span style="color: var(--border-default)">|</span>
+<span>Đồ án Phát triển Ứng dụng Di động · Khoa CNTT - HCMUS</span>
+</div>
+<div class="footer-links">
+<a href="#top" title="Cuộn lên đầu trang">↑ Đầu trang</a>
+<button class="btn-print" data-print="" type="button">In / PDF</button></div>
+</footer>
+</div>
+<!-- Shared JavaScript Modules -->
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/navigation.js"></script>
+<script src="../assets/js/search.js"></script>
+<script src="../assets/js/lightbox.js"></script>
+<script src="../assets/js/main.js"></script>
+</body>
+</html>
