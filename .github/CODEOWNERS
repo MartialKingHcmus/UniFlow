@@ -1,0 +1,28 @@
+# Replace every placeholder below with the real GitHub username before relying on CODEOWNERS.
+/android/app/src/main/java/vn/hcmus/uniflow/MainActivity.kt @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/UniFlowApplication.kt @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/navigation/ @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/di/ @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/core/designsystem/ @TODO-tech-lead
+/android/app/build.gradle.kts @TODO-tech-lead
+/android/build.gradle.kts @TODO-tech-lead
+/android/settings.gradle.kts @TODO-tech-lead
+/android/gradle/libs.versions.toml @TODO-tech-lead
+/android/app/src/main/AndroidManifest.xml @TODO-tech-lead
+/.github/ @TODO-tech-lead
+/firebase/ @TODO-tech-lead
+
+/android/app/src/main/java/vn/hcmus/uniflow/core/auth/ @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/core/network/ @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/core/database/ @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/core/model/ @TODO-tech-lead
+/android/app/src/main/java/vn/hcmus/uniflow/core/common/ @TODO-tech-lead
+
+/android/app/src/main/java/vn/hcmus/uniflow/feature/academic/ @TODO-khoa
+/android/app/src/main/java/vn/hcmus/uniflow/feature/learning/ @TODO-nam
+/android/app/src/main/java/vn/hcmus/uniflow/feature/project/ @TODO-an
+/android/app/src/main/java/vn/hcmus/uniflow/feature/collaboration/ @TODO-hoang
+/android/app/src/main/java/vn/hcmus/uniflow/feature/progress/ @TODO-dat
+/android/app/src/main/java/vn/hcmus/uniflow/feature/support/ @TODO-tech-lead
+
+/backend/ @TODO-backend
