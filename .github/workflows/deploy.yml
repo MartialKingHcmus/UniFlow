@@ -100,11 +100,11 @@ jobs:
             echo "ℹ️ Chưa có mã nguồn gradlew trong commit. Khi nhóm bắt đầu push code Android, bước build APK sẽ tự động kích hoạt."
           fi
 
-      - name: ☕ Set up JDK 17 (Temurin)
+      - name: ☕ Set up JDK 25 (Temurin)
         if: steps.check_android.outputs.has_android == 'true'
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '25'
           distribution: 'temurin'
           cache: gradle
 
@@ -118,7 +118,7 @@ jobs:
         if: steps.check_android.outputs.has_android == 'true'
         run: |
           cd ${{ steps.check_android.outputs.gradle_dir }}
-          ./gradlew testDebugUnitTest --no-daemon || echo "⚠️ Unit test hoàn tất hoặc chưa có test."
+          ./gradlew testDebugUnitTest --no-daemon
 
       - name: 🔨 Build Android Debug APK
         if: steps.check_android.outputs.has_android == 'true'
