@@ -7,28 +7,33 @@ on:
     branches: [ "main", "master", "develop" ]
   workflow_dispatch:
 
-# Quyền hạn cần thiết để deploy lên GitHub Pages và upload artifacts
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Giới hạn 1 tiến trình deploy đồng thời để tránh race condition
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # =========================================================================
   # JOB 1: DEPLOY WEB DOCUMENTATION LÊN GITHUB PAGES
-  # Triển khai trang web kế hoạch, phân công nhiệm vụ và tải PDF trực tuyến
+  # Chỉ chạy khi push/merge vào nhánh chính (main/master).
+  # KHÔNG chạy trên pull_request để tránh lỗi quyền hạn GitHub Pages.
   # =========================================================================
   deploy-pages:
     name: 🌐 Deploy Documentation to GitHub Pages
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v4
@@ -78,6 +83,8 @@ jobs:
   build-android:
     name: 📱 Build & Test Android App (APK)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v4
@@ -104,9 +111,19 @@ jobs:
         if: steps.check_android.outputs.has_android == 'true'
         uses: actions/setup-java@v4
         with:
-          java-version: '25'
           distribution: 'temurin'
-          cache: gradle
+          java-version: '25'
+
+      - name: 📱 Accept Android SDK Licenses
+        if: steps.check_android.outputs.has_android == 'true'
+        run: |
+          yes | sdkmanager --licenses || true
+
+      - name: ⚙️ Setup Gradle
+        if: steps.check_android.outputs.has_android == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
 
       - name: 🔑 Grant Execute Permission for Gradlew
         if: steps.check_android.outputs.has_android == 'true'
@@ -118,13 +135,13 @@ jobs:
         if: steps.check_android.outputs.has_android == 'true'
         run: |
           cd ${{ steps.check_android.outputs.gradle_dir }}
-          ./gradlew testDebugUnitTest --no-daemon
+          ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
       - name: 🔨 Build Android Debug APK
         if: steps.check_android.outputs.has_android == 'true'
         run: |
           cd ${{ steps.check_android.outputs.gradle_dir }}
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: 📤 Upload Debug APK Artifact
         if: steps.check_android.outputs.has_android == 'true'
