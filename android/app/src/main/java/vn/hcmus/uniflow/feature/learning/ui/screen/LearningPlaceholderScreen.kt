@@ -16,8 +16,15 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LearningPlaceholderScreen(
     courseId: String? = null,
+    documentId: String? = null,
     onNavigateBack: (() -> Unit)? = null,
 ) {
+    val heading = if (!documentId.isNullOrBlank()) {
+        "Document Viewer (Screen 2.2 / F2.05) – sắp ra mắt"
+    } else {
+        "Document Library (Screen 2.2) – sắp ra mắt"
+    }
+
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
@@ -28,13 +35,20 @@ fun LearningPlaceholderScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Document Library (Screen 2.2) – sắp ra mắt",
+                text = heading,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (!courseId.isNullOrBlank()) {
                 Text(
                     text = "courseId: $courseId",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (!documentId.isNullOrBlank()) {
+                Text(
+                    text = "documentId: $documentId",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

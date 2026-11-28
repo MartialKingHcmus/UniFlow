@@ -9,9 +9,14 @@ data class FakeBehavior(
     val failLoad: Boolean = false,
     val forceEmpty: Boolean = false,
     val delayMs: Long = DEFAULT_DELAY_MS,
+    val failUpload: Boolean = false,
+    val failMetadataAfterUpload: Boolean = false,
+    val failDelete: Boolean = false,
+    val uploadStepDelayMs: Long = DEFAULT_UPLOAD_STEP_DELAY_MS,
 ) {
     companion object {
         const val DEFAULT_DELAY_MS: Long = 350L
+        const val DEFAULT_UPLOAD_STEP_DELAY_MS: Long = 250L
     }
 }
 
@@ -37,7 +42,7 @@ internal suspend fun simulateAndValidateAccess(
     if (behavior.failLoad) {
         return LearningException(
             code = LearningErrorCode.UNAVAILABLE,
-            message = "Không thể tải dữ liệu môn học lúc này. Vui lòng thử lại.",
+            message = "Không thể tải dữ liệu lúc này. Vui lòng thử lại.",
         )
     }
     return null
