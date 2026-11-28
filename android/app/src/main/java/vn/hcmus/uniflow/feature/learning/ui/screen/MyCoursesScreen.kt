@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.learning.ui.screen
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +29,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,8 +80,20 @@ fun MyCoursesScreen(
     onEvent: (MyCoursesUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val dismissKeyboard = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        Unit
+    }
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { dismissKeyboard() })
+            },
         topBar = {
             TopAppBar(
                 title = {
@@ -102,6 +121,7 @@ fun MyCoursesScreen(
                     semesters = uiState.semesters,
                     selectedSemesterId = uiState.selectedSemesterId,
                     onSelectSemester = { semesterId ->
+                        dismissKeyboard()
                         onEvent(MyCoursesUiEvent.SelectSemester(semesterId))
                     },
                 )
@@ -114,6 +134,8 @@ fun MyCoursesScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
                 placeholder = {
                     Text(text = "Tìm theo tên môn hoặc mã học phần")
                 },
@@ -153,6 +175,7 @@ fun MyCoursesScreen(
                                 CourseCard(
                                     summary = summary,
                                     onClick = {
+                                        dismissKeyboard()
                                         onEvent(MyCoursesUiEvent.CourseClicked(summary.course.courseId))
                                     },
                                 )
