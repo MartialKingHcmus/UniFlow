@@ -8,5 +8,7 @@ import vn.hcmus.uniflow.feature.performance.ui.screen.PerformancePlaceholderScre
 const val PERFORMANCE_ROUTE = "performance"
 
 fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
-    composable(route = PERFORMANCE_ROUTE) { PerformancePlaceholderScreen() }
+    composable(route = PERFORMANCE_ROUTE) {
+        PerformancePlaceholderScreen()
+    }
 }

@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import vn.hcmus.uniflow.feature.academic.ui.navigation.academicNavGraph
-import vn.hcmus.uniflow.feature.performance.ui.navigation.performanceNavGraph
-import vn.hcmus.uniflow.feature.learning.ui.navigation.learningNavGraph
 import vn.hcmus.uniflow.feature.career.ui.navigation.careerNavGraph
+import vn.hcmus.uniflow.feature.learning.ui.navigation.learningNavGraph
+import vn.hcmus.uniflow.feature.performance.ui.navigation.performanceNavGraph
 import vn.hcmus.uniflow.feature.project.ui.navigation.PROJECT_ROUTE
 import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
 
