@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 """
 TV2 Page Generator: AI Learning & Document Management
 Member: Nguyễn Quốc Nam (24120098)

@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 """
 TV3 Page Generator: Project & Team Management
 Member: Huỳnh Vĩnh An (24120162)

@@ -994,6 +994,12 @@ const UNIFLOW_SEARCH_INDEX = [
     "category": "TV5 Screen",
     "url": "members/tv5-career.html#screen-5-5",
     "desc": "Features: F5.15 · F5.16"
+  },
+  {
+    "title": "Development Readiness",
+    "category": "General",
+    "url": "index.html#development-readiness",
+    "desc": "Canonical baseline; TV2 Huỳnh Vĩnh An Learning/Web Upload; TV3 Nguyễn Quốc Nam Project; Android and Functions skeleton; shared contracts and pending decisions"
   }
 ];
 document.addEventListener('DOMContentLoaded', () => {

@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 """
 TV4 Page Generator: Academic Performance & Graduation Planning
 Member: Trương Lê Vũ Hoàng (24120056)

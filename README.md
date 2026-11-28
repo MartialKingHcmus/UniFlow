@@ -1,55 +1,29 @@
-# MartialKingHcmus
+# UniFlow — Group 08 TabToCode
 
-MartialKingHcmus is the repository for the UniFlow mobile project. It contains the Android project, project documents, automation scripts, and the HTML project plan.
+CSC13009 Mobile Application Development. Current business scope is the single [Baseline v3.1](UniFlow_Project_Scope_and_Development_Guide_v3.1.md). Start with [developer guide](docs/development/START_HERE.md) and [website handbook](index.html). TV2 is Huỳnh Vĩnh An (Learning, Web Upload); TV3 is Nguyễn Quốc Nam (Project).
 
-## Repository layout
-
-```text
-.github/workflows/  GitHub Actions for Pages deployment and Android CI
-android/            Android Studio project (currently one app module)
-docs/analysis/      Analysis documents and extracted text
-docs/requirements/  Project requirements
-docs/reports/       Project plan and generated reports
-gen_sections/       Python source sections used to assemble the project HTML
-scripts/            Python automation scripts
-index.html          Root HTML entry point
-```
-
-`docs/design/` is reserved for design documents as they are added. The Android project currently contains the `app` module; no additional `core`, `data`, `domain`, or `feature` modules are configured.
-
-## Confirmed technologies
-
-- Android Gradle project with an existing app module and Kotlin test sources.
-- Python scripts for assembling HTML from `gen_sections/` and generating report content.
-- GitHub Actions for GitHub Pages deployment and Android build/test automation.
-
-## Run the Android project
-
-Open the `android/` folder in Android Studio and allow Gradle sync to complete. Configure the Android SDK in Android Studio or provide a local `android/local.properties` file; it is intentionally excluded from Git.
-
-From PowerShell, the Gradle wrapper can also run the existing tasks:
+## Clone and view documentation
 
 ```powershell
-cd android
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat assembleDebug
+git clone https://github.com/MartialKingHcmus/UniFlow.git
+cd UniFlow
+python -m http.server 8000
 ```
 
-## Run the Python scripts
+Open http://localhost:8000. The six-page site is static documentation. The old Python generators are archived and terminate before writing; do not use them to rebuild the site. `python scripts/verify_site.py` checks static references and IDs.
 
-Run commands from the repository root with Python installed:
+## Android
 
-```powershell
-python scripts\build_html.py
-python scripts\generate_report.py
-```
+Open `android/` in Android Studio, configure SDK, then from that folder run `./gradlew.bat assembleDebug` and `./gradlew.bat testDebugUnitTest` (PowerShell: `.\gradlew.bat`). Existing UI is Compose skeleton, not implemented P0 features. TV4/TV5 active packages are `feature.performance` and `feature.career`. Cross-feature interfaces and fake repositories are under `core/model`.
 
-`build_html.py` assembles `gen_sections/` into `index.html` and the matching report under `docs/reports/`. `generate_report.py` writes its current first report section to `docs/reports/generated_report_part1.html`.
+## Firebase local
 
-## Contributing
+Install Firebase CLI and a supported JDK. From repo root run `firebase emulators:start --config firebase/firebase.json --project demo-uniflow`. Emulator ports: Auth 9099, Firestore 8080, Storage 9199, Functions 5001, Hosting 5000. Android emulator reaches the host at `10.0.2.2`; use matching Firebase SDK emulator settings in the app when SDK integration is added. No production Firebase project or credentials are included. Functions project: `cd functions; npm ci; npm run build; npm test`. No real Gemini calls or deploys are part of local setup.
 
-1. Create a branch from the team's current integration branch.
-2. Make a focused change and run the relevant Android or Python checks.
-3. Review `git status` and the diff; do not commit local SDK settings, credentials, or build outputs.
-4. Commit with a descriptive message and open a pull request for review.
-5. Keep the branch up to date with the integration branch and resolve conflicts before merging.
+## Feature branches
+
+The remote currently has no `develop` branch. Do not run `git switch develop` until the team creates it from the accepted foundation commit. Then create small `feature/tvN-...` branches from develop and PR back to develop. See [Git workflow](docs/development/GIT_WORKFLOW.md). Actual GitHub usernames, Tech Lead and backend owner remain pending; CODEOWNERS is intentionally inactive.
+
+## Current readiness
+
+The backend target is Cloud Functions TypeScript; `backend/` is an archived Express stub. Firestore/Storage rules are conservative and partial. Web Upload is a foundation placeholder. See [readiness report](REPOSITORY_READINESS_REPORT.md) for tested and pending items.

@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 """
 TV5 Page Generator: Student Growth & Career Development
 Member: Trần Tiến Đạt (24120284)

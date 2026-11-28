@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 """
 Generator for index.html (Project Overview)
 Full Baseline v3.1 content, shared contracts, architecture, and diagrams

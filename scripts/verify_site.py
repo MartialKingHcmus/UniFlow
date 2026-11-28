@@ -92,3 +92,20 @@ if errors == 0:
     print("SUCCESS: All links, scripts, stylesheets, and images resolved perfectly!")
 else:
     print(f"FAILURE: {errors} broken reference(s) found.")
+
+expected_owners = {
+    'members/tv2-learning.html': ('Huỳnh Vĩnh An', '24120162'),
+    'members/tv3-project.html': ('Nguyễn Quốc Nam', '24120098'),
+}
+for page, (name, student_id) in expected_owners.items():
+    content = Path(page).read_text(encoding='utf-8')
+    if name not in content or student_id not in content:
+        print(f"ERROR in {page}: current owner mismatch")
+        errors += 1
+
+if len(all_features_found) != 74 or len(all_screens) != 25:
+    print("ERROR: expected 74 feature IDs and 25 screen IDs")
+    errors += 1
+
+if errors:
+    raise SystemExit(1)

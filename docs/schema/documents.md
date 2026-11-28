@@ -1,0 +1,5 @@
+# TV2 — document metadata and Storage
+
+`users/{uid}/documents/{documentId}`: required `ownerUid:string`, `fileName:string`, `mimeType:string`, `sizeBytes:number >= 0`, `storagePath:string`, `scope:PRIVATE|PROJECT`, `status:PENDING|READY|FAILED|DELETING`, `createdAt:Timestamp`, `updatedAt:Timestamp`; optional `courseId:string|null`, `projectId:string|null`, `errorCode:string|null`. Owner read/write. Personal binary path: `users/{uid}/documents/{documentId}/{fileName}`.
+
+Local UPLOADING/CANCELLED are UI states, not server enum values. Sequence: PENDING → upload → READY or FAILED; retry same ID; DELETING → cleanup object and metadata. Project resource/submission metadata location and role checks must be agreed with TV3 before project Storage writes are enabled. Example: `{"ownerUid":"uid-a","fileName":"notes.pdf","mimeType":"application/pdf","sizeBytes":12000,"storagePath":"users/uid-a/documents/doc-1/notes.pdf","scope":"PRIVATE","status":"PENDING","courseId":"course-1","projectId":null}`.
