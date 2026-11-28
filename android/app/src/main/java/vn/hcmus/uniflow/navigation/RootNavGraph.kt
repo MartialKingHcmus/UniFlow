@@ -6,6 +6,7 @@ import androidx.navigation.compose.rememberNavController
 import vn.hcmus.uniflow.feature.academic.ui.navigation.academicNavGraph
 import vn.hcmus.uniflow.feature.collaboration.ui.navigation.collaborationNavGraph
 import vn.hcmus.uniflow.feature.learning.ui.navigation.learningNavGraph
+import vn.hcmus.uniflow.feature.performance.ui.navigation.performanceNavGraph
 import vn.hcmus.uniflow.feature.progress.ui.navigation.progressNavGraph
 import vn.hcmus.uniflow.feature.project.ui.navigation.PROJECT_ROUTE
 import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
@@ -22,6 +23,7 @@ fun RootNavGraph() {
         learningNavGraph(navController)
         projectNavGraph(navController)
         collaborationNavGraph(navController)
+        performanceNavGraph(navController)
         progressNavGraph(navController)
         supportNavGraph(navController)
     }
