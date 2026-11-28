@@ -149,11 +149,13 @@ open class BaseDocumentViewerViewModel<B : Any>(
             }
 
             val fileName = prepared.document.fileName
+            val courseId = prepared.document.courseId
             when (val content = prepared.content) {
                 is ViewerContent.Pdf -> {
                     if (content.pageCount <= 0) {
                         _uiState.value = DocumentViewerUiState.Empty(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             message = "Tài liệu PDF không có trang nào.",
@@ -165,6 +167,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         val viewerError = error as? ViewerException
                         _uiState.value = DocumentViewerUiState.Error(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             reason = viewerError?.reason ?: ViewerFailureReason.CORRUPT_PDF,
@@ -177,6 +180,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         source.close()
                         _uiState.value = DocumentViewerUiState.Empty(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             message = "Tài liệu PDF không có trang nào.",
@@ -192,6 +196,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
 
                     _uiState.value = DocumentViewerUiState.Success(
                         documentId = documentId,
+                        courseId = courseId,
                         fileName = fileName,
                         showMockBanner = showMockBanner,
                         currentPage = restoredPage,
@@ -208,6 +213,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                     if (content.file.length() <= 0L) {
                         _uiState.value = DocumentViewerUiState.Empty(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             message = "Tệp ảnh rỗng (0 byte).",
@@ -217,6 +223,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         savedZoom = restoredZoom
                         _uiState.value = DocumentViewerUiState.Success(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             currentPage = 0,
@@ -231,6 +238,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                     if (content.content.isEmpty()) {
                         _uiState.value = DocumentViewerUiState.Empty(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             message = "Tệp văn bản trống (0 byte).",
@@ -238,6 +246,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                     } else {
                         _uiState.value = DocumentViewerUiState.Success(
                             documentId = documentId,
+                            courseId = courseId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
                             currentPage = 0,
@@ -251,6 +260,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                 is ViewerContent.External -> {
                     _uiState.value = DocumentViewerUiState.Success(
                         documentId = documentId,
+                        courseId = courseId,
                         fileName = fileName,
                         showMockBanner = showMockBanner,
                         currentPage = 0,

@@ -83,6 +83,7 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentViewerViewModel
 fun DocumentViewerRoute(
     documentId: String,
     onNavigateBack: () -> Unit,
+    onCreateNoteForDocument: ((courseId: String, documentId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -110,6 +111,7 @@ fun DocumentViewerRoute(
         scrollToPageRequests = viewModel.scrollToPageRequests,
         renderPdfPage = viewModel::renderPdfPage,
         onNavigateBack = onNavigateBack,
+        onCreateNoteForDocument = onCreateNoteForDocument,
         onEvent = viewModel::onEvent,
         modifier = modifier,
     )
@@ -125,6 +127,7 @@ fun DocumentViewerScreen(
     onNavigateBack: () -> Unit,
     onEvent: (DocumentViewerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onCreateNoteForDocument: ((courseId: String, documentId: String) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -143,6 +146,20 @@ fun DocumentViewerScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                },
+                actions = {
+                    if (uiState is DocumentViewerUiState.Success &&
+                        uiState.courseId.isNotBlank() &&
+                        onCreateNoteForDocument != null
+                    ) {
+                        TextButton(
+                            onClick = {
+                                onCreateNoteForDocument(uiState.courseId, uiState.documentId)
+                            },
+                        ) {
+                            Text(text = "Ghi chú về tài liệu này")
+                        }
+                    }
                 },
             )
         },

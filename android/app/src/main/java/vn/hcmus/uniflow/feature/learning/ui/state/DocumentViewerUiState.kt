@@ -6,6 +6,7 @@ import vn.hcmus.uniflow.feature.learning.domain.model.ViewerLimits
 
 sealed interface DocumentViewerUiState {
     val documentId: String
+    val courseId: String
     val fileName: String
     val showMockBanner: Boolean
     val currentPage: Int
@@ -15,6 +16,7 @@ sealed interface DocumentViewerUiState {
 
     data class Loading(
         override val documentId: String,
+        override val courseId: String = "",
         override val fileName: String = "Đang tải tài liệu...",
         override val showMockBanner: Boolean = false,
         override val currentPage: Int = 0,
@@ -25,6 +27,7 @@ sealed interface DocumentViewerUiState {
 
     data class Success(
         override val documentId: String,
+        override val courseId: String = "",
         override val fileName: String,
         override val showMockBanner: Boolean,
         override val currentPage: Int,
@@ -36,6 +39,7 @@ sealed interface DocumentViewerUiState {
 
     data class Empty(
         override val documentId: String,
+        override val courseId: String = "",
         override val fileName: String,
         override val showMockBanner: Boolean,
         override val currentPage: Int = 0,
@@ -47,6 +51,7 @@ sealed interface DocumentViewerUiState {
 
     data class Error(
         override val documentId: String,
+        override val courseId: String = "",
         override val fileName: String,
         override val showMockBanner: Boolean,
         override val currentPage: Int = 0,

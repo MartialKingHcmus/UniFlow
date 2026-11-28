@@ -25,16 +25,22 @@ import vn.hcmus.uniflow.feature.learning.domain.repository.ExternalDocumentOpene
 import vn.hcmus.uniflow.feature.learning.domain.repository.LearningRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.PdfPageSourceFactory
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteNoteUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetCourseSummariesUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetSemestersUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveDocumentsUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveNotesUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.PrepareDocumentForViewingUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RenameDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RetryUploadUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.SaveNoteUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.SyncPendingNotesUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.UploadDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentLibraryViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentViewerViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.MyCoursesViewModel
+import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NoteEditorViewModel
+import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NotesViewModel
 
 object LearningContainer {
     val dataMode: LearningDataMode = LearningDataMode.MOCK
@@ -159,6 +165,18 @@ object LearningContainer {
             },
         )
 
+    fun provideObserveNotesUseCase(): ObserveNotesUseCase =
+        ObserveNotesUseCase(learningRepository)
+
+    fun provideSaveNoteUseCase(): SaveNoteUseCase =
+        SaveNoteUseCase(learningRepository)
+
+    fun provideDeleteNoteUseCase(): DeleteNoteUseCase =
+        DeleteNoteUseCase(learningRepository)
+
+    fun provideSyncPendingNotesUseCase(): SyncPendingNotesUseCase =
+        SyncPendingNotesUseCase(learningRepository)
+
     fun provideMyCoursesViewModelFactory(): ViewModelProvider.Factory {
         return object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -224,6 +242,71 @@ object LearningContainer {
                         prepareDocumentForViewingUseCase = providePrepareDocumentForViewingUseCase(),
                         pdfPageSourceFactory = pdfPageSourceFactory,
                         externalDocumentOpener = externalDocumentOpener,
+                        savedStateHandle = null,
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
+    }
+
+    fun provideNotesViewModelFactory(courseId: String): ViewModelProvider.Factory {
+        return object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(NotesViewModel::class.java)) {
+                    return NotesViewModel(
+                        courseId = courseId,
+                        observeNotesUseCase = provideObserveNotesUseCase(),
+                        observeDocumentsUseCase = provideObserveDocumentsUseCase(),
+                        deleteNoteUseCase = provideDeleteNoteUseCase(),
+                        syncPendingNotesUseCase = provideSyncPendingNotesUseCase(),
+                        isOfflineProvider = { fakeBehavior.offline },
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
+    }
+
+    fun provideNoteEditorViewModelFactory(
+        courseId: String,
+        noteId: String,
+        initialDocumentId: String?,
+    ): ViewModelProvider.Factory {
+        return object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(
+                modelClass: Class<T>,
+                extras: CreationExtras,
+            ): T {
+                if (modelClass.isAssignableFrom(NoteEditorViewModel::class.java)) {
+                    return NoteEditorViewModel(
+                        courseId = courseId,
+                        noteIdArg = noteId,
+                        initialDocumentId = initialDocumentId,
+                        learningRepository = learningRepository,
+                        observeDocumentsUseCase = provideObserveDocumentsUseCase(),
+                        saveNoteUseCase = provideSaveNoteUseCase(),
+                        savedStateHandle = extras.createSavedStateHandle(),
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(NoteEditorViewModel::class.java)) {
+                    return NoteEditorViewModel(
+                        courseId = courseId,
+                        noteIdArg = noteId,
+                        initialDocumentId = initialDocumentId,
+                        learningRepository = learningRepository,
+                        observeDocumentsUseCase = provideObserveDocumentsUseCase(),
+                        saveNoteUseCase = provideSaveNoteUseCase(),
                         savedStateHandle = null,
                         showMockBanner = isMockBannerVisible,
                     ) as T

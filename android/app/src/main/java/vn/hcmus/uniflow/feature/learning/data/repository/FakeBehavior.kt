@@ -17,6 +17,10 @@ data class FakeBehavior(
     val missingFile: Boolean = false,
     val corruptPdf: Boolean = false,
     val passwordPdf: Boolean = false,
+    val offline: Boolean = false,
+    val failNoteSave: Boolean = false,
+    val failNoteDelete: Boolean = false,
+    val noteDelayMs: Long = DEFAULT_DELAY_MS,
 ) {
     companion object {
         const val DEFAULT_DELAY_MS: Long = 350L

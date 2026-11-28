@@ -3,13 +3,9 @@ package vn.hcmus.uniflow.feature.learning.data.datasource.local.mock
 import vn.hcmus.uniflow.feature.learning.domain.model.CourseItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentStatus
+import vn.hcmus.uniflow.feature.learning.domain.model.NoteItem
 import vn.hcmus.uniflow.feature.learning.domain.model.Semester
-
-data class MockNoteRecord(
-    val noteId: String,
-    val ownerUid: String,
-    val courseId: String,
-)
+import vn.hcmus.uniflow.feature.learning.domain.model.SyncState
 
 data class MockQuizProgressRecord(
     val ownerUid: String,
@@ -248,15 +244,106 @@ object MockSeed {
         ),
     )
 
-    val notes: List<MockNoteRecord> = listOf(
-        MockNoteRecord("note_001", MockSession.DEFAULT_UID, "course_csc13009"),
-        MockNoteRecord("note_002", MockSession.DEFAULT_UID, "course_csc13009"),
-        MockNoteRecord("note_003", MockSession.DEFAULT_UID, "course_csc13009"),
-        MockNoteRecord("note_004", MockSession.DEFAULT_UID, "course_csc13009"),
-        MockNoteRecord("note_005", MockSession.OTHER_UID, "course_csc13009"),
-        MockNoteRecord("note_006", MockSession.DEFAULT_UID, "course_csc13002"),
-        MockNoteRecord("note_007", MockSession.DEFAULT_UID, "course_csc13002"),
-        MockNoteRecord("note_008", MockSession.DEFAULT_UID, "course_csc10008"),
+    val notes: List<NoteItem> = listOf(
+        seedNote(
+            id = "note_001",
+            courseId = "course_csc13009",
+            documentId = "doc_001",
+            title = "Tổng hợp Jetpack Compose & StateFlow",
+            content = """
+                # Jetpack Compose Cơ bản
+                ## Quy tắc UDF
+                - UI chỉ nhận **UiState** và gửi **UiEvent** lên *ViewModel*.
+                - Dùng `collectAsStateWithLifecycle()` để an toàn vòng đời.
+                1. Loading (shimmer)
+                2. Success
+                3. Empty / Error
+
+                ```kotlin
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                ```
+            """.trimIndent(),
+            dayOffset = 8,
+        ),
+        seedNote(
+            id = "note_002",
+            courseId = "course_csc13009",
+            documentId = "doc_002",
+            title = "Luồng điều hướng giữa 2.1, 2.2 và Viewer",
+            content = """
+                ## Navigation Flow
+                - Từ **My Courses** chạm thẻ môn sang `learning/courses/{courseId}/documents`.
+                - Từ **Document Library** mở Viewer qua `learning/documents/{documentId}`.
+                - Luôn truyền *courseId* làm khóa chính, không dùng tên môn.
+            """.trimIndent(),
+            dayOffset = 6,
+        ),
+        seedNote(
+            id = "note_003",
+            courseId = "course_csc13009",
+            documentId = null,
+            title = "Checklist ôn tập Coroutines & Mutex",
+            content = """
+                ### Ghi chú tự do
+                - Offload đọc ghi file sang `Dispatchers.IO`.
+                - Dùng `Mutex` bảo vệ **PdfRenderer** vì chỉ mở 1 trang mỗi lúc.
+                - Không dùng `runTest` khi chưa có `kotlinx-coroutines-test`.
+            """.trimIndent(),
+            dayOffset = 4,
+        ),
+        seedNote(
+            id = "note_004",
+            courseId = "course_csc13009",
+            documentId = "doc_003",
+            title = "Ghi chú vòng đời Cache & FileProvider",
+            content = """
+                - File tải về lưu tại `cacheDir/documents/<documentId>/`.
+                - Giữ trang hiện tại và mức zoom trong **SavedStateHandle**.
+            """.trimIndent(),
+            dayOffset = 2,
+        ),
+        seedNote(
+            id = "note_005",
+            ownerUid = MockSession.OTHER_UID,
+            courseId = "course_csc13009",
+            documentId = "doc_104",
+            title = "Ghi chú riêng tư của user khác",
+            content = "Nội dung này không bao giờ được hiển thị cho mock_uid_an.",
+            dayOffset = 9,
+        ),
+        seedNote(
+            id = "note_006",
+            courseId = "course_csc13002",
+            documentId = "doc_008",
+            title = "Nguyên tắc Clean Architecture",
+            content = """
+                ## 3 tầng chính
+                1. **Domain**: model thuần, interface repository, use case.
+                2. **Data**: Fake / Remote data source.
+                3. **UI**: Composable stateless + ViewModel.
+            """.trimIndent(),
+            dayOffset = 5,
+        ),
+        seedNote(
+            id = "note_007",
+            courseId = "course_csc13002",
+            documentId = null,
+            title = "Quy trình review Pull Request nhóm",
+            content = "- Tạo nhánh nhỏ theo feature.\n- Chạy `./gradlew assembleDebug testDebugUnitTest` trước khi mở PR.",
+            dayOffset = 3,
+        ),
+        seedNote(
+            id = "note_008",
+            courseId = "course_csc10008",
+            documentId = "doc_401",
+            title = "Tóm tắt tầng Giao vận TCP/UDP",
+            content = """
+                ## So sánh nhanh
+                - **TCP**: hướng kết nối, đảm bảo thứ tự và tin cậy.
+                - **UDP**: không kết nối, độ trễ thấp.
+            """.trimIndent(),
+            dayOffset = 4,
+        ),
     )
 
     val quizProgress: List<MockQuizProgressRecord> = listOf(
@@ -265,6 +352,30 @@ object MockSeed {
         // totalQuestions = 0 verifies no divide-by-zero -> returns null ("Chưa có")
         MockQuizProgressRecord(MockSession.DEFAULT_UID, "course_csc10008", completedQuestions = 0, totalQuestions = 0),
     )
+
+    private fun seedNote(
+        id: String,
+        courseId: String,
+        documentId: String?,
+        title: String,
+        content: String,
+        dayOffset: Int,
+        ownerUid: String = MockSession.DEFAULT_UID,
+    ): NoteItem {
+        val timestamp = BASE_TIME_MS + dayOffset * DAY_MS
+        return NoteItem(
+            noteId = id,
+            ownerUid = ownerUid,
+            courseId = courseId,
+            documentId = documentId,
+            title = title,
+            content = content,
+            syncState = SyncState.CONFIRMED,
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            version = 1,
+        )
+    }
 
     private fun seedDoc(
         id: String,
