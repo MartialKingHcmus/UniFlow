@@ -62,6 +62,11 @@ jobs:
             cp -r uniflow-assets _site/
           fi
 
+          mkdir -p _site/docs
+          cp -r docs/development docs/schema docs/api docs/architecture _site/docs/
+          cp UniFlow_Project_Scope_and_Development_Guide_v3.1.md _site/
+          cp REPOSITORY_READINESS_REPORT.md _site/
+
           # 2. Lưu trữ bản báo cáo cũ để tham khảo lịch sử
           mkdir -p _site/docs/reports
           if [ -f "docs/reports/UniFlow_KeHoach_PhanCong_NhiemVu.html" ]; then

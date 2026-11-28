@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 # -*- coding: utf-8 -*-
 """
 UniFlow Master HTML Document Assembler

@@ -2,9 +2,32 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // TODO: add collection-specific rules after the schema is agreed:
-    // users, courses, projects, projectMembers, tasks, milestones,
-    // chatMessages, supportIntents, and other confirmed collections.
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function member(projectId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid));
+    }
+    match /users/{uid} {
+      allow read, write: if owner(uid);
+      match /{subpath=**} { allow read, write: if owner(uid); }
+    }
+    match /projects/{projectId} {
+      allow read: if member(projectId);
+      allow write: if false; // privileged mutation via callable after role validation
+      match /members/{uid} {
+        allow read: if member(projectId);
+        allow write: if false; // prevents self promotion
+      }
+      match /{subpath=**} {
+        allow read: if member(projectId);
+        allow write: if false; // task and membership rules require owner review
+      }
+    }
+    match /opportunities/{opportunityId} {
+      allow read: if resource.data.status == "APPROVED";
+      allow write: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

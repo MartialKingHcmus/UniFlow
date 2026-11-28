@@ -1,8 +1,5 @@
-# UniFlow Developer Handbook — bản sửa
+# Audit history
 
-Giải nén vào thư mục website, giữ nguyên đường dẫn. Mở `index.html` hoặc chạy `python -m http.server 8000` từ thư mục này rồi mở `http://localhost:8000`.
+[AUDIT_REPORT.md](AUDIT_REPORT.md) records the earlier website audit. The canonical current scope is [Baseline v3.1](UniFlow_Project_Scope_and_Development_Guide_v3.1.md): TV2 Huỳnh Vĩnh An (24120162) owns Learning/FileRepository/Web Upload; TV3 Nguyễn Quốc Nam (24120098) owns Project. The old HTML report in `docs/reports/` is archived and visibly labeled.
 
-- Markdown v3.1 là nguồn chính, đã cập nhật việc đổi phân công: TV2 – Huỳnh Vĩnh An (24120162), TV3 – Nguyễn Quốc Nam (24120098). Các phạm vi khác giữ nguyên. Report cũ chỉ để lưu trữ lịch sử. Hướng dẫn triển khai mới là đề xuất cần nhóm duyệt.
-- `scripts/` trong ZIP ban đầu là generator cũ, chưa đồng bộ với HTML đã audit. **Không chạy lại generator cũ để ghi đè các trang đã sửa.**
-- Đây là website tài liệu, không phải app Android, backend hay Web Upload thật. Checkbox lưu local, không là tiến độ.
-- Xem `AUDIT_REPORT.md`.
+The six-page documentation website is static. Old generators under `scripts/` now exit before writing; do not use them as a build step. New Android, Functions and Web Upload folders contain foundation/skeleton code, not completed features. See [README](README.md) and [readiness report](REPOSITORY_READINESS_REPORT.md) for current setup and verification.

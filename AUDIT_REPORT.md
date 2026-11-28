@@ -1,5 +1,7 @@
 # UniFlow Developer Handbook — AUDIT REPORT
 
+> Historical website audit. Current repository readiness and implementation state: [REPOSITORY_READINESS_REPORT.md](REPOSITORY_READINESS_REPORT.md).
+
 ## Cập nhật phân công
 
 Theo quyết định mới của nhóm: **TV2 – Huỳnh Vĩnh An (24120162)** phụ trách AI Learning & Document Management, gồm Web Upload, file storage và các trách nhiệm dùng chung gắn với TV2; **TV3 – Nguyễn Quốc Nam (24120098)** phụ trách Project & Team Management và các trách nhiệm gắn với TV3. Giữ nguyên mã phân hệ, Feature ID, Screen ID, package, đường dẫn và hình minh họa. Markdown v3.1 và search index đã cập nhật đồng bộ. Report cũ được giữ nguyên để lưu lịch sử, không dùng làm phân công hiện hành.

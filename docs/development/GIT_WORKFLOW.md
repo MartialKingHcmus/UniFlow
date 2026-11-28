@@ -1,0 +1,3 @@
+# Git workflow
+
+Current remote has `main` and working branches, **no develop**. Do not assume branch protection or CODEOWNERS are active. After the group accepts this foundation commit, create local develop from that commit and publish only with team authorization. Feature branches start from accepted develop, e.g. `feature/tv2-document-upload`; PR to develop, one peer review plus shared contract owner/consumer review. main is stable release. No direct main push, force push, reset-hard or cross-feature edits without agreement. Use Conventional Commits and the PR template. Run relevant Gradle/Functions/static checks before merge.

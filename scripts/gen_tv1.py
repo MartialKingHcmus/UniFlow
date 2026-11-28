@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 """
 TV1 Page Generator: Academic Planner & Smart Schedule
 Member: Võ Minh Khoa (24120194)

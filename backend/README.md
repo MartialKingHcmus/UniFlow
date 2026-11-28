@@ -1,4 +1,6 @@
-# UniFlow Backend
+# Archived Express prototype — do not deploy
+
+Active backend foundation is in [functions](../functions/). This Express code is retained for history: business routes return 501; only health returns 200. It includes a removed Google Drive route. Do not use it as the Android API or deploy it.
 
 Backend REST API dùng Node.js và Express. Các endpoint AI và Drive hiện là stub; chưa xử lý nghiệp vụ.
 
