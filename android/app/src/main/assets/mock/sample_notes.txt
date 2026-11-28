@@ -1,0 +1,20 @@
+# Ghi chú học phần CSC13009 – Phát triển ứng dụng di động
+
+## 1. Kiến trúc Unidirectional Data Flow (UDF)
+- UI chỉ nhận UiState (Loading | Success | Empty | Error) và gửi UiEvent lên ViewModel.
+- Mọi thao tác đọc/ghi tài liệu đi qua UseCase -> Repository -> DataSource.
+- Không gọi trực tiếp Storage/Database từ Composable.
+
+## 2. StateFlow & Coroutines
+- Dùng `collectAsStateWithLifecycle()` để tự động dừng thu thập khi app xuống nền.
+- Thao tác I/O (đọc file, render trang PDF với `PdfRenderer`, decode ảnh `BitmapFactory`) chạy trên `Dispatchers.IO`.
+- Luôn giải phóng tài nguyên (`PdfRenderer.close()`, `ParcelFileDescriptor.close()`) trong `onCleared()`.
+
+## 3. Quản lý bộ nhớ khi xem tài liệu
+- `PdfRenderer` chỉ cho phép mở 1 `PdfRenderer.Page` tại một thời điểm (dùng `Mutex` để đồng bộ).
+- Tô nền trắng trước khi `page.render(...)` để tránh chữ bị trong suốt trên nền tối.
+- Giới hạn số trang Bitmap trong `PageBitmapCache` (LRU) và tính `inSampleSize` cho ảnh lớn.
+
+## 4. Ghi chú kiểm thử
+- Unit test chạy trên JVM với `runBlocking`, không phụ thuộc Android framework.
+- Mọi tài liệu mẫu đều tự soạn cho mục đích minh họa.

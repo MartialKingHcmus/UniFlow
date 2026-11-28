@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.core.storage.fake
 
 import java.io.File
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,10 @@ class FakeFileRepository(
     private val failUploadProvider: () -> Boolean = { false },
     private val failDeleteProvider: () -> Boolean = { false },
     private val stepDelayMsProvider: () -> Long = { DEFAULT_STEP_DELAY_MS },
+    private val assetStreamProvider: ((storagePath: String) -> InputStream?)? = null,
+    private val failOpenProvider: () -> Boolean = { false },
+    private val missingFileProvider: () -> Boolean = { false },
+    private val corruptPdfProvider: () -> Boolean = { false },
 ) : FileRepository {
 
     private data class StoredEntry(
@@ -163,6 +168,112 @@ class FakeFileRepository(
         return Result.success(entry.file)
     }
 
+    override suspend fun openToCache(ref: DocumentRef): Result<File> {
+        val currentUid = uidProvider()
+        if (currentUid.isBlank()) {
+            return Result.failure(
+                StorageException(
+                    code = StorageErrorCodes.UNAUTHENTICATED,
+                    message = "Phiên đăng nhập chưa sẵn sàng.",
+                )
+            )
+        }
+        if (ref.documentId.isBlank() || ref.storagePath.isBlank()) {
+            return Result.failure(
+                StorageException(
+                    code = StorageErrorCodes.INVALID_ARGUMENT,
+                    message = "Tham chiếu tài liệu không hợp lệ.",
+                )
+            )
+        }
+        val existingEntry = storedEntries[ref.documentId]
+        if ((existingEntry != null && existingEntry.ownerUid != currentUid) ||
+            !isOwnedByUid(ref.storagePath, currentUid)
+        ) {
+            return Result.failure(
+                StorageException(
+                    code = StorageErrorCodes.PERMISSION_DENIED,
+                    message = "Bạn không có quyền truy cập tệp này.",
+                )
+            )
+        }
+        if (failOpenProvider()) {
+            return Result.failure(
+                StorageException(
+                    code = StorageErrorCodes.UNAVAILABLE,
+                    message = "Không thể mở tài liệu lúc này. Vui lòng thử lại.",
+                )
+            )
+        }
+        if (missingFileProvider()) {
+            return Result.failure(
+                StorageException(
+                    code = StorageErrorCodes.NOT_FOUND,
+                    message = "Không tìm thấy tệp tài liệu.",
+                )
+            )
+        }
+
+        val docDir = documentCacheDir(ref.documentId)
+        if (corruptPdfProvider() && ref.storagePath.endsWith(".pdf", ignoreCase = true)) {
+            val corruptFile = withContext(Dispatchers.IO) {
+                docDir.mkdirs()
+                File(docDir, CORRUPT_TEST_FILE_NAME).apply {
+                    writeBytes("NOT_A_VALID_PDF_CORRUPT_CONTENT".toByteArray())
+                }
+            }
+            return Result.success(corruptFile)
+        }
+
+        val cachedFromEntry = existingEntry?.file?.takeIf {
+            it.exists() && it.name != CORRUPT_TEST_FILE_NAME
+        }
+        if (cachedFromEntry != null) {
+            return Result.success(cachedFromEntry)
+        }
+
+        val existingDiskFile = withContext(Dispatchers.IO) {
+            docDir.listFiles()
+                ?.firstOrNull { it.isFile && it.name != CORRUPT_TEST_FILE_NAME && it.length() > 0L }
+        }
+        if (existingDiskFile != null) {
+            storedEntries[ref.documentId] = StoredEntry(
+                ref = ref,
+                ownerUid = currentUid,
+                sizeBytes = existingDiskFile.length(),
+                file = existingDiskFile,
+            )
+            return Result.success(existingDiskFile)
+        }
+
+        val assetStream = assetStreamProvider?.invoke(ref.storagePath)
+            ?: return Result.failure(
+                StorageException(
+                    code = StorageErrorCodes.NOT_FOUND,
+                    message = "Không tìm thấy tệp mẫu trong bộ nhớ đệm hoặc assets.",
+                )
+            )
+
+        val fileName = sanitizeLocalFileName(ref.storagePath.substringAfterLast('/', "document.bin"))
+        val targetFile = File(docDir, fileName)
+        val sizeBytes = withContext(Dispatchers.IO) {
+            docDir.mkdirs()
+            assetStream.use { input ->
+                targetFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            targetFile.length()
+        }
+        storedEntries[ref.documentId] = StoredEntry(
+            ref = ref,
+            ownerUid = currentUid,
+            sizeBytes = sizeBytes,
+            file = targetFile,
+        )
+        return Result.success(targetFile)
+    }
+
     override suspend fun delete(ref: DocumentRef): Result<Unit> {
         val currentUid = uidProvider()
         if (currentUid.isBlank()) {
@@ -263,5 +374,6 @@ class FakeFileRepository(
 
     companion object {
         const val DEFAULT_STEP_DELAY_MS: Long = 250L
+        private const val CORRUPT_TEST_FILE_NAME = "corrupt_test.pdf"
     }
 }

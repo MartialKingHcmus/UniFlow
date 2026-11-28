@@ -70,19 +70,19 @@ fun DocumentLibraryRoute(
     onNavigateBack: () -> Unit,
     onOpenDocument: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DocumentLibraryViewModel = viewModel(
-        key = "document_library_$courseId",
-        factory = LearningContainer.provideDocumentLibraryViewModelFactory(courseId),
-    ),
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
+    remember(appContext) {
+        LearningContainer.configureContext(appContext)
+        true
+    }
+    val viewModel: DocumentLibraryViewModel = viewModel(
+        key = "document_library_$courseId",
+        factory = LearningContainer.provideDocumentLibraryViewModelFactory(courseId),
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(appContext) {
-        LearningContainer.configureCacheDir(appContext.cacheDir)
-    }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),

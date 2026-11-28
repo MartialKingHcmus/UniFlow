@@ -1,10 +1,19 @@
 package vn.hcmus.uniflow.feature.learning.di
 
+import android.content.Context
+import android.content.res.AssetManager
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import java.io.File
+import java.io.InputStream
+import java.util.Locale
 import vn.hcmus.uniflow.core.storage.FileRepository
 import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
+import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidExternalDocumentOpener
+import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidPdfPageSourceFactory
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeCourseRepository
@@ -12,15 +21,19 @@ import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.CourseRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.DocumentRepository
+import vn.hcmus.uniflow.feature.learning.domain.repository.ExternalDocumentOpener
 import vn.hcmus.uniflow.feature.learning.domain.repository.LearningRepository
+import vn.hcmus.uniflow.feature.learning.domain.repository.PdfPageSourceFactory
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetCourseSummariesUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetSemestersUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveDocumentsUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.PrepareDocumentForViewingUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RenameDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RetryUploadUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.UploadDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentLibraryViewModel
+import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentViewerViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.MyCoursesViewModel
 
 object LearningContainer {
@@ -32,11 +45,20 @@ object LearningContainer {
     @Volatile
     private var cacheDir: File = File(System.getProperty("java.io.tmpdir"), "uniflow_mock_cache")
 
+    @Volatile
+    private var appAssetManager: AssetManager? = null
+
     val isMockBannerVisible: Boolean
         get() = dataMode == LearningDataMode.MOCK
 
     fun configureCacheDir(dir: File) {
         cacheDir = dir
+    }
+
+    fun configureContext(context: Context) {
+        val appContext = context.applicationContext
+        cacheDir = appContext.cacheDir
+        appAssetManager = appContext.assets
     }
 
     private val courseRepository: CourseRepository by lazy {
@@ -69,9 +91,34 @@ object LearningContainer {
                 failUploadProvider = { fakeBehavior.failUpload },
                 failDeleteProvider = { fakeBehavior.failDelete },
                 stepDelayMsProvider = { fakeBehavior.uploadStepDelayMs },
+                assetStreamProvider = ::openMockAssetForStoragePath,
+                failOpenProvider = { fakeBehavior.failOpen },
+                missingFileProvider = { fakeBehavior.missingFile },
+                corruptPdfProvider = { fakeBehavior.corruptPdf },
             )
             LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase FileRepository not implemented yet")
         }
+    }
+
+    private val pdfPageSourceFactory: PdfPageSourceFactory<Bitmap> by lazy {
+        AndroidPdfPageSourceFactory(passwordPdfProvider = { fakeBehavior.passwordPdf })
+    }
+
+    private val externalDocumentOpener: ExternalDocumentOpener by lazy {
+        AndroidExternalDocumentOpener()
+    }
+
+    private fun openMockAssetForStoragePath(storagePath: String): InputStream? {
+        val assets = appAssetManager ?: return null
+        val ext = storagePath.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val assetPath = when (ext) {
+            "pdf" -> "mock/sample_lecture.pdf"
+            "png" -> "mock/sample_diagram.png"
+            "jpg", "jpeg" -> "mock/sample_photo.jpg"
+            "txt", "csv" -> "mock/sample_notes.txt"
+            else -> "mock/sample_office.docx"
+        }
+        return runCatching { assets.open(assetPath) }.getOrNull()
     }
 
     fun provideGetSemestersUseCase(): GetSemestersUseCase = GetSemestersUseCase(courseRepository)
@@ -101,6 +148,17 @@ object LearningContainer {
         fileRepository = fileRepository,
     )
 
+    fun providePrepareDocumentForViewingUseCase(): PrepareDocumentForViewingUseCase =
+        PrepareDocumentForViewingUseCase(
+            documentRepository = documentRepository,
+            fileRepository = fileRepository,
+            pdfPageCountProvider = { file ->
+                pdfPageSourceFactory.open(file).map { source ->
+                    source.use { it.pageCount }
+                }
+            },
+        )
+
     fun provideMyCoursesViewModelFactory(): ViewModelProvider.Factory {
         return object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -129,6 +187,44 @@ object LearningContainer {
                         retryUploadUseCase = provideRetryUploadUseCase(),
                         renameDocumentUseCase = provideRenameDocumentUseCase(),
                         deleteDocumentUseCase = provideDeleteDocumentUseCase(),
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
+    }
+
+    fun provideDocumentViewerViewModelFactory(documentId: String): ViewModelProvider.Factory {
+        return object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(
+                modelClass: Class<T>,
+                extras: CreationExtras,
+            ): T {
+                if (modelClass.isAssignableFrom(DocumentViewerViewModel::class.java)) {
+                    val savedStateHandle = extras.createSavedStateHandle()
+                    return DocumentViewerViewModel(
+                        documentId = documentId,
+                        prepareDocumentForViewingUseCase = providePrepareDocumentForViewingUseCase(),
+                        pdfPageSourceFactory = pdfPageSourceFactory,
+                        externalDocumentOpener = externalDocumentOpener,
+                        savedStateHandle = savedStateHandle,
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(DocumentViewerViewModel::class.java)) {
+                    return DocumentViewerViewModel(
+                        documentId = documentId,
+                        prepareDocumentForViewingUseCase = providePrepareDocumentForViewingUseCase(),
+                        pdfPageSourceFactory = pdfPageSourceFactory,
+                        externalDocumentOpener = externalDocumentOpener,
+                        savedStateHandle = null,
                         showMockBanner = isMockBannerVisible,
                     ) as T
                 }

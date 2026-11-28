@@ -28,5 +28,7 @@ interface FileRepository {
 
     suspend fun download(ref: DocumentRef): Result<File>
 
+    suspend fun openToCache(ref: DocumentRef): Result<File>
+
     suspend fun delete(ref: DocumentRef): Result<Unit>
 }

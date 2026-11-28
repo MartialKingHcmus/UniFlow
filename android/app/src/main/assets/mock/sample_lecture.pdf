@@ -1,0 +1,250 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R 19 0 R ] /Count 8 >>
+endobj
+4 0 obj
+<< /Length 437 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(UniFlow Mobile - CSC13009) Tj
+/F1 12 Tf
+0 -36 Td
+(Module: AI Learning & Document Management \(TV2\)) Tj
+0 -22 Td
+(Topic: Jetpack Compose, StateFlow, and Clean Architecture) Tj
+0 -22 Td
+(Mock document for testing multi-page vertical PdfRenderer scrolling.) Tj
+0 -22 Td
+(Includes 8 pages with distinct headings and pagination indicators.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 1 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 440 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 1: Jetpack Compose Basics) Tj
+/F1 12 Tf
+0 -36 Td
+(1. Declarative UI updates automatically when StateFlow emits.) Tj
+0 -22 Td
+(2. Keep Composables stateless by passing UiState and onEvent.) Tj
+0 -22 Td
+(3. Collect flows safely using collectAsStateWithLifecycle\(\).) Tj
+0 -22 Td
+(4. Use MaterialTheme tokens from UniFlowTheme only.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 2 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 434 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 2: Unidirectional Data Flow) Tj
+/F1 12 Tf
+0 -36 Td
+(UI Event -> ViewModel -> UseCase -> Repository -> DataSource.) Tj
+0 -22 Td
+(Four required UI states: Loading, Success, Empty, Error.) Tj
+0 -22 Td
+(Single-shot navigation and snackbar effects use SharedFlow.) Tj
+0 -22 Td
+(Keep page index and zoom scale in SavedStateHandle.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 3 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 425 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 3: Kotlin Coroutines & Flow) Tj
+/F1 12 Tf
+0 -36 Td
+(1. Offload file I/O and PdfRenderer work to Dispatchers.IO.) Tj
+0 -22 Td
+(2. Guard PdfRenderer single-page access using a Mutex.) Tj
+0 -22 Td
+(3. Clean up partial cache in NonCancellable blocks.) Tj
+0 -22 Td
+(4. Unit test flows deterministically with runBlocking.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 4 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 454 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 4: Document Storage Contract) Tj
+/F1 12 Tf
+0 -36 Td
+(Path layout: users/{uid}/documents/{documentId}/original.<ext>) Tj
+0 -22 Td
+(File state machine: PENDING -> READY or FAILED -> DELETING.) Tj
+0 -22 Td
+(Never trust client MIME blindly: check magic bytes for PDF/PNG/JPG.) Tj
+0 -22 Td
+(Always cache downloaded files inside app-private cacheDir.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 5 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 12 0 R >>
+endobj
+14 0 obj
+<< /Length 444 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 5: Memory-Safe PDF Rendering) Tj
+/F1 12 Tf
+0 -36 Td
+(Only one PdfRenderer.Page may remain open at any time.) Tj
+0 -22 Td
+(Fill bitmap background with solid WHITE before rendering.) Tj
+0 -22 Td
+(Clamp target render pixel count to avoid OutOfMemoryError.) Tj
+0 -22 Td
+(Evict old pages with a bounded LRU PageBitmapCache \(max 5 pages\).) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 6 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 14 0 R >>
+endobj
+16 0 obj
+<< /Length 458 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 6: Image & Text Previews) Tj
+/F1 12 Tf
+0 -36 Td
+(Decode images with BitmapFactory inJustDecodeBounds + inSampleSize.) Tj
+0 -22 Td
+(Limit UTF-8 text preview size to 1 MB and mark truncated flag.) Tj
+0 -22 Td
+(Never split multi-byte Vietnamese UTF-8 characters when truncating.) Tj
+0 -22 Td
+(Show clear friendly messages for corrupt or password PDFs.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 7 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 16 0 R >>
+endobj
+18 0 obj
+<< /Length 428 >>
+stream
+BT
+/F2 20 Tf
+56 760 Td
+(Chapter 7: Summary & Review Checklist) Tj
+/F1 12 Tf
+0 -36 Td
+(Verify page jump \(1..8\) and pinch/button zoom \(1x..3x\).) Tj
+0 -22 Td
+(Verify screen rotation preserves current page and zoom scale.) Tj
+0 -22 Td
+(Verify PdfRenderer and ParcelFileDescriptor close on exit.) Tj
+0 -22 Td
+(End of UniFlow CSC13009 mock lecture PDF.) Tj
+0 -22 Td
+0 -380 Td
+/F2 11 Tf
+(Page 8 of 8  -  UniFlow Mock Lecture) Tj
+ET
+endstream
+endobj
+19 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 18 0 R >>
+endobj
+20 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 21
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000000266 00000 n 
+0000000754 00000 n 
+0000000890 00000 n 
+0000001381 00000 n 
+0000001517 00000 n 
+0000002002 00000 n 
+0000002138 00000 n 
+0000002615 00000 n 
+0000002753 00000 n 
+0000003259 00000 n 
+0000003397 00000 n 
+0000003893 00000 n 
+0000004031 00000 n 
+0000004541 00000 n 
+0000004679 00000 n 
+0000005159 00000 n 
+0000005297 00000 n 
+trailer
+<< /Size 21 /Root 20 0 R >>
+startxref
+5347
+%%EOF
