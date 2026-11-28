@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -61,29 +62,42 @@ fun CourseCardShimmer(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
                 modifier = Modifier
                     .width(76.dp)
-                    .height(20.dp)
+                    .height(24.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(shimmerBrush),
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(22.dp)
+                    .height(44.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(shimmerBrush),
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .height(20.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(shimmerBrush),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(64.dp)
+                        .height(16.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(shimmerBrush),
+                )
+                Box(
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(16.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(shimmerBrush),
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -97,7 +111,7 @@ fun CourseCardShimmer(
                 )
                 Box(
                     modifier = Modifier
-                        .width(56.dp)
+                        .width(36.dp)
                         .height(14.dp)
                         .clip(MaterialTheme.shapes.extraSmall)
                         .background(shimmerBrush),
@@ -106,7 +120,7 @@ fun CourseCardShimmer(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(4.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(shimmerBrush),
             )
