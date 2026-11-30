@@ -14,5 +14,13 @@ data class Opportunity(
     val visibility: OpportunityVisibility,
     val ownerUid: String? = null,
     val createdAtEpochMs: Long,
-    val isSampleFixture: Boolean = false
+    val isSampleFixture: Boolean = false,
+    val minGpa: Double? = null,
+    val gpaScale: Double? = null,
+    val minConductScore: Double? = null,
+    val minEarnedCredits: Int? = null,
+    val eligibleMajors: List<String> = emptyList(),
+    val eligibleYearLevels: List<Int> = emptyList(),
+    val requiredSkills: List<String> = emptyList(),
+    val requiredCertificates: List<String> = emptyList()
 )

@@ -27,17 +27,18 @@ import vn.hcmus.uniflow.feature.career.ui.portfolio.PortfolioScreen
 import vn.hcmus.uniflow.feature.career.ui.portfolio.PortfolioViewModel
 import vn.hcmus.uniflow.feature.career.ui.profile.CareerProfileScreen
 import vn.hcmus.uniflow.feature.career.ui.profile.CareerProfileViewModel
-import vn.hcmus.uniflow.feature.career.ui.roadmap.CareerRoadmapP1Screen
+import vn.hcmus.uniflow.feature.career.ui.roadmap.CareerRoadmapScreen
+import vn.hcmus.uniflow.feature.career.ui.roadmap.CareerRoadmapViewModel
 
 private enum class CareerDestination(
     val shortCode: String,
     val label: String,
     val topBarTitle: String
 ) {
-    PROFILE("5.1", "Hồ sơ", "5.1 Hồ sơ & Kỹ năng (P0)"),
-    ROADMAP("5.2", "Lộ trình", "5.2 Lộ trình (Chờ P1)"),
-    OPPORTUNITIES("5.3", "Cơ hội", "5.3 Cổng cơ hội (P0)"),
-    APPLICATIONS("5.4", "Ứng tuyển", "5.4 Hồ sơ ứng tuyển (P0)"),
+    PROFILE("5.1", "Hồ sơ", "5.1 Hồ sơ & Skill Gap (P0/P1)"),
+    ROADMAP("5.2", "Lộ trình", "5.2 Lộ trình nghề nghiệp (P1)"),
+    OPPORTUNITIES("5.3", "Cơ hội", "5.3 Cổng cơ hội & Gợi ý (P0/P1)"),
+    APPLICATIONS("5.4", "Ứng tuyển", "5.4 Đối chiếu & Hồ sơ (P0/P1)"),
     PORTFOLIO("5.5", "Portfolio", "5.5 Portfolio & Chứng chỉ (P0)")
 }
 
@@ -64,20 +65,31 @@ fun CareerShellScreen(
     val profileVm = rememberCareerViewModel(viewModelStoreOwner) {
         CareerProfileViewModel(
             repository = CareerServiceLocator.careerRepository,
-            fileRepository = CareerServiceLocator.fileRepository
+            fileRepository = CareerServiceLocator.fileRepository,
+            analyzeSkillGapUseCase = CareerServiceLocator.analyzeSkillGapUseCase
+        )
+    }
+    val roadmapVm = rememberCareerViewModel(viewModelStoreOwner) {
+        CareerRoadmapViewModel(
+            repository = CareerServiceLocator.careerRepository,
+            linkedEventRepository = CareerServiceLocator.linkedEventRepository
         )
     }
     val opportunityVm = rememberCareerViewModel(viewModelStoreOwner) {
         OpportunityHubViewModel(
             repository = CareerServiceLocator.careerRepository,
-            importOpportunityUseCase = CareerServiceLocator.importOpportunityUseCase
+            importOpportunityUseCase = CareerServiceLocator.importOpportunityUseCase,
+            academicSummaryRepository = CareerServiceLocator.academicSummaryRepository,
+            filterAndRankUseCase = CareerServiceLocator.filterAndRankOpportunitiesUseCase
         )
     }
     val applicationVm = rememberCareerViewModel(viewModelStoreOwner) {
         ApplicationWorkspaceViewModel(
             repository = CareerServiceLocator.careerRepository,
             trackingUseCase = CareerServiceLocator.updateApplicationTrackingUseCase,
-            fileRepository = CareerServiceLocator.fileRepository
+            fileRepository = CareerServiceLocator.fileRepository,
+            academicSummaryRepository = CareerServiceLocator.academicSummaryRepository,
+            checkEligibilityUseCase = CareerServiceLocator.checkEligibilityUseCase
         )
     }
     val portfolioVm = rememberCareerViewModel(viewModelStoreOwner) {
@@ -117,10 +129,14 @@ fun CareerShellScreen(
         when (currentDestination) {
             CareerDestination.PROFILE -> CareerProfileScreen(
                 viewModel = profileVm,
+                onSendMissingSkillsToRoadmap = { roleTitle, missingSkills ->
+                    roadmapVm.addMissingSkillsFromGap(roleTitle, missingSkills)
+                    currentDestination = CareerDestination.ROADMAP
+                },
                 modifier = contentModifier
             )
-            CareerDestination.ROADMAP -> CareerRoadmapP1Screen(
-                linkedEventRepository = CareerServiceLocator.linkedEventRepository,
+            CareerDestination.ROADMAP -> CareerRoadmapScreen(
+                viewModel = roadmapVm,
                 modifier = contentModifier
             )
             CareerDestination.OPPORTUNITIES -> OpportunityHubScreen(
