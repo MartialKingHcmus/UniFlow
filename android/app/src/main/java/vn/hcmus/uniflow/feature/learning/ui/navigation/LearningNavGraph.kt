@@ -11,6 +11,7 @@ import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentViewerRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.MyCoursesRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.NoteEditorRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.NotesRoute
+import vn.hcmus.uniflow.feature.learning.ui.screen.StudyHubRoute
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NotesViewModel
 
 const val LEARNING_ROUTE = "learning"
@@ -22,6 +23,7 @@ private const val DOCUMENT_VIEWER_ROUTE = "learning/documents/{$ARG_DOCUMENT_ID}
 private const val NOTES_ROUTE = "learning/courses/{$ARG_COURSE_ID}/notes"
 private const val NOTE_EDITOR_ROUTE =
     "learning/courses/{$ARG_COURSE_ID}/notes/{$ARG_NOTE_ID}?$ARG_DOCUMENT_ID={$ARG_DOCUMENT_ID}"
+private const val STUDY_HUB_ROUTE = "learning/courses/{$ARG_COURSE_ID}/study"
 
 fun NavGraphBuilder.learningNavGraph(navController: NavController) {
     composable(route = LEARNING_ROUTE) {
@@ -50,6 +52,10 @@ fun NavGraphBuilder.learningNavGraph(navController: NavController) {
             onOpenNotes = {
                 val encodedCourseId = Uri.encode(courseId)
                 navController.navigate("learning/courses/$encodedCourseId/notes")
+            },
+            onOpenStudyHub = {
+                val encodedCourseId = Uri.encode(courseId)
+                navController.navigate("learning/courses/$encodedCourseId/study")
             },
         )
     }
@@ -120,6 +126,19 @@ fun NavGraphBuilder.learningNavGraph(navController: NavController) {
                 val encodedDocId = Uri.encode(documentId)
                 navController.navigate("learning/documents/$encodedDocId")
             },
+        )
+    }
+
+    composable(
+        route = STUDY_HUB_ROUTE,
+        arguments = listOf(
+            navArgument(ARG_COURSE_ID) { type = NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val courseId = backStackEntry.arguments?.getString(ARG_COURSE_ID).orEmpty()
+        StudyHubRoute(
+            courseId = courseId,
+            onNavigateBack = { navController.popBackStack() },
         )
     }
 }

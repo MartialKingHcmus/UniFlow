@@ -25,22 +25,30 @@ import vn.hcmus.uniflow.feature.learning.domain.repository.ExternalDocumentOpene
 import vn.hcmus.uniflow.feature.learning.domain.repository.LearningRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.PdfPageSourceFactory
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteFlashcardSetUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteNoteUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteQuizSetUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetCourseSummariesUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetSemestersUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveDocumentsUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveNotesUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveStudyHubUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.PrepareDocumentForViewingUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RenameDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RetryUploadUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.SaveFlashcardSetUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.SaveNoteUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.SaveQuizSetUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.SubmitQuizAttemptUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.SyncPendingNotesUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.UpdateFlashcardStatusUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.UploadDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentLibraryViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentViewerViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.MyCoursesViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NoteEditorViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NotesViewModel
+import vn.hcmus.uniflow.feature.learning.ui.viewmodel.StudyHubViewModel
 
 object LearningContainer {
     val dataMode: LearningDataMode = LearningDataMode.MOCK
@@ -308,6 +316,28 @@ object LearningContainer {
                         observeDocumentsUseCase = provideObserveDocumentsUseCase(),
                         saveNoteUseCase = provideSaveNoteUseCase(),
                         savedStateHandle = null,
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
+    }
+
+    fun provideStudyHubViewModelFactory(courseId: String): ViewModelProvider.Factory {
+        return object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(StudyHubViewModel::class.java)) {
+                    return StudyHubViewModel(
+                        courseId = courseId,
+                        observeStudyHubUseCase = ObserveStudyHubUseCase(learningRepository),
+                        saveFlashcardSetUseCase = SaveFlashcardSetUseCase(learningRepository),
+                        updateFlashcardStatusUseCase = UpdateFlashcardStatusUseCase(learningRepository),
+                        deleteFlashcardSetUseCase = DeleteFlashcardSetUseCase(learningRepository),
+                        saveQuizSetUseCase = SaveQuizSetUseCase(learningRepository),
+                        deleteQuizSetUseCase = DeleteQuizSetUseCase(learningRepository),
+                        submitQuizAttemptUseCase = SubmitQuizAttemptUseCase(learningRepository),
                         showMockBanner = isMockBannerVisible,
                     ) as T
                 }

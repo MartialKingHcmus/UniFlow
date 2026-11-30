@@ -70,6 +70,7 @@ fun DocumentLibraryRoute(
     onNavigateBack: () -> Unit,
     onOpenDocument: (String) -> Unit,
     onOpenNotes: () -> Unit = {},
+    onOpenStudyHub: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -122,6 +123,7 @@ fun DocumentLibraryRoute(
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onOpenNotes = onOpenNotes,
+        onOpenStudyHub = onOpenStudyHub,
         onLaunchUploadPicker = {
             openDocumentLauncher.launch(DocumentLimits.ALLOWED_MIME_TYPES.toTypedArray())
         },
@@ -140,6 +142,7 @@ fun DocumentLibraryScreen(
     onEvent: (DocumentLibraryUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     onOpenNotes: () -> Unit = {},
+    onOpenStudyHub: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -197,6 +200,14 @@ fun DocumentLibraryScreen(
                         },
                     ) {
                         Text(text = "Ghi chú")
+                    }
+                    TextButton(
+                        onClick = {
+                            dismissKeyboard()
+                            onOpenStudyHub()
+                        },
+                    ) {
+                        Text(text = "Ôn tập")
                     }
                     TextButton(
                         onClick = {

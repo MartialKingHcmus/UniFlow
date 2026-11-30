@@ -3,7 +3,16 @@ package vn.hcmus.uniflow.feature.learning.data.datasource.local.mock
 import vn.hcmus.uniflow.feature.learning.domain.model.CourseItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentStatus
+import vn.hcmus.uniflow.feature.learning.domain.model.FlashcardItem
+import vn.hcmus.uniflow.feature.learning.domain.model.FlashcardSet
+import vn.hcmus.uniflow.feature.learning.domain.model.FlashcardStatus
+import vn.hcmus.uniflow.feature.learning.domain.model.LearningHistoryEntry
+import vn.hcmus.uniflow.feature.learning.domain.model.LearningHistoryType
 import vn.hcmus.uniflow.feature.learning.domain.model.NoteItem
+import vn.hcmus.uniflow.feature.learning.domain.model.QuizAttempt
+import vn.hcmus.uniflow.feature.learning.domain.model.QuizQuestion
+import vn.hcmus.uniflow.feature.learning.domain.model.QuizQuestionType
+import vn.hcmus.uniflow.feature.learning.domain.model.QuizSet
 import vn.hcmus.uniflow.feature.learning.domain.model.Semester
 import vn.hcmus.uniflow.feature.learning.domain.model.SyncState
 
@@ -351,6 +360,377 @@ object MockSeed {
         MockQuizProgressRecord(MockSession.DEFAULT_UID, "course_csc13002", completedQuestions = 3, totalQuestions = 6),
         // totalQuestions = 0 verifies no divide-by-zero -> returns null ("Chưa có")
         MockQuizProgressRecord(MockSession.DEFAULT_UID, "course_csc10008", completedQuestions = 0, totalQuestions = 0),
+    )
+
+    val flashcardSets: List<FlashcardSet> = listOf(
+        FlashcardSet(
+            setId = "fc_set_001",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            documentId = "doc_001",
+            title = "Jetpack Compose & UDF",
+            cards = listOf(
+                FlashcardItem(
+                    cardId = "fc_001_1",
+                    front = "UDF (Unidirectional Data Flow) trong Compose là gì?",
+                    back = "State chảy xuống UI, Event chảy ngược lên ViewModel để cập nhật State.",
+                    status = FlashcardStatus.KNOWN,
+                ),
+                FlashcardItem(
+                    cardId = "fc_001_2",
+                    front = "Vì sao nên dùng collectAsStateWithLifecycle() thay vì collectAsState()?",
+                    back = "Tự động dừng thu thập Flow khi UI vào background, tiết kiệm tài nguyên và tránh rò rỉ.",
+                    status = FlashcardStatus.KNOWN,
+                ),
+                FlashcardItem(
+                    cardId = "fc_001_3",
+                    front = "SavedStateHandle dùng để làm gì trong ViewModel?",
+                    back = "Giữ lại dữ liệu nhẹ (draft, trang hiện tại) khi xoay màn hình hoặc bị process death.",
+                    status = FlashcardStatus.REVIEW,
+                ),
+                FlashcardItem(
+                    cardId = "fc_001_4",
+                    front = "LaunchedEffect khác gì với SideEffect?",
+                    back = "LaunchedEffect chạy coroutine khi key đổi; SideEffect chạy đồng bộ sau mỗi lần recomposition thành công.",
+                    status = FlashcardStatus.NEW,
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 4 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 7 * DAY_MS,
+        ),
+        FlashcardSet(
+            setId = "fc_set_002",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            documentId = "doc_002",
+            title = "Coroutines & Lưu trữ tệp",
+            cards = listOf(
+                FlashcardItem(
+                    cardId = "fc_002_1",
+                    front = "Dispatcher nào nên dùng cho đọc/ghi file và render PDF?",
+                    back = "Dispatchers.IO để không chặn Main Thread.",
+                    status = FlashcardStatus.KNOWN,
+                ),
+                FlashcardItem(
+                    cardId = "fc_002_2",
+                    front = "Giới hạn quan trọng của Android PdfRenderer là gì?",
+                    back = "Chỉ mở được một PdfRenderer.Page tại một thời điểm và cần đồng bộ bằng Mutex.",
+                    status = FlashcardStatus.REVIEW,
+                ),
+                FlashcardItem(
+                    cardId = "fc_002_3",
+                    front = "Chọn file trên Android nên dùng cơ chế nào?",
+                    back = "Storage Access Framework (SAF / OpenDocument) để không cần xin quyền đọc toàn bộ bộ nhớ.",
+                    status = FlashcardStatus.NEW,
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 3 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 6 * DAY_MS,
+        ),
+        FlashcardSet(
+            setId = "fc_set_other",
+            ownerUid = MockSession.OTHER_UID,
+            courseId = "course_csc13009",
+            documentId = null,
+            title = "Bộ thẻ riêng tư của user khác",
+            cards = listOf(
+                FlashcardItem(
+                    cardId = "fc_other_1",
+                    front = "Mặt trước riêng tư",
+                    back = "Không được hiển thị cho mock_uid_an",
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 5 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 5 * DAY_MS,
+        ),
+        FlashcardSet(
+            setId = "fc_set_003",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13002",
+            documentId = "doc_008",
+            title = "Clean Architecture cơ bản",
+            cards = listOf(
+                FlashcardItem(
+                    cardId = "fc_003_1",
+                    front = "Tầng Domain phụ thuộc vào tầng nào?",
+                    back = "Không phụ thuộc vào UI hay Data/Framework; chỉ chứa model thuần, interface và use case.",
+                    status = FlashcardStatus.KNOWN,
+                ),
+                FlashcardItem(
+                    cardId = "fc_003_2",
+                    front = "Lợi ích của Contract Test dạng abstract class là gì?",
+                    back = "Đảm bảo bản Fake và bản Firebase/Remote tuân thủ cùng một hành vi nghiệp vụ.",
+                    status = FlashcardStatus.NEW,
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 2 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 5 * DAY_MS,
+        ),
+    )
+
+    val quizSets: List<QuizSet> = listOf(
+        QuizSet(
+            quizId = "quiz_001",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            documentId = "doc_001",
+            title = "Ôn tập Jetpack Compose & StateFlow",
+            questions = listOf(
+                QuizQuestion(
+                    questionId = "q_001_1",
+                    type = QuizQuestionType.MCQ,
+                    question = "Trong kiến trúc UDF của UniFlow, Composable nên tương tác với dữ liệu như thế nào?",
+                    options = listOf(
+                        "Nhận UiState bất biến và gửi UiEvent lên ViewModel",
+                        "Gọi trực tiếp Repository trong Composable",
+                        "Lưu toàn bộ dữ liệu trong biến static global",
+                        "Cập nhật trực tiếp MutableStateFlow từ UI",
+                    ),
+                    correctAnswer = "Nhận UiState bất biến và gửi UiEvent lên ViewModel",
+                    explanation = "UDF yêu cầu UI chỉ hiển thị UiState và đẩy UiEvent lên ViewModel xử lý.",
+                    topic = "UDF & Kiến trúc",
+                    sourceRef = "Slide Chương 1 - Trang 12",
+                ),
+                QuizQuestion(
+                    questionId = "q_001_2",
+                    type = QuizQuestionType.TRUE_FALSE,
+                    question = "PdfRenderer cho phép mở đồng thời nhiều trang để render song song mà không cần đồng bộ.",
+                    options = listOf("Đúng", "Sai"),
+                    correctAnswer = "Sai",
+                    explanation = "Android PdfRenderer chỉ cho phép mở 1 trang tại một thời điểm; mở đồng thời sẽ ném IllegalStateException.",
+                    topic = "Document Viewer",
+                    sourceRef = "Android Docs - PdfRenderer",
+                ),
+                QuizQuestion(
+                    questionId = "q_001_3",
+                    type = QuizQuestionType.MCQ,
+                    question = "Hàm nào giúp thu thập StateFlow an toàn theo vòng đời Activity/Fragment trong Compose?",
+                    options = listOf(
+                        "collectAsStateWithLifecycle()",
+                        "runBlocking()",
+                        "rememberCoroutineScope()",
+                        "launchIn(GlobalScope)",
+                    ),
+                    correctAnswer = "collectAsStateWithLifecycle()",
+                    explanation = "collectAsStateWithLifecycle() tự dừng collect khi lifecycle xuống dưới STARTED.",
+                    topic = "Jetpack Compose",
+                ),
+                QuizQuestion(
+                    questionId = "q_001_4",
+                    type = QuizQuestionType.TRUE_FALSE,
+                    question = "Thư viện tài liệu chính chỉ nên hiển thị các tài liệu có trạng thái READY.",
+                    options = listOf("Đúng", "Sai"),
+                    correctAnswer = "Đúng",
+                    explanation = "Các trạng thái PENDING, FAILED, DELETING không hiển thị trong danh sách tài liệu chính.",
+                    topic = "Quản lý tài liệu",
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 4 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 7 * DAY_MS,
+        ),
+        QuizSet(
+            quizId = "quiz_002",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            documentId = "doc_002",
+            title = "Navigation & Offline Notes",
+            questions = listOf(
+                QuizQuestion(
+                    questionId = "q_002_1",
+                    type = QuizQuestionType.MCQ,
+                    question = "Khi truyền môn học qua Navigation route, nên dùng khóa nào?",
+                    options = listOf(
+                        "courseId ổn định",
+                        "Tên môn học tiếng Việt",
+                        "Chỉ số vị trí trong danh sách",
+                    ),
+                    correctAnswer = "courseId ổn định",
+                    explanation = "Luôn dùng courseId làm khóa chính vì tên môn có thể thay đổi hoặc trùng.",
+                    topic = "Navigation",
+                ),
+                QuizQuestion(
+                    questionId = "q_002_2",
+                    type = QuizQuestionType.TRUE_FALSE,
+                    question = "Khi đang ngoại tuyến, ghi chú tạo mới cần hiển thị trạng thái chờ đồng bộ (PENDING_SYNC).",
+                    options = listOf("Đúng", "Sai"),
+                    correctAnswer = "Đúng",
+                    explanation = "UI phải phân biệt rõ giữa PENDING_SYNC và CONFIRMED cho người dùng.",
+                    topic = "Smart Notes",
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 5 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 6 * DAY_MS,
+        ),
+        QuizSet(
+            quizId = "quiz_other",
+            ownerUid = MockSession.OTHER_UID,
+            courseId = "course_csc13009",
+            documentId = null,
+            title = "Quiz riêng tư của user khác",
+            questions = listOf(
+                QuizQuestion(
+                    questionId = "q_other_1",
+                    type = QuizQuestionType.TRUE_FALSE,
+                    question = "Câu hỏi riêng tư",
+                    options = listOf("Đúng", "Sai"),
+                    correctAnswer = "Đúng",
+                    explanation = "Không hiển thị cho user khác.",
+                    topic = "Riêng tư",
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 5 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 5 * DAY_MS,
+        ),
+        QuizSet(
+            quizId = "quiz_003",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13002",
+            documentId = "doc_008",
+            title = "Kiểm tra Clean Architecture",
+            questions = listOf(
+                QuizQuestion(
+                    questionId = "q_003_1",
+                    type = QuizQuestionType.TRUE_FALSE,
+                    question = "Tầng Domain trong Clean Architecture không nên import trực tiếp SDK Firebase.",
+                    options = listOf("Đúng", "Sai"),
+                    correctAnswer = "Đúng",
+                    explanation = "Domain chỉ giữ model thuần và interface repository để dễ test và thay thế nguồn dữ liệu.",
+                    topic = "Clean Architecture",
+                ),
+                QuizQuestion(
+                    questionId = "q_003_2",
+                    type = QuizQuestionType.MCQ,
+                    question = "Mục đích của idempotency theo requestId khi lưu lịch sử là gì?",
+                    options = listOf(
+                        "Tránh ghi trùng bản ghi khi client retry cùng một yêu cầu",
+                        "Tăng tốc độ render giao diện Compose",
+                        "Mã hóa mật khẩu người dùng",
+                    ),
+                    correctAnswer = "Tránh ghi trùng bản ghi khi client retry cùng một yêu cầu",
+                    explanation = "Cùng một requestId gửi lặp lại sẽ chỉ tạo duy nhất 1 bản ghi.",
+                    topic = "Thiết kế hệ thống",
+                ),
+            ),
+            createdAt = BASE_TIME_MS + 3 * DAY_MS,
+            updatedAt = BASE_TIME_MS + 5 * DAY_MS,
+        ),
+    )
+
+    val quizAttempts: List<QuizAttempt> = listOf(
+        QuizAttempt(
+            attemptId = "attempt_seed_001",
+            requestId = "req_seed_quiz_001",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            quizId = "quiz_001",
+            quizTitle = "Ôn tập Jetpack Compose & StateFlow",
+            answers = mapOf(
+                "q_001_1" to "Nhận UiState bất biến và gửi UiEvent lên ViewModel",
+                "q_001_2" to "Sai",
+                "q_001_3" to "collectAsStateWithLifecycle()",
+                "q_001_4" to "Sai",
+            ),
+            correctCount = 4,
+            wrongCount = 1,
+            unansweredCount = 0,
+            totalQuestions = 5,
+            scorePercent = 80,
+            durationSeconds = 95L,
+            completedAt = BASE_TIME_MS + 7 * DAY_MS,
+        ),
+        QuizAttempt(
+            attemptId = "attempt_seed_002",
+            requestId = "req_seed_quiz_002",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13002",
+            quizId = "quiz_003",
+            quizTitle = "Kiểm tra Clean Architecture",
+            answers = mapOf(
+                "q_003_1" to "Đúng",
+                "q_003_2" to "Tăng tốc độ render giao diện Compose",
+            ),
+            correctCount = 1,
+            wrongCount = 1,
+            unansweredCount = 0,
+            totalQuestions = 2,
+            scorePercent = 50,
+            durationSeconds = 42L,
+            completedAt = BASE_TIME_MS + 5 * DAY_MS,
+        ),
+        QuizAttempt(
+            attemptId = "attempt_seed_other",
+            requestId = "req_seed_other",
+            ownerUid = MockSession.OTHER_UID,
+            courseId = "course_csc13009",
+            quizId = "quiz_other",
+            quizTitle = "Quiz riêng tư của user khác",
+            answers = mapOf("q_other_1" to "Đúng"),
+            correctCount = 1,
+            wrongCount = 0,
+            unansweredCount = 0,
+            totalQuestions = 1,
+            scorePercent = 100,
+            durationSeconds = 12L,
+            completedAt = BASE_TIME_MS + 8 * DAY_MS,
+        ),
+    )
+
+    val learningHistory: List<LearningHistoryEntry> = listOf(
+        LearningHistoryEntry(
+            entryId = "hist_001",
+            requestId = "req_seed_quiz_001",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            type = LearningHistoryType.QUIZ_COMPLETED,
+            title = "Hoàn thành quiz: Ôn tập Jetpack Compose & StateFlow",
+            summary = "Đúng 4/5 câu (80%) trong 01:35",
+            scorePercent = 80,
+            createdAt = BASE_TIME_MS + 7 * DAY_MS,
+        ),
+        LearningHistoryEntry(
+            entryId = "hist_002",
+            requestId = "req_seed_note_001",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            type = LearningHistoryType.NOTE_CREATED,
+            title = "Tạo ghi chú: Tổng hợp Jetpack Compose & StateFlow",
+            summary = "Liên kết tài liệu doc_001",
+            scorePercent = null,
+            createdAt = BASE_TIME_MS + 8 * DAY_MS,
+        ),
+        LearningHistoryEntry(
+            entryId = "hist_003",
+            requestId = "req_seed_fc_001",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13009",
+            type = LearningHistoryType.FLASHCARD_REVIEWED,
+            title = "Ôn tập bộ thẻ: Jetpack Compose & UDF",
+            summary = "Đã nhớ 2/4 thẻ",
+            scorePercent = 50,
+            createdAt = BASE_TIME_MS + 6 * DAY_MS,
+        ),
+        LearningHistoryEntry(
+            entryId = "hist_004",
+            requestId = "req_seed_quiz_002",
+            ownerUid = MockSession.DEFAULT_UID,
+            courseId = "course_csc13002",
+            type = LearningHistoryType.QUIZ_COMPLETED,
+            title = "Hoàn thành quiz: Kiểm tra Clean Architecture",
+            summary = "Đúng 1/2 câu (50%) trong 00:42",
+            scorePercent = 50,
+            createdAt = BASE_TIME_MS + 5 * DAY_MS,
+        ),
+        LearningHistoryEntry(
+            entryId = "hist_other",
+            requestId = "req_seed_hist_other",
+            ownerUid = MockSession.OTHER_UID,
+            courseId = "course_csc13009",
+            type = LearningHistoryType.QUIZ_COMPLETED,
+            title = "Lịch sử riêng tư của user khác",
+            summary = "Không hiển thị cho mock_uid_an",
+            scorePercent = 100,
+            createdAt = BASE_TIME_MS + 9 * DAY_MS,
+        ),
     )
 
     private fun seedNote(
