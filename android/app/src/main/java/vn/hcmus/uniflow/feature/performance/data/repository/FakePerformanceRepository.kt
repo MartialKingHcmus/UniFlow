@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 
@@ -12,10 +14,23 @@ class FakePerformanceRepository : PerformanceRepository {
 
     private val coursesFlow = MutableStateFlow(seedCourses())
     private val attemptsFlow = MutableStateFlow(seedAttempts())
+    private val goalFlow = MutableStateFlow(
+        GraduationGoal(
+            classification = GraduationClassification.GOOD,
+            targetGpa = GraduationClassification.GOOD.minGpa,
+            totalRequiredCredits = 138
+        )
+    )
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
     override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow.asStateFlow()
+
+    override fun observeGraduationGoal(): Flow<GraduationGoal> = goalFlow.asStateFlow()
+
+    override suspend fun updateGraduationGoal(goal: GraduationGoal) {
+        goalFlow.value = goal
+    }
 
     companion object {
         val instance: FakePerformanceRepository by lazy { FakePerformanceRepository() }
@@ -35,4 +50,3 @@ class FakePerformanceRepository : PerformanceRepository {
         )
     }
 }
-
