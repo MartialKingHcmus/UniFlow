@@ -35,6 +35,7 @@ google-services.json
 *service-account*.json
 .firebase/
 firebase-debug.log
+firestore-debug.log
 .gradle-local/
 .npm-cache/
 functions/lib/

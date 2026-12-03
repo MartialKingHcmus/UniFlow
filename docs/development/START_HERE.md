@@ -3,7 +3,7 @@
 1. Read [canonical baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [open decisions](../architecture/DECISIONS.md), [schema](../schema/README.md) and [API](../api/README.md).
 2. Check your [owner page](TEAM_OWNERSHIP.md) and [contract matrix](CONTRACT_MATRIX.md). The five feature packages are inside one Android `app` Gradle module.
 3. Open `android/` in Android Studio and run `.\gradlew.bat assembleDebug`, `.\gradlew.bat testDebugUnitTest`. Never claim a placeholder screen is done.
-4. For Firebase local, follow [Emulator setup](EMULATOR.md). No Firebase SDK wiring exists yet.
+4. For Firebase local, follow [Shared Firebase foundation](FIREBASE_FOUNDATION.md). Debug uses `demo-uniflow` Auth/Firestore emulators; release uses the approved cloud config.
 5. Team must create `develop` from the accepted foundation commit. Then create your feature branch; see [Git workflow](GIT_WORKFLOW.md).
 6. Start P0 using `core/model` contracts and Fake repositories. Replace fake only after schema/rules and emulator tests pass. Read [Ready](DEFINITION_OF_READY.md) and [Done](DEFINITION_OF_DONE.md).
 
