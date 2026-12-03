@@ -22,7 +22,7 @@ Install Firebase CLI and a supported JDK. From repo root run `firebase emulators
 
 ## Feature branches
 
-The remote currently has no `develop` branch. Do not run `git switch develop` until the team creates it from the accepted foundation commit. Then create small `feature/tvN-...` branches from develop and PR back to develop. See [Git workflow](docs/development/GIT_WORKFLOW.md). Actual GitHub usernames, Tech Lead and backend owner remain pending; CODEOWNERS is intentionally inactive.
+The remote currently has no `develop` branch. After team approval, create it from the latest agreed `main`, then PR the shared Firebase Foundation branch into `develop`. Only after that PR is accepted should members branch from `develop` and PR their feature work back. See [Git workflow](docs/development/GIT_WORKFLOW.md). Actual GitHub usernames, Tech Lead and backend owner remain pending; CODEOWNERS is intentionally inactive.
 
 ## Current readiness
 
