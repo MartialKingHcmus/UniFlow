@@ -5,7 +5,7 @@
 | UI Compose versus XML | Compose proposed; see ADR-001 | Group/course |
 | Tech Lead and backend owner | Unassigned | Group |
 | GitHub usernames / CODEOWNERS | Unknown; rules inactive | All members |
-| Firebase project, billing, region, quota | Not configured | Group/Tech Lead |
+| Firebase project, billing, region, quota | Local Android JSON references shared dev project `uniflow-dev-9100d`; cloud Auth/Firestore status, billing, region and quota not verified. Emulator default is `demo-uniflow`. | Group/Tech Lead |
 | Firestore project role mutations and Storage project path | Blocked pending tests | TV3 + TV2 + Tech Lead |
 | Cohort GPA/conduct rules | Unverified | TV4 |
 | Gemini model and budget | PoC pending | AI owners |

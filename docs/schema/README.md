@@ -12,4 +12,4 @@ Canonical scope: [Baseline v3.1](../../UniFlow_Project_Scope_and_Development_Gui
 | `users/{uid}/applications/{id}` | TV5 Đạt | Owner | Owner | TV5 |
 | `users/{uid}/notifications/{id}` | Core pending owner | Owner | Server only desired; rules not yet restrictive | All |
 
-Current rules are **partial**: project and public writes are blocked until role tests pass. User subcollection writes are owner-only but too broad for notifications. See [conventions](conventions.md) and each domain file. No composite indexes are declared until a real query requires one.
+Current rules are **partial**: project and public writes are blocked until role tests pass. Personal paths are explicit, notifications are read-only for owners, and unknown collections are denied. Rules do not yet validate every field of each member-owned collection. See [conventions](conventions.md) and each domain file. No composite indexes are declared until a real query requires one.
