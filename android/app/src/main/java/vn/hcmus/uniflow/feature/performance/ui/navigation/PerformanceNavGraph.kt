@@ -1,14 +1,73 @@
 package vn.hcmus.uniflow.feature.performance.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductScoreScreen
 import vn.hcmus.uniflow.feature.performance.ui.simulator.GpaSimulatorScreen
 
 const val PERFORMANCE_ROUTE = "performance"
 
+private enum class PerformanceDestination(val shortCode: String, val label: String) {
+    SIMULATOR("4.3", "GPA & Mục tiêu"),
+    CONDUCT("4.4", "Điểm rèn luyện")
+}
+
 fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
     composable(route = PERFORMANCE_ROUTE) {
-        GpaSimulatorScreen()
+        PerformanceHubScreen()
+    }
+}
+
+@Composable
+fun PerformanceHubScreen() {
+    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    val destinations = PerformanceDestination.entries
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                destinations.forEachIndexed { index, dest ->
+                    NavigationBarItem(
+                        selected = selectedIndex == index,
+                        onClick = { selectedIndex = index },
+                        icon = {
+                            Text(
+                                text = dest.shortCode,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        label = { Text(dest.label) }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (destinations[selectedIndex]) {
+                PerformanceDestination.SIMULATOR -> GpaSimulatorScreen()
+                PerformanceDestination.CONDUCT -> ConductScoreScreen()
+            }
+        }
     }
 }
