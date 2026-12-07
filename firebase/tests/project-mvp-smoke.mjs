@@ -19,8 +19,8 @@ const owner = await account('project-owner');
 const member = await account('project-member');
 const outsider = await account('project-outsider');
 const pid = randomUUID();
-async function command(user, action, payload = {}, expected = null, projectId = pid, requestId = randomUUID()) {
-  const response = await fetch(`${functionsBase}/projectCommand`, {
+async function command(user, action, payload = {}, expected = null, projectId = pid, requestId = randomUUID(), callable = 'projectCommand') {
+  const response = await fetch(`${functionsBase}/${callable}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.idToken}` } : {}) },
     body: JSON.stringify({ data: { action, projectId, requestId, payload } })
   });
@@ -43,14 +43,14 @@ ok((await doc(`users/${owner.localId}/projectRefs/${pid}`, outsider)).status ===
 ok((await doc(p, owner, 'PATCH', { title: { stringValue: 'Client overwrite' } })).status === 403, 'direct client writes denied');
 await command(outsider, 'createInvite', {}, 'PERMISSION_DENIED');
 const inviteRequest = randomUUID();
-const invite = await command(owner, 'createInvite', { hours: 24 }, null, pid, inviteRequest);
+const invite = await command(owner, 'createInvite', { hours: 24 }, null, pid, inviteRequest, 'createInvite');
 const duplicateInvite = await command(owner, 'createInvite', { hours: 24 }, null, pid, inviteRequest);
 ok(invite.code === duplicateInvite.code, 'invite retry returns same code');
 await command(owner, 'createInvite', { hours: 48 }, 'INVALID_ARGUMENT', pid, inviteRequest);
 await command(member, 'requestJoin', { code: invite.code }, null, '');
 ok((await doc(p, member)).status === 403, 'pending join is not membership');
 await command(member, 'requestJoin', { code: invite.code }, 'ALREADY_EXISTS', '');
-await command(owner, 'respondInvite', { uid: member.localId, accept: true });
+await command(owner, 'respondInvite', { uid: member.localId, accept: true }, null, pid, randomUUID(), 'respondInvite');
 ok((await doc(p, member)).status === 200, 'approved member can read project');
 ok((await doc(`users/${member.localId}/projectRefs/${pid}`, member)).status === 200, 'approved project appears in member index');
 await command(member, 'changeRole', { uid: member.localId, role: 'LEADER' }, 'PERMISSION_DENIED');
@@ -97,6 +97,8 @@ assert.equal(expired.status, 200);
 await command(outsider, 'requestJoin', { code: invite.code }, 'NOT_FOUND', '');
 await command(owner, 'deleteTask', { id: task.id, version: 3 });
 await command(owner, 'deleteMilestone', { id: milestone.id, version: 1 });
+await command(owner, 'saveTask', { ...taskPayload, id: task.id, version: 3 }, 'NOT_FOUND');
+await command(owner, 'saveMilestone', { id: milestone.id, version: 1, title: 'Stale editor' }, 'NOT_FOUND');
 await command(owner, 'removeMember', { uid: member.localId });
 ok((await doc(p, member)).status === 403, 'removed member loses access');
 ok((await doc(`users/${member.localId}/projectRefs/${pid}`, member)).status === 404, 'removed project is absent from member index');

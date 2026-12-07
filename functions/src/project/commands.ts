@@ -149,6 +149,7 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
         const ref = projectRef.collection("tasks").doc(taskId);
         const previous = await tx.get(ref);
         const old = previous.data();
+        if (!old && payload.version != null && payload.version !== 0) missing();
         if (old) revision(payload, old);
         if (!manager && (!old || old.assigneeUid !== uid || action === "deleteTask")) denied();
         if (action === "deleteTask") {
@@ -189,6 +190,7 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
         const milestoneId = payload.id == null ? generatedId : id(payload.id, "milestoneId");
         const ref = projectRef.collection("milestones").doc(milestoneId);
         const old = await tx.get(ref);
+        if (!old.exists && payload.version != null && payload.version !== 0) missing();
         if (old.exists) revision(payload, old.data()!);
         if (action === "deleteMilestone") {
           if (!old.exists) missing();
