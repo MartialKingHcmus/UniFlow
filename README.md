@@ -14,6 +14,8 @@ Open http://localhost:8000. The six-page site is static documentation. The old P
 
 ## Android
 
+Nam/TV3 Project MVP and run/test commands: [TV3 MVP guide](docs/development/TV3_MVP.md).
+
 Open `android/` in Android Studio, configure SDK, then from that folder run `./gradlew.bat assembleDebug` and `./gradlew.bat testDebugUnitTest` (PowerShell: `.\gradlew.bat`). Existing UI is Compose skeleton, not implemented P0 features. TV4/TV5 active packages are `feature.performance` and `feature.career`. Cross-feature interfaces and fake repositories are under `core/model`.
 
 ## Firebase local

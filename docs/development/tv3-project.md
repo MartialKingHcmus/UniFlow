@@ -1,5 +1,7 @@
 # TV3 Nguyễn Quốc Nam — start here
 
+Local P0 implementation and run/test commands: [TV3 MVP guide](TV3_MVP.md).
+
 Business owner and editable area: `feature.project`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv3-project.html). Full feature IDs, screens, priority and acceptance stay there.
 
 - **P0 first:** F3.01 Project, F3.02 Team, F3.03 Invite, F3.07 Kanban, F3.08 Task detail, F3.09 Milestone, F3.14 Dashboard.
