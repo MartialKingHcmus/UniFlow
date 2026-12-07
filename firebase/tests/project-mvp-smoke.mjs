@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { randomUUID, createHash } from 'node:crypto';
+
+// Local demo project only. No service account, Cloud project or deploy required.
+const project = 'demo-uniflow';
+const authBase = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'}`;
+const dbBase = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${project}/databases/(default)/documents`;
+const functionsBase = 'http://127.0.0.1:5001/demo-uniflow/us-central1';
+let checks = 0;
+const ok = (value, message) => { assert.ok(value, message); checks++; };
+async function account(name) {
+  const response = await fetch(`${authBase}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-local-only`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: `${name}-${randomUUID()}@example.test`, password: '12345678', returnSecureToken: true })
+  });
+  assert.equal(response.status, 200); return response.json();
+}
+const owner = await account('project-owner');
+const member = await account('project-member');
+const outsider = await account('project-outsider');
+const pid = randomUUID();
+async function command(user, action, payload = {}, expected = null, projectId = pid, requestId = randomUUID()) {
+  const response = await fetch(`${functionsBase}/projectCommand`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.idToken}` } : {}) },
+    body: JSON.stringify({ data: { action, projectId, requestId, payload } })
+  });
+  const body = await response.json();
+  if (expected) { assert.equal(body.error?.status, expected, JSON.stringify(body)); checks++; return; }
+  assert.equal(body.error, undefined, JSON.stringify(body)); checks++; return body.result;
+}
+async function doc(path, user, method = 'GET', fields) {
+  const response = await fetch(`${dbBase}/${path}`, { method, headers: { 'Content-Type': 'application/json',
+    ...(user ? { Authorization: `Bearer ${user.idToken}` } : {}) }, body: fields ? JSON.stringify({ fields }) : undefined });
+  return { status: response.status, body: await response.json() };
+}
+const p = `projects/${pid}`;
+await command(null, 'createProject', { title: 'Denied' }, 'UNAUTHENTICATED');
+await command(owner, 'createProject', { title: 'Project MVP', description: 'Integration test' });
+ok((await doc(p, owner)).status === 200, 'owner can read');
+ok((await doc(`${p}/members/${owner.localId}`, owner)).body.fields.role.stringValue === 'OWNER', 'owner membership created atomically');
+ok((await doc(p, outsider)).status === 403, 'outsider cannot read project');
+ok((await doc(`users/${owner.localId}/projectRefs/${pid}`, outsider)).status === 403, 'discovery index is private');
+ok((await doc(p, owner, 'PATCH', { title: { stringValue: 'Client overwrite' } })).status === 403, 'direct client writes denied');
+await command(outsider, 'createInvite', {}, 'PERMISSION_DENIED');
+const inviteRequest = randomUUID();
+const invite = await command(owner, 'createInvite', { hours: 24 }, null, pid, inviteRequest);
+const duplicateInvite = await command(owner, 'createInvite', { hours: 24 }, null, pid, inviteRequest);
+ok(invite.code === duplicateInvite.code, 'invite retry returns same code');
+await command(owner, 'createInvite', { hours: 48 }, 'INVALID_ARGUMENT', pid, inviteRequest);
+await command(member, 'requestJoin', { code: invite.code }, null, '');
+ok((await doc(p, member)).status === 403, 'pending join is not membership');
+await command(member, 'requestJoin', { code: invite.code }, 'ALREADY_EXISTS', '');
+await command(owner, 'respondInvite', { uid: member.localId, accept: true });
+ok((await doc(p, member)).status === 200, 'approved member can read project');
+ok((await doc(`users/${member.localId}/projectRefs/${pid}`, member)).status === 200, 'approved project appears in member index');
+await command(member, 'changeRole', { uid: member.localId, role: 'LEADER' }, 'PERMISSION_DENIED');
+await command(owner, 'changeRole', { uid: owner.localId, role: 'MEMBER' }, 'INVALID_ARGUMENT');
+const milestone = await command(owner, 'saveMilestone', { title: 'P0 demo', dueAt: Date.now() + 86400000 });
+const taskRequest = randomUUID();
+const taskPayload = { title: 'Build board', description: 'Nam MVP', priority: 'HIGH', status: 'TODO',
+  estimatedHours: 3, dueAt: Date.now() - 60000, assigneeUid: member.localId, milestoneId: milestone.id,
+  checklist: [{ title: 'Permission tests', done: false }] };
+const task = await command(owner, 'saveTask', taskPayload, null, pid, taskRequest);
+const retriedTask = await command(owner, 'saveTask', taskPayload, null, pid, taskRequest);
+ok(task.id === retriedTask.id, 'task creation is idempotent');
+await command(outsider, 'saveTask', { ...taskPayload, assigneeUid: outsider.localId }, 'PERMISSION_DENIED');
+await command(owner, 'saveTask', { ...taskPayload, assigneeUid: outsider.localId }, 'INVALID_ARGUMENT');
+await command(member, 'saveTask', { id: task.id, version: 1, status: 'DONE', checklist: [], title: 'Hijack' }, 'INVALID_ARGUMENT');
+await command(member, 'saveTask', { id: task.id, version: 1, status: 'DONE', checklist: [{ title: 'Replaced', done: true }] }, 'INVALID_ARGUMENT');
+await command(member, 'saveTask', { id: task.id, version: 1, status: 'DONE', checklist: [{ title: 'Permission tests', done: true }] });
+const done = (await doc(`${p}/tasks/${task.id}`, owner)).body.fields;
+ok(done.status.stringValue === 'DONE' && done.completedAt.timestampValue, 'assignee completion has server timestamp');
+await command(owner, 'saveTask', { ...taskPayload, id: task.id, version: 1 }, 'ABORTED');
+await command(owner, 'saveTask', { ...taskPayload, id: task.id, version: 2, status: 'IN_PROGRESS', dueAt: null });
+const reopened = (await doc(`${p}/tasks/${task.id}`, member)).body.fields;
+ok('nullValue' in reopened.completedAt, 'reopening clears completedAt');
+ok(reopened.originalDueAt.timestampValue === done.originalDueAt.timestampValue, 'original deadline survives edits');
+const logs = await doc(`${p}/activityLogs`, member);
+ok(logs.body.documents.length === 3, 'create, completion and reopen each have exactly one history entry');
+await command(owner, 'removeMember', { uid: member.localId }, 'FAILED_PRECONDITION');
+await command(owner, 'deleteMilestone', { id: milestone.id, version: 1 }, 'FAILED_PRECONDITION');
+await command(owner, 'changeRole', { uid: member.localId, role: 'LEADER' });
+await command(member, 'changeRole', { uid: member.localId, role: 'MEMBER' }, 'PERMISSION_DENIED');
+await command(member, 'saveMilestone', { title: 'Leader can plan', dueAt: null });
+await command(member, 'deleteProject', { version: 1 }, 'PERMISSION_DENIED');
+await command(owner, 'updateProject', { title: 'Renamed project', description: '', version: 1 });
+ok((await doc(`users/${member.localId}/projectRefs/${pid}`, member)).body.fields.title.stringValue === 'Renamed project', 'member summary updates with project');
+await command(outsider, 'requestJoin', { code: invite.code }, null, '');
+await command(owner, 'respondInvite', { uid: outsider.localId, accept: false });
+ok((await doc(p, outsider)).status === 403, 'rejected join remains denied');
+const hash = createHash('sha256').update(invite.code).digest('hex');
+const expired = await fetch(`${dbBase}/projectInviteCodes/${hash}?updateMask.fieldPaths=expiresAt`, {
+  method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ fields: { expiresAt: { timestampValue: '2020-01-01T00:00:00Z' } } })
+});
+assert.equal(expired.status, 200);
+await command(outsider, 'requestJoin', { code: invite.code }, 'NOT_FOUND', '');
+await command(owner, 'deleteTask', { id: task.id, version: 3 });
+await command(owner, 'deleteMilestone', { id: milestone.id, version: 1 });
+await command(owner, 'removeMember', { uid: member.localId });
+ok((await doc(p, member)).status === 403, 'removed member loses access');
+ok((await doc(`users/${member.localId}/projectRefs/${pid}`, member)).status === 404, 'removed project is absent from member index');
+await command(owner, 'deleteProject', { version: 2 });
+ok((await doc(p, owner)).status === 403, 'deleted project is inaccessible');
+ok((await doc(`users/${owner.localId}/projectRefs/${pid}`, owner)).status === 404, 'deleted project is absent from owner index');
+await command(owner, 'createInvite', {}, 'NOT_FOUND');
+console.log(`Project MVP: ${checks} Emulator checks passed (auth, CRUD, membership, roles, idempotency, deadlines, history, privacy).`);

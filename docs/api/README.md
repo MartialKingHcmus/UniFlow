@@ -14,4 +14,22 @@ Android and Web use Firebase Auth SDK for identity, Firestore SDK plus rules for
 | dispatchNotifications | scheduled | Core pending | service only | outbox event → FCM | retry/outbox dedup |
 | sepayWebhook | HTTPS | backend pending, P2 | signature verification required | SePay payload → ack | reject invalid signature; unique transaction ID |
 
-All callable requests need schema validation, permission checks, timeout/quota and standard Firebase error codes before implementation. Current skeleton returns UNIMPLEMENTED (or UNAUTHENTICATED). Scheduled skeletons have no business behavior and must not be deployed as functional jobs. AI key must be server-side Secret Manager; model remains pending PoC. Test auth, wrong user, malformed input, duplicate request, timeout and fallback in Emulator. Do not add parallel REST endpoints.
+## Implemented TV3 local MVP
+
+Authenticated callable `projectCommand` accepts `{action, projectId, requestId, payload}`.
+Request IDs are stable UUIDs for retries; reuse with different input returns
+INVALID_ARGUMENT. Responses contain `{projectId}`, plus `id` for tasks/milestones
+or `code/expiresAt` for invites. Request dates are UTC epoch milliseconds or null.
+
+Actions: `createProject`, `updateProject`, `deleteProject`, `createInvite`,
+`requestJoin`, `respondInvite`, `changeRole`, `removeMember`, `saveTask`,
+`deleteTask`, `saveMilestone`, `deleteMilestone`. For requestJoin supply an empty
+projectId and a code in payload. `createInvite` and `respondInvite` also remain
+available as callable aliases using this envelope. Updates/deletes carry the current
+entity `version` in payload; stale writes return ABORTED. See the [project schema](../schema/projects-and-tasks.md)
+for fields/permissions and [TV3 MVP](../development/TV3_MVP.md) for tests.
+
+Other callables and scheduled jobs remain skeletons. No Cloud deployment or billing
+change has been performed. Production deployment still requires peer review,
+quota/abuse controls and the team's permission review. Keep AI keys server-side.
+Do not add parallel REST endpoints.
