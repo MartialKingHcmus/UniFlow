@@ -5,6 +5,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
+import vn.hcmus.uniflow.core.model.ProjectSummaryRepository
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
@@ -14,11 +16,14 @@ import vn.hcmus.uniflow.core.model.SemesterRepository
 /** Shared dependency provider. Debug is always a demo project on local emulators; release uses the configured cloud app. */
 object FirebaseServices {
     private const val DEMO_PROJECT = "demo-uniflow"
-    private const val ANDROID_EMULATOR_HOST = "10.0.2.2"
     private lateinit var selectedApp: FirebaseApp
     lateinit var auth: FirebaseAuth
         private set
     lateinit var firestore: FirebaseFirestore
+        private set
+    lateinit var functions: FirebaseFunctions
+        private set
+    lateinit var projectSummaryRepository: ProjectSummaryRepository
         private set
     lateinit var authRepository: AuthRepository
         private set
@@ -41,14 +46,17 @@ object FirebaseServices {
         }
         auth = FirebaseAuth.getInstance(selectedApp)
         firestore = FirebaseFirestore.getInstance(selectedApp)
+        functions = FirebaseFunctions.getInstance(selectedApp, "us-central1")
         if (BuildConfig.DEBUG) {
             check(selectedApp.options.projectId == DEMO_PROJECT)
-            auth.useEmulator(ANDROID_EMULATOR_HOST, 9099)
-            firestore.useEmulator(ANDROID_EMULATOR_HOST, 8080)
+            auth.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 9099)
+            firestore.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 8080)
+            functions.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 5001)
         }
         authRepository = FirebaseAuthRepository(auth)
         courseRepository = FirestoreCourseRepository(firestore)
         semesterRepository = FirestoreSemesterRepository(firestore)
+        projectSummaryRepository = FirestoreProjectSummaries(firestore)
     }
 
     val projectId: String get() = selectedApp.options.projectId ?: error("Missing Firebase project ID")
