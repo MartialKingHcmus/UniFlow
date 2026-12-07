@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -23,14 +29,15 @@ import vn.hcmus.uniflow.feature.project.ui.navigation.PROJECT_ROUTE
 import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
 
 @Composable
-fun RootNavGraph() {
+fun RootNavGraph(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val tabs = listOf(
-        ACADEMIC_ROUTE to "Academic", LEARNING_ROUTE to "Learning", PROJECT_ROUTE to "Project",
-        PERFORMANCE_ROUTE to "GPA", CAREER_ROUTE to "Career"
+        Triple(ACADEMIC_ROUTE, "Lịch", UniFlowIcons.Calendar), Triple(LEARNING_ROUTE, "Học tập", UniFlowIcons.Book),
+        Triple(PROJECT_ROUTE, "Dự án", UniFlowIcons.Project), Triple(PERFORMANCE_ROUTE, "Điểm số", UniFlowIcons.Chart),
+        Triple(CAREER_ROUTE, "Cơ hội", UniFlowIcons.Compass)
     )
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = PROJECT_ROUTE,
@@ -42,8 +49,8 @@ fun RootNavGraph() {
             performanceNavGraph(navController)
             careerNavGraph(navController)
         }
-        NavigationBar(Modifier.fillMaxWidth()) {
-            tabs.forEach { (route, label) ->
+        NavigationBar(Modifier.fillMaxWidth(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
+            tabs.forEach { (route, label, icon) ->
                 NavigationBarItem(
                     selected = currentRoute == route,
                     onClick = {
@@ -53,8 +60,11 @@ fun RootNavGraph() {
                             restoreState = true
                         }
                     },
-                    icon = { Text(label.take(1)) },
-                    label = { Text(label) }
+                    icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(23.dp)) },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+                    colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary, indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
         }

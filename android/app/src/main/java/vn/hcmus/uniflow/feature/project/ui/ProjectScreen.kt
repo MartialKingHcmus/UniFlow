@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,12 +10,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
 import vn.hcmus.uniflow.feature.project.domain.*
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,10 +50,17 @@ fun ProjectScreen(vm: ProjectViewModel) {
     val pid = state.selected.orEmpty()
     val clipboard = LocalClipboardManager.current
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (state.selected != null) TextButton(onClick = { vm.select(null) }, enabled = !state.busy) { Text("← Dự án") }
-            Text("Dự án nhóm", style = MaterialTheme.typography.headlineSmall)
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.selected == null) {
+            Column(Modifier.padding(top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("KHÔNG GIAN NHÓM", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text("Dự án nhóm", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Cùng lên kế hoạch, cùng hoàn thành.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            TextButton(onClick = { vm.select(null) }, enabled = !state.busy, contentPadding = PaddingValues(vertical = 4.dp)) {
+                Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tất cả dự án")
+            }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.let { message ->
@@ -73,24 +84,27 @@ fun ProjectScreen(vm: ProjectViewModel) {
             CircularProgressIndicator()
             Text("Đang tải dữ liệu dự án…")
         } else if (state.selected == null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { editor = "newProject" }, enabled = !state.busy) { Text("Tạo dự án") }
-                OutlinedButton(onClick = { editor = "join" }, enabled = !state.busy) { Text("Nhập mã mời") }
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (state.projects.isEmpty()) Text("Chưa có dự án. Tạo dự án đầu tiên hoặc gửi yêu cầu tham gia bằng mã mời.")
-                state.projects.forEach { project ->
-                    Card(onClick = { vm.select(project.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(project.title, style = MaterialTheme.typography.titleLarge)
-                            Text(if (project.ownerUid == vm.uid) "Chủ dự án" else "Thành viên dự án")
-                            Text(project.deadlineAt?.let { "Hạn: ${dateText(it)}" } ?: "Chưa đặt thời hạn")
-                        }
-                    }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 13.dp)) {
+                    Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tạo dự án")
                 }
+                OutlinedButton(onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 13.dp)) { Text("Tham gia") }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetricTile("Tổng dự án", state.projects.size.toString(), Modifier.weight(1f))
+                    MetricTile("Do tôi tạo", state.projects.count { it.ownerUid == vm.uid }.toString(), Modifier.weight(1f))
+                }
+                if (state.projects.isEmpty()) ProjectEmptyState(state.busy) { editor = "newProject" }
+                else Text("Dự án của bạn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                state.projects.forEach { project ->
+                    ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) { vm.select(project.id) }
+                }
+                Text("Chỉ thành viên được duyệt mới xem được dữ liệu dự án.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
             }
         } else if (workspace != null) {
-            Text(workspace.project.title, style = MaterialTheme.typography.titleLarge)
+            Text(workspace.project.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Tổng quan", "Kanban", "Thành viên", "Cột mốc").forEach { label ->
                     FilterChip(selected = tab == label, onClick = { tab = label }, label = { Text(label) })
@@ -99,13 +113,16 @@ fun ProjectScreen(vm: ProjectViewModel) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
                     "Tổng quan" -> {
-                        Text(workspace.project.description.ifBlank { "Chưa có mô tả" })
-                        Text("Hạn dự án: ${dateText(workspace.project.deadlineAt).ifBlank { "Chưa đặt" }}")
+                        Text(workspace.project.description.ifBlank { "Thêm mô tả để cả nhóm nắm rõ mục tiêu dự án." }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Hạn dự án: ${dateText(workspace.project.deadlineAt).ifBlank { "Chưa đặt" }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         workspace.project.courseId?.let { id -> Text("Môn: ${state.courses.firstOrNull { it.courseId == id }?.name ?: id}") }
                         val summary = progress(workspace.tasks, now)
-                        Text(summary.percent?.let { "Tiến độ: $it% (${summary.done}/${summary.total} công việc)" } ?: "Tiến độ: chưa có công việc")
-                        Text("Quá hạn: ${summary.overdue}", color = if (summary.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                        TaskStatus.entries.forEach { status -> Text("${status.label}: ${workspace.tasks.count { it.status == status }}") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            MetricTile("Tổng công việc", summary.total.toString(), Modifier.weight(1f), "${summary.overdue} quá hạn")
+                            MetricTile("Đã hoàn thành", summary.done.toString(), Modifier.weight(1f), summary.percent?.let { "$it% tiến độ" } ?: "Chưa có dữ liệu")
+                        }
+                        ProjectProgressCard(summary, workspace.tasks)
+                        if (summary.overdue > 0) Text("${summary.overdue} công việc cần xử lý quá hạn", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
                             Button(onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text("Thêm công việc / phân công") }
                             OutlinedButton(onClick = { editor = "editProject" }, enabled = !state.busy) { Text("Sửa dự án") }
@@ -115,24 +132,7 @@ fun ProjectScreen(vm: ProjectViewModel) {
                     "Kanban" -> {
                         if (manager) Button(onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text("Thêm công việc") }
                         if (workspace.tasks.isEmpty()) Text("Chưa có công việc. Trưởng nhóm có thể thêm và phân công công việc.")
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TaskStatus.entries.forEach { status ->
-                                Column(Modifier.width(260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("${status.label} (${workspace.tasks.count { it.status == status }})", style = MaterialTheme.typography.titleMedium)
-                                    workspace.tasks.filter { it.status == status }.sortedBy { it.dueAt ?: Long.MAX_VALUE }.forEach { item ->
-                                        Card(onClick = { task = item; editor = "detail" }, modifier = Modifier.fillMaxWidth()) {
-                                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                                                Text(workspace.members.firstOrNull { it.uid == item.assigneeUid }?.email ?: "Chưa phân công")
-                                                Text("Ưu tiên: ${item.priority} · ${item.estimatedHours} giờ")
-                                                if (item.dueAt != null) Text(dateText(item.dueAt), color = if (item.isOverdue(now)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                                                if (item.isOverdue(now)) Text("Quá hạn", color = MaterialTheme.colorScheme.error)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        ProjectTaskBoard(workspace.tasks, workspace.members, now, ::dateText) { task = it; editor = "detail" }
                     }
                     "Thành viên" -> {
                         if (manager) Button(onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text("Tạo mã mời (24 giờ)") }
@@ -140,7 +140,9 @@ fun ProjectScreen(vm: ProjectViewModel) {
                         workspace.members.forEach { member ->
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Text(member.email.ifBlank { member.uid }); Text(member.role)
+                                    Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(when (member.role) { "OWNER" -> "Chủ dự án"; "LEADER" -> "Trưởng nhóm"; else -> "Thành viên" },
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (role == "OWNER" && member.role != "OWNER") {
                                         TextButton(onClick = { confirmation = Confirmation("Đổi vai trò của ${member.email}?", "changeRole", mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER")) }, enabled = !state.busy) { Text(if (member.role == "LEADER") "Chuyển thành thành viên" else "Giao quyền trưởng nhóm") }
                                         TextButton(onClick = { confirmation = Confirmation("Xóa ${member.email} khỏi nhóm? Cần giao lại công việc trước.", "removeMember", mapOf("uid" to member.uid)) }, enabled = !state.busy) { Text("Xóa thành viên") }
@@ -172,8 +174,9 @@ fun ProjectScreen(vm: ProjectViewModel) {
                             val summary = progress(linked, now)
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(item.title, style = MaterialTheme.typography.titleMedium)
-                                    Text(dateText(item.dueAt).ifBlank { "Chưa đặt thời hạn" })
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(dateText(item.dueAt).ifBlank { "Chưa đặt thời hạn" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (summary.total > 0) LinearProgressIndicator(progress = { summary.done.toFloat() / summary.total }, modifier = Modifier.fillMaxWidth())
                                     Text(summary.percent?.let { "Tiến độ: $it% (${summary.done}/${summary.total})" } ?: "Chưa liên kết công việc")
                                     linked.forEach { Text("• ${it.title} — ${it.status.label}") }
                                     if (manager) Row {

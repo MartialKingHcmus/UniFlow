@@ -112,9 +112,29 @@ workspace shows Create Project and Enter Invite Code, replacing the placeholder.
 Full two-device UI acceptance, offline recovery and rotation are manual acceptance
 checks; they are not claimed as automated Android UI test results.
 
+## UI reference and contrast correction — 2026-12-07
+
+The visual references are [TV3 workspace](../../uniflow-assets/tv3-1.png),
+[TV3 Kanban](../../uniflow-assets/tv3-4.png), and the blue brand tokens in
+`assets/css/tokens.css`. They are reference mockups, not real project data.
+
+The initial MVP applied MaterialTheme without a root Material Surface. Plain Text
+therefore inherited black content color on the dark window background. The root
+theme now supplies both surface and foreground colors; edge-to-edge system bars
+also adapt to light/dark mode. The workspace now follows the reference's blue
+accent, charcoal cards, summary tiles and progress hierarchy, with real empty
+states and project counts. Navigation uses consistent outline icons; the Kanban
+uses a phone-sized two-column layout.
+
+The revised build passed assembleDebug, testDebugUnitTest and lintDebug. Actual
+workspace screenshots were inspected on Realme RMX5062 in both light and dark mode,
+including system-bar contrast. The original dark setting was restored and the
+updated app left open. This visual check does not replace the full manual
+two-account workflow or establish pixel-perfect matching to the reference.
+
 ## Review and remaining integration
 
-Shared Gradle/Firebase configuration, callable exports, discovery-index Rules and
+Shared theme/navigation, Gradle/Firebase configuration, callable exports, discovery-index Rules and
 the project schema need Khoa/Tech Lead and consumer review before merging. An's
 FileRepository/storage-role contract is still required for P1 attachments; no
 Storage Rules or another owner's feature package was changed. Cloud deployment
