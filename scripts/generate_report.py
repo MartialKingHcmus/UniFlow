@@ -1,3 +1,4 @@
+raise SystemExit("Archived generator. Static handbook is canonical. See README.md.")
 import os
 
 repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
