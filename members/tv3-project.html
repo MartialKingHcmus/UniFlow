@@ -304,17 +304,17 @@
 <td><code>F3.10</code></td>
 <td><strong>Smart Meeting Scheduler</strong></td>
 <td><span class="badge badge-p1">P1</span></td>
-<td><p>Giao khoảng rảnh, vote/xác nhận lịch</p>
-<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Free/busy, duration</dd><dt>Output</dt><dd>Slot, poll, meeting</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Unknown không coi rảnh; không có slot → poll thủ công.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-3-2">3.2</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
+<td><p>Giao khoảng rảnh, vote, xác nhận lịch và mở link Google Meet</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Free/busy, thời lượng và link Meet do nhóm cung cấp</dd><dt>Output</dt><dd>Slot, poll và lịch họp có link mở Meet</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Unknown không coi rảnh, thiếu slot dùng poll thủ công. Owner/Leader gắn link Meet hợp lệ.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-3-2">3.2</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
 <td>Thuật toán C03 Interval Intersection</td>
 </tr>
-<tr class="feature-row" data-priority="P1" id="f3-11">
+<tr class="feature-row" data-priority="P1 P2" id="f3-11">
 <td><code>F3.11</code></td>
-<td><strong>Team Discussion</strong></td>
-<td><span class="badge badge-p1">P1</span></td>
-<td><p>Comment theo task/biên bản quyết định; không chat app đầy đủ</p>
-<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>TaskId, comment</dd><dt>Output</dt><dd>Bình luận</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Người ngoài không đọc/ghi.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-3-4">3.4</a> · <a href="#data-contracts">Data contract</a> · <a href="#testing">Test &amp; fallback</a></dd></dl></details></td>
-<td><code>taskComments</code></td>
+<td><strong>Team Discussion &amp; AI Meeting Minutes</strong></td>
+<td><span class="badge badge-p1">P1 văn bản</span> <span class="badge badge-p2">P2 tự động hóa</span></td>
+<td><p>Bình luận theo task và biên bản AI từ transcript hoặc ghi chú. P2 thử nhập từ Meet hoặc chuyển bản ghi được phép sử dụng thành văn bản.</p>
+<details class="feature-detail"><summary>Input / Output / Quy tắc / Nghiệm thu</summary><dl><dt>Input</dt><dd>Bình luận theo task, transcript hoặc ghi chú của cuộc họp.</dd><dt>Output</dt><dd>Bình luận và biên bản gồm chủ đề thảo luận, vấn đề còn mở, quyết định đã chốt, việc cần làm.</dd><dt>Quy tắc &amp; Acceptance (đề xuất kiểm thử)</dt><dd>Owner/Leader sửa và duyệt bản nháp trước khi thành viên đọc. Người ngoài bị từ chối. Thiếu người phụ trách hoặc hạn thì giữ trống. AI lỗi thì soạn tay.</dd><dt>Dependency / UI / lỗi</dt><dd><a href="#screen-3-2">3.2 Biên bản</a> · <a href="#screen-3-4">3.4 Bình luận</a> · <a href="#meeting-minutes">Luồng xử lý</a></dd></dl></details></td>
+<td><code>taskComments</code>, <code>meetingMinutes</code></td>
 </tr>
 <tr class="feature-row" data-priority="P1" id="f3-12">
 <td><code>F3.12</code></td>
@@ -444,7 +444,7 @@
 <span class="badge badge-p1">P1 – Phân hệ nâng cao</span>
 <span class="screen-title">Screen 3.2 Team Management &amp; Meeting Scheduler</span>
 </div>
-<div class="screen-features-list">Features: <a href="#f3-02">F3.02</a> · <a href="#f3-03">F3.03</a> · <a href="#f3-10">F3.10</a></div>
+<div class="screen-features-list">Features: <a href="#f3-02">F3.02</a> · <a href="#f3-03">F3.03</a> · <a href="#f3-10">F3.10</a> · <a href="#f3-11">F3.11</a></div>
 </div>
 <div class="screen-card-grid">
 <!-- Phone Mockup Frame Column -->
@@ -469,8 +469,8 @@
 <div class="phone-mockup-label">Android UI Mockup · Reference Only</div>
 </div>
 <!-- Specifications Column -->
-<div class="screen-specs-col"><p><strong>Mục đích &amp; UI:</strong> Members/roles, invite, slot rảnh, vote, lịch họp</p>
-<p><strong>Data Source / Output:</strong> <code>projectMembers</code>, <code>invites</code>, <code>meetingPolls</code>, <code>meetings</code></p>
+<div class="screen-specs-col"><p><strong>Mục đích &amp; UI:</strong> Members/roles, invite, slot rảnh, vote, lịch họp, mở Meet và duyệt biên bản.</p>
+<p><strong>Data Source / Output:</strong> <code>projectMembers</code>, <code>invites</code>, <code>meetingPolls</code>, <code>meetings</code>, <code>meetingMinutes</code></p>
 <p><strong>Required UI States:</strong> Loading · Success · Empty · Error; permission denied và retry khi cần.</p>
 </div>
 </div>
@@ -478,6 +478,7 @@
 <div class="processing-flow-card">
 <div class="spec-block-title">Processing Flow</div>
 <div class="flow-steps-row"><div class="flow-step-box">Mời thành viên</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Xin chia sẻ free/busy</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Tìm slot &amp; poll</div><div class="flow-step-arrow">➔</div><div class="flow-step-box">Xác nhận lịch</div></div>
+<p>Luồng biên bản: mở Meet từ lịch đã chốt → dán transcript hoặc ghi chú → sửa bản nháp AI → duyệt để chia sẻ.</p>
 </div>
 <!-- Acceptance Criteria Checklist -->
 <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
@@ -488,7 +489,8 @@
 <div class="checklist-group">
 </div>
 </div>
-<p><strong>Nghiệm thu màn hình:</strong> Member không tự nâng quyền.; Mã hết hạn bị từ chối; duyệt idempotent.; Unknown không coi rảnh; không có slot → poll thủ công.</p>
+<p><strong>Nghiệm thu màn hình:</strong> Member không tự nâng quyền. Mã hết hạn bị từ chối. Unknown không coi rảnh. Link Meet mở đúng. Thành viên chỉ thấy biên bản đã duyệt.</p>
+<div class="checklist-item"><input id="screen-3-2-audit-3" type="checkbox"/><label class="checklist-label" for="screen-3-2-audit-3">F3.11: Owner/Leader duyệt trước khi chia sẻ. AI lỗi vẫn soạn được biên bản tay.</label></div>
 <div class="checklist-item"><input id="screen-3-2-audit-0" type="checkbox"/><label class="checklist-label" for="screen-3-2-audit-0">F3.02: Member không tự nâng quyền.</label></div><div class="checklist-item"><input id="screen-3-2-audit-1" type="checkbox"/><label class="checklist-label" for="screen-3-2-audit-1">F3.03: Mã hết hạn bị từ chối; duyệt idempotent.</label></div><div class="checklist-item"><input id="screen-3-2-audit-2" type="checkbox"/><label class="checklist-label" for="screen-3-2-audit-2">F3.10: Unknown không coi rảnh; không có slot → poll thủ công.</label></div></div>
 <div class="screen-spec-card" id="screen-3-3">
 <div class="screen-card-header">
@@ -706,6 +708,10 @@
 </div><p><strong>Phân tích đề và phân công:</strong> input đề PDF/text/ảnh, deadline, số người, vai trò tự khai báo, giờ dự kiến. AI chỉ trích xuất <code>requirements[]</code>, <code>deliverables[]</code>, <code>suggestedTasks[]</code> và liên kết nguồn. Hiện màn hình bản nháp; trưởng nhóm chỉnh tên, mô tả, estimate, assignee, deadline; xác nhận tạo batch có giới hạn và chống tạo trùng. Không dựa vào AI để đánh giá năng lực/công bằng. Nếu có gợi ý phân công, lọc theo vai trò/skill tự khai báo, so sánh giờ còn khả dụng và giờ đã giao; người dùng tự chọn nếu thiếu dữ liệu.</p>
 <p><em>(Nếu AI phân tích đề bài không giải quyết được, tham khảo form nhập yêu cầu, template WBS theo loại đồ án, checklist và chia task thủ công; có thể tìm phương án khác. Không cần nhiều AI riêng cho planner, allocation và risk.)</em></p>
 <p><strong>Smart Meeting Scheduler C03:</strong> lấy khoảng bận/rảnh do thành viên tự nhập hoặc đồng ý chia sẻ từ TV1; chỉ chia sẻ free/busy, không công khai tên môn hoặc lịch riêng. Chọn ngày và duration → giao tập free intervals → lọc khoảng đủ dài → nếu không có slot 5/5, hiện slot có nhiều người nhất kèm số người → tạo poll → xác nhận → thêm lịch chung và gửi notification. Dữ liệu rỗng/không chia sẻ là unknown, không mặc định rảnh. MVP có thể chọn giờ và poll thủ công trước.</p>
+<h3 id="meeting-minutes">F3.11 · Biên bản họp AI</h3>
+<p><strong>P1:</strong> Owner/Leader gắn link Meet vào lịch F3.10. Sau họp, dán transcript hoặc ghi chú để AI đề xuất chủ đề thảo luận, vấn đề còn mở, quyết định đã chốt và việc cần làm. Sửa và duyệt trước khi thành viên xem. Thiếu người phụ trách hoặc hạn thì ghi chưa xác định. Soạn tay khi không có transcript hoặc AI lỗi.</p>
+<p><strong>P2:</strong> Thử nhập transcript qua Meet API theo quyền Workspace và OAuth, hoặc chuyển bản ghi được phép sử dụng thành văn bản ở backend. Người tổ chức bật ghi âm hoặc phiên âm trong Meet sau khi thông báo và có sự đồng ý. Kiểm tra tiếng Việt, quota và xóa tệp tạm. Mặc định chỉ lưu biên bản đã duyệt.</p>
+<p><a href="../docs/development/tv3-project.md">Hướng triển khai TV3</a> · <a href="../docs/schema/projects-and-tasks.md">Schema đề xuất</a> · <a href="../docs/api/README.md">API đề xuất</a></p>
 <p><strong>Kanban và review:</strong> <code>status</code> độc lập với <code>overdue</code>; task chưa Done và <code>dueAt &lt; now</code> thì quá hạn. Blocked dùng reason/comment thay SOS. Review: thành viên nộp file/link → Review → người có quyền duyệt → Done; yêu cầu sửa → In Progress, lưu nhận xét và phiên bản. <code>completedAt</code> set theo server timestamp khi Done, lưu lịch sử khi mở lại; không cho thành viên tự nâng quyền. Nếu review chưa làm, P0 cho cập nhật trạng thái có quyền rõ.</p>
 <p><strong>Tiến độ:</strong></p>
 <button class="btn-copy-code audit-copy" data-copy="#audit-code-0" type="button">Copy code</button><pre id="audit-code-0"><code class="language-text">progress = doneTaskCount / activeTaskCount * 100
@@ -815,7 +821,7 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 <td>TV3 free/busy, TV5 lịch đăng ký, TV2 ôn tập</td>
 </tr>
 <tr>
-<td><code>projects</code>, <code>projectMembers</code>, <code>invites</code>, <code>tasks</code>, <code>milestones</code>, <code>taskComments</code>, <code>submissions</code>, <code>deliverables</code>, <code>meetingPolls</code>, <code>meetings</code>, <code>activityLogs</code></td>
+<td><code>projects</code>, <code>projectMembers</code>, <code>invites</code>, <code>tasks</code>, <code>milestones</code>, <code>taskComments</code>, <code>submissions</code>, <code>deliverables</code>, <code>meetingPolls</code>, <code>meetings</code>, <code>meetingMinutes</code>, <code>activityLogs</code></td>
 <td>TV3</td>
 <td>TV1 lịch/deadline, TV5 portfolio</td>
 </tr>
@@ -903,7 +909,7 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 </div>
 <div class="checklist-item">
 <input class="checklist-checkbox" id="tv3_chk_4" type="checkbox"/>
-<label class="checklist-label" for="tv3_chk_4"><strong>[P1] Meeting Scheduler:</strong> Triển khai thuật toán giao tập khoảng rảnh giữa các thành viên (Màn hình 3.4).</label>
+<label class="checklist-label" for="tv3_chk_4"><strong>[P1] Meeting Scheduler:</strong> Tìm giờ rảnh, chốt lịch và mở link Meet từ màn hình 3.2.</label>
 </div>
 <div class="checklist-item">
 <input class="checklist-checkbox" id="tv3_chk_5" type="checkbox"/>
@@ -912,6 +918,10 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 <div class="checklist-item">
 <input class="checklist-checkbox" id="tv3_chk_6" type="checkbox"/>
 <label class="checklist-label" for="tv3_chk_6"><strong>[P1] AI Assignment Analyzer:</strong> Cloud Function gọi Gemini trích xuất yêu cầu và bản nháp WBS.</label>
+</div>
+<div class="checklist-item">
+<input class="checklist-checkbox" id="tv3_chk_7" type="checkbox"/>
+<label class="checklist-label" for="tv3_chk_7"><strong>[P1] Biên bản họp AI:</strong> Dán transcript, chỉnh bản nháp, duyệt và kiểm tra quyền đọc trên màn hình 3.2.</label>
 </div>
 </div>
 <p>Checkbox chỉ lưu cục bộ trên trình duyệt, không phản ánh tiến độ nhóm hoặc kết quả nghiệm thu thực tế.</p>
@@ -977,13 +987,13 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 </tr>
 <tr>
 <td>F3.10</td>
-<td>Free/busy, duration</td>
-<td>Unknown không coi rảnh; không có slot → poll thủ công.</td>
+<td>Free/busy, thời lượng, link Meet</td>
+<td>Unknown không coi rảnh. Thiếu slot thì dùng poll thủ công. Link Meet hợp lệ mở được từ lịch đã chốt.</td>
 </tr>
 <tr>
 <td>F3.11</td>
-<td>TaskId, comment</td>
-<td>Người ngoài không đọc/ghi.</td>
+<td>TaskId, bình luận, transcript hoặc ghi chú</td>
+<td>Không tự thêm quyết định, người phụ trách hoặc hạn nếu nguồn thiếu. Thành viên chỉ đọc bản đã duyệt, người ngoài bị từ chối, lỗi AI vẫn soạn tay.</td>
 </tr>
 <tr>
 <td>F3.12</td>
@@ -1025,7 +1035,8 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 <ul>
 <li>TV1 cung cấp lịch rảnh khi có đồng ý và hiển thị deadline/lịch họp đã xác nhận. TV2 cung cấp upload/read file. TV5 chỉ lấy dữ liệu dự án người dùng được phép đưa vào Portfolio và do họ xác nhận. TV4 cung cấp courseId liên kết đồ án.</li>
 <li>P0 test tạo dự án, 2 tài khoản join, quyền khác nhau, task realtime, deadline/milestone, không cho user ngoài nhóm đọc dữ liệu. P1 test không có lịch rảnh chung, invite hết hạn, review bị từ chối, task quá hạn và batch tạo trùng.</li>
-<li>Demo: tạo nhóm → giao task → cập nhật trên hai thiết bị → tiến độ đổi → đặt lịch họp nếu P1 sẵn sàng.</li>
+<li>F3.11 kiểm tra quyền duyệt và đọc, dữ liệu thiếu, transcript chưa có quyết định và chế độ nhập tay khi AI lỗi.</li>
+<li>Demo: tạo nhóm → giao task → cập nhật trên hai thiết bị → tiến độ đổi. Khi P1 sẵn sàng, mở Meet → dán transcript tiếng Việt → sửa và duyệt biên bản → thành viên khác đọc.</li>
 <li><strong>Cân tải:</strong> TV3 có nhiều nghiệp vụ nhất; ưu tiên bỏ chat realtime đầy đủ, giảm export PDF, timeline đơn giản. Backend invite/notification và FileRepository cần hỗ trợ dùng chung. Không thêm lại Presence, SOS, Pomodoro.</li>
 </ul>
 <p>Kiểm thử thêm: unauthorized, offline, retry, dữ liệu rỗng, UI lifecycle; <a href="../index.html#milestones">ma trận nghiệm thu chung</a>.</p>

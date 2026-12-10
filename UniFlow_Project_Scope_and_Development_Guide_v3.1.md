@@ -80,20 +80,20 @@ Sinh viên thường phải dùng nhiều công cụ riêng biệt để quản 
 - **P2:** mở rộng nếu còn thời gian; không chặn nghiệm thu MVP.
 - **Bỏ/hoãn:** không triển khai trong MVP. Nếu đổi phạm vi phải thống nhất nhóm.
 
-### 2.2. Chỉ giữ bốn luồng Generative AI dùng chung
+### 2.2. Bốn nhóm nghiệp vụ Generative AI dùng chung
 
 | Luồng | Chủ trì đề xuất | Input / Output | Độ khó | Quyết định |
 |---|---|---|---|---|
 | Information Extraction | TV1, TV5 tái sử dụng | Text/ảnh → sự kiện, deadline, trường dữ liệu | Trung bình | P1, giới hạn loại thông báo |
 | Document Assistant | TV2 | Một PDF/text → tóm tắt, trả lời có căn cứ | Trung bình–cao | P1, không xây RAG hoàn chỉnh |
 | Learning Generator | TV2 | Một tài liệu → quiz/flashcards JSON | Trung bình | P1, dùng một pipeline |
-| Project Analyzer | TV3 | Đề bài → yêu cầu, task, checklist dự thảo | Trung bình | P1, không tự động giao việc |
+| Project Analyzer & Meeting Minutes | TV3 | Đề bài → yêu cầu/task; transcript → biên bản nháp | Trung bình | P1, hai tác vụ dùng chung backend AI, người dùng duyệt trước khi lưu |
 
-Google ML Kit OCR là nhận diện văn bản trên thiết bị, tách khỏi bốn luồng Generative AI. Không yêu cầu mô hình huấn luyện riêng, vector database, embedding pipeline, reranking hay AI agent tự hành. Không yêu cầu mỗi thành viên phải có AI.
+Google ML Kit OCR là nhận diện văn bản trên thiết bị, tách khỏi bốn nhóm Generative AI. Không yêu cầu mô hình huấn luyện riêng, vector database, embedding pipeline, reranking hay AI agent tự hành. Không yêu cầu mỗi thành viên phải có AI.
 
 **Nguyên tắc dự phòng bắt buộc:** mọi chức năng có AI phải có luồng nhập/sửa thủ công hoặc chức năng cơ bản không phụ thuộc AI. *(Nếu không giải quyết được bằng AI, tham khảo phương án thay thế bên dưới hoặc tìm phương án khác phù hợp hơn; thống nhất với nhóm trước khi đổi phạm vi.)*
 
-**Minh họa phạm vi AI đã tinh giản và phương án thay thế**
+**Minh họa phạm vi AI và phương án thay thế trước khi bổ sung biên bản họp TV3**
 
 ![Bốn luồng AI chính và phương án dự phòng](uniflow-assets/flow-ai-fallback.png)
 
@@ -281,8 +281,8 @@ TV2 chủ trì tích hợp Storage SDK và Web Upload; thiết kế `FileReposit
 | F3.07 | Kanban Task Board | P0 | To Do, In Progress, Review, Done, Blocked |
 | F3.08 | Task Detail Management | P0 | CRUD mô tả, assignee, priority, checklist, deadline, lịch sử |
 | F3.09 | Milestone & Timeline | P0 | Cột mốc, task liên kết, % tiến độ; timeline đơn giản |
-| F3.10 | Smart Meeting Scheduler | P1 | Giao khoảng rảnh, vote/xác nhận lịch |
-| F3.11 | Team Discussion | P1 | Comment theo task/biên bản quyết định; không chat app đầy đủ |
+| F3.10 | Smart Meeting Scheduler | P1 | Giao khoảng rảnh, vote, xác nhận lịch và mở link Google Meet do nhóm cung cấp |
+| F3.11 | Team Discussion & AI Meeting Minutes | P1 văn bản/P2 tự động hóa | Bình luận theo task, tạo biên bản nháp từ transcript, duyệt trước khi chia sẻ. P2 thử nhập transcript từ Meet hoặc chuyển bản ghi được phép sử dụng thành văn bản |
 | F3.12 | Project Resource Management | P1 | FileRepository, link GitHub, tài nguyên gắn dự án/task |
 | F3.13 | Task Submission & Review | P1 | Nộp file/link, review, yêu cầu chỉnh sửa, duyệt |
 | F3.14 | Team Progress Dashboard | P0 | Thống kê trạng thái task, overdue, tiến độ |
@@ -296,7 +296,7 @@ TV2 chủ trì tích hợp Storage SDK và Web Upload; thiết kế `FileReposit
 | Màn hình | Thành phần UI / thao tác | Dữ liệu / kết quả |
 |---|---|---|
 | 3.1 Project Workspace & Progress Dashboard | Danh sách dự án, tạo/sửa, progress, overdue, workload/report tab | `projects`, `tasks`, `milestones`, report |
-| 3.2 Team Management & Meeting Scheduler | Members/roles, invite, slot rảnh, vote, lịch họp | `projectMembers`, `invites`, `meetingPolls`, `meetings` |
+| 3.2 Team Management & Meeting Scheduler | Members/roles, invite, slot rảnh, vote, lịch họp, mở Meet và duyệt biên bản | `projectMembers`, `invites`, `meetingPolls`, `meetings`, `meetingMinutes` |
 | 3.3 Assignment Analyzer & Task Allocation | Upload/dán đề, bản nháp task hoặc nhập tay, chọn assignee, deadline, estimated hours | `requirements`, `taskDrafts`; commit vào task/milestone |
 | 3.4 Kanban Board & Task Detail | Kanban, lọc, task detail, comment, attachment, review | `tasks`, `taskComments`, `submissions`, `activityLogs` |
 | 3.5 Milestone, Timeline & Project Delivery | Cột mốc, timeline, checklist nộp bài, file/link kết quả | `milestones`, `deliverables`, `projectResources` |
@@ -335,6 +335,11 @@ TV2 chủ trì tích hợp Storage SDK và Web Upload; thiết kế `FileReposit
 
 **Smart Meeting Scheduler C03:** lấy khoảng bận/rảnh do thành viên tự nhập hoặc đồng ý chia sẻ từ TV1; chỉ chia sẻ free/busy, không công khai tên môn hoặc lịch riêng. Chọn ngày và duration → giao tập free intervals → lọc khoảng đủ dài → nếu không có slot 5/5, hiện slot có nhiều người nhất kèm số người → tạo poll → xác nhận → thêm lịch chung và gửi notification. Dữ liệu rỗng/không chia sẻ là unknown, không mặc định rảnh. MVP có thể chọn giờ và poll thủ công trước.
 
+**Biên bản họp AI (F3.11):** Owner/Leader gắn link Google Meet vào lịch đã xác nhận (F3.10). Trước khi ghi âm, phiên âm hoặc gửi nội dung sang AI, thông báo mục đích và lấy sự đồng ý của người tham gia. Nếu có quyền, người tổ chức bật phiên âm hoặc ghi bản họp trong Meet. Google Meet hỗ trợ tạo transcript độc lập với bản ghi. [Tài liệu Google Meet](https://developers.google.com/workspace/meet/api/guides/artifacts)
+
+- **P1:** Sau cuộc họp, Owner/Leader dán transcript hoặc ghi chú. Backend kiểm tra quyền và trả bản nháp gồm **chủ đề thảo luận, vấn đề còn mở, quyết định đã chốt, việc cần làm**. Người phụ trách sửa và xác nhận trước khi thành viên dự án xem được. Nếu chưa chốt người phụ trách hoặc hạn, để trống và ghi chưa xác định. Có thể soạn biên bản tay khi không có transcript hoặc AI lỗi. Việc tạo task từ biên bản cần thao tác xác nhận riêng.
+- **P2:** Thử nhập transcript qua Meet API khi cấu hình Workspace và quyền OAuth cho phép. Nếu chỉ có bản ghi được phép sử dụng, thử chuyển âm thanh thành văn bản ở backend rồi đưa vào cùng luồng duyệt. Chỉ mở sau khi kiểm tra tiếng Việt, quyền, quota và cơ chế xóa tệp tạm. Mặc định chỉ lưu biên bản đã duyệt trong UniFlow. Ghi âm diễn ra trong Meet với quyền của người tổ chức. [Schema đề xuất](docs/schema/projects-and-tasks.md#biên-bản-họp-f311--đề-xuất) · [API đề xuất](docs/api/README.md#tv3-meeting-minutes--proposed)
+
 **Kanban và review:** `status` độc lập với `overdue`; task chưa Done và `dueAt < now` thì quá hạn. Blocked dùng reason/comment thay SOS. Review: thành viên nộp file/link → Review → người có quyền duyệt → Done; yêu cầu sửa → In Progress, lưu nhận xét và phiên bản. `completedAt` set theo server timestamp khi Done, lưu lịch sử khi mở lại; không cho thành viên tự nâng quyền. Nếu review chưa làm, P0 cho cập nhật trạng thái có quyền rõ.
 
 **Tiến độ:**
@@ -356,7 +361,8 @@ Khi chưa có task, hiển thị chưa có dữ liệu thay chia cho 0. Tính s�
 
 - TV1 cung cấp lịch rảnh khi có đồng ý và hiển thị deadline/lịch họp đã xác nhận. TV2 cung cấp upload/read file. TV5 chỉ lấy dữ liệu dự án người dùng được phép đưa vào Portfolio và do họ xác nhận. TV4 cung cấp courseId liên kết đồ án.
 - P0 test tạo dự án, 2 tài khoản join, quyền khác nhau, task realtime, deadline/milestone, không cho user ngoài nhóm đọc dữ liệu. P1 test không có lịch rảnh chung, invite hết hạn, review bị từ chối, task quá hạn và batch tạo trùng.
-- Demo: tạo nhóm → giao task → cập nhật trên hai thiết bị → tiến độ đổi → đặt lịch họp nếu P1 sẵn sàng.
+- F3.11 kiểm tra Owner/Leader tạo và duyệt, thành viên chỉ đọc bản đã duyệt, tài khoản ngoài dự án bị từ chối, transcript thiếu quyết định không sinh quyết định giả, dữ liệu thiếu owner/deadline giữ trống, AI lỗi vẫn lưu được biên bản tay.
+- Demo: tạo nhóm → giao task → cập nhật trên hai thiết bị → tiến độ đổi. Khi P1 sẵn sàng, mở Meet từ lịch họp → dán transcript tiếng Việt → sửa và duyệt biên bản → thành viên khác đọc.
 - **Cân tải:** TV3 có nhiều nghiệp vụ nhất; ưu tiên bỏ chat realtime đầy đủ, giảm export PDF, timeline đơn giản. Backend invite/notification và FileRepository cần hỗ trợ dùng chung. Không thêm lại Presence, SOS, Pomodoro.
 
 ---
@@ -847,7 +853,7 @@ Firestore là NoSQL; danh sách sau là **logical collections/ownership**, chưa
 | `conductRecords`, `activities`, evidence references | TV4 (activity contract chung TV5) | TV5 eligibility/portfolio |
 | `scheduleEvents`, `deadlines`, `studyPlans`, `studySessions` | TV1 | TV3 free/busy, TV5 lịch đăng ký, TV2 ôn tập |
 | `documents`, `notes`, `summaries`, `quizSets`, `quizAttempts`, `flashcardSets`, `learningHistory` | TV2 | TV1/3/4/5 qua FileRepository và learning contract |
-| `projects`, `projectMembers`, `invites`, `tasks`, `milestones`, `taskComments`, `submissions`, `deliverables`, `meetingPolls`, `meetings`, `activityLogs` | TV3 | TV1 lịch/deadline, TV5 portfolio |
+| `projects`, `projectMembers`, `invites`, `tasks`, `milestones`, `taskComments`, `submissions`, `deliverables`, `meetingPolls`, `meetings`, `meetingMinutes`, `activityLogs` | TV3 | TV1 lịch/deadline, TV5 portfolio. Biên bản dành riêng cho thành viên dự án |
 | `careerGoals`, `skills`, `jobDescriptions`, `roadmaps`, `roadmapItems`, `portfolioItems`, `certificates` | TV5 | TV3 phân công tùy opt-in; TV1 lịch học kỹ năng |
 | `opportunitySources`, `opportunities`, `opportunitySubmissions`, `savedOpportunities`, `applications`, `userOpportunityPreferences`, `crawlLogs` | TV5 | TV1 reminders; TV4/5 eligibility; admin kiểm duyệt |
 | `notifications`, `deviceTokens`, `notificationOutbox` | Core notification/backend | Tất cả, theo quyền |
@@ -887,6 +893,7 @@ Không cho module import implementation/UI nội bộ của module khác; dùng 
 | `documentAssistant` | documentId, mode, question | Answer/summary + source hints | TV2 + backend |
 | `generateLearningContent` | documentId, mode, count | Quiz/flashcard draft | TV2 + backend |
 | `analyzeAssignment` | documentId/text, deadline context | Requirements/tasks draft | TV3 + backend |
+| `draftMeetingMinutes` / `publishMeetingMinutes` (đề xuất) | projectId, meetingId, transcript hoặc biên bản đã duyệt | Bản nháp AI / bản đã công bố cho thành viên | TV3 + backend |
 | `createInvite` / `respondInvite` | projectId, invite/requestId | Xác minh role/transaction | TV3 |
 | `syncOpportunities` | scheduler/source config | Fetch/upsert/outbox | TV5 |
 | `dispatchNotifications` | eventId / trigger | Gửi FCM theo audience | Core/backend |
@@ -1046,7 +1053,7 @@ Các tuần M0–M6 dưới đây là trình tự kế hoạch tham chiếu từ
 | M1 – Core Application & Auth (tuần 2) | Auth, root navigation/theme, Firebase emulator/project, rules, notification skeleton, functions skeleton, fake repositories | App chạy và login được, test account |
 | M2 – Personal Study & Documents (tuần 3–4) | TV1 lịch/deadline, TV2 library/upload/web, TV4 course/semester contract; PoC AI/OCR | TKB + file laptop/mobile; dữ liệu chung hoạt động |
 | M3 – Project & Academic Performance (tuần 5–6) | TV3 team/Kanban/milestone/progress, TV4 kết quả/GPA/rèn luyện; TV5 career/opportunity data skeleton | P0 task realtime, GPA và tiến độ tín chỉ |
-| M4 – Student Growth & Cross-module Integration (tuần 7–8) | TV5 profile/portfolio/feed/import, PoC crawler; TV1 exam planner, TV3 meeting scheduler, TV2 AI tùy PoC; FCM và liên kết dữ liệu | 5 phân hệ P0 liên thông, P1 chọn lọc |
+| M4 – Student Growth & Cross-module Integration (tuần 7–8) | TV5 profile/portfolio/feed/import, PoC crawler; TV1 exam planner, TV3 lịch họp và biên bản từ transcript, TV2 AI tùy PoC; FCM và liên kết dữ liệu | 5 phân hệ P0 liên thông, P1 chọn lọc |
 | M5 – System Integration (tuần 9) | Rules, quota, lỗi file, notifications, báo cáo cơ bản; widget/SePay chỉ nếu P0 ổn | Build tích hợp và test quyền |
 | M6 – QA, Polish & Final Presentation (tuần 10) | Kiểm thử 25 màn hình, ngoại lệ, dữ liệu demo rõ nhãn, README, APK, báo cáo/slide | Release ứng dụng và demo hoàn chỉnh |
 
@@ -1080,6 +1087,7 @@ Kế hoạch tiếp theo và owner hỗ trợ:
 | Career profile, import cơ hội, checklist | TV5 | Lưu/đọc, mở nguồn gốc, deadline, portfolio; không phụ thuộc crawler |
 | Polling thông báo (P1) | TV5/backend | Nguồn được phép, không tạo trùng khi chạy lại, lưu cursor sau thành công |
 | Exam planner / meeting scheduler (P1) | TV1/TV3 | Không trùng lịch; báo thiếu slot/unknown, xác nhận trước lưu |
+| Biên bản họp (P1) | TV3 | Transcript tiếng Việt → bản nháp → người có quyền duyệt → thành viên đọc. AI lỗi vẫn soạn tay |
 | AI draft (P1) | TV1/2/3 | Có validate, preview, sửa tay, quota/fallback |
 | Donation (P2) | Backend | Sandbox/giả lập, mã duy nhất, webhook verified/idempotent, không lộ PII |
 
@@ -1107,8 +1115,8 @@ Tham chiếu các chủ đề từ kế hoạch HTML: Kotlin/OOP/Coroutines; And
 | Google Drive Integration / OAuth Drive | Bỏ; Cloud Storage + Web Upload; Google Sign-In vẫn giữ |
 | Team Collaboration & Focus và Team Progress & Tracking | Hợp nhất vào Project & Team Management |
 | Presence, SOS, Group Focus/Pomodoro, Group Study Room | Bỏ hoàn toàn; Blocked/comment và họp nhóm thay thế đúng nhu cầu |
-| Team chat realtime đầy đủ | Thu gọn thành bình luận theo task/biên bản, không clone Messenger |
-| Team Calendar / Quick Poll | C03 Smart Meeting Scheduler, tìm giao lịch rảnh + vote |
+| Team chat realtime đầy đủ | Bình luận theo task và biên bản họp. F3.11 thêm bản nháp AI từ transcript ở P1 và thử tự động nhập/phiên âm ở P2 |
+| Team Calendar / Quick Poll | C03 Smart Meeting Scheduler, tìm giao lịch rảnh, vote và mở link Meet đã gắn |
 | Smart Schedule | C05 Exam Preparation Planner, thuật toán không AI |
 | AI planner/allocation/risk nhiều bước | Một Assignment Analyzer bản nháp, rule-based phân công/risk |
 | RAG đa tài liệu/vector database | Bỏ MVP; hỏi đáp/tóm tắt một tài liệu hoặc fallback thủ công |
