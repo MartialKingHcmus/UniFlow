@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
+import vn.hcmus.uniflow.core.model.FileScope
 import vn.hcmus.uniflow.core.storage.FileRepository
 import vn.hcmus.uniflow.core.storage.StorageErrorCodes
 import vn.hcmus.uniflow.core.storage.UploadRequest
@@ -189,7 +190,13 @@ class UploadDocumentUseCase(
     }
 
     private suspend fun cleanupCancelledUpload(documentId: String, storagePath: String) {
-        fileRepository.delete(DocumentRef(documentId = documentId, storagePath = storagePath))
+        fileRepository.delete(
+            DocumentRef(
+                documentId = documentId,
+                storagePath = storagePath,
+                scope = FileScope.PRIVATE,
+            )
+        )
         documentRepository.finalizeDelete(documentId)
     }
 

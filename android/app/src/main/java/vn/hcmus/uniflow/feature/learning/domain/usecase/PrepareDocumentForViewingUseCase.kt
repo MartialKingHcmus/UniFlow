@@ -4,6 +4,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
+import vn.hcmus.uniflow.core.model.FileScope
 import vn.hcmus.uniflow.core.storage.FileRepository
 import vn.hcmus.uniflow.core.storage.StorageErrorCodes
 import vn.hcmus.uniflow.core.storage.StorageException
@@ -52,7 +53,11 @@ class PrepareDocumentForViewingUseCase(
             )
         }
 
-        val ref = DocumentRef(documentId = document.documentId, storagePath = document.storagePath)
+        val ref = DocumentRef(
+            documentId = document.documentId,
+            storagePath = document.storagePath,
+            scope = FileScope.PRIVATE,
+        )
         val cachedFile = fileRepository.openToCache(ref).getOrElse { error ->
             return Result.failure(mapStorageError(error))
         }

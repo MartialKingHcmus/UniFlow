@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.feature.learning.domain.usecase
 
 import vn.hcmus.uniflow.core.model.DocumentRef
+import vn.hcmus.uniflow.core.model.FileScope
 import vn.hcmus.uniflow.core.storage.FileRepository
 import vn.hcmus.uniflow.core.storage.StorageException
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
@@ -36,7 +37,11 @@ class DeleteDocumentUseCase(
             )
         }
 
-        val ref = DocumentRef(documentId = deletingItem.documentId, storagePath = deletingItem.storagePath)
+        val ref = DocumentRef(
+            documentId = deletingItem.documentId,
+            storagePath = deletingItem.storagePath,
+            scope = FileScope.PRIVATE,
+        )
         fileRepository.delete(ref).onFailure { error ->
             val storageCode = (error as? StorageException)?.code
             val mappedCode = when (storageCode) {
