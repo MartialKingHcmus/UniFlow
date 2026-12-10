@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
+import vn.hcmus.uniflow.core.model.FileScope
 import vn.hcmus.uniflow.core.storage.FileRepository
 import vn.hcmus.uniflow.core.storage.StorageErrorCodes
 import vn.hcmus.uniflow.core.storage.StorageException
@@ -122,7 +123,11 @@ class FakeFileRepository(
                 emit(UploadState.Progress(percent))
             }
 
-            val ref = DocumentRef(documentId = request.documentId, storagePath = request.storagePath)
+            val ref = DocumentRef(
+            documentId = request.documentId,
+            storagePath = request.storagePath,
+            scope = FileScope.PRIVATE,
+        )
             storedEntries[request.documentId] = StoredEntry(
                 ref = ref,
                 ownerUid = request.ownerUid,
