@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import vn.hcmus.uniflow.core.model.DocumentRef
+import vn.hcmus.uniflow.core.model.FileScope
 import vn.hcmus.uniflow.core.storage.UploadState
 import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
@@ -80,7 +81,7 @@ class UploadDocumentUseCaseTest {
         val saved = docRepo.get(last.documentId).getOrThrow()
         assertEquals(DocumentStatus.READY, saved.status)
         assertEquals(1, docRepo.observeReadyDocumentCount("course_csc13009").first().getOrThrow())
-        assertTrue(fileRepo.download(DocumentRef(saved.documentId, saved.storagePath)).isSuccess)
+        assertTrue(fileRepo.download(DocumentRef(saved.documentId, saved.storagePath, FileScope.PRIVATE)).isSuccess)
     }
 
     @Test
