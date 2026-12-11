@@ -9,6 +9,7 @@
 | Firestore project role mutations and Storage project path | Blocked pending tests | TV3 + TV2 + Tech Lead |
 | Cohort GPA/conduct rules | Unverified | TV4 |
 | Gemini model and budget | PoC pending | AI owners |
+| TV3 Meet transcript and recording transcription | P1 pasted transcript/notes; P2 verifies Workspace permissions, OAuth, Vietnamese quality, quota and temporary file deletion | TV3 + backend owner |
 | Opportunity sources/permission | PoC pending | TV5 |
 | Original 28/11/2026 checkpoint and remaining schedule | Baseline reference only | Group |
 
