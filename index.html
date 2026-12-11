@@ -376,11 +376,11 @@
 </tr>
 <tr>
 <td>Team chat realtime đầy đủ</td>
-<td>Thu gọn thành bình luận theo task/biên bản, không clone Messenger</td>
+<td>Bình luận theo task và <a href="members/tv3-project.html#meeting-minutes">biên bản họp AI của TV3</a>. P1 tạo bản nháp từ transcript. P2 thử nhập transcript hoặc phiên âm bản ghi.</td>
 </tr>
 <tr>
 <td>Team Calendar / Quick Poll</td>
-<td>C03 Smart Meeting Scheduler, tìm giao lịch rảnh + vote</td>
+<td>C03 Smart Meeting Scheduler, tìm giao lịch rảnh, vote và mở link Google Meet đã gắn.</td>
 </tr>
 <tr>
 <td>Smart Schedule</td>
@@ -603,17 +603,17 @@
 <td>P1, dùng một pipeline</td>
 </tr>
 <tr>
-<td>Project Analyzer</td>
+<td>Project Analyzer &amp; Meeting Minutes</td>
 <td>TV3</td>
-<td>Đề bài → yêu cầu, task, checklist dự thảo</td>
+<td>Đề bài → yêu cầu/task; transcript → biên bản nháp</td>
 <td>Trung bình</td>
-<td>P1, không tự động giao việc</td>
+<td>P1, hai tác vụ dùng chung backend AI, người dùng duyệt trước khi lưu</td>
 </tr>
 </tbody>
 </table></div>
-<p>Google ML Kit OCR là nhận diện văn bản trên thiết bị, tách khỏi bốn luồng Generative AI. Không yêu cầu mô hình huấn luyện riêng, vector database, embedding pipeline, reranking hay AI agent tự hành. Không yêu cầu mỗi thành viên phải có AI.</p>
+<p>Google ML Kit OCR là nhận diện văn bản trên thiết bị, tách khỏi bốn nhóm Generative AI. Không yêu cầu mô hình huấn luyện riêng, vector database, embedding pipeline, reranking hay AI agent tự hành. Không yêu cầu mỗi thành viên phải có AI.</p>
 <p><strong>Nguyên tắc dự phòng bắt buộc:</strong> mọi chức năng có AI phải có luồng nhập/sửa thủ công hoặc chức năng cơ bản không phụ thuộc AI. <em>(Nếu không giải quyết được bằng AI, tham khảo phương án thay thế bên dưới hoặc tìm phương án khác phù hợp hơn; thống nhất với nhóm trước khi đổi phạm vi.)</em></p>
-<p><strong>Minh họa phạm vi AI đã tinh giản và phương án thay thế</strong></p>
+<p><strong>Minh họa phạm vi AI và phương án thay thế trước khi bổ sung biên bản họp TV3</strong></p>
 <p><div class="diagram-image-wrapper" data-caption="Bốn luồng AI chính và phương án dự phòng" data-lightbox=""><img alt="Bốn luồng AI chính và phương án dự phòng" class="baseline-image" loading="lazy" src="uniflow-assets/flow-ai-fallback.png"/></div></p>
 <p><em><a href="uniflow-assets/flow-ai-fallback.png">Xem hình gốc</a></em></p>
 <ul>
@@ -628,7 +628,7 @@
 <li>Có loading, timeout, retry có giới hạn, lỗi quota, nút hủy/thử lại và fallback. Không tự động chuyển sang nhà cung cấp AI khác khi chưa kiểm tra bảo mật, chi phí và chất lượng.</li>
 </ul>
 <p>Chuẩn bị bộ mẫu nhỏ gồm đề bài thật đã loại dữ liệu nhạy cảm, PDF có chữ/bảng/ảnh, thông báo rõ/mơ hồ. Đánh giá tỷ lệ parse hợp lệ, độ đúng trường dữ liệu, thiếu/sai thông tin, độ đúng câu hỏi/đáp án và nguồn, latency, token/chi phí. Đề xuất mỗi luồng có 10–20 mẫu đại diện và mẫu ngoại lệ; ngưỡng chấp nhận do nhóm thống nhất. Nếu chất lượng không đạt thì thu hẹp định dạng/input, dùng parser hoặc chuyển sang fallback; không tăng số lượng model chỉ để cố giải quyết mọi trường hợp.</p>
-<div class="processing-flow-card audit-flow"><h3>Bốn pipeline dùng chung</h3><p><strong>Shared Gemini client / Cloud Functions</strong> — bốn nhánh độc lập, không phải chuỗi gọi liên tiếp.</p><div class="flow-steps-row"><div class="flow-step-box">TV1 + TV5 tùy chọn: Extraction</div><div class="flow-step-box">TV2: Assistant</div><div class="flow-step-box">TV2: Generator</div><div class="flow-step-box">TV3: Analyzer</div></div></div></section>
+<div class="processing-flow-card audit-flow"><h3>Bốn nhóm nghiệp vụ dùng chung</h3><p><strong>Shared Gemini client / Cloud Functions</strong> phục vụ các tác vụ độc lập.</p><div class="flow-steps-row"><div class="flow-step-box">TV1 + TV5 tùy chọn: Extraction</div><div class="flow-step-box">TV2: Assistant</div><div class="flow-step-box">TV2: Generator</div><div class="flow-step-box">TV3: Analyzer &amp; Meeting Minutes</div></div></div></section>
 <!-- 7. SHARED FILE STORAGE & WEB UPLOAD -->
 <section class="doc-section" id="shared-storage"><div class="doc-section-title">
 <span>7. Lưu trữ tệp &amp; Tích hợp Web Upload</span>
@@ -709,7 +709,7 @@
 <td>TV1/3/4/5 qua FileRepository và learning contract</td>
 </tr>
 <tr>
-<td><code>projects</code>, <code>projectMembers</code>, <code>invites</code>, <code>tasks</code>, <code>milestones</code>, <code>taskComments</code>, <code>submissions</code>, <code>deliverables</code>, <code>meetingPolls</code>, <code>meetings</code>, <code>activityLogs</code></td>
+<td><code>projects</code>, <code>projectMembers</code>, <code>invites</code>, <code>tasks</code>, <code>milestones</code>, <code>taskComments</code>, <code>submissions</code>, <code>deliverables</code>, <code>meetingPolls</code>, <code>meetings</code>, <code>meetingMinutes</code>, <code>activityLogs</code></td>
 <td>TV3</td>
 <td>TV1 lịch/deadline, TV5 portfolio</td>
 </tr>
@@ -846,6 +846,12 @@ data class LinkedEventRef(val sourceType: String, val sourceId: String)
 <td><code>analyzeAssignment</code></td>
 <td>documentId/text, deadline context</td>
 <td>Requirements/tasks draft</td>
+<td>TV3 + backend</td>
+</tr>
+<tr>
+<td><code>draftMeetingMinutes</code> / <code>publishMeetingMinutes</code> (đề xuất)</td>
+<td>projectId, meetingId, transcript hoặc biên bản đã duyệt</td>
+<td>Bản nháp AI / bản công bố cho thành viên</td>
 <td>TV3 + backend</td>
 </tr>
 <tr>
@@ -1033,7 +1039,7 @@ data class LinkedEventRef(val sourceType: String, val sourceId: String)
 </div><ul>
 <li><code>main</code>: bản release ổn định. <code>develop</code>: tích hợp. Khóa cả hai nhánh nếu cấu hình GitHub hỗ trợ; không push trực tiếp. Mỗi màn hình/chức năng rẽ branch từ <code>develop</code>, ví dụ <code>feature/tv1-khoa-timetable</code>, <code>feature/tv2-nam-document-upload</code>, <code>feature/tv3-an-kanban</code>, <code>feature/tv4-hoang-gpa-simulator</code>, <code>feature/tv5-dat-opportunity-feed</code>.</li>
 <li>Commit theo Conventional Commits: <code>feat(academic): add timetable editor</code>, <code>feat(learning): implement file upload</code>, <code>fix(project): prevent duplicate invite</code>, <code>test(performance): verify weighted GPA</code>, <code>docs(core): update shared schema</code>.</li>
-<li>Đồng bộ <code>develop</code> vào branch của mình, xử lý conflict local, build/test rồi tạo PR lên <code>develop</code>; ít nhất một thành viên khác review, owner file chung review khi ảnh hưởng. PR có mục tiêu, phạm vi, ảnh/video UI, schema/config thay đổi, test và known issues. Không force push nhánh dùng chung.</li>
+<li>Đồng bộ <code>develop</code> vào branch của mình, xử lý conflict local, build/test rồi tạo PR lên <code>develop</code>. Ít nhất một thành viên khác review, owner file chung review khi ảnh hưởng. PR ghi mục tiêu, phạm vi, thay đổi schema/config, cách kiểm tra, kết quả và vấn đề còn lại. Với thay đổi UI, cập nhật màn hình, tính năng, SHA và kết quả trong mục của mình tại <code>docs/reports/pr-evidence/index.html</code>. Commit ảnh chụp app đang chạy trong <code>docs/reports/pr-evidence/images/tvN/</code> và dẫn link báo cáo trong PR. Mockup dùng để tham khảo thiết kế. <a href="docs/development/PR_UI_EVIDENCE.md">Hướng dẫn minh chứng</a>. Không force push nhánh dùng chung.</li>
 </ul>
 <button class="btn-copy-code audit-copy" data-copy="#audit-code-6" type="button">Copy code</button><pre id="audit-code-6"><code class="language-bash"># Tạo nhánh mới
  git switch develop
@@ -1056,7 +1062,7 @@ data class LinkedEventRef(val sourceType: String, val sourceId: String)
 <li>[ ] Không đổi schema/enum/ID/contract tùy tiện; rules và index cập nhật/test nếu cần.</li>
 <li>[ ] Kiểm tra permission, input validation, offline/error/fallback, privacy và cross-account.</li>
 <li>[ ] Không log tài liệu/điểm số/token; không phát sinh AI call ngoài ý muốn.</li>
-<li>[ ] README/setup hoặc tài liệu thay đổi đã cập nhật, PR có ảnh và mô tả test.</li>
+<li>[ ] README/setup hoặc tài liệu liên quan đã cập nhật. PR có cách kiểm tra, kết quả và mục minh chứng trong báo cáo chung nếu thay đổi UI.</li>
 <li>[ ] Ít nhất một người review; không merge khi CI/build lỗi.</li>
 </ul>
 <p><strong>Conflict protocol:</strong> không Accept All Ours/Theirs. Xác định file và owner, liên hệ người liên quan, ghép từng đoạn logic, kiểm tra cả hai feature, chạy build/test lại trước khi hoàn tất merge. Mục tiêu giảm conflict, không thể đảm bảo tuyệt đối không có conflict.</p>
@@ -1097,7 +1103,7 @@ data class LinkedEventRef(val sourceType: String, val sourceId: String)
 </tr>
 <tr>
 <td>M4 – Student Growth &amp; Cross-module Integration (tuần 7–8)</td>
-<td>TV5 profile/portfolio/feed/import, PoC crawler; TV1 exam planner, TV3 meeting scheduler, TV2 AI tùy PoC; FCM và liên kết dữ liệu</td>
+<td>TV5 profile/portfolio/feed/import, PoC crawler; TV1 exam planner, TV3 lịch họp và biên bản từ transcript, TV2 AI tùy PoC; FCM và liên kết dữ liệu</td>
 <td>5 phân hệ P0 liên thông, P1 chọn lọc</td>
 </tr>
 <tr>
@@ -1176,6 +1182,11 @@ Kế hoạch tiếp theo và owner hỗ trợ:
 <td>Exam planner / meeting scheduler (P1)</td>
 <td>TV1/TV3</td>
 <td>Không trùng lịch; báo thiếu slot/unknown, xác nhận trước lưu</td>
+</tr>
+<tr>
+<td>Biên bản họp (P1)</td>
+<td>TV3</td>
+<td>Transcript tiếng Việt → bản nháp → người có quyền duyệt → thành viên đọc. AI lỗi vẫn soạn tay.</td>
 </tr>
 <tr>
 <td>AI draft (P1)</td>
