@@ -525,13 +525,13 @@ const UNIFLOW_SEARCH_INDEX = [
     "title": "F3.10 Smart Meeting Scheduler P1",
     "category": "TV3 Feature",
     "url": "members/tv3-project.html#f3-10",
-    "desc": "Giao khoảng rảnh, vote/xác nhận lịch Input / Output / Quy tắc / Nghiệm thu Input Free/busy, duration Output Slot, poll, meeting Quy tắc & Acceptance (đề xuất kiểm thử) Unknown khôn"
+    "desc": "Giao khoảng rảnh, vote, xác nhận lịch và mở link Google Meet do nhóm cung cấp. Thiếu slot thì dùng poll thủ công."
   },
   {
-    "title": "F3.11 Team Discussion P1",
+    "title": "F3.11 Team Discussion & AI Meeting Minutes P1/P2",
     "category": "TV3 Feature",
     "url": "members/tv3-project.html#f3-11",
-    "desc": "Comment theo task/biên bản quyết định; không chat app đầy đủ Input / Output / Quy tắc / Nghiệm thu Input TaskId, comment Output Bình luận Quy tắc & Acceptance (đề xuất kiểm thử) Ng"
+    "desc": "Bình luận theo task và biên bản họp AI từ transcript, có duyệt trước khi chia sẻ. P2 thử nhập từ Google Meet hoặc chuyển bản ghi thành văn bản."
   },
   {
     "title": "F3.12 Project Resource Management P1",
@@ -585,7 +585,7 @@ const UNIFLOW_SEARCH_INDEX = [
     "title": "Screen 3.2 Team Management & Meeting Scheduler",
     "category": "TV3 Screen",
     "url": "members/tv3-project.html#screen-3-2",
-    "desc": "Features: F3.02 · F3.03 · F3.10"
+    "desc": "Features: F3.02 · F3.03 · F3.10 · F3.11. Lịch nhóm, Google Meet và duyệt biên bản."
   },
   {
     "title": "Screen 3.3 Assignment Analyzer & Task Allocation",
