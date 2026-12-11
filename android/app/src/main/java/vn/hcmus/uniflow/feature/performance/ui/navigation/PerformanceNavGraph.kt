@@ -18,14 +18,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import vn.hcmus.uniflow.feature.performance.ui.assessment.CourseResultsScreen
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductScoreScreen
 import vn.hcmus.uniflow.feature.performance.ui.simulator.GpaSimulatorScreen
 
 const val PERFORMANCE_ROUTE = "performance"
 
 private enum class PerformanceDestination(val shortCode: String, val label: String) {
+    RESULTS("4.2", "Điểm môn"),
     SIMULATOR("4.3", "GPA & Mục tiêu"),
-    CONDUCT("4.4", "Điểm rèn luyện")
+    CONDUCT("4.4", "Rèn luyện")
 }
 
 fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
@@ -53,7 +55,7 @@ fun PerformanceHubScreen() {
                                 fontWeight = FontWeight.Bold
                             )
                         },
-                        label = { Text(dest.label) }
+                        label = { Text(dest.label, maxLines = 1) }
                     )
                 }
             }
@@ -65,6 +67,7 @@ fun PerformanceHubScreen() {
                 .padding(innerPadding)
         ) {
             when (destinations[selectedIndex]) {
+                PerformanceDestination.RESULTS -> CourseResultsScreen()
                 PerformanceDestination.SIMULATOR -> GpaSimulatorScreen()
                 PerformanceDestination.CONDUCT -> ConductScoreScreen()
             }
