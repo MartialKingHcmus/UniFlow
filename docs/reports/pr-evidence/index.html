@@ -87,7 +87,60 @@
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">
       <h2 id="tv2-title">TV2 · Huỳnh Vĩnh An · Learning &amp; Web Upload</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article id="tv2-f201-my-courses-grid">
+        <figure>
+          <a href="images/tv2/f201-my-courses-grid.png">
+            <img src="images/tv2/f201-my-courses-grid.png" alt="Màn hình 2.1 Môn học của tôi hiển thị lưới 4 môn học kỳ HK1 2025-2026 trên dữ liệu minh họa" loading="lazy">
+          </a>
+          <figcaption>Trạng thái Success: lưới 2 cột đều chiều cao, chip học kỳ, ô tìm kiếm, banner Dữ liệu minh họa và thanh tiến độ quiz.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 2.1 · Môn học của tôi (Success)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.01 · My Courses (danh sách môn học theo học kỳ trên dữ liệu mock)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>1d819f6</code>, Android Emulator Medium_Phone (API 37), nguồn dữ liệu: <code>LearningDataMode.MOCK</code> (<code>MockSeed</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Build debug từ nhánh <code>feature/tv2-an-my-courses</code>, mở tab Learning (Screen 2.1) ở học kỳ mặc định HK1 2025-2026.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiện banner &ldquo;Dữ liệu minh họa&rdquo;, 2 chip học kỳ, ô tìm kiếm và lưới 4 thẻ môn đều nhau kèm số tài liệu READY, số ghi chú và % quiz (không chia cho 0).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ 4 môn (CSC13009: 80%, CSC13002: 50%, CSC14003 &amp; CSC10008: &ldquo;Chưa có&rdquo;), chiều cao thẻ cân đối, không lỗi bố cục.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f201-my-courses-search">
+        <figure>
+          <a href="images/tv2/f201-my-courses-search.png">
+            <img src="images/tv2/f201-my-courses-search.png" alt="Tìm kiếm không dấu từ khóa mang lọc ra môn Mạng máy tính và tự ẩn bàn phím khi chạm ra ngoài" loading="lazy">
+          </a>
+          <figcaption>Tìm kiếm tiếng Việt không dấu (<code>mang</code> &rarr; CSC10008 Mạng máy tính) kèm nút Xóa và ẩn bàn phím khi chạm vùng trống.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 2.1 · Tìm kiếm tiếng Việt không dấu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.01 · Lọc môn học theo tên hoặc mã học phần (không phân biệt hoa/thường, có/không dấu)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>1d819f6</code>, Android Emulator Medium_Phone (API 37), nguồn dữ liệu: <code>LearningDataMode.MOCK</code></dd></div>
+            <div><dt>Các bước</dt><dd>Tại HK1 2025-2026, chạm ô tìm kiếm, nhập <code>mang</code>, sau đó chạm ra ngoài ô tìm kiếm.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Lọc chính xác môn &ldquo;Mạng máy tính&rdquo; (CSC10008), hiển thị nút Xóa và tự đóng bàn phím ảo khi chạm ngoài.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: chỉ còn 1 thẻ CSC10008 &ldquo;Mạng máy tính&rdquo;, bàn phím ảo đóng gọn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f201-my-courses-empty-semester">
+        <figure>
+          <a href="images/tv2/f201-my-courses-empty-semester.png">
+            <img src="images/tv2/f201-my-courses-empty-semester.png" alt="Trạng thái Empty khi chọn học kỳ HK2 2025-2026 chưa có môn học" loading="lazy">
+          </a>
+          <figcaption>Trạng thái Empty khi chuyển sang chip học kỳ HK2 2025-2026.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 2.1 · Học kỳ trống (Empty)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.01 · Chuyển học kỳ và xử lý trạng thái Empty</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>1d819f6</code>, Android Emulator Medium_Phone (API 37), nguồn dữ liệu: <code>LearningDataMode.MOCK</code></dd></div>
+            <div><dt>Các bước</dt><dd>Chạm chip học kỳ <code>HK2 2025-2026</code> ở thanh chọn học kỳ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị trạng thái Empty với thông báo &ldquo;Chưa đăng ký môn nào&rdquo;.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chip HK2 2025-2026 chuyển sang trạng thái chọn và màn hình hiển thị đúng thông báo &ldquo;Chưa đăng ký môn nào&rdquo;.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
