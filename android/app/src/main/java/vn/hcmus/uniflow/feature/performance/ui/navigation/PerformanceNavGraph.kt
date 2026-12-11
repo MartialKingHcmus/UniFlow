@@ -20,6 +20,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import vn.hcmus.uniflow.feature.performance.ui.assessment.CourseResultsScreen
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductScoreScreen
+import vn.hcmus.uniflow.feature.performance.ui.planner.GraduationProgressScreen
 import vn.hcmus.uniflow.feature.performance.ui.roadmap.AcademicRoadmapScreen
 import vn.hcmus.uniflow.feature.performance.ui.simulator.GpaSimulatorScreen
 
@@ -29,7 +30,8 @@ private enum class PerformanceDestination(val shortCode: String, val label: Stri
     ROADMAP("4.1", "Lộ trình"),
     RESULTS("4.2", "Điểm môn"),
     SIMULATOR("4.3", "Mục tiêu"),
-    CONDUCT("4.4", "Rèn luyện")
+    CONDUCT("4.4", "Rèn luyện"),
+    PROGRESS("4.5", "Tiến độ")
 }
 
 fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
@@ -73,6 +75,7 @@ fun PerformanceHubScreen() {
                 PerformanceDestination.RESULTS -> CourseResultsScreen()
                 PerformanceDestination.SIMULATOR -> GpaSimulatorScreen()
                 PerformanceDestination.CONDUCT -> ConductScoreScreen()
+                PerformanceDestination.PROGRESS -> GraduationProgressScreen()
             }
         }
     }
