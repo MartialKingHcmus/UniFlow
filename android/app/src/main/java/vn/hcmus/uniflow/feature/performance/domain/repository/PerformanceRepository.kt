@@ -9,6 +9,7 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
 interface PerformanceRepository {
     fun observeCourses(): Flow<List<Course>>
+    suspend fun addCourse(course: Course): Boolean
     fun observeCourseAttempts(): Flow<List<CourseAttempt>>
     suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>)
     suspend fun addRetakeAttempt(courseId: String)

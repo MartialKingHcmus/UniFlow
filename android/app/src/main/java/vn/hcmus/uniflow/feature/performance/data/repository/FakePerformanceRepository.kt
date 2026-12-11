@@ -32,6 +32,15 @@ class FakePerformanceRepository(
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
+    override suspend fun addCourse(course: Course): Boolean {
+        val normalizedCode = course.code.trim().uppercase()
+        if (coursesFlow.value.any { it.code.equals(normalizedCode, ignoreCase = true) }) {
+            return false
+        }
+        coursesFlow.update { it + course.copy(code = normalizedCode) }
+        return true
+    }
+
     override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow.asStateFlow()
 
     override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) {
@@ -99,8 +108,14 @@ class FakePerformanceRepository(
             Course("c_nmlt", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION),
             Course("c_vtp1", "MTH10001", "Vi tích phân 1", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.GENERAL),
             Course("c_ktlt", "CSC10002", "Kỹ thuật lập trình", 4, "HK2_2026_2027", 2, true, KnowledgeBlock.FOUNDATION),
+            Course("c_trr", "MTH10004", "Toán rời rạc", 4, "HK2_2026_2027", 2, true, KnowledgeBlock.GENERAL),
             Course("c_ctdl", "CSC10004", "Cấu trúc dữ liệu & Giải thuật", 4, "HK1_2027_2028", 3, true, KnowledgeBlock.FOUNDATION),
-            Course("c_mad", "CSC13009", "Phát triển ứng dụng di động", 4, "HK1_2027_2028", 5, false, KnowledgeBlock.ELECTIVE)
+            Course("c_csdl", "CSC10006", "Cơ sở dữ liệu", 4, "HK2_2027_2028", 4, true, KnowledgeBlock.FOUNDATION),
+            Course("c_mad", "CSC13009", "Phát triển ứng dụng di động", 4, "HK1_2028_2029", 5, false, KnowledgeBlock.ELECTIVE),
+            Course("c_se", "CSC13002", "Nhập môn Công nghệ phần mềm", 4, "HK1_2028_2029", 5, true, KnowledgeBlock.SPECIALIZED),
+            Course("c_ai", "CSC14003", "Cơ sở trí tuệ nhân tạo", 4, "HK2_2028_2029", 6, true, KnowledgeBlock.SPECIALIZED),
+            Course("c_da", "CSC13102", "Đồ án chuyên ngành", 4, "HK1_2029_2030", 7, true, KnowledgeBlock.GRADUATION),
+            Course("c_kl", "CSC19001", "Khóa luận tốt nghiệp", 10, "HK2_2029_2030", 8, true, KnowledgeBlock.GRADUATION)
         )
 
         private fun seedAttempts(): List<CourseAttempt> = listOf(
