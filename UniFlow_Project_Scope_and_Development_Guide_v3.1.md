@@ -1009,7 +1009,7 @@ Không hiểu phân công trên là bổ nhiệm Tech Lead hoặc backend owner 
 
 - `main`: bản release ổn định. `develop`: tích hợp. Khóa cả hai nhánh nếu cấu hình GitHub hỗ trợ; không push trực tiếp. Mỗi màn hình/chức năng rẽ branch từ `develop`, ví dụ `feature/tv1-khoa-timetable`, `feature/tv2-nam-document-upload`, `feature/tv3-an-kanban`, `feature/tv4-hoang-gpa-simulator`, `feature/tv5-dat-opportunity-feed`.
 - Commit theo Conventional Commits: `feat(academic): add timetable editor`, `feat(learning): implement file upload`, `fix(project): prevent duplicate invite`, `test(performance): verify weighted GPA`, `docs(core): update shared schema`.
-- Đồng bộ `develop` vào branch của mình, xử lý conflict local, build/test rồi tạo PR lên `develop`; ít nhất một thành viên khác review, owner file chung review khi ảnh hưởng. PR có mục tiêu, phạm vi, ảnh/video UI, schema/config thay đổi, test và known issues. Không force push nhánh dùng chung.
+- Đồng bộ `develop` vào branch của mình, xử lý conflict local, build/test rồi tạo PR lên `develop`. Ít nhất một thành viên khác review, owner file chung review khi ảnh hưởng. PR ghi mục tiêu, phạm vi, thay đổi schema/config, cách kiểm tra, kết quả và vấn đề còn lại. Với thay đổi UI, cập nhật màn hình, tính năng, SHA và kết quả trong mục của mình tại `docs/reports/pr-evidence/index.html`. Commit ảnh chụp app đang chạy trong `docs/reports/pr-evidence/images/tvN/` và dẫn link báo cáo trong PR. Mockup dùng để tham khảo thiết kế. [Hướng dẫn minh chứng](docs/development/PR_UI_EVIDENCE.md). Không force push nhánh dùng chung.
 
 ```bash
 # Tạo nhánh mới
@@ -1034,7 +1034,7 @@ Không hiểu phân công trên là bổ nhiệm Tech Lead hoặc backend owner 
 - [ ] Không đổi schema/enum/ID/contract tùy tiện; rules và index cập nhật/test nếu cần.
 - [ ] Kiểm tra permission, input validation, offline/error/fallback, privacy và cross-account.
 - [ ] Không log tài liệu/điểm số/token; không phát sinh AI call ngoài ý muốn.
-- [ ] README/setup hoặc tài liệu thay đổi đã cập nhật, PR có ảnh và mô tả test.
+- [ ] README/setup hoặc tài liệu liên quan đã cập nhật. PR có cách kiểm tra, kết quả và mục minh chứng trong báo cáo chung nếu thay đổi UI.
 - [ ] Ít nhất một người review; không merge khi CI/build lỗi.
 
 **Conflict protocol:** không Accept All Ours/Theirs. Xác định file và owner, liên hệ người liên quan, ghép từng đoạn logic, kiểm tra cả hai feature, chạy build/test lại trước khi hoàn tất merge. Mục tiêu giảm conflict, không thể đảm bảo tuyệt đối không có conflict.

@@ -1039,7 +1039,7 @@ data class LinkedEventRef(val sourceType: String, val sourceId: String)
 </div><ul>
 <li><code>main</code>: bản release ổn định. <code>develop</code>: tích hợp. Khóa cả hai nhánh nếu cấu hình GitHub hỗ trợ; không push trực tiếp. Mỗi màn hình/chức năng rẽ branch từ <code>develop</code>, ví dụ <code>feature/tv1-khoa-timetable</code>, <code>feature/tv2-nam-document-upload</code>, <code>feature/tv3-an-kanban</code>, <code>feature/tv4-hoang-gpa-simulator</code>, <code>feature/tv5-dat-opportunity-feed</code>.</li>
 <li>Commit theo Conventional Commits: <code>feat(academic): add timetable editor</code>, <code>feat(learning): implement file upload</code>, <code>fix(project): prevent duplicate invite</code>, <code>test(performance): verify weighted GPA</code>, <code>docs(core): update shared schema</code>.</li>
-<li>Đồng bộ <code>develop</code> vào branch của mình, xử lý conflict local, build/test rồi tạo PR lên <code>develop</code>; ít nhất một thành viên khác review, owner file chung review khi ảnh hưởng. PR có mục tiêu, phạm vi, ảnh/video UI, schema/config thay đổi, test và known issues. Không force push nhánh dùng chung.</li>
+<li>Đồng bộ <code>develop</code> vào branch của mình, xử lý conflict local, build/test rồi tạo PR lên <code>develop</code>. Ít nhất một thành viên khác review, owner file chung review khi ảnh hưởng. PR ghi mục tiêu, phạm vi, thay đổi schema/config, cách kiểm tra, kết quả và vấn đề còn lại. Với thay đổi UI, cập nhật màn hình, tính năng, SHA và kết quả trong mục của mình tại <code>docs/reports/pr-evidence/index.html</code>. Commit ảnh chụp app đang chạy trong <code>docs/reports/pr-evidence/images/tvN/</code> và dẫn link báo cáo trong PR. Mockup dùng để tham khảo thiết kế. <a href="docs/development/PR_UI_EVIDENCE.md">Hướng dẫn minh chứng</a>. Không force push nhánh dùng chung.</li>
 </ul>
 <button class="btn-copy-code audit-copy" data-copy="#audit-code-6" type="button">Copy code</button><pre id="audit-code-6"><code class="language-bash"># Tạo nhánh mới
  git switch develop
@@ -1062,7 +1062,7 @@ data class LinkedEventRef(val sourceType: String, val sourceId: String)
 <li>[ ] Không đổi schema/enum/ID/contract tùy tiện; rules và index cập nhật/test nếu cần.</li>
 <li>[ ] Kiểm tra permission, input validation, offline/error/fallback, privacy và cross-account.</li>
 <li>[ ] Không log tài liệu/điểm số/token; không phát sinh AI call ngoài ý muốn.</li>
-<li>[ ] README/setup hoặc tài liệu thay đổi đã cập nhật, PR có ảnh và mô tả test.</li>
+<li>[ ] README/setup hoặc tài liệu liên quan đã cập nhật. PR có cách kiểm tra, kết quả và mục minh chứng trong báo cáo chung nếu thay đổi UI.</li>
 <li>[ ] Ít nhất một người review; không merge khi CI/build lỗi.</li>
 </ul>
 <p><strong>Conflict protocol:</strong> không Accept All Ours/Theirs. Xác định file và owner, liên hệ người liên quan, ghép từng đoạn logic, kiểm tra cả hai feature, chạy build/test lại trước khi hoàn tất merge. Mục tiêu giảm conflict, không thể đảm bảo tuyệt đối không có conflict.</p>
