@@ -33,3 +33,14 @@ Other callables and scheduled jobs remain skeletons. No Cloud deployment or bill
 change has been performed. Production deployment still requires peer review,
 quota/abuse controls and the team's permission review. Keep AI keys server-side.
 Do not add parallel REST endpoints.
+
+## TV3 meeting minutes — proposed
+
+These callables are planned and are not exported by `functions/src/index.ts` yet. Check Auth UID, Owner/Leader membership and the meeting's project before processing either request.
+
+| Proposed callable | Request | Response |
+|---|---|---|
+| `draftMeetingMinutes` | `projectId`, `meetingId`, bounded `sourceText` and confirmation that sharing with the AI processor was agreed | Structured `topics`, `openIssues`, `decisions` and `actionItems`; absent owner/deadline stays unknown. Validates the model response and returns a draft to the editor. |
+| `publishMeetingMinutes` | `projectId`, `meetingId`, human-reviewed `minutes` | `meetingId` and publication timestamp. Writes the published record for that meeting with server approval metadata. Manual minutes go through the same validation. |
+
+Check empty/malformed input, role changes, another project's meeting, model timeout and quota. Use server-side AI credentials and avoid logging transcript text. If draft generation fails, keep the user's input available for manual editing. P2 Meet import and recording transcription need a separate provider and access review before the contract is expanded. [Proposed data model](../schema/projects-and-tasks.md#biên-bản-họp-f311--đề-xuất)

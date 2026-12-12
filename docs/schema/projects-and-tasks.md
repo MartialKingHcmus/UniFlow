@@ -21,3 +21,12 @@ All mutations use authenticated TypeScript callable `projectCommand`. Clients re
 Owner/leader manage tasks, milestones, invites and metadata. Only owner changes roles, removes members or deletes a project. Assignees may update their own task status/check marks; they cannot replace checklist items or change assignment/deadlines. Updates/deletes require current `version`; stale editors receive ABORTED and must reopen.
 
 Project deletion sets a tombstone and atomically removes discovery refs. Rules and Functions deny further access; nested history remains for server cleanup rather than unbounded recursive deletion. No other feature's profile/calendar/file schema changes.
+
+## Biên bản họp F3.11 — đề xuất
+
+| Path | Proposed fields | Access |
+|---|---|---|
+| `projects/{projectId}/meetings/{meetingId}` | `title`, `startAt:Timestamp`, `endAt:Timestamp`, `meetUrl:string|null` | Members read. Server checks Owner/Leader for changes, validates the `https://meet.google.com/` URL and requires `startAt < endAt`. |
+| `projects/{projectId}/meetingMinutes/{meetingId}` | `topics[]`, `openIssues[]`, `decisions[]`, `actionItems[]`, `approvedByUid`, `publishedAt:Timestamp`, `updatedAt:Timestamp` | One published document per meeting. Members read. Server checks Owner/Leader before reading input references or publishing. |
+
+An action item has `title`, `assigneeUid:string|null` and `dueAt:Timestamp|null`. Verify the assignee is a current member before publishing. Drafts are sent back to the editor and are not published to the shared collection. The server uses Auth UID and server timestamps for approval fields. The default keeps no raw transcript or recording in the project record. Any temporary recording upload for P2 needs separate access rules and automatic deletion. Rules and callables for these paths still need implementation and Emulator verification.

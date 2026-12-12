@@ -24,7 +24,7 @@ Install Firebase CLI and a supported JDK. From repo root run `firebase emulators
 
 ## Feature branches
 
-The remote currently has no `develop` branch. After team approval, create it from the latest agreed `main`, then PR the shared Firebase Foundation branch into `develop`. Only after that PR is accepted should members branch from `develop` and PR their feature work back. See [Git workflow](docs/development/GIT_WORKFLOW.md). Actual GitHub usernames, Tech Lead and backend owner remain pending; CODEOWNERS is intentionally inactive.
+Create small `feature/tvN-...` branches from `develop` and open PRs back to `develop`. Update your section in the [shared evidence report](docs/reports/pr-evidence/index.html) for UI changes. See the [Git workflow](docs/development/GIT_WORKFLOW.md) for review and test requirements. Actual GitHub usernames, Tech Lead and backend owner remain pending; CODEOWNERS is intentionally inactive.
 
 ## Current readiness
 
