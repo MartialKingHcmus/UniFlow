@@ -92,7 +92,20 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv3-project-input-ux">
+        <div>
+          <h3>Project · Mobile forms, Kanban và validation</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F3.01, F3.03, F3.06–F3.09: form dự án/mã mời/công việc/cột mốc; tìm kiếm và lọc Kanban.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>605cc112d8426eb12d9d11423803d79b0d5b3ab0, nhánh feature/tv3-project, 13/12/2026. JDK 25, SDK 37, debug host 127.0.0.1. Thiết bị kết nối: Realme RMX5062 / Android 16. Chỉ cấu hình demo-uniflow; không triển khai Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong android/: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest -PfirebaseEmulatorHost=127.0.0.1. Thử connectedDebugAndroidTest trên điện thoại; tiếp đó thử cài lại APK chính bằng adb install -r.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Build/lint/test qua; input sai được chặn tại app. Form cuộn được khi bật bàn phím, giữ bản nháp, xác nhận trước khi bỏ thay đổi. Không gửi bản sửa khi vai trò/phiên bản thay đổi. Kanban trên điện thoại có thẻ rộng và chọn trạng thái.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build APK chính và APK test thành công, lint qua, 26 JVM test qua (0 failed/error/skipped). Validation có ca Unicode, giới hạn độ dài, số giờ, mã mời, checklist, ngày/múi giờ và tìm kiếm tiếng Việt. Chín Compose interaction test đã biên dịch; chưa thực thi thành công trên máy.</dd></div>
+            <div><dt>UI — Chưa kiểm tra</dt><dd>Máy từ chối cài APK test với mã -99. Bộ chạy test đã gỡ bản app cũ; cài lại APK chính cũng trả về -99. Màn hình khóa và trình cài đặt đang cần thao tác trên máy. Chưa có ảnh app mới hoặc kết quả kiểm tra bàn phím, sáng/tối và xoay máy; không dùng mockup làm minh chứng. Dòng BUILD SUCCESSFUL của connected task không được tính là UI test qua.</dd></div>
+            <div><dt>Kiểm tra tiếp</dt><dd>Mở khóa và xác nhận cài APK, chạy lại lớp ProjectFormsTest, sau đó scripts/project-dev.sh phone để cài/mở app chính. Chụp trạng thái thật của form validation và Kanban; bổ sung ảnh vào images/tv3/ với SHA nguồn mới nếu có sửa code.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv4" aria-labelledby="tv4-title">
