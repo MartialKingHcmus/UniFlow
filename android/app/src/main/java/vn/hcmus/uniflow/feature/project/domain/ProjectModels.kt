@@ -4,17 +4,17 @@ enum class TaskStatus(val label: String) {
     TODO("Cần làm"), IN_PROGRESS("Đang làm"), REVIEW("Chờ duyệt"), DONE("Hoàn thành"), BLOCKED("Bị chặn")
 }
 data class Project(val id: String = "", val title: String = "", val description: String = "", val ownerUid: String = "",
-    val courseId: String? = null, val deadlineAt: Long? = null, val version: Int = 1)
+    val courseId: String? = null, val deadlineAt: Long? = null, val version: Int = 1) : java.io.Serializable
 data class Member(val uid: String, val email: String, val role: String)
 data class JoinRequest(val uid: String, val email: String)
-data class ChecklistItem(val title: String, val done: Boolean = false)
+data class ChecklistItem(val title: String, val done: Boolean = false) : java.io.Serializable
 data class ProjectTask(val id: String = "", val title: String = "", val description: String = "",
     val status: TaskStatus = TaskStatus.TODO, val priority: String = "MEDIUM", val assigneeUid: String? = null,
     val milestoneId: String? = null, val dueAt: Long? = null, val estimatedHours: Double = 0.0,
-    val checklist: List<ChecklistItem> = emptyList(), val completedAt: Long? = null, val version: Int = 1) {
+    val checklist: List<ChecklistItem> = emptyList(), val completedAt: Long? = null, val version: Int = 1) : java.io.Serializable {
     fun isOverdue(now: Long) = status != TaskStatus.DONE && dueAt != null && dueAt < now
 }
-data class Milestone(val id: String = "", val title: String = "", val dueAt: Long? = null, val version: Int = 1)
+data class Milestone(val id: String = "", val title: String = "", val dueAt: Long? = null, val version: Int = 1) : java.io.Serializable
 data class Activity(val id: String, val taskId: String, val actorUid: String, val action: String, val at: Long,
     val previousStatus: String?, val nextStatus: String?)
 data class Workspace(val project: Project, val tasks: List<ProjectTask> = emptyList(), val members: List<Member> = emptyList(),

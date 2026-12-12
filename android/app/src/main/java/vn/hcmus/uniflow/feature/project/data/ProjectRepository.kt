@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 import vn.hcmus.uniflow.feature.project.domain.*
-import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -56,7 +56,8 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String): Map<String, Any?> {
-        val result = functions.getHttpsCallable("projectCommand").call(mapOf("action" to action, "projectId" to projectId, "payload" to payload, "requestId" to requestId)).await()
+        val result = functions.getHttpsCallable("projectCommand").apply { setTimeout(30, TimeUnit.SECONDS) }
+            .call(mapOf("action" to action, "projectId" to projectId, "payload" to payload, "requestId" to requestId)).await()
         return result.data as? Map<String, Any?> ?: error("Invalid project response")
     }
 }

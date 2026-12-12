@@ -1,8 +1,8 @@
 # Nam / TV3 Project MVP
 
-Branch: `feature/tv3-project`. Created from `origin/develop` and fast-forwarded to
-`origin/main` to include the already-merged Firebase Foundation (develop was five
-commits behind). No remote branch was pushed or merged.
+Branch: `feature/tv3-project`. Includes Firebase Foundation and a merge of main
+through `2bbe67f`. The branch was pushed through `adf7e2a`; later changes require
+their own push. No merge into main is implied by this document.
 
 ## Implemented P0 scope
 
@@ -131,6 +131,79 @@ workspace screenshots were inspected on Realme RMX5062 in both light and dark mo
 including system-bar contrast. The original dark setting was restored and the
 updated app left open. This visual check does not replace the full manual
 two-account workflow or establish pixel-perfect matching to the reference.
+
+## Client UX and input handling — 2026-12-13
+
+The Project feature now uses scrollable forms with a fixed action footer, keyboard
+insets, inline errors, counters, save-in-progress controls and discard confirmation.
+Forms keep their drafts in saved state. A deadline uses a date/time picker and the
+device timezone; past deadlines remain valid with an explicit warning. Editing
+another field preserves the original deadline's seconds/milliseconds.
+
+Project names support Vietnamese and emoji and reject blank/invisible text,
+malformed Unicode, control characters and values above 200 UTF-16 units. Optional
+descriptions allow paragraphs up to 4000 units. Large paste attempts are rejected
+with feedback while retaining the previous value. Hours accept `2,5` and `2.5`
+within 0–1000; negative, non-finite, scientific/ambiguous input and underflow are
+rejected. Invite codes normalize copied spaces/dashes and require exactly 16 hex
+characters. Checklist entries reject duplicate normalized names and stop at 30.
+The server remains responsible for authorization and validation.
+
+Removed assignees/courses/milestones, changed document versions and changed task
+roles block stale submissions with an explanation. Backend failures preserve form
+data and show Vietnamese recovery messages. Course loading has its own retry
+control. Repeating an identical timed-out command retains its idempotency key.
+Workspace search accepts Vietnamese without accents. Kanban has an assignee
+filter and full-width task cards with status tabs on phones; wider screens retain
+multiple columns.
+
+Verification: debug app/test APK build, lint and all 26 JVM tests passed. Nine
+Compose interaction tests compile, covering validation, duplicate saves, draft
+restoration, stale versions and a role change. Physical-device execution is
+currently **not verified**: Realme RMX5062 / Android 16 rejected the test APK with
+installation error `-99` and the device installer also rejected reinstallation of the main APK with `-99`.
+The test runner removed the previously installed app; the new app has not yet
+been restored on the phone. Device unlock/installation confirmation is pending.
+A Gradle `BUILD SUCCESSFUL` after that device failure is not a passing UI test.
+New screenshots and full light/dark, keyboard and rotation acceptance remain
+pending; see the TV3 section of the shared PR evidence page.
+
+To run only the form tests once the phone accepts APK installation:
+
+```sh
+cd android
+ANDROID_SERIAL=<phone-serial> ./gradlew :app:connectedDebugAndroidTest \
+  -PfirebaseEmulatorHost=127.0.0.1 \
+  -Pandroid.testInstrumentationRunnerArguments.class=vn.hcmus.uniflow.feature.project.ProjectFormsTest
+```
+
+These tests use isolated Compose activities and do not send test form data to
+Firebase. The Android test runner can reinstall the app; use the phone command
+above afterward and sign in to a demo account if prompted.
+
+Official references used for these choices:
+[Material touch targets and semantics](https://developer.android.com/develop/ui/compose/accessibility/api-defaults),
+[Compose text fields](https://developer.android.com/develop/ui/compose/text/user-input),
+[date pickers and UTC calendar dates](https://developer.android.com/develop/ui/compose/components/datepickers).
+
+## Cloud configuration handoff
+
+A Functions region is its deployment location. Android currently requests callable
+Functions in `us-central1`; the leader should confirm the actual deployed region
+in Firebase Console or `firebase functions:list`. Client and callable locations
+must match. Region is configuration, not a password. No deployment or cloud
+project switch was performed by this UX change. See
+[Firebase locations](https://firebase.google.com/docs/functions/locations).
+
+Google Sign-In is planned by the team, but this Project change does not implement
+shared Auth. For the real integration, the Auth owner needs Google provider enabled,
+the development signing SHA-1 registered, and an updated `google-services.json`
+including the web OAuth client ID (`default_web_client_id`). Firebase recommends
+Credential Manager and exchanging the Google ID token with Firebase Auth. An
+Admin service-account private key is not needed in the Android app. The existing
+debug build still uses demo emulators, so cloud configuration alone does not
+switch it to real Google accounts. See
+[Firebase Android Google Sign-In](https://firebase.google.com/docs/auth/android/google-signin).
 
 ## Review and remaining integration
 

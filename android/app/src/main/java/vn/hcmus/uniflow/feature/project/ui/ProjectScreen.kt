@@ -19,31 +19,26 @@ import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
 import vn.hcmus.uniflow.feature.project.domain.*
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 
-private fun dateFormat() = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { isLenient = false }
-private fun dateText(value: Long?) = value?.let { dateFormat().format(Date(it)) }.orEmpty()
-private fun parseDate(value: String): Long? {
-    if (value.isBlank()) return null
-    require(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}").matches(value.trim())) { "Nhập thời hạn theo yyyy-MM-dd HH:mm" }
-    return requireNotNull(dateFormat().parse(value.trim())).time
-}
+private fun dateText(value: Long?) = ProjectInput.deadlineText(value)
 private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
 
 @Composable
 fun ProjectScreen(vm: ProjectViewModel) {
     val state by vm.state.collectAsState()
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
-    var task by remember { mutableStateOf<ProjectTask?>(null) }
-    var milestone by remember { mutableStateOf<Milestone?>(null) }
+    var task by rememberSaveable { mutableStateOf<ProjectTask?>(null) }
+    var milestone by rememberSaveable { mutableStateOf<Milestone?>(null) }
+    var editingProject by rememberSaveable { mutableStateOf<Project?>(null) }
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
     var tab by rememberSaveable(state.selected) { mutableStateOf("Tổng quan") }
+    var projectQuery by rememberSaveable { mutableStateOf("") }
+    var onlyMine by rememberSaveable(state.selected) { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     BackHandler(state.selected != null && !state.busy) { vm.select(null) }
+    LaunchedEffect(editor) { if (editor != null) vm.clearError() }
     val workspace = state.workspace
     val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
     val manager = role in listOf("OWNER", "LEADER")
@@ -63,7 +58,7 @@ fun ProjectScreen(vm: ProjectViewModel) {
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.let { message ->
+        state.error?.takeIf { editor == null && confirmation == null }?.let { message ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Column(Modifier.padding(12.dp)) { Text(message); TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text("Tải lại") } }
             }
@@ -96,8 +91,16 @@ fun ProjectScreen(vm: ProjectViewModel) {
                     MetricTile("Do tôi tạo", state.projects.count { it.ownerUid == vm.uid }.toString(), Modifier.weight(1f))
                 }
                 if (state.projects.isEmpty()) ProjectEmptyState(state.busy) { editor = "newProject" }
-                else Text("Dự án của bạn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                state.projects.forEach { project ->
+                else {
+                    OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text("Tìm dự án") }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
+                        trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text("Xóa") } })
+                    Text("Dự án của bạn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                val filtered = state.projects.filter { ProjectInput.searchKey(it.title).contains(ProjectInput.searchKey(projectQuery)) }
+                if (state.projects.isNotEmpty() && filtered.isEmpty()) Text("Không có dự án khớp với từ khóa. Thử tên khác hoặc xóa tìm kiếm.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                filtered.forEach { project ->
                     ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) { vm.select(project.id) }
                 }
                 Text("Chỉ thành viên được duyệt mới xem được dữ liệu dự án.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -125,14 +128,20 @@ fun ProjectScreen(vm: ProjectViewModel) {
                         if (summary.overdue > 0) Text("${summary.overdue} công việc cần xử lý quá hạn", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
                             Button(onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text("Thêm công việc / phân công") }
-                            OutlinedButton(onClick = { editor = "editProject" }, enabled = !state.busy) { Text("Sửa dự án") }
+                            OutlinedButton(onClick = { editingProject = workspace.project; editor = "editProject" }, enabled = !state.busy) { Text("Sửa dự án") }
                         }
                         if (role == "OWNER") TextButton(onClick = { confirmation = Confirmation("Xóa dự án khỏi danh sách của tất cả thành viên?", "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) { Text("Xóa dự án", color = MaterialTheme.colorScheme.error) }
                     }
                     "Kanban" -> {
                         if (manager) Button(onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text("Thêm công việc") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = !onlyMine, onClick = { onlyMine = false }, label = { Text("Tất cả") }, modifier = Modifier.heightIn(min = 48.dp))
+                            FilterChip(selected = onlyMine, onClick = { onlyMine = true }, label = { Text("Việc của tôi") }, modifier = Modifier.heightIn(min = 48.dp))
+                        }
                         if (workspace.tasks.isEmpty()) Text("Chưa có công việc. Trưởng nhóm có thể thêm và phân công công việc.")
-                        ProjectTaskBoard(workspace.tasks, workspace.members, now, ::dateText) { task = it; editor = "detail" }
+                        val filteredTasks = workspace.tasks.filter { !onlyMine || it.assigneeUid == vm.uid }
+                        if (onlyMine && workspace.tasks.isNotEmpty() && filteredTasks.isEmpty()) Text("Bạn chưa được giao công việc nào. Chọn Tất cả để xem tiến độ nhóm.")
+                        ProjectTaskBoard(filteredTasks, workspace.members, now, ::dateText) { task = it; editor = "detail" }
                     }
                     "Thành viên" -> {
                         if (manager) Button(onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text("Tạo mã mời (24 giờ)") }
@@ -192,13 +201,13 @@ fun ProjectScreen(vm: ProjectViewModel) {
             }
         }
     }
-    if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") workspace?.project else null,
-        vm.uid, dismiss = { editor = null }) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }
+    if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") editingProject else null,
+        vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }
     if (editor == "join") JoinEditor(state, { editor = null }) { code -> vm.submit("requestJoin", "", mapOf("code" to code)) { editor = null } }
-    if (editor == "task" && task != null && workspace != null) TaskEditor(state, task!!, workspace, manager, { editor = null }) {
+    if (editor == "task" && task != null && workspace != null) TaskEditor(state, task!!, workspace, manager, vm.uid, { editor = null }) {
         vm.submit("saveTask", pid, it) { editor = null }
     }
-    if (editor == "milestone" && milestone != null) MilestoneEditor(state, milestone!!, { editor = null }) {
+    if (editor == "milestone" && milestone != null) MilestoneEditor(state, milestone!!, manager, { editor = null }) {
         vm.submit("saveMilestone", pid, it) { editor = null }
     }
     if (editor == "detail" && task != null && workspace != null) {
@@ -227,129 +236,4 @@ fun ProjectScreen(vm: ProjectViewModel) {
             confirmButton = { TextButton(onClick = { vm.submit(confirm.action, pid, confirm.payload) { confirmation = null } }, enabled = !state.busy) { Text("Xác nhận") } },
             dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !state.busy) { Text("Hủy") } })
     }
-}
-
-@Composable
-private fun Editor(title: String, state: ProjectState, validation: String?, dismiss: () -> Unit, save: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = { if (!state.busy) dismiss() }) {
-        Card(Modifier.fillMaxWidth().heightIn(max = 680.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-                (validation ?: state.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(onClick = dismiss, enabled = !state.busy) { Text("Hủy") }
-                    Button(onClick = save, enabled = !state.busy) { Text(if (state.busy) "Đang lưu…" else "Lưu") }
-                }
-            }
-        }
-    }
-}
-@Composable
-private fun Field(label: String, value: String, onChange: (String) -> Unit, enabled: Boolean = true, lines: Int = 1) {
-    OutlinedTextField(value, onChange, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), enabled = enabled, singleLine = lines == 1, minLines = lines)
-}
-@Composable
-private fun Choice(label: String, value: String?, options: List<Pair<String?, String>>, onChange: (String?) -> Unit, enabled: Boolean = true) {
-    var expanded by remember { mutableStateOf(false) }
-    Column {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Box {
-            OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(options.firstOrNull { it.first == value }?.second ?: value ?: "Chưa chọn") }
-            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (id, name) -> DropdownMenuItem(text = { Text(name) }, onClick = { onChange(id); expanded = false }) }
-            }
-        }
-    }
-}
-@Composable
-private fun ProjectEditor(state: ProjectState, project: Project?, uid: String, dismiss: () -> Unit, save: (String, Map<String, Any?>) -> Unit) {
-    val originalVersion = remember { project?.version ?: 0 }
-    val id = rememberSaveable { project?.id ?: UUID.randomUUID().toString() }
-    var title by rememberSaveable { mutableStateOf(project?.title.orEmpty()) }
-    var description by rememberSaveable { mutableStateOf(project?.description.orEmpty()) }
-    var due by rememberSaveable { mutableStateOf(dateText(project?.deadlineAt)) }
-    var course by rememberSaveable { mutableStateOf(project?.courseId) }
-    var validation by remember { mutableStateOf<String?>(null) }
-    Editor(if (project == null) "Tạo dự án" else "Sửa dự án", state, validation, dismiss, {
-        try {
-            require(title.isNotBlank() && title.trim().length <= 200) { "Tên dự án cần 1–200 ký tự" }
-            save(id, mapOf("title" to title.trim(), "description" to description, "courseId" to course, "deadlineAt" to parseDate(due), "version" to originalVersion))
-        } catch (e: Exception) { validation = e.message ?: "Thời hạn không hợp lệ" }
-    }) {
-        Field("Tên dự án", title, { title = it }); Field("Mô tả", description, { description = it }, lines = 3)
-        Choice("Môn học", course, listOf(null to "Không gắn môn") + state.courses.map { it.courseId to it.name }, { course = it }, enabled = project == null || project.ownerUid == uid)
-        Field("Hạn: yyyy-MM-dd HH:mm (giờ địa phương)", due, { due = it })
-    }
-}
-@Composable
-private fun JoinEditor(state: ProjectState, dismiss: () -> Unit, save: (String) -> Unit) {
-    var code by rememberSaveable { mutableStateOf("") }
-    var validation by remember { mutableStateOf<String?>(null) }
-    Editor("Tham gia dự án", state, validation, dismiss, {
-        if (Regex("[a-fA-F0-9]{16}").matches(code.trim())) save(code.trim().uppercase()) else validation = "Nhập mã mời 16 ký tự"
-    }) { Field("Mã mời", code, { code = it }); Text("Sau khi gửi, chờ trưởng nhóm duyệt. Mã mời mặc định có hiệu lực 24 giờ.") }
-}
-@Composable
-private fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Workspace, manager: Boolean, dismiss: () -> Unit, save: (Map<String, Any?>) -> Unit) {
-    var title by rememberSaveable { mutableStateOf(task.title) }
-    var description by rememberSaveable { mutableStateOf(task.description) }
-    var status by rememberSaveable { mutableStateOf(task.status.name) }
-    var priority by rememberSaveable { mutableStateOf(task.priority) }
-    var assignee by rememberSaveable { mutableStateOf(task.assigneeUid) }
-    var milestone by rememberSaveable { mutableStateOf(task.milestoneId) }
-    var due by rememberSaveable { mutableStateOf(dateText(task.dueAt)) }
-    var hours by rememberSaveable { mutableStateOf(task.estimatedHours.toString()) }
-    var items by remember { mutableStateOf(task.checklist) }
-    var newItem by rememberSaveable { mutableStateOf("") }
-    var validation by remember { mutableStateOf<String?>(null) }
-    Editor(if (task.version == 0) "Thêm công việc" else "Cập nhật công việc", state, validation, dismiss, {
-        try {
-            val payload = mutableMapOf<String, Any?>("id" to task.id, "version" to task.version, "status" to status,
-                "checklist" to items.map { mapOf("title" to it.title, "done" to it.done) })
-            if (manager) {
-                require(title.isNotBlank() && title.trim().length <= 200) { "Tên công việc cần 1–200 ký tự" }
-                val estimate = hours.toDouble()
-                require(estimate.isFinite() && estimate >= 0 && estimate <= 1000) { "Số giờ từ 0 đến 1000" }
-                payload.putAll(mapOf("title" to title.trim(), "description" to description, "priority" to priority,
-                    "assigneeUid" to assignee, "milestoneId" to milestone, "dueAt" to parseDate(due), "estimatedHours" to estimate))
-            }
-            save(payload)
-        } catch (e: Exception) { validation = e.message ?: "Kiểm tra dữ liệu và thời hạn" }
-    }) {
-        Field("Tên công việc", title, { title = it }, enabled = manager)
-        Field("Mô tả / lý do bị chặn", description, { description = it }, enabled = manager, lines = 3)
-        Choice("Trạng thái", status, TaskStatus.entries.map { it.name to it.label }, { status = it!! })
-        if (manager) {
-            Choice("Ưu tiên", priority, listOf("LOW" to "Thấp", "MEDIUM" to "Vừa", "HIGH" to "Cao"), { priority = it!! })
-            Choice("Phân công", assignee, listOf(null to "Chưa phân công") + workspace.members.map { it.uid to it.email.ifBlank { it.uid } }, { assignee = it })
-            Choice("Cột mốc", milestone, listOf(null to "Không gắn cột mốc") + workspace.milestones.map { it.id to it.title }, { milestone = it })
-            Field("Hạn: yyyy-MM-dd HH:mm (giờ địa phương)", due, { due = it })
-            Field("Số giờ dự kiến", hours, { hours = it })
-        }
-        Text("Checklist (${items.size}/30)", style = MaterialTheme.typography.titleMedium)
-        items.forEachIndexed { index, item ->
-            Row {
-                Checkbox(item.done, { checked -> items = items.mapIndexed { i, v -> if (i == index) v.copy(done = checked) else v } })
-                Text(item.title, Modifier.weight(1f))
-                if (manager) TextButton(onClick = { items = items.filterIndexed { i, _ -> i != index } }) { Text("Xóa") }
-            }
-        }
-        if (manager && items.size < 30) {
-            Field("Thêm mục checklist", newItem, { newItem = it })
-            TextButton(onClick = { if (newItem.isNotBlank() && newItem.trim().length <= 200) { items = items + ChecklistItem(newItem.trim()); newItem = "" } }) { Text("Thêm mục") }
-        }
-    }
-}
-@Composable
-private fun MilestoneEditor(state: ProjectState, milestone: Milestone, dismiss: () -> Unit, save: (Map<String, Any?>) -> Unit) {
-    var title by rememberSaveable { mutableStateOf(milestone.title) }
-    var due by rememberSaveable { mutableStateOf(dateText(milestone.dueAt)) }
-    var validation by remember { mutableStateOf<String?>(null) }
-    Editor("Cột mốc", state, validation, dismiss, {
-        try {
-            require(title.isNotBlank() && title.trim().length <= 200) { "Tên cột mốc cần 1–200 ký tự" }
-            save(mapOf("id" to milestone.id, "version" to milestone.version, "title" to title.trim(), "dueAt" to parseDate(due)))
-        } catch (e: Exception) { validation = e.message ?: "Kiểm tra thời hạn" }
-    }) { Field("Tên cột mốc", title, { title = it }); Field("Hạn: yyyy-MM-dd HH:mm (giờ địa phương)", due, { due = it }) }
 }

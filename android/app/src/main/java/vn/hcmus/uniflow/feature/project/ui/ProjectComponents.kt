@@ -1,10 +1,13 @@
 package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -100,37 +103,62 @@ internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
 @Composable
 internal fun ProjectTaskBoard(tasks: List<ProjectTask>, members: List<Member>, now: Long,
     dateText: (Long?) -> String, openTask: (ProjectTask) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TaskStatus.entries.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { status ->
-                    val items = tasks.filter { it.status == status }.sortedBy { it.dueAt ?: Long.MAX_VALUE }
-                    Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(status.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
-                                    color = if (status == TaskStatus.BLOCKED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                                Text(items.size.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (items.isEmpty()) Text("Chưa có việc", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-                            items.forEach { task ->
-                                Card(onClick = { openTask(task) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(task.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                        Text(members.firstOrNull { it.uid == task.assigneeUid }?.email ?: "Chưa phân công",
-                                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(when (task.priority) { "HIGH" -> "Ưu tiên cao"; "LOW" -> "Ưu tiên thấp"; else -> "Ưu tiên vừa" },
-                                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                        task.dueAt?.let { Text(dateText(it), style = MaterialTheme.typography.labelSmall,
-                                            color = if (task.isOverdue(now)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
-                                        if (task.isOverdue(now)) Text("Quá hạn", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                                    }
-                                }
-                            }
+    var selected by rememberSaveable { mutableStateOf(TaskStatus.TODO.name) }
+    BoxWithConstraints {
+        if (maxWidth < 600.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Chọn trạng thái để xem công việc", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TaskStatus.entries.forEach { status ->
+                        FilterChip(selected = selected == status.name, onClick = { selected = status.name },
+                            label = { Text("${status.label} (${tasks.count { it.status == status }})") }, modifier = Modifier.heightIn(min = 48.dp))
+                    }
+                }
+                TaskColumn(TaskStatus.valueOf(selected), tasks, members, now, dateText, Modifier.fillMaxWidth(), openTask)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TaskStatus.entries.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { status -> TaskColumn(status, tasks, members, now, dateText, Modifier.weight(1f), openTask) }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: List<Member>, now: Long,
+    dateText: (Long?) -> String, modifier: Modifier, openTask: (ProjectTask) -> Unit) {
+    val items = tasks.filter { it.status == status }.sortedBy { it.dueAt ?: Long.MAX_VALUE }
+    Surface(modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(status.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                    color = if (status == TaskStatus.BLOCKED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                Text("${items.size} công việc", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (items.isEmpty()) Text("Chưa có công việc ở trạng thái này.", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            items.forEach { task ->
+                Card(onClick = { openTask(task) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(task.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(members.firstOrNull { it.uid == task.assigneeUid }?.email ?: "Chưa phân công",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(when (task.priority) { "HIGH" -> "Ưu tiên cao"; "LOW" -> "Ưu tiên thấp"; else -> "Ưu tiên vừa" },
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            if (task.checklist.isNotEmpty()) Text("${task.checklist.count { it.done }}/${task.checklist.size} bước", style = MaterialTheme.typography.labelMedium)
+                            if (task.isOverdue(now)) Text("Quá hạn", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                         }
+                        task.dueAt?.let { Text(dateText(it), style = MaterialTheme.typography.bodySmall,
+                            color = if (task.isOverdue(now)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
