@@ -97,7 +97,100 @@
 
     <section class="member" id="tv4" aria-labelledby="tv4-title">
       <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article id="tv4-f401-academic-roadmap">
+        <figure>
+          <a href="images/tv4/f401-academic-roadmap.png">
+            <img src="images/tv4/f401-academic-roadmap.png" alt="Màn hình 4.1 Khung CTĐT & Lộ trình 8 kỳ hiển thị môn học theo kỳ và bộ lọc khối kiến thức" loading="lazy">
+          </a>
+          <figcaption>4.1 Lộ trình 8 kỳ: lọc Bắt buộc/Tự chọn, khối kiến thức, trạng thái môn và nút thêm môn.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.1 · Khung CTĐT &amp; Lộ trình 8 kỳ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.01 Curriculum Management, F4.03 Academic Roadmap</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa c833810), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab GPA &rarr; chọn tab 4.1 Lộ trình &rarr; thử lọc Bắt buộc/Tự chọn, khối kiến thức và mở form + Thêm môn.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng nhóm học kỳ 1&ndash;8, tổng tín chỉ đã qua/khung, trạng thái Đã qua/Đang học/Rớt môn/Chưa học và thêm môn mới hợp lệ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng 12/50 TC đã qua, danh sách môn theo kỳ 1&ndash;8 và bộ lọc hoạt động ổn định.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f405-course-results">
+        <figure>
+          <a href="images/tv4/f405-course-results.png">
+            <img src="images/tv4/f405-course-results.png" alt="Màn hình 4.2 Điểm môn & Thành phần hiển thị chi tiết tỷ trọng điểm và quy đổi hệ 4" loading="lazy">
+          </a>
+          <figcaption>4.2 Điểm môn &amp; Thành phần: nhập điểm quá trình/giữa kỳ/cuối kỳ, tỷ trọng % và quy đổi thang 4.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.2 · Điểm môn &amp; Thành phần</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.05 Course Result Management, F4.06 Course Assessment Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa e3424a9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.2 Điểm môn &rarr; mở rộng một môn học &rarr; nhập điểm thành phần/tỷ trọng (tổng 100%) &rarr; bấm Lưu &amp; Quy đổi.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Validate tổng tỷ trọng 100%, tính điểm hệ 10, quy đổi hệ 4/chữ và hỗ trợ thêm lần học lại/cải thiện.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng điểm chữ (A, B, B+, F), điểm thành phần và cập nhật trạng thái tức thì.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f410-goal-simulator">
+        <figure>
+          <a href="images/tv4/f410-goal-simulator.png">
+            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA & Mục tiêu tốt nghiệp hiển thị GPA hiện tại và kết quả mô phỏng" loading="lazy">
+          </a>
+          <figcaption>4.3 Mục tiêu: chọn xếp loại tốt nghiệp, tổng tín chỉ và tính GPA trung bình cần đạt.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.3 · GPA &amp; Mục tiêu tốt nghiệp</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.09 GPA Tracking, F4.10 Graduation Goal Simulator</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 1faaa36), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.3 Mục tiêu &rarr; đổi chip Xuất sắc/Giỏi/Khá và tổng tín chỉ 130/138/140 TC.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tính đúng GPA hiện tại, GPA cần đạt cho số tín chỉ còn lại và cảnh báo đỏ nếu vượt 4.00.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị GPA 2.63/4.00, mục tiêu Giỏi cần 3.28 cho 122 TC còn lại và thanh biến thiên GPA từng kỳ.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f412-conduct-score">
+        <figure>
+          <a href="images/tv4/f412-conduct-score.png">
+            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện hiển thị phiếu tự đánh giá và lịch sử điểm rèn luyện" loading="lazy">
+          </a>
+          <figcaption>4.4 Rèn luyện: nhập điểm 3 tiêu chí theo học kỳ và xem xếp loại độc lập với GPA.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.4 · Điểm rèn luyện</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.12 Conduct Score Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 1671ef9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.4 Rèn luyện &rarr; nhập học kỳ và 3 điểm tiêu chí (0&ndash;35, 0&ndash;30, 0&ndash;35) &rarr; bấm Lưu điểm rèn luyện.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Validate đúng miền từng tiêu chí, tính tổng điểm 0&ndash;100 và xếp loại Xuất sắc/Tốt/Khá/Trung bình.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị form nhập kèm lịch sử HK1_2026_2027 (83/100 &middot; Tốt) và HK2_2026_2027 (92/100 &middot; Xuất sắc).</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f415-graduation-progress">
+        <figure>
+          <a href="images/tv4/f415-graduation-progress.png">
+            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ tốt nghiệp hiển thị % tín chỉ theo khối kiến thức và môn bắt buộc còn nợ" loading="lazy">
+          </a>
+          <figcaption>4.5 Tiến độ: tổng hợp tín chỉ tích lũy, % từng khối kiến thức và danh sách môn bắt buộc còn nợ.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.5 · Tiến độ tốt nghiệp</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.15 Graduation Progress Tracker</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 3db7b3e), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.5 Tiến độ &rarr; kiểm tra thẻ tổng hợp tín chỉ, thanh tiến độ theo khối và danh sách môn nợ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tính đúng % hoàn thành tổng và theo từng khối kiến thức, liệt kê chính xác môn bắt buộc chưa qua.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 12/138 TC (9%), thanh tiến độ Đại cương 50%, Cơ sở ngành 50% và 7 môn bắt buộc còn nợ.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv5" aria-labelledby="tv5-title">
