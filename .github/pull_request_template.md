@@ -1,18 +1,38 @@
-## Mô tả thay đổi
+## Phạm vi
 
+- Feature ID hoặc mốc Foundation:
+- Thay đổi chính và tiêu chí nghiệm thu:
+- File/package dùng chung và bên bị ảnh hưởng:
+- Thay đổi schema, contract hoặc API:
+- Ảnh hưởng bảo mật, quyền truy cập hoặc cấu hình môi trường:
+- Thay đổi dependency:
+- Giới hạn đã biết:
+- Kế hoạch tương thích, migration hoặc rollback nếu áp dụng:
 
-## Ảnh chụp màn hình UI
+## Cách kiểm tra và kết quả
 
+- Commit đã kiểm tra và môi trường (máy ảo, máy thật, Emulator hoặc CI):
+- Lệnh và các bước để reviewer kiểm tra lại:
+- Kết quả mong đợi, kết quả thực tế và link bằng chứng:
+- Kiểm tra còn thiếu, bị chặn hoặc cần xác nhận thêm:
+
+## Minh chứng
+
+- **Có thay đổi UI:** Chụp màn hình app chạy từ code của PR. Cập nhật mục TV1–TV5 của mình trong `docs/reports/pr-evidence/index.html`, ghi màn hình, tính năng, commit và kết quả. Commit ảnh trong `docs/reports/pr-evidence/images/tvN/` cùng PR và dán link tới mục báo cáo. [Hướng dẫn minh chứng](https://github.com/MartialKingHcmus/UniFlow/blob/main/docs/development/PR_UI_EVIDENCE.md)
+- **PR không đổi UI:** Ghi rõ phạm vi và đính kèm kết quả kiểm tra liên quan.
+
+## Review
+
+- Peer reviewer độc lập:
+- Tech Lead nếu đổi shared core hoặc hạ tầng:
+- Producer và các consumer bị ảnh hưởng nếu đổi contract:
 
 ## Checklist
 
-- [ ] Build thành công: `./gradlew assembleDebug` pass 100%
-- [ ] Không lộ secret: không commit API key, SePay secret, google-services.json
-- [ ] Đúng package: không có file sửa đổi nằm ngoài package của mình
-- [ ] .gitignore chuẩn: không commit local.properties, .gradle/, build/
-- [ ] Navigation toàn vẹn: không làm vỡ route của màn hình khác
-- [ ] Schema nhất quán: không tự ý đổi tên field database dùng chung
-- [ ] Đủ 4 UI state: Loading, Success, Empty, Error
-- [ ] Đã chạy thử trên máy ảo/máy thật, không crash
-- [ ] Có ít nhất 1 thành viên khác review
-- [ ] Mô tả PR rõ ràng, có ảnh chụp UI
+- [ ] Build và kiểm thử liên quan đạt trên commit đã nêu.
+- [ ] Tiêu chí nghiệm thu, UI state và edge case áp dụng đã được kiểm tra.
+- [ ] Thay đổi quyền, Rules và cách ly người dùng có bằng chứng allow/deny phù hợp.
+- [ ] Config local, secret và thông tin xác thực nằm ngoài commit.
+- [ ] Thay đổi nằm đúng phạm vi. Contract, migration và rollback được ghi khi áp dụng.
+- [ ] Minh chứng và tài liệu đủ để reviewer lặp lại kiểm tra.
+- [ ] Đã có review theo quy trình trong `docs/development/GIT_WORKFLOW.md`.

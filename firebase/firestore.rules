@@ -8,9 +8,39 @@ service cloud.firestore {
       return signedIn() &&
         exists(/databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid));
     }
+    function validEvent() {
+      return request.resource.data.keys().hasAll(['type', 'title', 'startAt', 'endAt', 'timezone']) &&
+        request.resource.data.type in ['CLASS', 'EXAM', 'DEADLINE', 'MEETING', 'OPPORTUNITY'] &&
+        request.resource.data.title is string && request.resource.data.title.size() > 0 &&
+        request.resource.data.startAt is timestamp && request.resource.data.endAt is timestamp &&
+        request.resource.data.startAt < request.resource.data.endAt &&
+        request.resource.data.timezone is string && request.resource.data.timezone.size() > 0;
+    }
     match /users/{uid} {
-      allow read, write: if owner(uid);
-      match /{subpath=**} { allow read, write: if owner(uid); }
+      allow read, write: if false; // profile schema and mutations await owner review
+      match /semesters/{semesterId} {
+        allow read, write: if owner(uid);
+      }
+      match /courses/{courseId} {
+        allow read, write: if owner(uid);
+      }
+      match /courseAttempts/{attemptId} {
+        allow read, write: if owner(uid);
+      }
+      match /events/{eventId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validEvent();
+      }
+      match /documents/{documentId} {
+        allow read, write: if owner(uid);
+      }
+      match /applications/{applicationId} {
+        allow read, write: if owner(uid);
+      }
+      match /notifications/{notificationId} {
+        allow read: if owner(uid);
+        allow write: if false; // server writes only until notification contract review
+      }
     }
     match /projects/{projectId} {
       allow read: if member(projectId);

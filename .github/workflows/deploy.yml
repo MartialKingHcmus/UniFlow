@@ -149,6 +149,10 @@ jobs:
           cd ${{ steps.check_android.outputs.gradle_dir }}
           chmod +x gradlew
 
+      - name: Create demo Google Services config for debug CI
+        if: steps.check_android.outputs.has_android == 'true'
+        run: node firebase/tests/write-demo-google-services.mjs
+
       - name: 🧪 Run Android Unit Tests
         if: steps.check_android.outputs.has_android == 'true'
         run: |

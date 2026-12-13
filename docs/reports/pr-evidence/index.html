@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniFlow · Minh chứng theo thành viên</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.55 system-ui, sans-serif;
+      color: #172430;
+      background: #f5f7fa;
+      --muted: #48616e;
+      --line: #d6e1e8;
+      --accent: #09645b;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 68rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
+    h1, h2, h3, p, dl, figure { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 5vw, 3rem); line-height: 1.13; }
+    h2 { margin-block: 2rem 1rem; font-size: 1.4rem; }
+    h3 { font-size: 1.2rem; }
+    code { overflow-wrap: anywhere; }
+    .hero, article { background: #fff; border: 1px solid var(--line); border-radius: 1rem; }
+    .hero { padding: clamp(1.25rem, 4vw, 2rem); border-top: 0.3rem solid var(--accent); }
+    .hero > p { margin-top: 0.7rem; color: var(--muted); }
+    .member-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+    .member-nav a { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.4rem 0.7rem; }
+    .member:target > h2 { color: var(--accent); }
+    .empty { padding: 1rem; border: 1px dashed var(--line); border-radius: 0.75rem; color: var(--muted); }
+    dt { font-weight: 700; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: start;
+      gap: clamp(1rem, 4vw, 2rem);
+      padding: clamp(1rem, 4vw, 1.75rem);
+      margin-bottom: 1rem;
+    }
+    article.text-only { display: block; }
+    figure a {
+      display: grid;
+      place-items: center;
+      padding: 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: #eef4f5;
+      text-align: center;
+    }
+    img { display: block; max-width: 100%; max-height: 32rem; object-fit: contain; }
+    figcaption { margin-top: 0.55rem; color: var(--muted); }
+    .details { display: grid; gap: 0.85rem; margin-top: 0.9rem; }
+    a { color: var(--accent); }
+    a:focus-visible { outline: 0.15rem solid var(--accent); outline-offset: 0.2rem; }
+    @media (max-width: 42rem) {
+      article { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { padding: 0; }
+      article { break-inside: avoid; }
+      img { max-height: 19rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>Minh chứng kiểm thử UniFlow</h1>
+      <p>Màn hình và tính năng đã có minh chứng từ bản app hoặc bộ test thực tế.</p>
+      <nav class="member-nav" aria-label="Thành viên">
+        <a href="#tv1">TV1 · Khoa</a>
+        <a href="#tv2">TV2 · An</a>
+        <a href="#tv3">TV3 · Nam</a>
+        <a href="#tv4">TV4 · Hoàng</a>
+        <a href="#tv5">TV5 · Đạt</a>
+      </nav>
+    </header>
+
+    <!-- Thành viên chỉ sửa section của mình. Mẫu article nằm trong docs/development/PR_UI_EVIDENCE.md. -->
+    <section class="member" id="tv1" aria-labelledby="tv1-title">
+      <h2 id="tv1-title">TV1 · Võ Minh Khoa · Academic Planner</h2>
+      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+    </section>
+
+    <section class="member" id="tv2" aria-labelledby="tv2-title">
+      <h2 id="tv2-title">TV2 · Huỳnh Vĩnh An · Learning &amp; Web Upload</h2>
+      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+    </section>
+
+    <section class="member" id="tv3" aria-labelledby="tv3-title">
+      <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+    </section>
+
+    <section class="member" id="tv4" aria-labelledby="tv4-title">
+      <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance</h2>
+      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+    </section>
+
+    <section class="member" id="tv5" aria-labelledby="tv5-title">
+      <h2 id="tv5-title">TV5 · Trần Tiến Đạt · Student Growth &amp; Career</h2>
+      <article class="text-only" id="tv5-p0-scope">
+        <h3>P0 Career · Phạm vi và nguồn minh chứng</h3>
+        <dl class="details">
+          <div><dt>PR và trạng thái</dt><dd><a href="https://github.com/MartialKingHcmus/UniFlow/pull/8">PR #8</a> · UI_IMPLEMENTED / LOCAL_IMPLEMENTED; tích hợp dữ liệu thật và kiểm tra quyền còn INTEGRATION_PENDING. Chưa xác nhận DONE hoặc CLOUD_VERIFIED.</dd></div>
+          <div><dt>Nguồn ảnh</dt><dd>Năm ảnh gốc do TV5 chụp ngày 05/12/2026 khi chạy Career tại commit <code>4dda83d8e4324aa2917702442d58bb173daa420e</code>. Giữ nguyên nội dung ảnh. Đây là minh chứng lịch sử của các thao tác P0; không phải ảnh của candidate sau khi merge develop hoặc của P1.</dd></div>
+          <div><dt>Cấu hình lần chụp</dt><dd>Thay đổi local tạm thời trong RootNavGraph.kt: import CAREER_ROUTE và đặt startDestination = CAREER_ROUTE để mở Career. Thay đổi đó không được commit vào P0. Dữ liệu dùng bộ nhớ tạm và fixture, có thể mất khi tiến trình app kết thúc.</dd></div>
+          <div><dt>Điểm nối</dt><dd>FileRepository TV2 và ProjectSummaryRepository TV3 đang dùng fake. CareerLinkedEventRepository đã có kiểm thử nghiệp vụ local; các ảnh không xác nhận tài liệu thật, phân quyền theo UID hoặc sự kiện xuất hiện trong lịch TV1.</dd></div>
+          <div><dt>Sau khi đồng bộ develop</dt><dd>Candidate có Firebase Foundation và App Shell từ develop. Reviewer cần tạo debug config demo, khởi động Auth/Firestore Emulator, seed tài khoản rồi đăng nhập và chọn tab Career. Career vẫn dùng dữ liệu local với UID phát triển; không coi đây là dữ liệu theo tài khoản hoặc đã kiểm tra cách ly người dùng. Không cần sửa RootNavGraph.kt để mở Career trên nền mới.</dd></div>
+          <div><dt>Chưa kiểm tra UI</dt><dd>F5.01 danh mục vị trí, F5.04 JD, F5.16 chứng chỉ, Loading/Empty/Error và các trường hợp lỗi chưa có ảnh/bằng chứng UI riêng trong đợt này. Chưa chạy lại các luồng sau Foundation, quyền truy cập thật, đổi tài khoản hay Cloud. Các phần đó cần bằng chứng riêng; không suy ra từ build hoặc fixture.</dd></div>
+        </dl>
+      </article>
+
+      <article id="tv5-f502-career-goal">
+        <figure>
+          <a href="images/tv5/p0-f502-career-goal.png"><img src="images/tv5/p0-f502-career-goal.png" alt="Ảnh hiển thị thông báo đã lưu mục tiêu Software Engineer, thẻ mục tiêu với ACTIVE đang chọn; hạn mục tiêu chưa đặt." loading="lazy"></a>
+          <figcaption>Mục tiêu Software Engineer đã lưu, trạng thái ACTIVE. Chưa đặt hạn mục tiêu.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Tạo mục tiêu Software Engineer</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.02 — Career Goal Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Hồ sơ → Vị trí; chọn Software Engineer, bấm Đặt làm mục tiêu; lưu mục tiêu và chuyển trạng thái ACTIVE trong tab Mục tiêu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mục tiêu Software Engineer xuất hiện và trạng thái ACTIVE được chọn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo đã lưu mục tiêu Software Engineer, thẻ mục tiêu với ACTIVE đang chọn; hạn mục tiêu chưa đặt.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f503-skill-profile">
+        <figure>
+          <a href="images/tv5/p0-f503-skill-profile.png"><img src="images/tv5/p0-f503-skill-profile.png" alt="Ảnh hiển thị thông báo đã lưu kỹ năng Kotlin và thẻ Kotlin với TECHNICAL, ADVANCED. Chưa có minh chứng tài liệu/link trong ảnh." loading="lazy"></a>
+          <figcaption>Kotlin, TECHNICAL, ADVANCED. Ảnh chưa kiểm chứng liên kết minh chứng TV2.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Thêm kỹ năng Kotlin</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.03 — Personal Skill Profile</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Hồ sơ → Kỹ năng → Thêm kỹ năng; nhập Kotlin, chọn nhóm TECHNICAL và mức ADVANCED, rồi lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Kỹ năng Kotlin được lưu cùng nhóm và mức độ đã khai báo.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo đã lưu kỹ năng Kotlin và thẻ Kotlin với TECHNICAL, ADVANCED. Chưa có minh chứng tài liệu/link trong ảnh.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f508-f510-opportunity-hub">
+        <figure>
+          <a href="images/tv5/p0-f508-f510-opportunity-hub.png"><img src="images/tv5/p0-f508-f510-opportunity-hub.png" alt="Ảnh hiển thị [Demo], nguồn Source, nhãn Cá nhân và Đã lưu; số đã lưu là 1. Các thông báo fixture bên dưới có nhãn Mẫu thử. Hạn nộp chưa xác định." loading="lazy"></a>
+          <figcaption>Cơ hội cá nhân và thông báo mẫu được gắn nhãn riêng. Ảnh chưa chứng minh validation URL/ngày hoặc chống trùng.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Nhập và lưu cơ hội cá nhân</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.08 — Opportunity Hub; F5.10 — Manual Opportunity Import</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Cơ hội → Nhập cơ hội; nhập thông báo minh họa với tiêu đề [Demo], nguồn Source và URL hợp lệ; lưu cá nhân, rồi lưu cơ hội để theo dõi.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cơ hội vừa nhập xuất hiện trong danh sách; phân biệt dữ liệu Cá nhân với fixture Mẫu thử; trạng thái Đã lưu được hiển thị.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị [Demo], nguồn Source, nhãn Cá nhân và Đã lưu; số đã lưu là 1. Các thông báo fixture bên dưới có nhãn Mẫu thử. Hạn nộp chưa xác định.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f513-f514-application">
+        <figure>
+          <a href="images/tv5/p0-f513-f514-application.png"><img src="images/tv5/p0-f513-f514-application.png" alt="Ảnh hiển thị SUBMITTED, checklist 3/3 với CV, bảng điểm và giấy tờ định danh được đánh dấu; stage NONE. Hạn chưa đặt, đồng bộ lịch đang tắt." loading="lazy"></a>
+          <figcaption>Chứng minh checklist và trạng thái ứng tuyển. Không xác nhận đã nộp hồ sơ thật, tải file hoặc tích hợp lịch TV1.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Hồ sơ SUBMITTED và checklist 3/3</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.13 — Application Checklist; F5.14 — Application Tracking</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Ở Cơ hội, bấm Chuẩn bị hồ sơ trên học bổng mẫu CTSV; đánh dấu ba mục checklist đã chuẩn bị và chọn trạng thái SUBMITTED.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hồ sơ hiển thị trạng thái SUBMITTED và checklist hoàn thành 3/3.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị SUBMITTED, checklist 3/3 với CV, bảng điểm và giấy tờ định danh được đánh dấu; stage NONE. Hạn chưa đặt, đồng bộ lịch đang tắt.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f515-private-portfolio">
+        <figure>
+          <a href="images/tv5/p0-f515-private-portfolio.png"><img src="images/tv5/p0-f515-private-portfolio.png" alt="Ảnh hiển thị thông báo đã lưu UniFlow, vai trò Android Developer, nhãn Riêng tư và công tắc Cho phép công khai tắt. Các gợi ý dự án TV3 phía trên là fixture." loading="lazy"></a>
+          <figcaption>Trạng thái riêng tư ở dữ liệu local; chưa kiểm chứng chia sẻ công khai hoặc đọc dự án thật của TV3.</figcaption>
+        </figure>
+        <div>
+          <h3>5.5 · Portfolio UniFlow mặc định riêng tư</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.15 — Project Portfolio</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Portfolio → Thêm dự án; nhập UniFlow với vai trò Android Developer và lưu bằng Lưu (Riêng tư).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Dự án UniFlow được lưu, có vai trò đã nhập; nhãn Riêng tư và công tắc công khai tắt.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo đã lưu UniFlow, vai trò Android Developer, nhãn Riêng tư và công tắc Cho phép công khai tắt. Các gợi ý dự án TV3 phía trên là fixture.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="text-only" id="tv5-p0-verification">
+        <h3>P0 · Build và unit test</h3>
+        <dl class="details">
+          <div><dt>Kết quả lịch sử</dt><dd>Trên P0 <code>4dda83d</code>, đã ghi nhận <code>.\gradlew.bat testDebugUnitTest assembleDebug</code> thành công, 14/14 test (gồm test có sẵn của dự án). Kết quả này không đại diện candidate sau khi đồng bộ develop.</dd></div>
+          <div><dt>Kiểm tra candidate</dt><dd>Candidate <code>8a291cb6e9e07e3ba08675dfb5659c764253ffb4</code> sau khi merge develop <code>6ac66fb</code>; ngày 13/12/2026, Windows/JDK 25/Android SDK Platform 37, debug demo-uniflow. Đã chạy <code>.\gradlew.bat testDebugUnitTest assembleDebug lintDebug --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process</code>: BUILD SUCCESSFUL; 25/25 unit test pass (0 failed, 0 errors, 0 skipped; gồm 13 test Career, 11 test TV4 và 1 test mẫu), sinh APK; lint 0 errors, 10 warnings. Config debug được sinh bằng <code>node firebase/tests/write-demo-google-services.mjs</code> và giữ ngoài Git. Commit tiếp theo chỉ bổ sung báo cáo/ảnh, không đổi mã Android.</dd></div>
+          <div><dt>Giới hạn</dt><dd>Build/unit test không xác nhận giao diện trên thiết bị, Firebase Auth/Firestore integration, Rules, cách ly UID hay Firebase Cloud.</dd></div>
+        </dl>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
