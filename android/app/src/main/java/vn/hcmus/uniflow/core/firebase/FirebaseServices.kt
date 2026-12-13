@@ -10,10 +10,11 @@ import vn.hcmus.uniflow.core.model.ProjectSummaryRepository
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
+import vn.hcmus.uniflow.core.auth.GoogleSignInClient
 import vn.hcmus.uniflow.core.model.CourseRepository
 import vn.hcmus.uniflow.core.model.SemesterRepository
 
-/** Shared dependency provider. Debug is always a demo project on local emulators; release uses the configured cloud app. */
+/** Emulator is the debug default; cloud debug is an explicit Gradle opt-in. Release always uses cloud. */
 object FirebaseServices {
     private const val DEMO_PROJECT = "demo-uniflow"
     private lateinit var selectedApp: FirebaseApp
@@ -27,6 +28,8 @@ object FirebaseServices {
         private set
     lateinit var authRepository: AuthRepository
         private set
+    lateinit var googleSignIn: GoogleSignInClient
+        private set
     lateinit var courseRepository: CourseRepository
         private set
     lateinit var semesterRepository: SemesterRepository
@@ -34,7 +37,7 @@ object FirebaseServices {
 
     fun initialize(application: Application) {
         check(!::selectedApp.isInitialized) { "FirebaseServices initialized twice" }
-        selectedApp = if (BuildConfig.DEBUG) {
+        selectedApp = if (usesEmulator) {
             val options = FirebaseOptions.Builder()
                 .setProjectId(DEMO_PROJECT)
                 .setApplicationId("1:1234567890:android:0123456789abcdef")
@@ -42,17 +45,22 @@ object FirebaseServices {
                 .build()
             FirebaseApp.initializeApp(application, options, "uniflow-emulator")
         } else {
-            FirebaseApp.getInstance()
+            FirebaseApp.getApps(application).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+                ?: requireNotNull(FirebaseApp.initializeApp(application)) { "Missing Firebase Cloud configuration" }
+        }
+        if (!usesEmulator) check(!selectedApp.options.projectId.orEmpty().startsWith("demo-")) {
+            "Cloud mode requires a real Firebase project configuration, not the demo fixture"
         }
         auth = FirebaseAuth.getInstance(selectedApp)
         firestore = FirebaseFirestore.getInstance(selectedApp)
-        functions = FirebaseFunctions.getInstance(selectedApp, "us-central1")
-        if (BuildConfig.DEBUG) {
+        functions = FirebaseFunctions.getInstance(selectedApp, BuildConfig.FIREBASE_FUNCTIONS_REGION)
+        if (usesEmulator) {
             check(selectedApp.options.projectId == DEMO_PROJECT)
             auth.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 9099)
             firestore.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 8080)
             functions.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 5001)
         }
+        googleSignIn = GoogleSignInClient(application)
         authRepository = FirebaseAuthRepository(auth)
         courseRepository = FirestoreCourseRepository(firestore)
         semesterRepository = FirestoreSemesterRepository(firestore)
@@ -60,5 +68,5 @@ object FirebaseServices {
     }
 
     val projectId: String get() = selectedApp.options.projectId ?: error("Missing Firebase project ID")
-    val usesEmulator: Boolean get() = BuildConfig.DEBUG
+    val usesEmulator: Boolean get() = BuildConfig.USE_FIREBASE_EMULATORS
 }

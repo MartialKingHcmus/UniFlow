@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local-only TV3 workflow. Run from any directory; no Cloud deployment.
+# TV3 emulator workflow and explicit cloud phone builds. No Cloud deployment.
 set -euo pipefail
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
@@ -104,21 +104,41 @@ JS
     "${adb_cmd[@]}" get-state
     node firebase/tests/emulator-smoke.mjs --seed
     fixture
-    (cd android && bash ./gradlew assembleDebug -PfirebaseEmulatorHost=127.0.0.1)
+    (cd android && bash ./gradlew assembleDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1)
     for port in 9099 8080 5001; do "${adb_cmd[@]}" reverse "tcp:$port" "tcp:$port"; done
     "${adb_cmd[@]}" install -r android/app/build/outputs/apk/debug/app-debug.apk
     "${adb_cmd[@]}" shell am force-stop vn.hcmus.uniflow
     "${adb_cmd[@]}" shell am start -n vn.hcmus.uniflow/.MainActivity
     printf '%s\n' 'Sign in: a@abc.cc / 12345678. Keep the USB cable connected and the services terminal running.'
     ;;
+  cloud-phone)
+    node --input-type=module <<'JS'
+import fs from 'node:fs';
+const path = 'android/app/google-services.json';
+if (!fs.existsSync(path)) throw new Error(`Download your Firebase Android config to ${path} first.`);
+const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+const project = config.project_info?.project_id;
+const client = config.client?.find(c => c.client_info?.android_client_info?.package_name === 'vn.hcmus.uniflow');
+if (!project || project.startsWith('demo-') || !client) throw new Error('Cloud config must name a real project and Android package vn.hcmus.uniflow.');
+console.log(`Cloud phone target: ${project}. This command does not deploy backend services or seed accounts.`);
+if (!client.oauth_client?.some(c => c.client_type === 3)) console.log('Google OAuth config is absent. Enable Google provider, register the signing SHA-1 and download an updated JSON for Google Sign-In.');
+JS
+    if [[ -n "${ANDROID_SERIAL:-}" ]]; then adb_cmd=(adb -s "$ANDROID_SERIAL"); else adb_cmd=(adb -d); fi
+    "${adb_cmd[@]}" get-state
+    (cd android && bash ./gradlew assembleDebug -PfirebaseEnvironment=cloud "-PfirebaseFunctionsRegion=${FIREBASE_FUNCTIONS_REGION:-us-central1}")
+    "${adb_cmd[@]}" install -r android/app/build/outputs/apk/debug/app-debug.apk
+    "${adb_cmd[@]}" shell am force-stop vn.hcmus.uniflow
+    "${adb_cmd[@]}" shell am start -n vn.hcmus.uniflow/.MainActivity
+    printf '%s\n' 'Cloud app opened. Use an account in the selected Firebase project; local demo accounts are separate.'
+    ;;
   test)
     ports_free
     prepare_backend
     npm test --prefix functions
     fixture
-    (cd android && bash ./gradlew assembleDebug testDebugUnitTest lintDebug -PfirebaseEmulatorHost=127.0.0.1)
+    (cd android && bash ./gradlew assembleDebug testDebugUnitTest lintDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1)
     exec "${firebase_cmd[@]}" emulators:exec --config firebase/firebase.json --only auth,firestore,functions --project demo-uniflow \
       'node firebase/tests/emulator-smoke.mjs && node firebase/tests/project-mvp-smoke.mjs'
     ;;
-  *) printf '%s\n' 'Usage: bash scripts/project-dev.sh services|phone|stop|test'; exit 2 ;;
+  *) printf '%s\n' 'Usage: bash scripts/project-dev.sh services|phone|cloud-phone|stop|test'; exit 2 ;;
 esac
