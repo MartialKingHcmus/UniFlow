@@ -92,6 +92,23 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article id="tv3-cloud-auth">
+        <figure>
+          <a href="images/tv3/cloud-auth.png"><img src="images/tv3/cloud-auth.png" alt="UniFlow bản Cloud trên máy thật: Google Sign-In khả dụng, form email và mật khẩu" loading="lazy"></a>
+          <figcaption>Ảnh thật trước khi đăng nhập; không chứa tài khoản cá nhân hoặc dữ liệu demo dựng lại.</figcaption>
+        </figure>
+        <div>
+          <h3>Cloud debug · Google Sign-In và form Auth</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>b14a2409a86dd01d68425ba52cff817f3d6dfecb, 13/12/2026. Realme RMX5062 / Android 16, JDK 25, SDK 37. Firebase test riêng; root JSON và SHA-1 đã khớp, có Android + web OAuth client. Không commit JSON.</dd></div>
+            <div><dt>Các bước</dt><dd>Build/lint/JVM và APK test với -PfirebaseEnvironment=cloud; kiểm tra project_id trong resource được sinh và cờ emulator=false; adb install -r, mở MainActivity, chụp màn hình. Chạy hai lớp ProjectFormsTest và AuthScreenTest bằng am instrument, rồi mở lại app chính. Chủ điện thoại tự chọn tài khoản Google.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Bản Cloud dùng root config dù có fixture demo trong src/debug. Google token được đổi qua Firebase Auth; hủy chooser không gửi đăng nhập. Thiếu OAuth thì chỉ tắt hành động Google. Project form giữ validation, bản nháp và chặn bản sửa cũ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cloud build/lint qua, 30 JVM test qua. Android TestRunner trên máy thật báo 13 tests, 0 failed, 0 ignored (9 Project + 4 Auth cô lập). Host ADB ghi log bị ngắt; kết quả cuối được thu trực tiếp từ log TestRunner của tiến trình kiểm thử. Ảnh xác nhận Google button khả dụng. Người dùng xác nhận Google Sign-In thật thành công; quan sát được hành động Đăng xuất và màn Project danh sách trống. Các test Auth dùng fake calls, không thay thế kết quả đăng nhập thật này.</dd></div>
+            <div><dt>Kiểm tra chế độ local</dt><dd>Build và JVM test lại với firebaseEnvironment=emulator thành công; resource chọn demo-uniflow và cờ emulator=true. Cloud và local không dùng chung tài khoản demo.</dd></div>
+            <div><dt>Giới hạn</dt><dd>GET endpoint projectCommand ở region us-central1 của project test trả HTTP 404. CLI chưa đăng nhập nên chưa xác minh được deployment ở region khác; chưa deploy Functions/Rules/indexes hoặc đổi billing. Luồng tạo/sửa Project trên Cloud và kiểm thử nhiều tài khoản vẫn cần backend đúng region. Không chụp tài khoản Google hoặc nội dung cá nhân sau đăng nhập.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article class="text-only" id="tv3-project-input-ux">
         <div>
           <h3>Project · Mobile forms, Kanban và validation</h3>
@@ -101,7 +118,7 @@
             <div><dt>Các bước</dt><dd>Trong android/: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest -PfirebaseEmulatorHost=127.0.0.1. Thử connectedDebugAndroidTest trên điện thoại; tiếp đó thử cài lại APK chính bằng adb install -r.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Build/lint/test qua; input sai được chặn tại app. Form cuộn được khi bật bàn phím, giữ bản nháp, xác nhận trước khi bỏ thay đổi. Không gửi bản sửa khi vai trò/phiên bản thay đổi. Kanban trên điện thoại có thẻ rộng và chọn trạng thái.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>Build APK chính và APK test thành công, lint qua, 26 JVM test qua (0 failed/error/skipped). Validation có ca Unicode, giới hạn độ dài, số giờ, mã mời, checklist, ngày/múi giờ và tìm kiếm tiếng Việt. Chín Compose interaction test đã biên dịch; chưa thực thi thành công trên máy.</dd></div>
-            <div><dt>UI — Chưa kiểm tra</dt><dd>Máy từ chối cài APK test với mã -99. Bộ chạy test đã gỡ bản app cũ; cài lại APK chính cũng trả về -99. Màn hình khóa và trình cài đặt đang cần thao tác trên máy. Chưa có ảnh app mới hoặc kết quả kiểm tra bàn phím, sáng/tối và xoay máy; không dùng mockup làm minh chứng. Dòng BUILD SUCCESSFUL của connected task không được tính là UI test qua.</dd></div>
+            <div><dt>UI lần kiểm tra trước — Chưa kiểm tra</dt><dd>Máy từ chối cài APK test với mã -99. Bộ chạy test đã gỡ bản app cũ; cài lại APK chính cũng trả về -99. Màn hình khóa và trình cài đặt đang cần thao tác trên máy. Chưa có ảnh app mới hoặc kết quả kiểm tra bàn phím, sáng/tối và xoay máy; không dùng mockup làm minh chứng. Dòng BUILD SUCCESSFUL của connected task không được tính là UI test qua.</dd></div>
             <div><dt>Kiểm tra tiếp</dt><dd>Mở khóa và xác nhận cài APK, chạy lại lớp ProjectFormsTest, sau đó scripts/project-dev.sh phone để cài/mở app chính. Chụp trạng thái thật của form validation và Kanban; bổ sung ảnh vào images/tv3/ với SHA nguồn mới nếu có sửa code.</dd></div>
           </dl>
         </div>

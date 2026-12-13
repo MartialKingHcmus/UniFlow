@@ -33,7 +33,7 @@ Project deadlines are supplied through this existing contract; automatic calenda
 event creation remains with TV1 and must use their opt-in contract.
 
 The Android Functions SDK uses the same named Firebase app as Auth and Firestore.
-Debug always uses `demo-uniflow`. Its host defaults to `10.0.2.2` for an AVD;
+Debug defaults to `demo-uniflow`; explicit Cloud debug is described in [Cloud testing](CLOUD_TESTING.md). Its host defaults to `10.0.2.2` for an AVD;
 `-PfirebaseEmulatorHost=127.0.0.1` selects USB forwarding for a physical phone.
 Release retains the foundation's configured cloud Firebase app. No Cloud deployment
 or billing change is included.
@@ -195,15 +195,40 @@ must match. Region is configuration, not a password. No deployment or cloud
 project switch was performed by this UX change. See
 [Firebase locations](https://firebase.google.com/docs/functions/locations).
 
-Google Sign-In is planned by the team, but this Project change does not implement
-shared Auth. For the real integration, the Auth owner needs Google provider enabled,
-the development signing SHA-1 registered, and an updated `google-services.json`
-including the web OAuth client ID (`default_web_client_id`). Firebase recommends
-Credential Manager and exchanging the Google ID token with Firebase Auth. An
-Admin service-account private key is not needed in the Android app. The existing
-debug build still uses demo emulators, so cloud configuration alone does not
-switch it to real Google accounts. See
-[Firebase Android Google Sign-In](https://firebase.google.com/docs/auth/android/google-signin).
+Google Sign-In is now integrated through Credential Manager and Firebase Auth.
+It requires Google provider enabled, the development signing SHA-1 registered,
+and an updated root `google-services.json` with the web OAuth client. Cloud debug
+is explicitly selected with `-PfirebaseEnvironment=cloud` or the `cloud-phone`
+script command. An Admin service-account private key is not needed in the Android
+app. See [Cloud testing](CLOUD_TESTING.md) for commands and remaining Cloud checks.
+
+## Cloud debug and device verification — 2026-12-13
+
+Source: `b14a2409a86dd01d68425ba52cff817f3d6dfecb`. The updated root JSON matched
+the Android package and debug signing SHA-1, and contained Android + web OAuth
+clients. Cloud generated resources were verified to select that project's config,
+not the coexisting ignored demo fixture; the build flag disabled emulators.
+A subsequent Emulator build selected `demo-uniflow` with emulators enabled.
+Both modes built and passed 30 JVM tests; Cloud lint and test APK compilation passed.
+
+The Cloud APK was installed with `adb install -r` and launched successfully on
+Realme RMX5062 / Android 16. The real signed-out screen showed an available Google
+button. The nine Project form tests and four isolated Auth UI tests then ran on
+the device; Android TestRunner reported **13 tests, 0 failed, 0 ignored**. The host
+ADB logging process was interrupted, so the final result was collected directly
+from that instrumentation process's TestRunner log. App installation was retained
+and MainActivity reopened afterward.
+
+These device tests use fake Auth calls and local form callbacks. They validate
+forms and UI behavior, not real Google consent/token exchange, shared Cloud Rules,
+backend deployment or the full multi-account MVP. The phone user subsequently selected their own Google account and confirmed
+a successful real sign-in. The signed-in logout action was also observed in the
+app; no personal account was selected by the agent. Firebase CLI could not list Functions because it was not authenticated;
+The signed-in Project screen loaded its empty list from Firestore. A read-only
+GET to the configured `us-central1` projectCommand endpoint returned HTTP 404,
+so Cloud Project writes cannot be verified until that callable is available in
+the configured region. Earlier installation failures above are
+historical and were resolved after the device accepted installation.
 
 ## Review and remaining integration
 
