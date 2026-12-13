@@ -46,5 +46,8 @@ jobs:
       - name: Grant execute permission for Gradle wrapper
         run: chmod +x gradlew
 
+      - name: Create demo Google Services config for debug CI
+        run: node ../firebase/tests/write-demo-google-services.mjs
+
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace

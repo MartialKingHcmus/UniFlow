@@ -877,7 +877,7 @@
     </style>
 </head>
 <body>
-<div style="position:sticky;top:0;z-index:9999;background:#7f1d1d;color:white;padding:12px;text-align:center;font-weight:bold">ARCHIVED v2.1 — lịch sử, không dùng để phân công hoặc triển khai. TV2 hiện là Huỳnh Vĩnh An; TV3 là Nguyễn Quốc Nam. Xem <a style="color:white;text-decoration:underline" href="../../index.html">handbook hiện hành</a>.</div>
+<div style="position:sticky;top:0;z-index:9999;background:#7f1d1d;color:white;padding:12px;text-align:center;font-weight:bold">ARCHIVED v2.1 — lịch sử, không dùng để phân công hoặc triển khai. TV2 hiện là Huỳnh Vĩnh An; TV3 là Nguyễn Quốc Nam. Xem <a style="color:white;text-decoration:underline" href="../../index.html">handbook hiện hành</a> và <a style="color:white;text-decoration:underline" href="../../members/tv3-project.html#meeting-minutes">phạm vi biên bản họp AI hiện hành của TV3</a>.</div>
 
     <!-- Sticky Header -->
     <header class="header-sticky">
@@ -1951,7 +1951,8 @@
 
                 <div class="ai-grid">
                     <div class="ai-card">
-                        <div class="ai-card-title">1. Quyết Định Thiết Kế Thực Tế (Bỏ AI Meeting & Voice Message)</div>
+                        <div class="ai-card-title">1. Quyết định cũ của v2.1 (Bỏ AI Meeting &amp; Voice Message)</div>
+                        <p><strong>Phạm vi hiện hành:</strong> <a href="../../members/tv3-project.html#meeting-minutes">TV3 F3.11</a> đã có kế hoạch biên bản họp từ transcript. Nội dung dưới đây lưu lại quyết định của bản cũ.</p>
                         <p><strong>Lý do bỏ AI Meeting & Voice Message:</strong> Xử lý ghi âm và voice message trên Android đòi hỏi cấp quyền RECORD_AUDIO phức tạp, nén file âm thanh lớn gây tốn băng thông, Speech-to-Text tiếng Việt kỹ thuật rất dễ nhận diện sai. Việc lược bỏ giúp nhóm tập trung hoàn thiện 100% trải nghiệm chat text thời gian thực.</p>
                         <p style="margin-top: 6px;"><strong>Giải pháp thay thế ưu việt – AI Chat Digest:</strong> Sinh viên trao đổi chủ yếu qua tin nhắn chat. AI tự động tóm tắt các luồng tin nhắn thảo luận trong ngày thành danh sách gạch đầu dòng rõ ràng.</p>
                     </div>
@@ -2883,7 +2884,7 @@ feature/academic/ (hoặc feature/learning, feature/project, feature/collaborati
                     <span class="flow-arrow">➔</span>
                     <div class="flow-step"><span class="flow-step-num">3</span> Xử lý conflict tại máy mình & Chạy test</div>
                     <span class="flow-arrow">➔</span>
-                    <div class="flow-step"><span class="flow-step-num">4</span> Tạo PR lên <code>develop</code> kèm ảnh chụp</div>
+                    <div class="flow-step"><span class="flow-step-num">4</span> Tạo PR lên <code>develop</code> kèm kết quả kiểm tra và minh chứng</div>
                     <span class="flow-arrow">➔</span>
                     <div class="flow-step"><span class="flow-step-num">5</span> 1 Thành viên khác review ➔ Merge</div>
                 </div>
@@ -2915,13 +2916,13 @@ feature/academic/ (hoặc feature/learning, feature/project, feature/collaborati
                         <span>🎨</span> <strong>7. Đủ 4 UI States:</strong> Có màn hình Loading, Success, Empty, Error đầy đủ.
                     </div>
                     <div style="background: white; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; align-items: center; gap: 8px;">
-                        <span>📱</span> <strong>8. Test thiết bị:</strong> Đã chạy thử nghiệm trên máy ảo hoặc máy thật không bị crash.
+                        <span>📱</span> <strong>8. Test thiết bị:</strong> Nếu thay đổi UI, chạy thử luồng liên quan trên máy ảo hoặc máy thật.
                     </div>
                     <div style="background: white; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; align-items: center; gap: 8px;">
                         <span>👁️</span> <strong>9. Review chéo:</strong> Có ít nhất 1 thành viên khác xem và đồng ý PR.
                     </div>
                     <div style="background: white; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; align-items: center; gap: 8px;">
-                        <span>📝</span> <strong>10. Mô tả PR rõ ràng:</strong> Đính kèm ảnh chụp màn hình UI tính năng vừa làm.
+                        <span>📝</span> <strong>10. Minh chứng PR:</strong> Ghi các bước và kết quả kiểm tra. Nếu đổi UI, cập nhật mục của mình tại <code>docs/reports/pr-evidence/index.html</code> và commit ảnh chụp app thật trong <code>docs/reports/pr-evidence/images/tvN/</code>. Với PR không đổi UI, kèm kết quả test.
                     </div>
                 </div>
             </div>
