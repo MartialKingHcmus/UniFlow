@@ -1,11 +1,41 @@
 # Team ownership
 
-| ID | MSSV | Member | Kotlin package | GitHub user | Status |
-|---|---|---|---|---|---|
-| TV1 | 24120194 | Võ Minh Khoa | feature.academic | pending | confirmed business owner |
-| TV2 | 24120162 | Huỳnh Vĩnh An | feature.learning | pending | confirmed business owner; FileRepository, Web Upload |
-| TV3 | 24120098 | Nguyễn Quốc Nam | feature.project | pending | confirmed business owner |
-| TV4 | 24120056 | Trương Lê Vũ Hoàng | feature.performance | pending | confirmed business owner |
-| TV5 | 24120284 | Trần Tiến Đạt | feature.career | pending | confirmed business owner |
+**Võ Minh Khoa (TV1) is UniFlow's Tech Lead and Firebase Foundation owner.** He owns architecture and engineering standards, integration environments, CI/CD and PR quality. He approves changes to shared code and infrastructure. Feature owners own implementation, business validation, tests and delivery evidence in their packages.
 
-Shared responsibility proposals: TV1 notification/reminder with TV3/5; TV2 file and Gemini client with TV1/3; TV3 project authorization with Tech Lead; TV4 course/semester and academic summary with TV1/2/3/5; TV5 opportunity polling with TV1. Root navigation, design system, Firebase config and rules need a **named Tech Lead**. Auth and backend owner remain pending assignment. P2 payment remains unassigned. Business owners may edit their feature package; shared changes need PR review by owner and consumers. CODEOWNERS cannot enforce review until actual GitHub usernames are supplied.
+| ID | Member | Kotlin package | Confirmed business ownership | GitHub username |
+|---|---|---|---|---|
+| TV1 | Võ Minh Khoa (24120194) | `feature.academic` | Academic Planner, Academic Events, Deadline | Pending confirmation |
+| TV2 | Huỳnh Vĩnh An (24120162) | `feature.learning` | Learning, File/Document, Web Upload | Pending confirmation |
+| TV3 | Nguyễn Quốc Nam (24120098) | `feature.project` | Project, Membership, Task | Pending confirmation |
+| TV4 | Trương Lê Vũ Hoàng (24120056) | `feature.performance` | Academic Performance, graduation planning, academic reference data | Pending confirmation |
+| TV5 | Trần Tiến Đạt (24120284) | `feature.career` | Career, Opportunities, Career event data | Pending confirmation |
+
+## Shared ownership and review
+
+Technical ownership covers path stewardship, design and approvals. Contract ownership covers the source of truth, semantics and producer obligations. Consumers review any change to the data or behavior they rely on. `PROPOSED` assignments are invitations for team confirmation and do not assign implementation work.
+
+| Shared area and paths | Technical owner | Business or contract owner | Required reviewers for an affected change |
+|---|---|---|---|
+| Core Android and Design System · `core/`, shared resources, Android manifest and Gradle | Khoa | Affected feature owners own their use of shared components | Khoa and affected feature owners |
+| Root Navigation · `MainActivity.kt`, `navigation/` | Khoa | Each TV owns destinations and route behavior inside its feature | Khoa and owners of affected routes |
+| Auth, Session, Profile · `core/auth/`, session wiring and profile contract | Khoa | Dedicated implementation owner **PENDING** | Khoa and affected consumers. Profile changes also require the profile producer once confirmed |
+| Firebase configuration · `.firebaserc`, `firebase/firebase.json`, `core/firebase/`, build-variant wiring | Khoa | Feature owners supply service requirements and integration test cases | Khoa and affected SDK/service consumers |
+| Firestore Rules and indexes · `firebase/firestore.rules`, `firebase/firestore.indexes.json` | Khoa | Each data producer supplies field and permission rules for its domain | Khoa, affected producers and consumers |
+| Storage Rules · `firebase/storage.rules` | Khoa | TV2 for file metadata and personal storage, TV3 for project membership | Khoa, TV2 and affected consumers. TV3 reviews project scope |
+| Cloud Functions · `functions/` | Khoa for shared governance and deployments | Function business rules belong to the respective features. Shared runtime implementation owner **PENDING** | Khoa, function producer and affected consumers |
+| CI/CD and PR policy · `.github/`, shared verification scripts | Khoa | Feature owners provide appropriate checks and evidence | Khoa and reviewers affected by the check or policy |
+| Shared models and repositories · `core/model/` | Khoa | Respective contract producer in the [contract matrix](CONTRACT_MATRIX.md) | Khoa, producer and affected consumers |
+| AI Gateway · `functions/src/ai/` | Khoa | TV2 coordinates the shared client with TV1/TV3 **PROPOSED**. Feature owners own their AI flows and fallback | Khoa, relevant AI producers and authorized data owners |
+| Notification · shared client, scheduling and outbox | Khoa | TV1 coordinates with TV3/TV5 **PROPOSED**. Event producers own their notification inputs | Khoa and affected event producers/consumers |
+
+| Cross-feature data | Business or contract ownership | Required consumer review when affected |
+|---|---|---|
+| Course/Semester | TV4 owns the academic domain. TV4 as canonical shared producer and mutation owner is **PROPOSED** for A06 | TV1, TV2, TV3 |
+| Academic Events/Deadline | TV1 owns the domain. Physical Deadline schema and shared event shapes are **PROPOSED** | Calendar, Dashboard and Reminder consumers, including TV3/TV5 for linked events |
+| Availability | TV1 provides the contract to TV3. Consent, revocation and fallback policy are **PROPOSED** | TV3 |
+| File/Document | TV2 owns file and Web Upload lifecycle. Project scope is **PROPOSED** with TV3 | TV3, TV4, TV5 |
+| Project/Membership/Task | TV3 owns project data, role rules and task behavior | TV1/TV5 for summaries and linked events, TV2 for project files |
+| Academic Summary | TV4 owns the derived academic data | TV5 |
+| Career/Linked Event | TV5 owns application and opportunity data and its emitted events. TV1 owns Calendar aggregation. Shared update/delete/opt-in behavior is **PROPOSED** | TV1 and TV5, plus TV3 for project event integration when affected |
+
+See [review rules](GIT_WORKFLOW.md) for mixed-scope changes and [open decisions](../architecture/DECISIONS.md) for pending assignments. The GitHub handles for all five members still need confirmation. The repository currently has a comment-only [CODEOWNERS](../../.github/CODEOWNERS).
