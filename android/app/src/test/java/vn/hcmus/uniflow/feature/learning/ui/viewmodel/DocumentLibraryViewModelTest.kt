@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -205,9 +206,10 @@ class DocumentLibraryViewModelTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
             val vm = createViewModel(behaviorProvider = { behavior }, scope = scope)
-            val effects = mutableListOf<DocumentLibraryEffect>()
+            val effects = Channel<DocumentLibraryEffect>(Channel.UNLIMITED)
+            suspend fun nextEffect() = withTimeout(5000) { effects.receive() }
             val collector = launch(Dispatchers.Unconfined) {
-                vm.effects.collect { effects.add(it) }
+                vm.effects.collect { effects.send(it) }
             }
 
             // Invalid upload shows Snackbar and keeps Success intact
@@ -222,13 +224,13 @@ class DocumentLibraryViewModelTest {
                 )
             )
             assertTrue(vm.uiState.value is DocumentLibraryUiState.Success)
-            assertTrue(effects.last() is DocumentLibraryEffect.ShowSnackbar)
+            assertTrue(nextEffect() is DocumentLibraryEffect.ShowSnackbar)
 
             // Failed delete shows Retry snackbar without crashing main list
             val targetDoc = MockSeed.documents.first { it.documentId == "doc_001" }
             vm.onEvent(DocumentLibraryUiEvent.RequestDelete(targetDoc))
             vm.onEvent(DocumentLibraryUiEvent.ConfirmDelete("doc_001"))
-            val snackbar = effects.last() as DocumentLibraryEffect.ShowSnackbar
+            val snackbar = nextEffect() as DocumentLibraryEffect.ShowSnackbar
             assertEquals("Thử lại", snackbar.actionLabel)
             assertEquals("doc_001", snackbar.retryDeleteDocumentId)
             assertTrue(vm.uiState.value is DocumentLibraryUiState.Success)
@@ -236,12 +238,15 @@ class DocumentLibraryViewModelTest {
             // Retry delete succeeds once failDelete is cleared
             behavior = behavior.copy(failDelete = false)
             vm.onEvent(DocumentLibraryUiEvent.RetryDelete("doc_001"))
+            // DELETING already hides the row. Wait for storage deletion before navigating.
+            assertEquals(DocumentLibraryEffect.ShowSnackbar("Đã xóa tài liệu"), nextEffect())
             val afterDelete = vm.uiState.value as DocumentLibraryUiState.Success
             assertEquals(4, afterDelete.documents.size)
+            assertTrue(afterDelete.documents.none { it.documentId == "doc_001" })
 
             // Document click emits viewer navigation effect
             vm.onEvent(DocumentLibraryUiEvent.DocumentClicked("doc_002"))
-            assertEquals(DocumentLibraryEffect.NavigateToDocumentViewer("doc_002"), effects.last())
+            assertEquals(DocumentLibraryEffect.NavigateToDocumentViewer("doc_002"), nextEffect())
             collector.cancel()
         } finally {
             scope.cancel()
