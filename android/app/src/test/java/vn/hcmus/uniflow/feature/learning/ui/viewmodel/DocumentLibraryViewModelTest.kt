@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import vn.hcmus.uniflow.core.storage.UploadState
 import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
@@ -163,6 +165,35 @@ class DocumentLibraryViewModelTest {
             vm.onEvent(DocumentLibraryUiEvent.RetryLoad)
             val recovered = vm.uiState.value as DocumentLibraryUiState.Success
             assertEquals(5, recovered.documents.size)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `immediate launch tracks a failed upload and retries the same document`() = runBlocking {
+        var behavior = FakeBehavior(failUpload = true, delayMs = 0L, uploadStepDelayMs = 0L)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val vm = createViewModel(behaviorProvider = { behavior }, scope = scope)
+            val bytes = "sample".toByteArray()
+            val input = SelectedUploadInput("sample.txt", "text/plain", bytes.size.toLong(), bytes) {
+                ByteArrayInputStream(bytes)
+            }
+            vm.onEvent(DocumentLibraryUiEvent.UploadSelected(input))
+            val failed = withTimeout(5000) {
+                vm.uiState.first { it.uploads.singleOrNull()?.state is UploadState.Failed }
+            }
+            val id = failed.uploads.single().documentId
+            behavior = behavior.copy(failUpload = false)
+            vm.onEvent(DocumentLibraryUiEvent.RetryUpload(id))
+            withTimeout(5000) {
+                vm.uiState.first { state ->
+                    state is DocumentLibraryUiState.Success && state.uploads.isEmpty() &&
+                        state.documents.singleOrNull { it.documentId == id }?.fileName == input.fileName
+                }
+            }
+            Unit
         } finally {
             scope.cancel()
         }
