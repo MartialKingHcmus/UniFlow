@@ -107,3 +107,10 @@ The native screenshots viewed during development were not added as final PR
 images because the last dialog-bar change still needs an unlocked-device visual
 check. See the latest TV3 evidence entry for this limitation. These checks do not
 deploy or prove the Project callable backend on Cloud.
+
+
+After the develop merge at `ab6cd0c`, a new device settings attempt timed out at
+the initial UI and was then stopped at Nam's request because automated screen
+changes were disruptive. No device automation should be restarted without a new
+request. The 52 merged-source JVM tests, Cloud build and lint passed; those checks
+do not close the pending settings/device acceptance.

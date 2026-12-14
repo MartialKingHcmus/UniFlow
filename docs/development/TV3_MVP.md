@@ -237,3 +237,33 @@ the project schema need Khoa/Tech Lead and consumer review before merging. An's
 FileRepository/storage-role contract is still required for P1 attachments; no
 Storage Rules or another owner's feature package was changed. Cloud deployment
 and production permission/quota review are separate from the tested local suite.
+
+
+## Develop synchronization — 2026-12-14
+
+Merge commit: `ab6cd0cb05804fdb24a8cf5c780b9fdc87391b7b`.
+Develop base: `af1574babcdaa6f16821d492824775fa29e8e7b6`.
+The merge preserves the history of both branches. It brings in TV2's mock My
+Courses screen, its document-library navigation, and Foundation v1 governance.
+
+Four conflicts were resolved: README, LearningPlaceholderScreen, Firebase
+Foundation guide and Project schema. Learning's courseId/back callback interface
+was retained with localized placeholder labels. The root Learning tab also stays
+selected for its nested document-library route. Foundation ownership and review
+rules were retained; the Project document distinguishes implemented P0 behavior
+from proposed archive/revocation fields. The private Cloud-debug option remains
+an explicitly selected feature-branch extension requiring shared review.
+
+On this merged source, Cloud app/test APK build and lint passed. All 52 JVM tests
+passed with zero failures/errors/skips, including the newly merged Learning tests.
+`python scripts/verify_site.py` passed. No Cloud deployment was performed.
+
+The merged Cloud APK was installed with `adb install -r` on the connected Realme
+RMX5062 / Android 16 and MainActivity launched successfully. A settings device
+check timed out waiting for the initial UI; the next case was interrupted after
+Nam asked to stop automated screen changes. Automated device testing was stopped
+and the test app process closed. Those settings checks and runtime screenshots
+are not reported as passed on this merge. TV2's My Courses screen still uses its
+own mock data and inherited Vietnamese UI; this merge does not make it a Firebase
+course producer. Shared feature/contract review remains required before merging
+the PR to develop.

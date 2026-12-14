@@ -145,6 +145,18 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-develop-sync">
+        <div>
+          <h3>Đồng bộ develop · Kiểm tra bản tích hợp</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>ab6cd0cb05804fdb24a8cf5c780b9fdc87391b7b, merge develop af1574babcdaa6f16821d492824775fa29e8e7b6; 14/12/2026. JDK 25, SDK 37, debug Cloud; Realme RMX5062 / Android 16.</dd></div>
+            <div><dt>Phạm vi</dt><dd>Giữ màn My Courses/mock của TV2, route thư viện theo courseId và nút quay lại; giữ Project, Auth và settings của TV3. Xử lý 4 conflict tài liệu/placeholder; tab Học tập vẫn được chọn khi mở route con. Giữ Foundation v1 và phân biệt implementation P0 với schema đích.</dd></div>
+            <div><dt>Kiểm tra trên máy tính</dt><dd>assembleDebug, testDebugUnitTest, lintDebug, assembleDebugAndroidTest với firebaseEnvironment=cloud đều thành công. 52 JVM test qua, không failure/error/skip. scripts/verify_site.py qua. Không còn unmerged file hoặc conflict marker trong các file đã giải quyết.</dd></div>
+            <div><dt>Thiết bị</dt><dd>adb install -r thành công, MainActivity launch Status: ok. Ca settings tiếp theo timeout ở UI đầu vào; ca còn lại bị dừng khi Nam yêu cầu ngừng tự chuyển màn hình. Đã dừng tiến trình test. Không ghi nhận hai ca này là pass, không tự chạy lại hoặc chụp màn hình sau yêu cầu dừng.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Runtime smoke My Courses/thư viện và ảnh bản merge chưa được xác nhận đầy đủ. My Courses vẫn là mock và còn chuỗi Việt được mang từ develop. Cloud Project callable deployment không thuộc lần đồng bộ này. Shared changes cần Khoa và owner/consumer liên quan review.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article class="text-only" id="tv3-compact-settings">
         <div>
           <h3>Compact UI · Ngôn ngữ, theme và định dạng</h3>
