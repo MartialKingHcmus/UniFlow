@@ -1,5 +1,7 @@
 # Architecture and Foundation decisions
 
+> A02 decision history. See the [Decision Register](DECISION_REGISTER.md) for v1.0 decisions and their merge condition. Historical statuses below apply to the A02 snapshot.
+
 ## Confirmed in A02
 
 | Decision | Status |
