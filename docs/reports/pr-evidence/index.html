@@ -141,6 +141,79 @@
           </dl>
         </div>
       </article>
+      <article id="tv2-f202-library-course">
+        <figure>
+          <a href="images/tv2/f202-library-course.png">
+            <img src="images/tv2/f202-library-course.png" alt="Năm tài liệu của môn CSC13009 trong chế độ minh họa." loading="lazy">
+          </a>
+          <figcaption>Năm tài liệu của môn CSC13009 trong chế độ minh họa.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Thư viện theo môn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>a42ae27</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Learning, chọn CSC13009, quay lại rồi mở CSC13002.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mỗi môn chỉ hiển thị tài liệu READY của người dùng hiện tại thuộc môn đó.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>CSC13009 có 5 tài liệu, gồm Chuong_01_Jetpack_Compose.pdf. CSC13002 có Clean_Architecture_Slide.pdf. Hai tệp không xuất hiện chéo giữa hai môn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f202-library-search">
+        <figure>
+          <a href="images/tv2/f202-library-search.png">
+            <img src="images/tv2/f202-library-search.png" alt="Kết quả tìm kiếm với từ khóa stateflow." loading="lazy">
+          </a>
+          <figcaption>Kết quả tìm kiếm với từ khóa stateflow.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tìm theo tên tài liệu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>a42ae27</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, nhập <code>stateflow</code> rồi ẩn bàn phím.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tìm theo tên không phân biệt chữ hoa và chữ thường.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chỉ còn Ghi_chu_StateFlow_Coroutines.txt.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-mock-upload-ready">
+        <figure>
+          <a href="images/tv2/f203-mock-upload-ready.png">
+            <img src="images/tv2/f203-mock-upload-ready.png" alt="Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009." loading="lazy">
+          </a>
+          <figcaption>Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tải tệp TXT lên bộ nhớ đệm</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>89fe978</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, mở Downloads và chọn <code>uniflow-demo-upload.txt</code> (50 byte).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Sau khi sao chép vào cache, tệp xuất hiện trong danh sách READY.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt trong thư viện. Không gửi tệp lên Firebase Storage.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-oversize">
+        <figure>
+          <a href="images/tv2/f203-oversize.png">
+            <img src="images/tv2/f203-oversize.png" alt="Thông báo giới hạn dung lượng khi chọn tệp TXT 26 MiB." loading="lazy">
+          </a>
+          <figcaption>Thông báo giới hạn dung lượng khi chọn tệp TXT 26 MiB.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Từ chối tệp quá lớn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>89fe978</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn Tải lên rồi chọn <code>uniflow-oversize.txt</code> (26 MiB).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Báo lỗi khi tệp vượt giới hạn tạm thời 25 MiB và giữ nguyên danh sách.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng báo vượt giới hạn dung lượng. Tệp 26 MiB không xuất hiện trong danh sách và tệp TXT hợp lệ vẫn còn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra tại <code>89fe978</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 61/61 unit test đạt, lint có 6 cảnh báo cũ. Test ViewModel xác nhận thử lại sau lỗi upload giữ nguyên mã tài liệu.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
