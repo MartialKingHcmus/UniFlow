@@ -92,6 +92,20 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-compact-settings">
+        <div>
+          <h3>Compact UI · Ngôn ngữ, theme và định dạng</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>274f020363e9657a880852372594a53a18b9aad5, nền settings df49bd1; 14/12/2026. Realme RMX5062 / Android 16, JDK 25, SDK 37; debug Cloud. Nhóm setting đã được Nam duyệt trong cuộc trò chuyện.</dd></div>
+            <div><dt>Thay đổi</dt><dd>Header và empty state gọn, danh sách dự án phẳng, bớt khung và padding; điều hướng chính một hàng. Nút Cài đặt cho Việt/Anh/hệ thống, Sáng/Tối/hệ thống, Gọn/Tiêu chuẩn, định dạng ngày và giờ 12/24h. Tài khoản xem email và xác nhận trước đăng xuất. Tùy chọn lưu bằng DataStore; locale dùng AppCompat.</dd></div>
+            <div><dt>Các bước</dt><dd>Gradle assembleDebug, testDebugUnitTest, lintDebug, assembleDebugAndroidTest với firebaseEnvironment=cloud; build thêm bản emulator; adb install -r và mở MainActivity. Chạy ProjectFormsTest, AuthScreenTest, AccountSettingsTest và SettingsFlowTest qua am instrument trên máy.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>UI gọn nhưng giữ vùng bấm 48dp và cỡ chữ hệ thống. Đổi ngôn ngữ không mất bản nháp; setting còn sau Activity recreation. Theme Sáng/Tối thay đổi màu bề mặt và màu icon thanh hệ thống; ngày/giờ hiển thị theo lựa chọn, timestamp/backend payload được giữ đúng hợp đồng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build Cloud/Emulator và APK test thành công; lint qua; 35 JVM test qua, 0 failed/error/skipped. 14 test UI form/Auth/tài khoản giả qua. Mở được danh sách Project compact và settings; chọn Sáng thủ công đổi màu bề mặt và hiển thị giá trị đã chọn. Đã sửa icon thanh hệ thống của dialog theo theme sau kiểm tra ảnh.</dd></div>
+            <div><dt>Chưa kiểm tra bản cuối</dt><dd>Hai ca MainActivity settings chưa có kết quả cuối: máy khóa màn hình giữa lần chạy tiếp. Test đã bổ sung giữ sáng riêng Activity kiểm thử và dọn cờ đó sau test, không sửa timeout hệ thống. Chờ mở khóa để xác nhận persistence, đổi locale với bản nháp và ảnh Light/Dark cuối; không lấy ảnh trung gian hoặc mockup làm minh chứng bản cuối.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Không ghi dữ liệu Project lên Cloud trong các test này. Backend callable Cloud là hạng mục độc lập. Chưa triển khai avatar/tên hồ sơ, thông báo hoặc đồng bộ preferences theo tài khoản. Xem docs/development/UI_SETTINGS.md.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article id="tv3-cloud-auth">
         <figure>
           <a href="images/tv3/cloud-auth.png"><img src="images/tv3/cloud-auth.png" alt="UniFlow bản Cloud trên máy thật: Google Sign-In khả dụng, form email và mật khẩu" loading="lazy"></a>
