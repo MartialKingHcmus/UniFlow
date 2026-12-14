@@ -123,7 +123,7 @@ private fun Choice(label: String, value: String?, options: List<Pair<String?, St
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeadlineField(value: String, change: (String) -> Unit, enabled: Boolean, projectDeadline: Long? = null) {
+internal fun DeadlineField(value: String, change: (String) -> Unit, enabled: Boolean, projectDeadline: Long? = null) {
     val strings = LocalResources.current
     var showDate by rememberSaveable { mutableStateOf(false) }
     var pendingDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -271,7 +271,11 @@ internal fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Works
         if (!permitted) Text(strings.getString(R.string.editor_task_denied), color = MaterialTheme.colorScheme.error)
         Field(strings.getString(R.string.editor_task_name), title, { title = it }, "task-title", titleError, enabled = manager && !state.busy, required = true, maxLength = ProjectInput.TITLE_LIMIT)
         Field(strings.getString(R.string.editor_task_description), description, { description = it }, "task-description", descriptionError, enabled = manager && !state.busy, lines = 3, maxLength = ProjectInput.DESCRIPTION_LIMIT)
-        Choice(strings.getString(R.string.project_status_choose), status, TaskStatus.entries.map { it.name to it.uiLabel() }, { status = it!! }, enabled = !state.busy && permitted)
+        val statuses = TaskStatus.entries.filter { next ->
+            !task.reviewRequired || if (!manager && task.status == TaskStatus.DONE) next == TaskStatus.DONE
+            else (next != TaskStatus.DONE || task.status == TaskStatus.DONE) && (next != TaskStatus.REVIEW || task.status == TaskStatus.REVIEW)
+        }
+        Choice(strings.getString(R.string.project_status_choose), status, statuses.map { it.name to it.uiLabel() }, { status = it!! }, enabled = !state.busy && permitted)
         if (manager) {
             Choice(strings.getString(R.string.editor_priority), priority, listOf("LOW" to strings.getString(R.string.editor_low), "MEDIUM" to strings.getString(R.string.editor_medium), "HIGH" to strings.getString(R.string.editor_high)), { priority = it!! }, enabled = !state.busy)
             Choice(strings.getString(R.string.editor_assign), assignee, listOf(null to strings.getString(R.string.project_unassigned)) + workspace.members.map { it.uid to it.email.ifBlank { it.uid } }, { assignee = it }, !state.busy, assigneeError)

@@ -111,12 +111,25 @@ fun ProjectScreen(vm: ProjectViewModel) {
         } else if (workspace != null) {
             Text(workspace.project.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones).forEach { (key, label) ->
+                listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones,
+                    "planning" to R.string.p1_planning, "meetings" to R.string.p1_meetings, "delivery" to R.string.p1_delivery, "insights" to R.string.p1_insights).forEach { (key, label) ->
                     FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) })
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
+                    "planning", "meetings", "delivery", "insights" -> {
+                        if (state.p1Loading) CircularProgressIndicator()
+                        else if (state.p1Error != null) {
+                            Text(strings.getString(state.p1Error!!), color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) }
+                        } else when (tab) {
+                            "planning" -> PlannerPanel(vm, state, workspace, manager)
+                            "meetings" -> MeetingsPanel(vm, state, workspace, manager)
+                            "delivery" -> DeliveryPanel(vm, state, workspace, manager)
+                            "insights" -> InsightsPanel(vm, state, workspace, now)
+                        }
+                    }
                     "overview" -> {
                         Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -223,7 +236,9 @@ fun ProjectScreen(vm: ProjectViewModel) {
                 Text(strings.getString(R.string.project_assignee_label, workspace.members.firstOrNull { it.uid == live.assigneeUid }?.email ?: strings.getString(R.string.project_unassigned)))
                 Text(strings.getString(R.string.project_due_label, dateText(live.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
                 live.checklist.forEach { Text("${if (it.done) "✓" else "○"} ${it.title}") }
-                if (manager || live.assigneeUid == vm.uid) Button(shape = RoundedCornerShape(8.dp), onClick = { task = live; editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_update_task)) }
+                if (!state.p1Loading && state.p1Error == null) TaskCollaboration(vm, state, workspace, live, manager)
+                else state.p1Error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error) }
+                if ((manager || live.assigneeUid == vm.uid) && !(live.reviewRequired && live.status == TaskStatus.REVIEW)) Button(shape = RoundedCornerShape(8.dp), onClick = { task = live; editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_update_task)) }
                 if (manager) TextButton(onClick = { editor = null; confirmation = Confirmation(strings.getString(R.string.project_delete_task_confirm, live.title), "deleteTask", mapOf("id" to live.id, "version" to live.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete_task)) }
                 Text(strings.getString(R.string.project_recent_history), style = MaterialTheme.typography.titleMedium)
                 workspace.history.filter { it.taskId == live.id }.take(15).forEach { log ->
