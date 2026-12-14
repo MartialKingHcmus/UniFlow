@@ -189,7 +189,7 @@
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F2.03</dd></div>
             <div><dt>Commit và môi trường</dt><dd><code>89fe978</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
-            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, mở Downloads và chọn <code>uniflow-demo-upload.txt</code> (50 byte).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, mở Downloads và chọn <code>uniflow-demo-upload.txt</code> (49 byte trong ảnh cập nhật, 50 byte ở lần kiểm tra ban đầu).</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Sau khi sao chép vào cache, tệp xuất hiện trong danh sách READY.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt trong thư viện. Không gửi tệp lên Firebase Storage.</dd></div>
           </dl>
@@ -213,7 +213,8 @@
           </dl>
         </div>
       </article>
-      <p>Kiểm tra tại <code>89fe978</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 61/61 unit test đạt, lint có 6 cảnh báo cũ. Test ViewModel xác nhận thử lại sau lỗi upload giữ nguyên mã tài liệu.</p>
+      <p>Các commit và môi trường ghi ở F2.02 và F2.03 là của lần kiểm tra ban đầu. Bốn ảnh được cập nhật tại <code>e2adcd0</code>. Mã ứng dụng trong <code>android/app/src/main</code> không đổi từ <code>89fe978</code>.</p>
+      <p>Kiểm tra tại <code>e2adcd0</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --no-daemon --console=plain</code>. Build thành công, 61/61 unit test đạt, lint có 6 cảnh báo cũ. Test ViewModel xác nhận thử lại sau lỗi upload giữ nguyên mã tài liệu và chờ xóa thành công trước khi kiểm tra điều hướng.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
