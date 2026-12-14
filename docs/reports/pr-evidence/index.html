@@ -216,7 +216,7 @@
           <div><dt>Mã nguồn và biến thể local</dt><dd>Mã nền local <code>af2420c78fe2d5dc0efc72eb390d8b5135f2be64</code>. Khi thử máy thật, FirebaseServices.kt đổi host 10.0.2.2 → 127.0.0.1; debug_network_security_config.xml cho phép cleartext tại 127.0.0.1. Hai thay đổi chưa commit, chỉ phục vụ USB reverse tới Auth 9099 và Firestore 8080 của demo-uniflow. Bản commit nguyên gốc vẫn dùng địa chỉ AVD 10.0.2.2. Muốn giữ cấu hình máy thật trong PR cần Tech Lead review.</dd></div>
           <div><dt>Giới hạn đối chiếu APK</dt><dd>APK cài trên điện thoại version 1.0, lastUpdateTime do Android báo: 13/12/2026 22:24:02. SHA-256 APK đã đọc từ thiết bị: <code>379ea777249d7225a50b7e4f3bdcc53136aa483ea78898ffb08ea71eb7c67f11</code>. APK build local lúc 17:29 có hash khác, nên không dùng kết quả đó để khẳng định artefact điện thoại trùng chính xác. Ảnh không chứa SHA; provenance là mã nền local + 2 thay đổi cấu hình đã nêu, chưa phải xác nhận binary trùng commit sạch.</dd></div>
           <div><dt>Dữ liệu</dt><dd>Đăng nhập hiển thị tài khoản demo a@abc.cc; CareerServiceLocator vẫn dùng InMemoryCareerDataSource và UID phát triển, FakeAcademicSummaryRepository (GPA 3,65/4; ĐRL 85; 92 tín chỉ), fake File/ProjectRepository. Nhãn ELIGIBLE chỉ đối chiếu những tiêu chí cấu trúc mẫu, không phải xét duyệt thật hoặc xác minh dữ liệu học vụ TV4.</dd></div>
-          <div><dt>UI chưa có minh chứng</dt><dd>Đã bổ sung ảnh kết quả Skill Gap → Roadmap, chọn tổ hợp CNTT/Năm 2 và giữ UNKNOWN khi bật Ẩn không đủ ĐK. Còn thiếu bằng chứng UI cho bấm thêm kỹ năng nhiều lần không sinh trùng; xác nhận toàn danh sách khi loại thực tập/INELIGIBLE; deadline null xếp sau; bật lại sự kiện nhiều lần không nhân đôi; xóa/đổi thứ tự bước và các case biên khác. Khác thang GPA/null/chứng chỉ hết hạn còn dựa vào unit test; ảnh không thay thế kiểm chứng tích hợp TV1/TV4, thu hồi quyền hay cách ly tài khoản.</dd></div>
+          <div><dt>UI chưa có minh chứng</dt><dd>Đã bổ sung ảnh kết quả Skill Gap → Roadmap, chọn tổ hợp CNTT/Năm 2 và giữ UNKNOWN khi bật Ẩn không đủ ĐK. Ngày 14/12/2026, TV5 xác nhận học bổng ĐRL 90 đã bị ẩn ở ảnh 13 so với ảnh 12; ảnh 15–17 là toàn bộ danh sách sau lọc từ trên xuống dưới, không còn thực tập Android. TV5 cũng xác nhận đã kiểm tra chống trùng và không thấy mục trùng ở bất kỳ điểm nào trong các luồng đã thử. Còn thiếu minh chứng cho deadline null xếp sau, xóa/đổi thứ tự bước và các case biên khác. Khác thang GPA/null/chứng chỉ hết hạn còn dựa vào unit test; ảnh không thay thế kiểm chứng tích hợp TV1/TV4, thu hồi quyền hay cách ly tài khoản.</dd></div>
           <div><dt>Quan sát cần cải thiện</dt><dd>Ảnh tiến độ 50% vẫn giữ banner cảnh báo bước tiên quyết từ thao tác trước. Email demo trên App Shell có độ tương phản thấp ở chế độ tối. Đây là quan sát UI, chưa sửa hành vi trong đợt gom minh chứng.</dd></div>
         </dl>
       </article>
@@ -360,7 +360,7 @@
       <article id="tv5-p1-f507-sync-on">
         <figure>
           <a href="images/tv5/p1-f507-deadline-event-sync-on.jpg"><img src="images/tv5/p1-f507-deadline-event-sync-on.jpg" alt="Ảnh hiển thị Hoàn thiện CV, hạn 2026-12-31, công tắc bật; danh sách có 1 sự kiện CAREER_ROADMAP_DEADLINE tại 2026-12-31 00:00." loading="lazy"></a>
-          <figcaption>Minh chứng projection sự kiện local của Career. Chưa xác nhận sự kiện xuất hiện trong Calendar thật TV1 hoặc chống trùng khi bật lại nhiều lần.</figcaption>
+          <figcaption>Minh chứng projection sự kiện local của Career. Kết quả chống trùng trong các luồng đã thử được TV5 xác nhận thủ công; chưa xác nhận sự kiện xuất hiện trong Calendar thật TV1.</figcaption>
         </figure>
         <div>
           <h3>5.2 · Bật đồng bộ: có một sự kiện hạn mốc</h3>
@@ -395,15 +395,15 @@
         <h3>P1 · Bổ sung kiểm chứng ngày 14/12/2026</h3>
         <dl class="details">
           <div><dt>Nguồn</dt><dd>Ảnh 11–17 do TV5 gửi bổ sung; giữ nguyên nội dung, không dựng lại. Model/OS theo phiên đã xác nhận trước đó; lần này không có điện thoại nối ADB để kiểm tra lại APK.</dd></div>
-          <div><dt>Kết quả bổ sung</dt><dd>Luồng Skill Gap → Roadmap tạo mục Jetpack Compose; UNKNOWN vẫn còn khi bật bộ lọc ẩn; bật consent cùng bộ lọc hiển thị CTSV ELIGIBLE; ảnh trước/sau chọn Năm 2 và gợi ý khớp ngành/năm.</dd></div>
-          <div><dt>Giới hạn</dt><dd>Không suy ra chống trùng từ một lần thêm; không suy ra toàn danh sách từ ảnh chỉ chụp một vùng. Các ảnh không chứng minh thêm tích hợp dữ liệu thật, cách ly UID hoặc Cloud. Bộ test 33/33 trước đó được ghi riêng, không chạy lại trong đợt chỉ cập nhật tài liệu/ảnh.</dd></div>
+          <div><dt>Kết quả bổ sung</dt><dd>Luồng Skill Gap → Roadmap tạo mục Jetpack Compose; UNKNOWN vẫn còn khi bật bộ lọc ẩn. Theo xác nhận trực tiếp của TV5 ngày 14/12/2026, học bổng ĐRL 90 đã bị ẩn khi bật đối chiếu ở ảnh 13; chuỗi ảnh 15–17 chụp đầy đủ danh sách CNTT/Năm 2 từ đầu đến cuối và không còn thực tập Android. TV5 đã kiểm tra chống trùng và không quan sát thấy mục trùng trong các luồng đã thử.</dd></div>
+          <div><dt>Giới hạn</dt><dd>Kết quả không trùng và phạm vi toàn danh sách được ghi theo xác nhận kiểm tra thủ công của TV5, kết hợp chuỗi ảnh; đợt cập nhật này không chạy lại các thao tác đó. Các ảnh và xác nhận này không mở rộng kết luận sang tích hợp dữ liệu thật, cách ly UID hoặc Cloud. Bộ test 33/33 trước đó được ghi riêng, không chạy lại trong đợt chỉ cập nhật tài liệu/ảnh.</dd></div>
         </dl>
       </article>
 
       <article id="tv5-p1-f505-gap-to-roadmap">
         <figure>
           <a href="images/tv5/p1-f505-gap-skill-added-to-roadmap.jpg"><img src="images/tv5/p1-f505-gap-skill-added-to-roadmap.jpg" alt="Ảnh 11 hiển thị Lộ trình cho Android Developer, tiến độ 0%, thông báo Đã đưa 1 kỹ năng thiếu vào Lộ trình và một mục Jetpack Compose chưa hoàn thành." loading="lazy"></a>
-          <figcaption>Đã có ảnh kết quả sau luồng Skill Gap → Roadmap. Một lần thêm thành công không chứng minh bấm lại nhiều lần sẽ không sinh trùng.</figcaption>
+          <figcaption>Ảnh 11 ghi nhận kết quả Skill Gap → Roadmap; TV5 đã xác nhận kiểm tra chống trùng thủ công trong các luồng P1 đã thử và không thấy mục trùng.</figcaption>
         </figure>
         <div>
           <h3>5.1 → 5.2 · Đưa kỹ năng còn thiếu sang lộ trình</h3>
@@ -436,8 +436,8 @@
 
       <article id="tv5-p1-f511-consent-hide">
         <figure>
-          <a href="images/tv5/p1-f511-consent-on-hide-known-ineligible.jpg"><img src="images/tv5/p1-f511-consent-on-hide-known-ineligible.jpg" alt="Ảnh 13 hiển thị cả hai chip đang chọn và học bổng CTSV ELIGIBLE, lý do Phù hợp ngành CNTT / Phù hợp năm 2. Cơ hội demo ĐRL 90 không xuất hiện trong vùng danh sách của ảnh. Không có bộ đếm hay bản dump toàn bộ kết quả để xác nhận riêng việc vắng mặt trên toàn danh sách." loading="lazy"></a>
-          <figcaption>Kết hợp ảnh 12/13 cho thấy trạng thái thay đổi khi bật consent và bộ lọc ẩn đang bật. Unit test xác nhận quy tắc loại INELIGIBLE; không suy ra toàn danh sách từ một khung ảnh.</figcaption>
+          <a href="images/tv5/p1-f511-consent-on-hide-known-ineligible.jpg"><img src="images/tv5/p1-f511-consent-on-hide-known-ineligible.jpg" alt="Ảnh 13 hiển thị cả hai chip đang chọn và học bổng CTSV ELIGIBLE, lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận học bổng demo ĐRL 90 đã bị ẩn khỏi danh sách so với ảnh 12 sau khi bật đối chiếu cùng bộ lọc ẩn." loading="lazy"></a>
+          <figcaption>Ảnh 12–13 cùng xác nhận của TV5: cơ hội thiếu dữ liệu vẫn được giữ; khi đối chiếu xác định ĐRL 85 thấp hơn ngưỡng 90, cơ hội đó bị ẩn, còn CTSV ELIGIBLE được giữ.</figcaption>
         </figure>
         <div>
           <h3>5.3 · Bật đối chiếu cùng bộ lọc ẩn</h3>
@@ -446,7 +446,7 @@
             <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
             <div><dt>Các bước</dt><dd>Giữ Ẩn không đủ ĐK bật; bật thêm Đối chiếu TV4 để đánh giá học vụ fixture. Đối chiếu với ảnh 12 và ảnh 4 của trường hợp ĐRL 85 &lt; 90.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Các cơ hội được xác định INELIGIBLE bị lọc, cơ hội đủ tiêu chí được giữ. CTSV mẫu đủ GPA/ĐRL; cơ hội ĐRL 90 không đủ ngưỡng.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Ảnh 13 hiển thị cả hai chip đang chọn và học bổng CTSV ELIGIBLE, lý do Phù hợp ngành CNTT / Phù hợp năm 2. Cơ hội demo ĐRL 90 không xuất hiện trong vùng danh sách của ảnh. Không có bộ đếm hay bản dump toàn bộ kết quả để xác nhận riêng việc vắng mặt trên toàn danh sách.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 13 hiển thị cả hai chip đang chọn và học bổng CTSV ELIGIBLE, lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận học bổng demo ĐRL 90 đã bị ẩn khỏi danh sách so với ảnh 12 sau khi bật đối chiếu cùng bộ lọc ẩn.</dd></div>
           </dl>
         </div>
       </article>
@@ -471,7 +471,7 @@
       <article id="tv5-p1-f511-major-year2-demo">
         <figure>
           <a href="images/tv5/p1-f511-cntt-year2-personal-opportunity.jpg"><img src="images/tv5/p1-f511-cntt-year2-personal-opportunity.jpg" alt="Ảnh 15 hiển thị CNTT, chip Năm 2 được chọn, cơ hội cá nhân ĐRL 90 UNKNOWN và lý do Cần kiểm tra thêm điều kiện." loading="lazy"></a>
-          <figcaption>Ảnh xác nhận bộ lọc năm đã chọn và cơ hội cá nhân không bị ẩn chỉ vì thiếu dữ liệu. Các chip consent/ẩn đã cuộn khỏi vùng hiển thị.</figcaption>
+          <figcaption>Ảnh đầu của chuỗi toàn danh sách 15–17 do TV5 xác nhận; thể hiện bộ lọc năm đã chọn và cơ hội cá nhân được giữ. Các chip consent/ẩn đã cuộn khỏi vùng hiển thị.</figcaption>
         </figure>
         <div>
           <h3>5.3 · CNTT / Năm 2: cơ hội cá nhân chưa rõ học vụ</h3>
@@ -488,7 +488,7 @@
       <article id="tv5-p1-f511-major-year2-scholarship">
         <figure>
           <a href="images/tv5/p1-f511-cntt-year2-scholarship-match.jpg"><img src="images/tv5/p1-f511-cntt-year2-scholarship-match.jpg" alt="Ảnh 16 hiển thị CNTT, Năm 2 được chọn, CTSV UNKNOWN; lý do Phù hợp ngành CNTT và Phù hợp năm 2." loading="lazy"></a>
-          <figcaption>Minh chứng kết hợp hai tiêu chí và lý do gợi ý. UNKNOWN về học vụ không phủ nhận kết quả khớp ngành/năm.</figcaption>
+          <figcaption>Ảnh giữa của chuỗi toàn danh sách 15–17 do TV5 xác nhận. Minh chứng kết hợp ngành/năm và lý do gợi ý; UNKNOWN về học vụ không phủ nhận kết quả khớp ngành/năm.</figcaption>
         </figure>
         <div>
           <h3>5.3 · CNTT / Năm 2: học bổng mẫu phù hợp</h3>
@@ -504,19 +504,30 @@
 
       <article id="tv5-p1-f511-major-year2-competition">
         <figure>
-          <a href="images/tv5/p1-f511-cntt-year2-competition-match.jpg"><img src="images/tv5/p1-f511-cntt-year2-competition-match.jpg" alt="Ảnh 17 hiển thị CNTT / Năm 2 được chọn; cuộc thi FIT INELIGIBLE vẫn hiển thị với lý do Phù hợp ngành CNTT / Phù hợp năm 2. Ảnh này chỉ chụp một vùng kết quả, không có số lượng tổng để khẳng định thực tập Android đã vắng trên toàn danh sách." loading="lazy"></a>
-          <figcaption>Minh chứng cơ hội phù hợp ngành/năm có thể vẫn INELIGIBLE vì điều kiện khác. Muốn kết luận lọc loại thực tập, cần dựa thêm unit test hoặc kiểm tra toàn kết quả.</figcaption>
+          <a href="images/tv5/p1-f511-cntt-year2-competition-match.jpg"><img src="images/tv5/p1-f511-cntt-year2-competition-match.jpg" alt="Ảnh 17 hiển thị CNTT / Năm 2 được chọn; cuộc thi FIT INELIGIBLE vẫn hiển thị với lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận ảnh 15–17 là toàn bộ danh sách đã lọc, chụp lần lượt từ trên xuống dưới: cơ hội demo ĐRL 90, học bổng CTSV và cuộc thi FIT; thực tập Android từng có ở ảnh 14 không còn trong danh sách." loading="lazy"></a>
+          <figcaption>Chuỗi ảnh 15–17 cùng xác nhận của TV5 ghi nhận lọc CNTT/Năm 2 đã loại thực tập Android. Cuộc thi phù hợp ngành/năm vẫn có thể INELIGIBLE vì điều kiện khác.</figcaption>
         </figure>
         <div>
           <h3>5.3 · CNTT / Năm 2: cuộc thi vẫn còn dù thiếu kỹ năng</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F5.11 — Smart Filter; F5.12 — Eligibility</dd></div>
             <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
-            <div><dt>Các bước</dt><dd>Giữ bộ lọc CNTT / Năm 2, cuộn tới cuộc thi mẫu FIT; đối chiếu với trạng thái trước lọc năm ở ảnh 14.</dd></div>
+            <div><dt>Các bước</dt><dd>Giữ bộ lọc CNTT / Năm 2, cuộn và chụp toàn bộ danh sách lần lượt từ trên xuống dưới ở ảnh 15–17; đối chiếu với thực tập Android trước lọc năm ở ảnh 14.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Cuộc thi phù hợp ngành/năm vẫn hiển thị nếu không bật ẩn INELIGIBLE; lý do khớp ngành/năm và kết quả kỹ năng là các tiêu chí riêng.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Ảnh 17 hiển thị CNTT / Năm 2 được chọn; cuộc thi FIT INELIGIBLE vẫn hiển thị với lý do Phù hợp ngành CNTT / Phù hợp năm 2. Ảnh này chỉ chụp một vùng kết quả, không có số lượng tổng để khẳng định thực tập Android đã vắng trên toàn danh sách.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 17 hiển thị CNTT / Năm 2 được chọn; cuộc thi FIT INELIGIBLE vẫn hiển thị với lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận ảnh 15–17 là toàn bộ danh sách đã lọc, chụp lần lượt từ trên xuống dưới: cơ hội demo ĐRL 90, học bổng CTSV và cuộc thi FIT; thực tập Android từng có ở ảnh 14 không còn trong danh sách.</dd></div>
           </dl>
         </div>
+      </article>
+
+      <article class="text-only" id="tv5-p1-tester-confirmation">
+        <h3>P1 · Xác nhận bổ sung từ người kiểm tra ngày 14/12/2026</h3>
+        <dl class="details">
+          <div><dt>Nguồn kết quả</dt><dd>Trần Tiến Đạt (TV5), người trực tiếp kiểm tra và cung cấp ảnh, bổ sung kết quả quan sát bằng văn bản. Ghi nhận này cập nhật cách hiểu chuỗi ảnh; không phải một lượt kiểm thử mới do công cụ thực hiện.</dd></div>
+          <div><dt>Ẩn cơ hội không đủ điều kiện</dt><dd>Học bổng demo ĐRL 90 còn ở ảnh 12 và đã bị ẩn ở ảnh 13 khi bật Đối chiếu TV4 trong lúc Ẩn không đủ ĐK đang bật; học bổng CTSV đạt điều kiện mẫu vẫn được giữ.</dd></div>
+          <div><dt>Lọc tổ hợp</dt><dd>Ảnh 15–17 chụp toàn bộ danh sách CNTT/Năm 2 từ trên xuống dưới. Cơ hội thực tập Android xuất hiện trước lọc năm ở ảnh 14 đã bị loại; danh sách sau lọc gồm cơ hội demo ĐRL 90, học bổng CTSV và cuộc thi FIT.</dd></div>
+          <div><dt>Chống trùng</dt><dd>TV5 xác nhận: “Tôi đã kiểm tra chống trùng và không thấy trùng ở bất kì điểm nào.” Kết quả ghi nhận: PASS theo kiểm tra thủ công trong phạm vi các luồng P1 đã thử; không nâng thành cam kết cho mọi dữ liệu hoặc tích hợp chưa chạy.</dd></div>
+          <div><dt>Minh chứng liên quan</dt><dd><a href="#tv5-p1-f505-gap-to-roadmap">Skill Gap → Roadmap</a>, <a href="#tv5-p1-f511-consent-hide">ảnh 12–13</a>, <a href="#tv5-p1-f511-major-year2-demo">chuỗi ảnh 15–17</a>, <a href="#tv5-p1-f507-sync-on">sự kiện hạn mốc</a>. Bộ test 33/33 và các giới hạn dữ liệu local/USB vẫn được ghi riêng.</dd></div>
+        </dl>
       </article>
 
       <article class="text-only" id="tv5-p1-verification">
