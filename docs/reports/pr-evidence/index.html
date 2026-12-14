@@ -145,6 +145,20 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-p1">
+        <div>
+          <h3>P1 · Kế hoạch, họp nhóm, bàn giao và báo cáo</h3>
+          <dl class="details">
+            <div><dt>Nguồn và môi trường</dt><dd>Nhánh tv3-p1 từ feature/tv3-project / 514e9b9. Backend 85a0800; Android b8e4b930a1a9a8a7d79efe10f03bbacb5dac542d. Kiểm tra trên nội dung worktree tương ứng trước khi tạo commit, 14/12/2026; Node 22.24.0, JDK 25. Không cài, mở hoặc tự động thao tác điện thoại.</dd></div>
+            <div><dt>Phạm vi</dt><dd>AI đề bài dạng text và kế hoạch batch cần xác nhận; phân công theo kỹ năng/giờ tự khai; giờ rảnh có consent và trạng thái unknown, poll/vote/Meet; bình luận và biên bản cần duyệt; tài nguyên link, nộp và review có phiên bản; workload/risk, CSV và checklist nộp bên ngoài. Bản Việt/Anh theo cài đặt hiện có.</dd></div>
+            <div><dt>Build và unit</dt><dd>Gradle assembleDebug, testDebugUnitTest, lintDebug và assembleDebugAndroidTest với firebaseEnvironment=cloud: BUILD SUCCESSFUL. 58 JVM tests, 0 failure/error/skip; lint còn warnings hiện có. TypeScript build và 10 unit tests backend qua. Build test APK không đồng nghĩa instrumentation đã chạy.</dd></div>
+            <div><dt>Emulator</dt><dd>10 kiểm tra Rules, 58 kiểm tra P0 và 92 assertions P1 qua trên demo-uniflow. Bao gồm batch đồng thời/chống trùng và atomic failure; quyền/thu hồi/stale version; consent/quota trước AI; poll/Meet; biên bản tay, unknown và outsider deny; nộp lại, yêu cầu sửa, chặn tự duyệt và chặn vượt review bằng task editor. Lượt regression cuối không gọi AI thật.</dd></div>
+            <div><dt>PoC Gemini thật</dt><dd>Chạy trong lúc triển khai với cùng source AI/P1 cuối cùng: hai mẫu tiếng Việt tổng hợp, không dữ liệu cá nhân, qua callable có Auth trong Emulator. gemini-3.5-flash-lite trả draft có trích dẫn; tạo 3 task sau xác nhận; ghi chú chưa thống nhất trả 0 quyết định và 0 action item. Không phải bằng chứng đã deploy backend Cloud.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chưa có ảnh runtime hoặc nghiệm thu UI P1 trên thiết bị: locale/theme/font, picker, recreation, realtime hai tài khoản và lưu CSV còn chờ. PDF/ảnh, upload file theo A05/TV2 và đồng bộ lịch/thông báo TV1 còn pending; không dùng fake để tuyên bố đã hoàn tất. Không deploy, đổi billing hay commit API key. Không đánh dấu toàn bộ P1 DONE.</dd></div>
+            <div><dt>Lặp lại</dt><dd><a href="../../development/TV3_P1.md">Hướng dẫn P1</a>: project-dev.sh services/phone/test; project-ai-poc.mjs --live-ai chỉ khi chủ động muốn gọi provider. Root .env và Functions .secret.local được Git bỏ qua. Cần Khoa, peer và producer/consumer liên quan review trước tích hợp.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article class="text-only" id="tv3-develop-sync">
         <div>
           <h3>Đồng bộ develop · Kiểm tra bản tích hợp</h3>

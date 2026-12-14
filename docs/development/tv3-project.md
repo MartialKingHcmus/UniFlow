@@ -1,6 +1,7 @@
 # TV3 Nguyễn Quốc Nam — start here
 
 Local P0 implementation and run/test commands: [TV3 MVP guide](TV3_MVP.md).
+P1 branch implementation, integration limits and checks: [TV3 P1](TV3_P1.md).
 
 Business owner and editable area: `feature.project`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv3-project.html). Full feature IDs, screens, priority and acceptance stay there.
 
@@ -21,4 +22,4 @@ Business owner and editable area: `feature.project`. Read [baseline](../../UniFl
 2. In P1, let Owner/Leader paste an approved transcript or meeting notes to generate a draft. Show discussion topics, open issues, decisions and action items. Require review before publication to project members. Keep a manual editor available if AI fails.
 3. In P2, test importing permitted Meet transcripts and transcribing an authorized meeting recording. Verify Vietnamese input, account eligibility, OAuth, storage cleanup and quota before enabling. Inform participants and obtain agreement before recording, transcribing or sending content to AI. [Meet artifacts](https://developers.google.com/workspace/meet/api/guides/artifacts)
 
-Design only. Validate membership, publication role and fallback in Emulator before marking F3.11 complete. Use sample transcripts until the external integrations are ready. [Proposed schema](../schema/projects-and-tasks.md#biên-bản-họp-f311--đề-xuất) · [Proposed callable contracts](../api/README.md#tv3-meeting-minutes--proposed)
+The text/manual flow is locally implemented on `tv3-p1` with Emulator authorization coverage. Device acceptance and shared integration remain pending. Use sample transcripts until external integrations are ready. [Proposed schema](../schema/projects-and-tasks.md#biên-bản-họp-f311--đề-xuất) · [Proposed callable contracts](../api/README.md#tv3-meeting-minutes--proposed)

@@ -1,0 +1,133 @@
+# Nam / TV3 — P1
+
+Branch `tv3-p1` starts from `feature/tv3-project` at `514e9b9` (PR #16).
+Scope: baseline v3.1 §5, `members/tv3-project.html`, and `tv3-project.md`.
+Same stack: Kotlin/Compose, Firebase SDK/callables, TypeScript, Node 22.
+No Express service, client-side AI key, or changes to another owner's feature package.
+
+## Coverage and remaining integration
+
+| Feature | Local implementation | Still pending |
+|---|---|---|
+| F3.04 | Authorized text, consent, Gemini draft with verbatim source excerpts, manual fallback | PDF/image input through TV2; Cloud rollout and real-data PoC |
+| F3.05 | Editable requirements/deliverables, bounded task/milestone batch, assignees/dates/checklists, atomic confirmation and deduplication | Device acceptance |
+| F3.06 | Declared skill/capacity suggestions minus open work and other draft assignments; explicit selection | Shared self-report convention review |
+| F3.10 | Opt-in free intervals, unknown handling, ranked slots/counts, manual poll/votes, confirmed project meeting and validated Meet link | TV1 availability/calendar and notification integration |
+| F3.11 | Task comments; AI or manual minutes; versioned Owner/Leader publication, member reads | Device acceptance; P2 Meet/audio import excluded |
+| F3.12 | Versioned HTTPS resources linked to project/task | Upload/read/retry integration with TV2 FileRepository; existing A05 upload lock retained |
+| F3.13 | Link submission by assignee, another leader approves/requests changes; versions and history | File submission depends on F3.12; device acceptance |
+| F3.15 | Open task/estimated-hour workload, declared capacity, no contribution ranking | Device acceptance |
+| F3.16 | Explainable overdue, blocked, unassigned, near-due milestone and capacity warnings | No AI prediction |
+| F3.17 | Snapshot CSV, UTC timestamps, quoting/formula neutralization, Android document picker | Device export acceptance; PDF remains P2 |
+| F3.18 | Requirements, task/resource links, exact required filename check, explicit external-submission confirmation | No portal submission or receipt verification |
+
+Do not mark all P1 DONE/Cloud verified. In particular, files and shared
+calendar/notifications are integration work, not hidden mock implementations.
+
+## Local environment
+
+The supplied key is saved in ignored root `.env`, alongside `GEMINI_MODEL`.
+For a fresh checkout, copy `.env.example` to `.env` and set your own key.
+
+```sh
+node scripts/project-ai-env.mjs
+```
+
+This copies the key into ignored `functions/.secret.local` and the non-secret
+model into ignored `functions/.env`, preserving other variables. It prints no
+credentials. Android never reads these files. Cloud uses `defineSecret`; do not
+deploy an API key as an ordinary environment variable. No Cloud secret,
+Function, Rule, index, TTL policy, billing or deployment setting was changed.
+
+The synthetic Vietnamese PoC verified `gemini-3.5-flash-lite`; 2.5 Flash returned
+404 for this account. Recheck model access for other accounts. Both Project
+flows implement the existing `GeminiClient`/`PROJECT_ANALYZER` boundary with
+separate prompt versions. Khoa's shared-AI review remains required; other
+features' AI pipelines remain skeletons.
+
+Before external I/O, the server checks auth, project, Owner/Leader role, meeting
+where applicable, consent and a combined 20-attempt/UID/UTC-day quota. Failed
+attempts count. It rechecks role after generation. Source is bounded to 30,000
+characters, provider timeout to 40 seconds, with no automatic retry. Provider
+headers/responses and raw source are not logged or persisted. Accepted short
+evidence excerpts may become task descriptions after confirmation. Exact source
+matching and JSON validation do not establish factual correctness: human review
+is required. App Check and global abuse/budget controls need deployment review.
+
+## Run and test
+
+Use Node 22 and the repository's existing JDK/SDK setup. No P1 command was run
+against Nam's phone; automated screen changes remain stopped.
+
+```sh
+# Terminal 1: local Auth/Firestore/Functions, persistent development data.
+bash scripts/project-dev.sh services
+# Terminal 2: only when you want to install/open on the connected phone.
+bash scripts/project-dev.sh phone
+
+# Stop services first; this test starts an isolated suite.
+bash scripts/project-dev.sh test
+
+# Optional: while services run, send two synthetic samples to live Gemini.
+node firebase/tests/project-ai-poc.mjs --live-ai
+```
+
+`phone` uses the local demo account shown by the script, separate from the
+Google-authenticated Cloud sandbox. A Cloud APK alone does not supply the
+undeployed P1 backend. The normal test runner never makes live AI requests.
+
+```sh
+cd android
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug \
+  :app:assembleDebugAndroidTest -PfirebaseEnvironment=cloud
+```
+
+Evidence: Android build/lint and JVM tests; backend unit tests; baseline Rules,
+P0 and P1 Emulator suites; two live synthetic Vietnamese samples through
+authenticated callables. The assignment PoC created three tasks only after
+explicit confirmation. The undecided meeting sample produced zero decisions
+and action items, then published through the normal reviewed flow.
+
+Device acceptance remains: VI/EN, themes, font scaling, pickers, confirmations,
+editor recreation, two-account realtime and document-picker export. No new P1
+runtime screenshots or passed instrumentation run are claimed.
+
+### Verification record — 2026-12-14
+
+Final source: `b8e4b930a1a9a8a7d79efe10f03bbacb5dac542d` (backend milestone
+`85a0800`). JDK 25 / Node 22.24.0; checks ran on the same worktree contents
+before the source commits were created.
+
+- Android Cloud debug app and instrumentation APK builds: passed. Lint: passed
+  with existing warnings. JVM: **58 tests, 0 failures/errors/skips**.
+- Functions TypeScript build and **10 individual unit tests**: passed. The normal
+  npm runner also passes; the direct import run records the individual tests.
+- Isolated local Emulator: **10 Rules checks + 58 P0 checks + 92 P1 assertions**,
+  all passed. Final regression sends no live AI requests.
+- Live PoC ran during implementation with the same final AI/P1 provider source:
+  two Vietnamese synthetic samples through authenticated Emulator callables,
+  `gemini-3.5-flash-lite`; three tasks after explicit confirmation, zero invented
+  meeting decisions/actions. It was not a deployed Cloud callable test.
+- Root `.env` and Functions secret override are ignored; credential scan of
+  tracked/candidate files passed. No phone install, launch or UI automation.
+- Shared site link/asset verification passed. See [TV3 P1 evidence](../reports/pr-evidence/index.html#tv3-p1).
+
+## Review, compatibility and rollback
+
+Review: Khoa for shared Functions/AI and P0 authorization hardening; TV1 for
+availability/calendar/notifications; TV2 for file lifecycle; an independent peer
+for Project. Direct project client writes remain denied under current Rules.
+The new additive collections use canonical project-member reads.
+
+Once submitted, `reviewRequired` prevents bypassing approval through P0 task
+updates. Pending review locks task edit/delete; self-review is denied. Only a
+leader can reopen reviewed completed work. Member removal clears shared
+capacity/availability; existing task reassignment checks remain.
+
+No Cloud migration ran. Before deployment, rollback can revert code. After P1
+data exists, preserve the review guard or migrate/archive affected tasks before
+rolling authorization back to P0.
+
+References: [Firebase secrets](https://firebase.google.com/docs/functions/config-env),
+[Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output),
+[models](https://ai.google.dev/gemini-api/docs/models).

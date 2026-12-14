@@ -45,9 +45,46 @@ Project deletion sets a tombstone and atomically removes discovery refs. Rules a
 
 ## Biên bản họp F3.11 — đề xuất
 
+The text/link subset below is now locally implemented on `tv3-p1`. This does not
+approve Cloud deployment or finalize TV1/TV2 integrations. The additive P1
+records and compatibility constraints are specified after this table.
+
 | Path | Proposed fields | Access |
 |---|---|---|
 | `projects/{projectId}/meetings/{meetingId}` | `title`, `startAt:Timestamp`, `endAt:Timestamp`, `meetUrl:string|null` | Members read. Server checks Owner/Leader for changes, validates the `https://meet.google.com/` URL and requires `startAt < endAt`. |
 | `projects/{projectId}/meetingMinutes/{meetingId}` | `topics[]`, `openIssues[]`, `decisions[]`, `actionItems[]`, `approvedByUid`, `publishedAt:Timestamp`, `updatedAt:Timestamp` | One published document per meeting. Members read. Server checks Owner/Leader before reading input references or publishing. |
 
-An action item has `title`, `assigneeUid:string|null` and `dueAt:Timestamp|null`. Verify the assignee is a current member before publishing. Drafts are sent back to the editor and are not published to the shared collection. The server uses Auth UID and server timestamps for approval fields. The default keeps no raw transcript or recording in the project record. Any temporary recording upload for P2 needs separate access rules and automatic deletion. Rules and callables for these paths still need implementation and Emulator verification.
+An action item has `title`, `assigneeUid:string|null` and `dueAt:Timestamp|null`. The current member is verified before publication. Drafts return to the editor without a shared record. Approval identity/timestamps come from the server. No raw transcript or recording is kept. P2 recording imports need separate access/cleanup review. The P1 callables are implemented with local Emulator allow/deny tests; device acceptance and deployment remain pending.
+
+## Additive P1 records — tv3-p1
+
+All paths below are under `projects/{projectId}`. Current canonical members read;
+clients cannot write. Server callables validate roles, references and versions.
+
+| Collection | Fields and lifecycle |
+|---|---|
+| `plans/{id}` | Human-approved `requirements[]`, `deliverables[]`, `taskIds[]`, `milestoneIds[]`, `approvedByUid`, `createdAt`. Batch max 20 tasks / 10 milestones; task creation and history atomic. |
+| `capacity/{uid}` | `skills[]` (max 10), `availableHours` 0–1000, `updatedAt`, `version`. Only caller declares their own capacity. Used for workload, not contribution ranking. |
+| `availability/{uid}` | `consented`, bounded `startAt/endAt` epoch-ms range (max 12h), explicit free `intervals[]` (max 30), `updatedAt`, `version`. Only caller writes; consent revocation clears intervals; removal clears the record. No schedule titles. Missing/revoked/out-of-range data is UNKNOWN. |
+| `meetingPolls/{id}` | Immutable `title/options[]` (max 10 epoch-ms intervals), `status:OPEN|CONFIRMED`, `createdBy`, `createdAt`, `version`, optional selected index. Owner/Leader creates/confirms future options. |
+| `meetingPolls/{id}/votes/{uid}` | Caller-only `choices[]` option indexes, `updatedAt`; closed/expired votes rejected. Counts use current members only. |
+| `meetings/{pollId}` | Confirmed `title`, Timestamp `startAt/endAt`, nullable validated `meetUrl`, `confirmedByUid`, `createdAt`, `version`, optional `updatedAt`. No personal calendar/notification write is claimed. |
+| `meetingMinutes/{meetingId}` | Bounded topic/issue/decision strings, action items; server `approvedByUid`, `publishedAt`, `updatedAt`, `version`. Owner/Leader confirms. Manual and AI-edited minutes use the same path. |
+| `tasks/{taskId}/comments/{id}` | Member `authorUid`, `body` max 2000, server `createdAt`. Client shows latest 100. |
+| `resources/{id}` | `title`, validated HTTPS `url`, nullable same-project `taskId`, `createdBy`, `createdAt/updatedAt`, `version`; Owner/Leader manages. Does not implement Storage upload. |
+| `submissions/{id}` | `taskId`, assignee `authorUid`, HTTPS `url`, optional `note`, `taskVersion`, `status:PENDING|APPROVED|CHANGES_REQUESTED`, timestamps, `version`; review adds `comment/reviewedByUid/reviewedAt`. Submission versions are retained. |
+| `deliverables/{id}` | `title`, nullable same-project `taskId/resourceId`, `expectedFileName/actualFileName`, `checked`, `externallySubmitted`, server `confirmedByUid/updatedAt`, `version`. Exact required filename checked when marking complete. External submission is a user assertion. |
+
+After submission, tasks additionally have `reviewRequired:true` and
+`latestSubmissionId`. Submitting atomically enters REVIEW. A different
+Owner/Leader approves to DONE (server completedAt) or requests changes to
+IN_PROGRESS with a reason. Pending review blocks P0 task edit/delete. After
+review is enabled, P0 status writes cannot bypass submission/approval; only a
+leader reopens reviewed DONE work. Linked resources/checklist must be unlinked
+before deleting a task/resource. Existing P0 data needs no migration.
+
+Server-private `projectAiQuota/{uid_YYYY-MM-DD}` stores a daily combined attempt
+count and an expiry hint; no raw source. Expiry does not imply a deployed TTL
+policy. AI-generated fields require verbatim source excerpts; assignees/dates
+remain blank until a human supplies them. Accepted task excerpts may persist as
+descriptions. Current secret/config/run/rollback limits: [P1 guide](../development/TV3_P1.md).
