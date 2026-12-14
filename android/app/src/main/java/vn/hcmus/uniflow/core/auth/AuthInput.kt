@@ -1,26 +1,28 @@
 package vn.hcmus.uniflow.core.auth
 
+enum class AuthIssue { EMAIL_REQUIRED, EMAIL_LONG, EMAIL_INVALID, PASSWORD_REQUIRED, PASSWORD_SHORT, PASSWORD_WEAK, ACCOUNT_EXISTS, PROVIDER_DISABLED, ACCOUNT_DISABLED, RATE_LIMITED, WRONG_CREDENTIALS, GOOGLE_UNAVAILABLE, FAILED, GOOGLE_NO_ACCOUNT, GOOGLE_SERVICE_MISSING, NETWORK }
+
 object AuthInput {
-    fun emailError(value: String): String? = when {
-        value.isBlank() -> "Nhập email của bạn."
-        value.trim().length > 254 -> "Email quá dài."
-        !Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(value.trim()) -> "Email chưa đúng định dạng."
+    fun emailError(value: String): AuthIssue? = when {
+        value.isBlank() -> AuthIssue.EMAIL_REQUIRED
+        value.trim().length > 254 -> AuthIssue.EMAIL_LONG
+        !Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(value.trim()) -> AuthIssue.EMAIL_INVALID
         else -> null
     }
-    fun passwordError(value: String, creating: Boolean): String? = when {
-        value.isBlank() -> "Nhập mật khẩu."
-        creating && value.length < 6 -> "Mật khẩu mới cần ít nhất 6 ký tự."
+    fun passwordError(value: String, creating: Boolean): AuthIssue? = when {
+        value.isBlank() -> AuthIssue.PASSWORD_REQUIRED
+        creating && value.length < 6 -> AuthIssue.PASSWORD_SHORT
         else -> null
     }
-    fun firebaseMessage(code: String): String = when (code) {
-        "ERROR_INVALID_EMAIL" -> "Email chưa đúng định dạng."
-        "ERROR_WEAK_PASSWORD" -> "Mật khẩu chưa đáp ứng yêu cầu. Chọn mật khẩu mạnh hơn."
-        "ERROR_EMAIL_ALREADY_IN_USE", "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> "Email này đã có tài khoản. Thử phương thức đăng nhập đã dùng trước đó."
-        "ERROR_OPERATION_NOT_ALLOWED" -> "Phương thức đăng nhập này chưa được bật. Liên hệ người quản lý ứng dụng."
-        "ERROR_USER_DISABLED" -> "Tài khoản này đã bị vô hiệu hóa. Liên hệ người quản lý ứng dụng."
-        "ERROR_TOO_MANY_REQUESTS" -> "Bạn đã thử nhiều lần. Vui lòng đợi một lúc rồi thử lại."
-        "ERROR_INVALID_CREDENTIAL", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_WRONG_PASSWORD", "ERROR_USER_NOT_FOUND" -> "Email hoặc mật khẩu chưa đúng."
-        "ERROR_WEB_CLIENT_ID_MISMATCH" -> "Đăng nhập Google chưa sẵn sàng. Liên hệ người quản lý ứng dụng."
-        else -> "Chưa đăng nhập được. Kiểm tra kết nối và thử lại."
+    fun firebaseMessage(code: String): AuthIssue = when (code) {
+        "ERROR_INVALID_EMAIL" -> AuthIssue.EMAIL_INVALID
+        "ERROR_WEAK_PASSWORD" -> AuthIssue.PASSWORD_WEAK
+        "ERROR_EMAIL_ALREADY_IN_USE", "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> AuthIssue.ACCOUNT_EXISTS
+        "ERROR_OPERATION_NOT_ALLOWED" -> AuthIssue.PROVIDER_DISABLED
+        "ERROR_USER_DISABLED" -> AuthIssue.ACCOUNT_DISABLED
+        "ERROR_TOO_MANY_REQUESTS" -> AuthIssue.RATE_LIMITED
+        "ERROR_INVALID_CREDENTIAL", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_WRONG_PASSWORD", "ERROR_USER_NOT_FOUND" -> AuthIssue.WRONG_CREDENTIALS
+        "ERROR_WEB_CLIENT_ID_MISMATCH" -> AuthIssue.GOOGLE_UNAVAILABLE
+        else -> AuthIssue.FAILED
     }
 }

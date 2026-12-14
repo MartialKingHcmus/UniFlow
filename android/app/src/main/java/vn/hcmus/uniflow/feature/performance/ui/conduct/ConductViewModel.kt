@@ -1,5 +1,7 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
+import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.ui.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,8 +24,8 @@ class ConductViewModel(
     private val repository: PerformanceRepository = FakePerformanceRepository.instance
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val feedbackMessage = MutableStateFlow<String?>(null)
-    private val validationError = MutableStateFlow<String?>(null)
+    private val feedbackMessage = MutableStateFlow<UiText?>(null)
+    private val validationError = MutableStateFlow<UiText?>(null)
     private val retryTrigger = MutableStateFlow(0)
 
     val uiState: StateFlow<ConductUiState> = retryTrigger
@@ -34,7 +36,7 @@ class ConductViewModel(
                 validationError
             ) { records, message, error ->
                 if (records.isEmpty()) {
-                    ConductUiState.Empty("Chưa có dữ liệu điểm rèn luyện.")
+                    ConductUiState.Empty(UiText(R.string.perf_conduct_empty))
                 } else {
                     ConductUiState.Success(
                         ConductContent(
@@ -44,7 +46,7 @@ class ConductViewModel(
                         )
                     )
                 }
-            }.catch { emit(ConductUiState.Error(it.message ?: "Không thể tải điểm rèn luyện.")) }
+            }.catch { emit(ConductUiState.Error(UiText(R.string.perf_conduct_failed))) }
         }
         .stateIn(scope, SharingStarted.Eagerly, ConductUiState.Loading)
 
@@ -56,7 +58,7 @@ class ConductViewModel(
     ) {
         val code = semesterCode.trim()
         if (code.isEmpty()) {
-            validationError.value = "Vui lòng nhập mã học kỳ (VD: HK1_2027_2028)."
+            validationError.value = UiText(R.string.perf_semester_required)
             return
         }
         val study = studyText.trim().toIntOrNull()
@@ -64,15 +66,15 @@ class ConductViewModel(
         val movement = movementText.trim().toIntOrNull()
 
         if (study == null || study !in 0..35) {
-            validationError.value = "Điểm học tập phải là số nguyên từ 0 đến 35."
+            validationError.value = UiText(R.string.perf_study_invalid)
             return
         }
         if (community == null || community !in 0..30) {
-            validationError.value = "Điểm cộng đồng phải là số nguyên từ 0 đến 30."
+            validationError.value = UiText(R.string.perf_community_invalid)
             return
         }
         if (movement == null || movement !in 0..35) {
-            validationError.value = "Điểm phong trào phải là số nguyên từ 0 đến 35."
+            validationError.value = UiText(R.string.perf_movement_invalid)
             return
         }
 
@@ -87,7 +89,7 @@ class ConductViewModel(
                     movementScore = movement
                 )
             )
-            feedbackMessage.value = "Đã lưu điểm rèn luyện $code."
+            feedbackMessage.value = UiText(R.string.perf_conduct_saved, listOf(code))
         }
     }
 

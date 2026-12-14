@@ -1,5 +1,7 @@
 package vn.hcmus.uniflow.feature.performance.ui.simulator
 
+import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.ui.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,7 +34,7 @@ class SimulatorViewModel(
         retryTrigger
     ) { courses, attempts, goal, _ ->
         if (courses.isEmpty() || attempts.isEmpty()) {
-            SimulatorUiState.Empty("Chưa có dữ liệu điểm môn học để mô phỏng GPA tốt nghiệp.")
+            SimulatorUiState.Empty(UiText(R.string.perf_no_grades))
         } else {
             val simulation = simulateUseCase.simulateForCourses(courses, attempts, goal)
             val semesters = courses
@@ -54,7 +56,7 @@ class SimulatorViewModel(
             )
         }
     }
-        .catch { emit(SimulatorUiState.Error(it.message ?: "Không thể tải dữ liệu mô phỏng GPA.")) }
+        .catch { emit(SimulatorUiState.Error(UiText(R.string.perf_gpa_failed))) }
         .stateIn(scope, SharingStarted.Eagerly, SimulatorUiState.Loading)
 
     fun selectClassification(classification: GraduationClassification) {

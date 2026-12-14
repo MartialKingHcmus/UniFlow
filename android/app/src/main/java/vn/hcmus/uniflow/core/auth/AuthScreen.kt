@@ -1,5 +1,9 @@
 package vn.hcmus.uniflow.core.auth
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalResources
+import vn.hcmus.uniflow.R
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,9 +26,11 @@ import com.google.firebase.auth.FirebaseAuthException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.BuildConfig
+import vn.hcmus.uniflow.core.settings.*
 
 @Composable
 fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: (suspend () -> String)? = null) {
+    val strings = LocalResources.current
     var email by rememberSaveable { mutableStateOf("") }
     // Do not put passwords or Google tokens in saved instance state.
     var password by remember { mutableStateOf("") }
@@ -33,12 +39,13 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
     var emailTouched by remember { mutableStateOf(false) }
     var passwordTouched by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<AuthIssue?>(null) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val emailError = AuthInput.emailError(email)
-    val passwordError = AuthInput.passwordError(password, creating)
+    val layout = LocalUserSettings.current
+    val emailError = AuthInput.emailError(email).localized()
+    val passwordError = AuthInput.passwordError(password, creating).localized()
     fun submit(google: Boolean = false) {
         if (busy) return
         if (!google && (emailError != null || passwordError != null)) {
@@ -55,54 +62,52 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
                 }
             } catch (error: CancellationException) { throw error }
             catch (_: GetCredentialCancellationException) { /* User dismissed the Google account chooser. */ }
-            catch (_: NoCredentialException) { message = "Chưa chọn được tài khoản Google. Thử lại và chọn hoặc thêm tài khoản trên thiết bị." }
-            catch (_: GetCredentialProviderConfigurationException) { message = "Dịch vụ đăng nhập Google chưa sẵn sàng trên thiết bị. Kiểm tra Google Play Services." }
+            catch (_: NoCredentialException) { message = AuthIssue.GOOGLE_NO_ACCOUNT }
+            catch (_: GetCredentialProviderConfigurationException) { message = AuthIssue.GOOGLE_SERVICE_MISSING }
             catch (error: FirebaseAuthException) { message = AuthInput.firebaseMessage(error.errorCode) }
-            catch (_: FirebaseNetworkException) { message = "Chưa kết nối được. Kiểm tra Internet và thử lại." }
-            catch (_: FirebaseTooManyRequestsException) { message = "Bạn đã thử nhiều lần. Đợi một lúc rồi thử lại." }
-            catch (_: Exception) { message = "Chưa đăng nhập được. Kiểm tra kết nối hoặc thử phương thức khác." }
+            catch (_: FirebaseNetworkException) { message = AuthIssue.NETWORK }
+            catch (_: FirebaseTooManyRequestsException) { message = AuthIssue.RATE_LIMITED }
+            catch (_: Exception) { message = AuthIssue.FAILED }
             finally { busy = false }
         }
     }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Spacer(Modifier.height(20.dp))
-        Text("UniFlow", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text(if (creating) "Tạo tài khoản" else "Chào mừng trở lại", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text("Học tập, công việc và tiến độ nhóm trong một nơi.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (BuildConfig.DEBUG) SuggestionChip(onClick = {}, enabled = false,
-            label = { Text(if (usesEmulator) "Thử nghiệm · Dữ liệu local" else "Thử nghiệm · Firebase Cloud") })
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+        Text(if (creating) strings.getString(R.string.auth_create) else strings.getString(R.string.auth_welcome), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(strings.getString(R.string.auth_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (BuildConfig.DEBUG) Text(if (usesEmulator) strings.getString(R.string.auth_local) else strings.getString(R.string.auth_cloud),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!usesEmulator) {
-            OutlinedButton(onClick = { submit(google = true) }, enabled = !busy && googleSignIn != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-google")) { Text("Đăng nhập bằng Google") }
-            if (googleSignIn == null) Text("Đăng nhập Google chưa khả dụng cho bản này. Bạn có thể dùng email bên dưới.",
+            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { submit(google = true) }, enabled = !busy && googleSignIn != null,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-google")) { Text(strings.getString(R.string.auth_google)) }
+            if (googleSignIn == null) Text(strings.getString(R.string.auth_google_not_configured),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp)); Text("hoặc", style = MaterialTheme.typography.bodySmall); HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp))
+                HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp)); Text(strings.getString(R.string.auth_or), style = MaterialTheme.typography.bodySmall); HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp))
             }
         }
-        OutlinedTextField(email, onValueChange = { if (it.length <= 512) { email = it; message = null } }, label = { Text("Email") },
+        OutlinedTextField(email, onValueChange = { if (it.length <= 512) { email = it; message = null } }, label = { Text(strings.getString(R.string.auth_email)) },
             singleLine = true, enabled = !busy, isError = emailTouched && emailError != null,
             supportingText = { if (emailTouched && emailError != null) Text(emailError) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth().testTag("auth-email").onFocusChanged { if (it.isFocused) emailTouched = true })
-        OutlinedTextField(password, onValueChange = { if (it.length <= 4096) { password = it; message = null } }, label = { Text("Mật khẩu") },
+        OutlinedTextField(password, onValueChange = { if (it.length <= 4096) { password = it; message = null } }, label = { Text(strings.getString(R.string.auth_password)) },
             singleLine = true, enabled = !busy, isError = passwordTouched && passwordError != null,
-            supportingText = { Text(if (passwordTouched && passwordError != null) passwordError else if (creating) "Ít nhất 6 ký tự; có thể cần mạnh hơn theo yêu cầu tài khoản." else "") },
+            supportingText = { Text(if (passwordTouched && passwordError != null) passwordError else if (creating) strings.getString(R.string.auth_password_hint) else "") },
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = { TextButton(onClick = { visible = !visible }, enabled = !busy) { Text(if (visible) "Ẩn" else "Hiện") } },
+            trailingIcon = { TextButton(onClick = { visible = !visible }, enabled = !busy) { Text(if (visible) strings.getString(R.string.auth_hide) else strings.getString(R.string.auth_show)) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().testTag("auth-password").onFocusChanged { if (it.isFocused) passwordTouched = true })
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-        Button(onClick = { submit() }, enabled = !busy && emailError == null && passwordError == null,
+        message?.let { Text(it.localized().orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+        Button(shape = RoundedCornerShape(8.dp), onClick = { submit() }, enabled = !busy && emailError == null && passwordError == null,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-submit")) {
             if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
-            Text(if (busy) "Đang xử lý…" else if (creating) "Tạo tài khoản" else "Đăng nhập")
+            Text(if (busy) strings.getString(R.string.auth_busy) else if (creating) strings.getString(R.string.auth_create) else strings.getString(R.string.auth_welcome))
         }
         TextButton(onClick = { creating = !creating; message = null; passwordTouched = false }, enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(if (creating) "Đã có tài khoản? Đăng nhập" else "Chưa có tài khoản? Đăng ký")
+            Text(if (creating) strings.getString(R.string.auth_to_signin) else strings.getString(R.string.auth_to_signup))
         }
         Spacer(Modifier.height(12.dp))
     }

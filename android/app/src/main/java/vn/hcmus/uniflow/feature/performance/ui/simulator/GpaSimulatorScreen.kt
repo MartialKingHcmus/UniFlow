@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.ui.simulator
 
+import vn.hcmus.uniflow.core.settings.*
+import vn.hcmus.uniflow.R
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,20 +35,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
+import vn.hcmus.uniflow.feature.performance.ui.localizedLabel
+import vn.hcmus.uniflow.core.ui.resolve
+import vn.hcmus.uniflow.core.ui.localizedNumber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GpaSimulatorScreen(
     viewModel: SimulatorViewModel = remember { SimulatorViewModel() }
 ) {
+    val strings = LocalResources.current
+    val layout = LocalUserSettings.current
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
+                expandedHeight = if (layout.density == DisplayDensity.COMPACT) 48.dp else 56.dp,
                 title = {
                     Text(
-                        text = "GPA & Mục tiêu tốt nghiệp",
+                        text = strings.getString(R.string.perf_simulator_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -72,7 +81,7 @@ fun GpaSimulatorScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = currentState.message,
+                        text = currentState.message.resolve(),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -88,13 +97,13 @@ fun GpaSimulatorScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = currentState.message,
+                        text = currentState.message.resolve(),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = { viewModel.retry() }) {
-                        Text("Thử lại")
+                        Text(strings.getString(R.string.common_retry))
                     }
                 }
             }
@@ -106,23 +115,23 @@ fun GpaSimulatorScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(layout.inset),
+                    verticalArrangement = Arrangement.spacedBy(layout.gap)
                 ) {
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(layout.inset)) {
                                 Text(
-                                    text = "GPA tích lũy hiện tại: ${sim.currentGpa} / 4.00",
+                                    text = strings.getString(R.string.perf_current_gpa, localizedNumber(sim.currentGpa)),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Đã tích lũy: ${sim.completedCredits}/${data.goal.totalRequiredCredits} TC · Còn lại: ${sim.remainingCredits} TC",
+                                    text = strings.getString(R.string.perf_credits_summary, sim.completedCredits, data.goal.totalRequiredCredits, sim.remainingCredits),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -131,7 +140,7 @@ fun GpaSimulatorScreen(
 
                     item {
                         Text(
-                            text = "Chọn mục tiêu xếp loại tốt nghiệp",
+                            text = strings.getString(R.string.perf_choose_goal),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -145,7 +154,7 @@ fun GpaSimulatorScreen(
                                 FilterChip(
                                     selected = data.goal.classification == cls,
                                     onClick = { viewModel.selectClassification(cls) },
-                                    label = { Text("${cls.label} (${cls.minGpa})") }
+                                    label = { Text("${cls.localizedLabel()} (${localizedNumber(cls.minGpa)})") }
                                 )
                             }
                         }
@@ -153,7 +162,7 @@ fun GpaSimulatorScreen(
 
                     item {
                         Text(
-                            text = "Tổng tín chỉ chương trình đào tạo",
+                            text = strings.getString(R.string.perf_program_credits),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -163,7 +172,7 @@ fun GpaSimulatorScreen(
                                 FilterChip(
                                     selected = data.goal.totalRequiredCredits == credits,
                                     onClick = { viewModel.updateTotalRequiredCredits(credits) },
-                                    label = { Text("$credits TC") }
+                                    label = { Text(strings.getString(R.string.perf_credits, credits)) }
                                 )
                             }
                         }
@@ -180,15 +189,15 @@ fun GpaSimulatorScreen(
                                 }
                             )
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(layout.inset)) {
                                 Text(
-                                    text = "Kết quả mô phỏng mục tiêu (${data.goal.classification.label})",
+                                    text = strings.getString(R.string.perf_result_title, data.goal.classification.localizedLabel()),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "GPA trung bình cần đạt cho ${sim.remainingCredits} TC còn lại: ${sim.requiredAverage}",
+                                    text = strings.getString(R.string.perf_required_average, sim.remainingCredits, localizedNumber(sim.requiredAverage)),
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (sim.isFeasible) {
@@ -200,9 +209,9 @@ fun GpaSimulatorScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = if (sim.isFeasible) {
-                                        "Mục tiêu khả thi trong số tín chỉ còn lại."
+                                        strings.getString(R.string.perf_feasible)
                                     } else {
-                                        "Mục tiêu không khả thi trong số tín chỉ còn lại (vượt quá 4.00)."
+                                        strings.getString(R.string.perf_infeasible)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (sim.isFeasible) {
@@ -217,7 +226,7 @@ fun GpaSimulatorScreen(
 
                     item {
                         Text(
-                            text = "Biến thiên GPA qua các học kỳ",
+                            text = strings.getString(R.string.perf_gpa_history),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -231,7 +240,7 @@ fun GpaSimulatorScreen(
                             ) {
                                 Text(point.semester, style = MaterialTheme.typography.bodySmall)
                                 Text(
-                                    text = "${point.gpa}",
+                                    text = localizedNumber(point.gpa),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold
                                 )

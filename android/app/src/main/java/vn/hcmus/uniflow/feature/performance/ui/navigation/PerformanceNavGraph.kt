@@ -4,10 +4,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import vn.hcmus.uniflow.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,9 +29,9 @@ import vn.hcmus.uniflow.feature.performance.ui.simulator.GpaSimulatorScreen
 
 const val PERFORMANCE_ROUTE = "performance"
 
-private enum class PerformanceDestination(val shortCode: String, val label: String) {
-    SIMULATOR("4.3", "GPA & Mục tiêu"),
-    CONDUCT("4.4", "Điểm rèn luyện")
+private enum class PerformanceDestination(val label: Int) {
+    SIMULATOR(R.string.perf_simulator_tab),
+    CONDUCT(R.string.perf_conduct_title)
 }
 
 fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
@@ -34,36 +40,18 @@ fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PerformanceHubScreen() {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
     val destinations = PerformanceDestination.entries
-
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                destinations.forEachIndexed { index, dest ->
-                    NavigationBarItem(
-                        selected = selectedIndex == index,
-                        onClick = { selectedIndex = index },
-                        icon = {
-                            Text(
-                                text = dest.shortCode,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        label = { Text(dest.label) }
-                    )
-                }
+    Column(Modifier.fillMaxSize()) {
+        PrimaryTabRow(selectedTabIndex = selectedIndex) {
+            destinations.forEachIndexed { index, destination ->
+                Tab(selected = selectedIndex == index, onClick = { selectedIndex = index }, text = { Text(stringResource(destination.label)) })
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Box(Modifier.weight(1f)) {
             when (destinations[selectedIndex]) {
                 PerformanceDestination.SIMULATOR -> GpaSimulatorScreen()
                 PerformanceDestination.CONDUCT -> ConductScoreScreen()

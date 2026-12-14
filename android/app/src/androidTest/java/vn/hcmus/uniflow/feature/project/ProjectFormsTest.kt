@@ -5,6 +5,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import vn.hcmus.uniflow.R
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -17,6 +19,7 @@ import vn.hcmus.uniflow.feature.project.ui.*
 @RunWith(AndroidJUnit4::class)
 class ProjectFormsTest {
     @get:Rule val compose = createComposeRule()
+    private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
     private val ready = ProjectState(loading = false, coursesLoading = false)
 
     @Test fun projectRequiresVisibleNameAndBlocksOversizedDescription() {
@@ -29,7 +32,7 @@ class ProjectFormsTest {
         compose.onNodeWithTag("form-save").assertIsEnabled()
         compose.onNodeWithTag("project-description").performTextInput("x".repeat(4001))
         compose.onNodeWithTag("form-save").assertIsNotEnabled()
-        compose.onNodeWithText("Mô tả tối đa 4000 ký tự.").assertExists()
+        compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.input_description_limit, 4000)).assertExists()
         compose.onNodeWithTag("project-description").performTextReplacement("Mô tả hợp lệ")
         compose.onNodeWithTag("form-save").performClick()
         compose.runOnIdle { assertEquals(1, saves) }
@@ -47,9 +50,9 @@ class ProjectFormsTest {
         var dismissed = 0
         compose.setContent { UniFlowTheme { ProjectEditor(ready, null, "owner", dismiss = { dismissed++ }) { _, _ -> } } }
         compose.onNodeWithTag("project-title").performTextInput("Bản nháp")
-        compose.onNodeWithText("Hủy").performClick()
-        compose.onNodeWithText("Bỏ thay đổi chưa lưu?").assertExists()
-        compose.onNodeWithText("Tiếp tục sửa").performClick()
+        compose.onNodeWithText(text(R.string.common_cancel)).performClick()
+        compose.onNodeWithText(text(R.string.editor_discard_title)).assertExists()
+        compose.onNodeWithText(text(R.string.editor_keep)).performClick()
         compose.onNodeWithTag("project-title").assertTextContains("Bản nháp")
         compose.runOnIdle { assertEquals(0, dismissed) }
     }
@@ -94,7 +97,7 @@ class ProjectFormsTest {
         compose.onNodeWithTag("form-save").assertIsEnabled()
         compose.runOnIdle { manager.value = false }
         compose.onNodeWithTag("form-save").assertIsNotEnabled()
-        compose.onNodeWithText("Vai trò của bạn vừa thay đổi. Đóng và mở lại công việc để dùng quyền hiện tại.").assertExists()
+        compose.onNodeWithText(text(R.string.editor_role_changed)).assertExists()
     }
     @Test fun changedTaskVersionBlocksStaleEditor() {
         val project = Project(id = "p", title = "Project", ownerUid = "owner")

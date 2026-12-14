@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.project.ui
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,20 +20,27 @@ import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
 import vn.hcmus.uniflow.feature.project.domain.*
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
+import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
 import java.util.UUID
+import androidx.compose.ui.platform.LocalContext
+import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.settings.*
 
-private fun dateText(value: Long?) = ProjectInput.deadlineText(value)
 private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
 
 @Composable
 fun ProjectScreen(vm: ProjectViewModel) {
+    val strings = LocalResources.current
+    val layout = LocalUserSettings.current
+    val dates = userDateFormatter()
+    val dateText: (Long?) -> String = dates::dateTime
     val state by vm.state.collectAsState()
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var task by rememberSaveable { mutableStateOf<ProjectTask?>(null) }
     var milestone by rememberSaveable { mutableStateOf<Milestone?>(null) }
     var editingProject by rememberSaveable { mutableStateOf<Project?>(null) }
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
-    var tab by rememberSaveable(state.selected) { mutableStateOf("Tổng quan") }
+    var tab by rememberSaveable(state.selected) { mutableStateOf("overview") }
     var projectQuery by rememberSaveable { mutableStateOf("") }
     var onlyMine by rememberSaveable(state.selected) { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -45,152 +53,146 @@ fun ProjectScreen(vm: ProjectViewModel) {
     val pid = state.selected.orEmpty()
     val clipboard = LocalClipboardManager.current
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
         if (state.selected == null) {
-            Column(Modifier.padding(top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("KHÔNG GIAN NHÓM", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Dự án nhóm", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Cùng lên kế hoạch, cùng hoàn thành.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(strings.getString(R.string.project_title), style = MaterialTheme.typography.headlineSmall)
+            if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             TextButton(onClick = { vm.select(null) }, enabled = !state.busy, contentPadding = PaddingValues(vertical = 4.dp)) {
-                Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tất cả dự án")
+                Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_all))
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.takeIf { editor == null && confirmation == null }?.let { message ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                Column(Modifier.padding(12.dp)) { Text(message); TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text("Tải lại") } }
+                Column(Modifier.padding(12.dp)) { Text(strings.getString(message)); TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) } }
             }
         }
         state.notice?.let { message ->
             Card {
                 Column(Modifier.padding(12.dp)) {
-                    Text(message)
+                    Text(strings.getString(message))
                     state.inviteCode?.let { code ->
-                        Text("Mã mời (hết hạn sau 24 giờ): $code", style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) { Text("Sao chép mã") }
+                        Text(strings.getString(R.string.project_invite_code, code), style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) { Text(strings.getString(R.string.project_copy_code)) }
                     }
-                    TextButton(onClick = vm::clearNotice) { Text("Đóng") }
+                    TextButton(onClick = vm::clearNotice) { Text(strings.getString(R.string.common_close)) }
                 }
             }
         }
         if (state.loading) {
             CircularProgressIndicator()
-            Text("Đang tải dữ liệu dự án…")
+            Text(strings.getString(R.string.project_loading))
         } else if (state.selected == null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 13.dp)) {
-                    Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tạo dự án")
+                Button(shape = RoundedCornerShape(8.dp), onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                    Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_create))
                 }
-                OutlinedButton(onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 13.dp)) { Text("Tham gia") }
+                OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text(strings.getString(R.string.project_join)) }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MetricTile("Tổng dự án", state.projects.size.toString(), Modifier.weight(1f))
-                    MetricTile("Do tôi tạo", state.projects.count { it.ownerUid == vm.uid }.toString(), Modifier.weight(1f))
-                }
-                if (state.projects.isEmpty()) ProjectEmptyState(state.busy) { editor = "newProject" }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+                if (state.projects.isEmpty()) ProjectEmptyState()
                 else {
                     OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
-                        singleLine = true, label = { Text("Tìm dự án") }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
-                        trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text("Xóa") } })
-                    Text("Dự án của bạn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        singleLine = true, label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
+                        trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } })
+                    Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
                 val filtered = state.projects.filter { ProjectInput.searchKey(it.title).contains(ProjectInput.searchKey(projectQuery)) }
-                if (state.projects.isNotEmpty() && filtered.isEmpty()) Text("Không có dự án khớp với từ khóa. Thử tên khác hoặc xóa tìm kiếm.",
+                if (state.projects.isNotEmpty() && filtered.isEmpty()) Text(strings.getString(R.string.project_search_empty),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 filtered.forEach { project ->
                     ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) { vm.select(project.id) }
                 }
-                Text("Chỉ thành viên được duyệt mới xem được dữ liệu dự án.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(strings.getString(R.string.project_member_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
             }
         } else if (workspace != null) {
             Text(workspace.project.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Tổng quan", "Kanban", "Thành viên", "Cột mốc").forEach { label ->
-                    FilterChip(selected = tab == label, onClick = { tab = label }, label = { Text(label) })
+                listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones).forEach { (key, label) ->
+                    FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) })
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
-                    "Tổng quan" -> {
-                        Text(workspace.project.description.ifBlank { "Thêm mô tả để cả nhóm nắm rõ mục tiêu dự án." }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Hạn dự án: ${dateText(workspace.project.deadlineAt).ifBlank { "Chưa đặt" }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        workspace.project.courseId?.let { id -> Text("Môn: ${state.courses.firstOrNull { it.courseId == id }?.name ?: id}") }
+                    "overview" -> {
+                        Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
                         val summary = progress(workspace.tasks, now)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            MetricTile("Tổng công việc", summary.total.toString(), Modifier.weight(1f), "${summary.overdue} quá hạn")
-                            MetricTile("Đã hoàn thành", summary.done.toString(), Modifier.weight(1f), summary.percent?.let { "$it% tiến độ" } ?: "Chưa có dữ liệu")
+                            MetricTile(strings.getString(R.string.project_total_tasks), summary.total.toString(), Modifier.weight(1f), strings.getString(R.string.project_overdue_count, summary.overdue))
+                            MetricTile(strings.getString(R.string.project_completed), summary.done.toString(), Modifier.weight(1f), summary.percent?.let { strings.getString(R.string.project_percent, it) } ?: strings.getString(R.string.project_unknown_progress))
                         }
                         ProjectProgressCard(summary, workspace.tasks)
-                        if (summary.overdue > 0) Text("${summary.overdue} công việc cần xử lý quá hạn", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
-                            Button(onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text("Thêm công việc / phân công") }
-                            OutlinedButton(onClick = { editingProject = workspace.project; editor = "editProject" }, enabled = !state.busy) { Text("Sửa dự án") }
+                            Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_assign)) }
+                            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { editingProject = workspace.project; editor = "editProject" }, enabled = !state.busy) { Text(strings.getString(R.string.project_edit)) }
                         }
-                        if (role == "OWNER") TextButton(onClick = { confirmation = Confirmation("Xóa dự án khỏi danh sách của tất cả thành viên?", "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) { Text("Xóa dự án", color = MaterialTheme.colorScheme.error) }
+                        if (role == "OWNER") TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_confirm), "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete), color = MaterialTheme.colorScheme.error) }
                     }
-                    "Kanban" -> {
-                        if (manager) Button(onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text("Thêm công việc") }
+                    "board" -> {
+                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_task)) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = !onlyMine, onClick = { onlyMine = false }, label = { Text("Tất cả") }, modifier = Modifier.heightIn(min = 48.dp))
-                            FilterChip(selected = onlyMine, onClick = { onlyMine = true }, label = { Text("Việc của tôi") }, modifier = Modifier.heightIn(min = 48.dp))
+                            FilterChip(selected = !onlyMine, onClick = { onlyMine = false }, label = { Text(strings.getString(R.string.project_filter_all)) }, modifier = Modifier.heightIn(min = 48.dp))
+                            FilterChip(selected = onlyMine, onClick = { onlyMine = true }, label = { Text(strings.getString(R.string.project_filter_mine)) }, modifier = Modifier.heightIn(min = 48.dp))
                         }
-                        if (workspace.tasks.isEmpty()) Text("Chưa có công việc. Trưởng nhóm có thể thêm và phân công công việc.")
+                        if (workspace.tasks.isEmpty()) Text(strings.getString(R.string.project_empty_tasks_hint))
                         val filteredTasks = workspace.tasks.filter { !onlyMine || it.assigneeUid == vm.uid }
-                        if (onlyMine && workspace.tasks.isNotEmpty() && filteredTasks.isEmpty()) Text("Bạn chưa được giao công việc nào. Chọn Tất cả để xem tiến độ nhóm.")
-                        ProjectTaskBoard(filteredTasks, workspace.members, now, ::dateText) { task = it; editor = "detail" }
+                        if (onlyMine && workspace.tasks.isNotEmpty() && filteredTasks.isEmpty()) Text(strings.getString(R.string.project_empty_mine))
+                        ProjectTaskBoard(filteredTasks, workspace.members, now, dateText) { task = it; editor = "detail" }
                     }
-                    "Thành viên" -> {
-                        if (manager) Button(onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text("Tạo mã mời (24 giờ)") }
-                        Text("${workspace.members.size}/30 thành viên", style = MaterialTheme.typography.titleMedium)
+                    "members" -> {
+                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_create_invite)) }
+                        Text(strings.getString(R.string.project_member_count, workspace.members.size), style = MaterialTheme.typography.titleMedium)
                         workspace.members.forEach { member ->
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(12.dp)) {
                                     Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text(when (member.role) { "OWNER" -> "Chủ dự án"; "LEADER" -> "Trưởng nhóm"; else -> "Thành viên" },
+                                    Text(when (member.role) { "OWNER" -> strings.getString(R.string.project_owner); "LEADER" -> strings.getString(R.string.project_leader); else -> strings.getString(R.string.project_member) },
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (role == "OWNER" && member.role != "OWNER") {
-                                        TextButton(onClick = { confirmation = Confirmation("Đổi vai trò của ${member.email}?", "changeRole", mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER")) }, enabled = !state.busy) { Text(if (member.role == "LEADER") "Chuyển thành thành viên" else "Giao quyền trưởng nhóm") }
-                                        TextButton(onClick = { confirmation = Confirmation("Xóa ${member.email} khỏi nhóm? Cần giao lại công việc trước.", "removeMember", mapOf("uid" to member.uid)) }, enabled = !state.busy) { Text("Xóa thành viên") }
+                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_change_role, member.email), "changeRole", mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER")) }, enabled = !state.busy) { Text(if (member.role == "LEADER") strings.getString(R.string.project_demote) else strings.getString(R.string.project_promote)) }
+                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_remove_member_confirm, member.email), "removeMember", mapOf("uid" to member.uid)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_remove_member)) }
                                     }
                                 }
                             }
                         }
                         if (manager) {
-                            Text("Yêu cầu tham gia", style = MaterialTheme.typography.titleMedium)
-                            if (workspace.requests.isEmpty()) Text("Không có yêu cầu đang chờ.")
+                            Text(strings.getString(R.string.project_join_requests), style = MaterialTheme.typography.titleMedium)
+                            if (workspace.requests.isEmpty()) Text(strings.getString(R.string.project_no_requests))
                             workspace.requests.forEach { join ->
                                 Card(Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(12.dp)) {
                                         Text(join.email)
                                         Row {
-                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to true)) }, enabled = !state.busy) { Text("Duyệt") }
-                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to false)) }, enabled = !state.busy) { Text("Từ chối") }
+                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to true)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_approve)) }
+                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to false)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_reject)) }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    "Cột mốc" -> {
-                        if (manager) Button(onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text("Thêm cột mốc") }
-                        if (workspace.milestones.isEmpty()) Text("Chưa có cột mốc. Liên kết công việc với cột mốc để theo dõi tiến độ.")
+                    "milestones" -> {
+                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }
+                        if (workspace.milestones.isEmpty()) Text(strings.getString(R.string.project_milestones_empty))
                         workspace.milestones.sortedBy { it.dueAt ?: Long.MAX_VALUE }.forEach { item ->
                             val linked = workspace.tasks.filter { it.milestoneId == item.id }
                             val summary = progress(linked, now)
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(dateText(item.dueAt).ifBlank { "Chưa đặt thời hạn" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(dateText(item.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (summary.total > 0) LinearProgressIndicator(progress = { summary.done.toFloat() / summary.total }, modifier = Modifier.fillMaxWidth())
-                                    Text(summary.percent?.let { "Tiến độ: $it% (${summary.done}/${summary.total})" } ?: "Chưa liên kết công việc")
-                                    linked.forEach { Text("• ${it.title} — ${it.status.label}") }
+                                    Text(summary.percent?.let { strings.getString(R.string.project_milestone_progress, it, summary.done, summary.total) } ?: strings.getString(R.string.project_milestone_unlinked))
+                                    linked.forEach { Text("• ${it.title} — ${it.status.uiLabel()}") }
                                     if (manager) Row {
-                                        TextButton(onClick = { milestone = item; editor = "milestone" }, enabled = !state.busy) { Text("Sửa") }
-                                        TextButton(onClick = { confirmation = Confirmation("Xóa cột mốc? Cần bỏ liên kết công việc trước.", "deleteMilestone", mapOf("id" to item.id, "version" to item.version)) }, enabled = !state.busy) { Text("Xóa") }
+                                        TextButton(onClick = { milestone = item; editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.common_edit)) }
+                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_milestone_confirm), "deleteMilestone", mapOf("id" to item.id, "version" to item.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.common_delete)) }
                                     }
                                 }
                             }
@@ -214,26 +216,32 @@ fun ProjectScreen(vm: ProjectViewModel) {
         val live = workspace.tasks.firstOrNull { it.id == task!!.id }
         if (live == null) LaunchedEffect(Unit) { editor = null }
         else Dialog(onDismissRequest = { editor = null }) {
+            DialogSystemBars()
             Card { Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(live.title, style = MaterialTheme.typography.titleLarge)
-                Text(live.description.ifBlank { "Chưa có mô tả" }); Text("Trạng thái: ${live.status.label}")
-                Text("Người thực hiện: ${workspace.members.firstOrNull { it.uid == live.assigneeUid }?.email ?: "Chưa phân công"}")
-                Text("Hạn: ${dateText(live.dueAt).ifBlank { "Chưa đặt" }}")
+                Text(live.description.ifBlank { strings.getString(R.string.project_no_description) }); Text(strings.getString(R.string.project_status_label, live.status.uiLabel()))
+                Text(strings.getString(R.string.project_assignee_label, workspace.members.firstOrNull { it.uid == live.assigneeUid }?.email ?: strings.getString(R.string.project_unassigned)))
+                Text(strings.getString(R.string.project_due_label, dateText(live.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
                 live.checklist.forEach { Text("${if (it.done) "✓" else "○"} ${it.title}") }
-                if (manager || live.assigneeUid == vm.uid) Button(onClick = { task = live; editor = "task" }, enabled = !state.busy) { Text("Cập nhật công việc") }
-                if (manager) TextButton(onClick = { editor = null; confirmation = Confirmation("Xóa công việc ${live.title}?", "deleteTask", mapOf("id" to live.id, "version" to live.version)) }, enabled = !state.busy) { Text("Xóa công việc") }
-                Text("Lịch sử gần đây", style = MaterialTheme.typography.titleMedium)
+                if (manager || live.assigneeUid == vm.uid) Button(shape = RoundedCornerShape(8.dp), onClick = { task = live; editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_update_task)) }
+                if (manager) TextButton(onClick = { editor = null; confirmation = Confirmation(strings.getString(R.string.project_delete_task_confirm, live.title), "deleteTask", mapOf("id" to live.id, "version" to live.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete_task)) }
+                Text(strings.getString(R.string.project_recent_history), style = MaterialTheme.typography.titleMedium)
                 workspace.history.filter { it.taskId == live.id }.take(15).forEach { log ->
-                    Text("${dateText(log.at)} · ${workspace.members.firstOrNull { it.uid == log.actorUid }?.email ?: log.actorUid}\n${log.previousStatus ?: "Mới"} → ${log.nextStatus ?: log.action}")
+                    val previous = TaskStatus.entries.firstOrNull { it.name == log.previousStatus }?.uiLabel() ?: strings.getString(R.string.project_new)
+                    val next = TaskStatus.entries.firstOrNull { it.name == log.nextStatus }?.uiLabel()
+                        ?: strings.getString(if (log.action == "deleteTask") R.string.project_history_deleted else R.string.project_history_updated)
+                    val actor = workspace.members.firstOrNull { it.uid == log.actorUid }?.email?.takeIf { it.isNotBlank() }
+                        ?: strings.getString(R.string.project_former_member)
+                    Text("${dateText(log.at)} · $actor\n$previous → $next")
                 }
-                TextButton(onClick = { editor = null }) { Text("Đóng") }
+                TextButton(onClick = { editor = null }) { Text(strings.getString(R.string.common_close)) }
             } }
         }
     }
     confirmation?.let { confirm ->
-        AlertDialog(onDismissRequest = { if (!state.busy) confirmation = null }, title = { Text(confirm.title) },
-            text = { state.error?.let { Text(it) } },
-            confirmButton = { TextButton(onClick = { vm.submit(confirm.action, pid, confirm.payload) { confirmation = null } }, enabled = !state.busy) { Text("Xác nhận") } },
-            dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !state.busy) { Text("Hủy") } })
+        AlertDialog(onDismissRequest = { if (!state.busy) confirmation = null }, title = { DialogSystemBars(); Text(confirm.title) },
+            text = { state.error?.let { Text(strings.getString(it)) } },
+            confirmButton = { TextButton(onClick = { vm.submit(confirm.action, pid, confirm.payload) { confirmation = null } }, enabled = !state.busy) { Text(strings.getString(R.string.common_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !state.busy) { Text(strings.getString(R.string.common_cancel)) } })
     }
 }

@@ -21,9 +21,9 @@ class AuthInputTest {
         assertEquals(1, messages.distinct().size)
     }
     @Test fun disabledProviderAndLinkedAccountErrorsSuggestDifferentRecovery() {
-        assertTrue(AuthInput.firebaseMessage("ERROR_OPERATION_NOT_ALLOWED").contains("chưa được bật"))
-        assertTrue(AuthInput.firebaseMessage("ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL").contains("đã dùng trước đó"))
+        assertEquals(AuthIssue.PROVIDER_DISABLED, AuthInput.firebaseMessage("ERROR_OPERATION_NOT_ALLOWED"))
+        assertEquals(AuthIssue.ACCOUNT_EXISTS, AuthInput.firebaseMessage("ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"))
         assertEquals(AuthInput.firebaseMessage("ERROR_EMAIL_ALREADY_IN_USE"), AuthInput.firebaseMessage("ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"))
-        assertFalse(AuthInput.firebaseMessage("UNEXPECTED_PRIVATE_SERVER_DETAIL").contains("UNEXPECTED_PRIVATE_SERVER_DETAIL"))
+        assertEquals(AuthIssue.FAILED, AuthInput.firebaseMessage("UNEXPECTED_PRIVATE_SERVER_DETAIL"))
     }
 }

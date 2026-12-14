@@ -17,11 +17,13 @@ import vn.hcmus.uniflow.core.model.CourseRepository
 import vn.hcmus.uniflow.feature.project.data.ProjectRepository
 import vn.hcmus.uniflow.feature.project.domain.*
 import java.util.UUID
+import vn.hcmus.uniflow.R
+import androidx.annotation.StringRes
 
 data class ProjectState(val projects: List<Project> = emptyList(), val courses: List<CourseRef> = emptyList(),
-    val coursesLoading: Boolean = true, val coursesError: String? = null,
+    val coursesLoading: Boolean = true, @get:StringRes val coursesError: Int? = null,
     val selected: String? = null, val workspace: Workspace? = null, val loading: Boolean = true,
-    val busy: Boolean = false, val error: String? = null, val notice: String? = null, val inviteCode: String? = null)
+    val busy: Boolean = false, @get:StringRes val error: Int? = null, @get:StringRes val notice: Int? = null, val inviteCode: String? = null)
 private data class Command(val action: String, val projectId: String, val payload: Map<String, Any?>, val requestId: String = UUID.randomUUID().toString())
 
 class ProjectViewModel(val uid: String, private val repository: ProjectRepository, private val courses: CourseRepository,
@@ -41,7 +43,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
         coursesJob?.cancel()
         mutable.update { it.copy(coursesLoading = true, coursesError = null) }
         coursesJob = viewModelScope.launch { courses.observeCourses(uid).catch {
-            mutable.update { it.copy(coursesLoading = false, coursesError = "Chưa tải được môn học. Có thể tạo dự án không gắn môn rồi bổ sung sau.") }
+            mutable.update { it.copy(coursesLoading = false, coursesError = R.string.message_courses_failed) }
         }.collect { list -> mutable.update { it.copy(courses = list, coursesLoading = false, coursesError = null) } } }
     }
     private fun refreshProjects() {
@@ -76,7 +78,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
                 if (action == "deleteProject") select(null)
                 if (action == "createProject") select(projectId)
                 mutable.update { it.copy(busy = false, inviteCode = response["code"] as? String,
-                    notice = if (action == "requestJoin") "Đã gửi yêu cầu. Trưởng nhóm cần duyệt trước khi dự án xuất hiện." else "Đã lưu") }
+                    notice = if (action == "requestJoin") R.string.message_join_sent else R.string.message_saved) }
                 success()
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
@@ -85,29 +87,29 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
             }
         }
     }
-    private fun message(error: Throwable, action: String? = null): String {
+    @StringRes private fun message(error: Throwable, action: String? = null): Int {
         if (error is FirebaseFirestoreException) return when (error.code) {
-            FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Chưa có quyền xem dữ liệu này. Tải lại hoặc kiểm tra tư cách thành viên với trưởng nhóm."
-            FirebaseFirestoreException.Code.UNAUTHENTICATED -> "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục."
-            FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> "Chưa tải được dữ liệu. Kiểm tra kết nối và thử tải lại."
-            else -> "Chưa tải được dữ liệu mới nhất. Thử tải lại sau."
+            FirebaseFirestoreException.Code.PERMISSION_DENIED -> R.string.message_read_denied
+            FirebaseFirestoreException.Code.UNAUTHENTICATED -> R.string.message_auth_expired
+            FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> R.string.message_read_offline
+            else -> R.string.message_read_failed
         }
         if (error is FirebaseFunctionsException) return when (error.code) {
             FirebaseFunctionsException.Code.UNAVAILABLE, FirebaseFunctionsException.Code.DEADLINE_EXCEEDED ->
-                "Kết nối bị gián đoạn, chưa xác nhận được kết quả. Giữ nguyên thông tin và thử lưu lại."
-            FirebaseFunctionsException.Code.UNAUTHENTICATED -> "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục."
-            FirebaseFunctionsException.Code.PERMISSION_DENIED -> "Bạn không còn quyền thực hiện thao tác này. Tải lại dự án để kiểm tra quyền mới."
-            FirebaseFunctionsException.Code.ABORTED -> "Thông tin đã được người khác cập nhật. Đóng và mở lại biểu mẫu để dùng bản mới."
-            FirebaseFunctionsException.Code.NOT_FOUND -> if (action == "requestJoin") "Mã mời không đúng hoặc đã hết hạn. Nhờ trưởng nhóm gửi mã mới." else "Dự án hoặc mục này không còn tồn tại. Tải lại danh sách."
-            FirebaseFunctionsException.Code.ALREADY_EXISTS -> if (action == "requestJoin") "Bạn đã là thành viên hoặc đã có yêu cầu chờ duyệt. Kiểm tra danh sách dự án." else "Mục này đã tồn tại. Tải lại danh sách trước khi tạo thêm."
+                R.string.message_write_uncertain
+            FirebaseFunctionsException.Code.UNAUTHENTICATED -> R.string.message_auth_expired
+            FirebaseFunctionsException.Code.PERMISSION_DENIED -> R.string.message_write_denied
+            FirebaseFunctionsException.Code.ABORTED -> R.string.message_write_stale
+            FirebaseFunctionsException.Code.NOT_FOUND -> if (action == "requestJoin") R.string.message_invite_missing else R.string.message_item_missing
+            FirebaseFunctionsException.Code.ALREADY_EXISTS -> if (action == "requestJoin") R.string.message_already_joined else R.string.message_item_exists
             FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when (action) {
-                "removeMember" -> "Cần giao lại toàn bộ công việc của thành viên này trước khi xóa khỏi nhóm."
-                "deleteMilestone" -> "Cần bỏ liên kết công việc trước khi xóa cột mốc."
-                else -> "Dữ liệu đã thay đổi. Tải lại và kiểm tra trước khi thử tiếp."
+                "removeMember" -> R.string.message_reassign_first
+                "deleteMilestone" -> R.string.message_unlink_first
+                else -> R.string.message_data_changed
             }
-            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> "Thông tin gửi lên không còn hợp lệ. Kiểm tra dữ liệu và lựa chọn mới nhất."
-            else -> "Chưa thực hiện được thao tác. Giữ lại thông tin và thử lại sau."
+            FirebaseFunctionsException.Code.INVALID_ARGUMENT -> R.string.message_invalid_data
+            else -> R.string.message_write_failed
         }
-        return error.message ?: "Không tải được dữ liệu. Kiểm tra kết nối và thử lại."
+        return R.string.message_load_failed
     }
 }
