@@ -303,4 +303,6 @@
     <string name="class_below_average">Below average</string>
     <string name="class_conduct_fair">Fair</string>
     <string name="project_former_member">Former member</string>
+    <string name="learning_library_pending">Document library is coming soon.</string>
+    <string name="learning_course_reference">Course reference: %1$s</string>
 </resources>

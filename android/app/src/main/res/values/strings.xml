@@ -303,4 +303,6 @@
     <string name="class_below_average">Yếu / Kém</string>
     <string name="class_conduct_fair">Khá</string>
     <string name="project_former_member">Thành viên trước đây</string>
+    <string name="learning_library_pending">Thư viện tài liệu sẽ được bổ sung sau.</string>
+    <string name="learning_course_reference">Mã môn: %1$s</string>
 </resources>

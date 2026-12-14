@@ -1,95 +1,72 @@
 # Shared Firebase foundation
 
-For a short setup checklist for TV2–TV5, see [Firebase team handoff](FIREBASE_TEAM_HANDOFF.md).
+Võ Minh Khoa owns the Firebase project, configuration, access and release approvals. The [team handoff](FIREBASE_TEAM_HANDOFF.md) is the local onboarding checklist. Review responsibilities are in [team ownership](TEAM_OWNERSHIP.md).
 
-The repository default Firebase project is `demo-uniflow` in `.firebaserc`. Debug
-uses local Auth/Firestore/Functions emulators by default. Emulator builds initialize
-a separate named app and allow cleartext only to the emulator host. Release uses
-the ignored `android/app/google-services.json` for Cloud. Debug can also use Cloud
-with the explicit `-PfirebaseEnvironment=cloud` option; see
-[Cloud test setup](CLOUD_TESTING.md). The debug initialization provider is disabled;
-`FirebaseServices` selects and initializes the requested environment itself.
+## Environments
 
-## Prerequisites and Android configuration
+| Environment | Intended use | Current configuration and approval |
+|---|---|---|
+| **Local** | Individual development, seed data and Rules/SDK tests | Firebase Emulator, project `demo-uniflow`. Debug creates a named Firebase app and routes Auth/Firestore/Functions to `10.0.2.2:9099/8080/5001` on an AVD by default. The debug manifest removes default Firebase auto-init and limits local cleartext. Generate the ignored debug-only fixture for clean builds |
+| **Integration** | Shared Firebase Cloud dev for authorized cross-feature verification | Khoa confirms project, UID access, region, providers, billing and deployed Rules/Functions before use. A01 found a local config for `uniflow-dev-9100d`. That metadata alone does not verify Cloud settings |
+| **Release** | Approved demo or distribution | Use the Cloud config and data environment approved for the release candidate. Confirm access and acceptance evidence before distributing an APK |
 
-Install Android Studio with Android SDK Platform 37, platform tools and an Android Virtual Device, Node.js, Firebase CLI, and JDK 21 or newer. The Android project is in `android/`. Check `java -version`, `node --version` and `firebase --version` before starting. If `java -version` still reports Java 8 despite an installed newer JDK, point `JAVA_HOME` and the current terminal's `PATH` to that JDK before running Firebase CLI or Gradle. Set `ANDROID_HOME` to the installed Android SDK when Gradle cannot find it.
+The build has debug and release. **Default debug remains Emulator-only** and
+release uses its approved ignored root `android/app/google-services.json`.
+`FirebaseServices` selects the environment before initializing SDKs; debug removes
+the default auto-init provider. Confirm project ID and Android package
+`vn.hcmus.uniflow` with the owner for any shared Cloud environment.
 
-Each teammate obtains the Android config from the **approved team Firebase project** in Firebase Console → Project settings → Your apps → Android app `vn.hcmus.uniflow` → Download `google-services.json`. Save it as `android/app/google-services.json`; verify the JSON's `project_info.project_id` and Android package name against the approved project and `vn.hcmus.uniflow`. `git check-ignore -v android/app/google-services.json` must show the ignore rule. Never commit the JSON, service-account files or private keys. The JSON is needed by the Google Services Gradle plugin even when building debug, but default debug connects to the demo Emulator project. Cloud debug explicitly selects this root config even when a demo fixture exists in `src/debug`.
+### TV3 private Cloud-test option — shared review pending
 
-GitHub Android CI generates an ignored `android/app/src/debug/google-services.json` from public demo values by running `firebase/tests/write-demo-google-services.mjs`. This lets pull requests build debug without a Cloud config or GitHub secret. The generated file is not committed and cannot be used to initialize the approved Cloud project. Release builds still require the approved local config above.
+This feature also contains an explicitly selected `-PfirebaseEnvironment=cloud`
+debug option, previously requested and tested by Nam against his separate sandbox.
+It selects the root JSON even when a demo fixture exists in `src/debug`. This is a
+feature-branch extension, not approval of a shared Integration/Release environment
+or a change to the governance policy. Khoa and affected consumers must review the
+shared build/Auth/config changes before integration. See [Cloud testing](CLOUD_TESTING.md)
+for the command and verification limits. Local tests continue to use demo accounts
+and Emulator mode. No deployment or billing action is performed by this option.
 
-## Start local services
+## Local setup
 
-In one terminal at the repository root:
+1. Configure Android Studio, Android SDK Platform 37, platform tools and an AVD. Use JDK 25 for Android to match CI and a supported JDK for Firebase Emulator. A01 verified Rules smoke with JDK 21. Select Node 22 for Functions as declared in `functions/package.json`. Check `java -version`, `node --version`, `firebase --version` and the SDK path before running tasks.
+2. From the repo root, generate the ignored fixture from public demo values.
 
-```powershell
-firebase emulators:start --config firebase/firebase.json --only auth,firestore --project demo-uniflow
-```
+   ```powershell
+   node firebase/tests/write-demo-google-services.mjs
+   ```
 
-If PowerShell blocks `firebase.ps1`, run `firebase.cmd` with the same arguments. Auth and Firestore use ports 9099 and 8080 from `firebase/firebase.json`. Android Emulator reaches the host through `10.0.2.2`; a physical phone cannot use that address. No cloud login or billing is needed for the demo project. Do not run `firebase init`, which could overwrite existing configuration.
+   The Google Services Gradle plugin uses `android/app/src/debug/google-services.json` for a clean debug build. Obtain the approved Cloud JSON from Khoa only for authorized Cloud-connected builds. Keep both files ignored.
+3. Start the local suite in one terminal.
 
-In a second terminal, seed local Auth accounts plus TV4-shaped semester/course references:
+   ```powershell
+   firebase emulators:start --config firebase/firebase.json --only auth,firestore,functions --project demo-uniflow
+   ```
 
-```powershell
-node firebase/tests/emulator-smoke.mjs --seed
-```
+   Seed sample accounts from another terminal.
 
-The local-only accounts are `a@abc.cc` (owner), `b@abc.cc` (second user), and `c@abc.cc` (outsider), each with password `12345678`. The seed script prints their emulator UIDs and places one semester and one course under the owner's UID. These are not cloud accounts or production data. Emulator data is ephemeral unless explicitly exported.
+   ```powershell
+   node firebase/tests/emulator-smoke.mjs --seed
+   ```
 
-To run the Firestore Rules checks in a fresh emulator process:
+   Use `firebase.cmd` if PowerShell blocks `firebase.ps1`. The seed script supplies temporary Auth accounts and owner-scoped TV4-shaped course and semester records. Emulator data is ephemeral unless exported. A physical phone needs explicit host/USB forwarding and separate verification. The default host targets an AVD; `-PfirebaseEmulatorHost=127.0.0.1` plus USB forwarding is available for a physical phone. [TV3 MVP guide](TV3_MVP.md) documents the `services` and `phone` commands, including local data persistence.
+4. From `android/`, run `./gradlew.bat assembleDebug testDebugUnitTest` on Windows. Use the debug run configuration in Android Studio and sign in with a seeded local account. Sign out and repeat with the second account to check session isolation. The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Course/Semester adapters are read-only. Timetable integration is on the TV1 branch.
 
-```powershell
-firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-uniflow "node firebase/tests/emulator-smoke.mjs"
-```
+## Rules and device verification
 
-The script checks owner create/read/delete, cross-user denial, invalid event denial, notification write denial, unknown collection denial and semester isolation. A pass here proves only the local Firestore Rules tested, not cloud deployment or Android device behavior.
-
-## Build, run and check Android debug
-
-With the approved JSON present locally and the emulators running, open `android/` in Android Studio, select an Android Virtual Device and run the `app` debug configuration. Or build first from a terminal:
-
-```powershell
-cd android
-.\gradlew.bat assembleDebug testDebugUnitTest
-```
-
-The debug APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Android Studio can install and launch it on the AVD. Sign in with seeded `a@abc.cc` and password `12345678`; the signed-in navigation confirms that Auth Emulator accepted the account. Sign out and sign in with `b@abc.cc` to check account switching. The standalone Foundation branch does not yet have a Timetable Firestore screen: use the Firestore Rules script above to verify owner CRUD and cross-UID denial. Shared read-only Course/Semester Firestore adapters live in `core/firebase/FirestoreAcademicReferences.kt`; feature screens consume them after their own integration. The debug app's `FirebaseServices` uses the same demo project ID and Emulator ports as the scripts.
-
-On a branch that also contains the TV1 Firestore integration, with both emulators running and the seed loaded, run the Android SDK integration test on an Android Virtual Device:
-
-```powershell
-cd android
-.\gradlew.bat connectedDebugAndroidTest
-```
-
-The TV1 test signs in to the local Auth Emulator and exercises Timetable repository CRUD. The standalone foundation branch does not yet contain that test. The test uses and cleans up only Emulator data. It does not prove behavior on a physical phone or Firebase Cloud.
-
-To verify existing Storage Rules, start the same demo project with `--only auth,firestore,storage` and run:
+From the repository root, run smoke tests with dedicated Emulator data. Stop any local suite occupying the same ports before starting a fresh suite.
 
 ```powershell
-node firebase/tests/storage-smoke.mjs
+firebase emulators:exec --config firebase/firebase.json --only auth,firestore,storage --project demo-uniflow "node firebase/tests/emulator-smoke.mjs && node firebase/tests/storage-smoke.mjs"
 ```
 
-The Storage check covers owner upload/read/delete, cross-UID and unauthenticated denial, unknown paths, and blocked project uploads. Project member reads and file size limits need separate tests before cloud deployment. The Android Storage SDK is not part of this foundation.
+The scripts cover owner operations, named cross-UID and unauthenticated denials, invalid event intervals, notification write denial, unknown paths and denied project uploads. The TV3 Project authorization suite adds member/revoked/outsider and callable checks; see [TV3 MVP guide](TV3_MVP.md). Storage member access, size/type edge cases and full cross-feature Android integrations need separate evidence. On a test-ready branch and authorized device, use `./gradlew.bat connectedDebugAndroidTest` from `android/` or run the selected instrumentation test via ADB. The A01 develop package smoke crashed. See the [A03 follow-up](../architecture/DECISIONS.md#pending-confirmations-and-blockers). A branch with the TV1 Timetable tests needs the seeded Auth/Firestore Emulator for its repository integration checks.
 
-## Android debug and cloud
+## Shared security and deployment policy
 
-Default debug uses `demo-uniflow` regardless of the cloud ID in the root JSON.
-Keep emulators running before launching that build. Email/password and demo
-accounts work in that environment; real Google accounts are not offered there.
+- Keep Rules and indexes versioned under `firebase/`. Default to deny and grant only explicit access. A Rules change must include relevant allowed and denied tests on the Emulator. Review field validation, role changes, cross-UID paths, old records and affected consumers.
+- Review privileged Functions for authentication and resource-level authorization. Validate requests, scope writes by authorized IDs, and handle retry/idempotency. Keep AI credentials exclusively server-side using approved secret management.
+- Keep service-account keys, tokens, secrets and environment-specific Firebase configs out of Git and logs. Use the approved Firebase config for each environment and explicit `--project` selection for authorized Cloud CLI operations. Wire fakes and fixtures only in development/test or an approved isolated demo.
+- Deploy Rules, Functions or indexes only through a deployment that Khoa explicitly authorizes and controls. Record the project, commit, reviewers, Emulator evidence and rollback approach. Confirm access and costs before changing billing or creating a Firebase project.
 
-Use `-PfirebaseEnvironment=cloud` for a deliberate Cloud debug build, or run
-`scripts/project-dev.sh cloud-phone` after selecting Node 22. Cloud uses the root
-JSON; it never seeds the local demo accounts. Google Sign-In uses Credential Manager
-and Firebase Auth when the JSON contains a web OAuth client. The Functions region
-defaults to `us-central1` and is configurable with `-PfirebaseFunctionsRegion=...`.
-
-Before using a shared Cloud project, confirm the project ID, Auth providers, Rules,
-indexes and callable deployment with its owner. Any deployment must explicitly name
-the target project; this app configuration does not deploy backend services or
-change billing. See [Cloud test setup](CLOUD_TESTING.md) for the verification limits.
-
-The current Android integration includes Auth, Firestore and Functions. Storage
-Rules have local tests but the shared Android upload client, FCM and profile
-mutation ownership remain separate integration work. Review project member access,
-file limits and consumer contracts before deploying changes to the shared backend.
+This branch includes Auth, Firestore and Functions Android SDKs, P0 Project callables and Credential Manager Google Sign-In. Storage/FCM clients and a profile repository remain separate work. Course/Semester adapters are read-only; a verified Course producer integration remains separate from TV2's mock course screen. See [open decisions](../architecture/DECISIONS.md) for Cloud and runtime blockers.

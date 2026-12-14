@@ -56,7 +56,7 @@ fun RootNavGraph(modifier: Modifier = Modifier) {
         NavigationBar(Modifier.fillMaxWidth().height(64.dp), windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
             tabs.forEach { (route, label, icon) ->
                 NavigationBarItem(
-                    selected = currentRoute == route,
+                    selected = currentRoute == route || currentRoute?.startsWith("$route/") == true,
                     onClick = {
                         navController.navigate(route) {
                             popUpTo(PROJECT_ROUTE) { saveState = true }

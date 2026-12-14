@@ -1,4 +1,25 @@
-# TV3 — projects, membership and tasks
+# TV3 — Projects, Membership, Tasks and Meetings
+
+- **Owner:** TV3; **technical/Rules owner:** TV1; **project file coordination:** TV2 + TV3.
+- **Implementation status:** P0 on this branch is `LOCAL_IMPLEMENTED`; shared integration, Cloud deployment and owner/consumer review remain pending.
+- The `develop` snapshot before this feature used placeholder Project callables. This merged branch supplies the implementation below; direct client writes remain denied.
+
+## Foundation v1 alignment and remaining decisions
+
+The foundation's owner-created membership, canonical membership authorization,
+assigned-member progress restrictions, derived overdue state and authenticated,
+transactional/idempotent callable requirements apply to this implementation.
+Course/Semester remain TV4's canonical data. Project file scope remains coordinated
+with TV2, and shared changes require Khoa plus affected consumer review.
+
+The target project `status: ACTIVE|ARCHIVED` / `archivedAt` and membership
+`status: ACTIVE|REVOKED` / `invitedByUid` fields are still proposals for a separate
+migration. The tested P0 uses a project `deleted` tombstone and canonical member
+entry removal for revocation. It does not hard-delete a project with nested
+resources. Project Storage authorization, published meeting minutes and submission
+review remain separate work. See [ADR-002](../architecture/ADR-002-shared-foundation-governance.md).
+
+## P0 implemented schema and mutation contract
 
 All mutations use authenticated TypeScript callable `projectCommand`. Clients read through membership Rules; direct project writes remain denied. Server transactions validate auth, role, field shape, versions and referenced course/member/milestone IDs.
 
