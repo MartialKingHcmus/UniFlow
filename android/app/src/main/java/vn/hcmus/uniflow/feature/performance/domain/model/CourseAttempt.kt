@@ -10,8 +10,9 @@ enum class CourseStatus(val displayName: String) {
 }
 
 /**
- * Shared `courseAttempts` collection contract owned by TV4.
- * Consumed by TV5 EligibilityChecker for scholarship/opportunity checks.
+ * Internal TV4 domain model mapped to Firestore `users/{uid}/courseAttempts/{attemptId}`.
+ * Not a `core/model` cross-feature Kotlin contract; TV5 consumes derived summary data
+ * via `AcademicSummaryRepository` in `core/model/SharedRepositories.kt`.
  */
 data class CourseAttempt(
     val id: String,
