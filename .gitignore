@@ -11,6 +11,7 @@ captures/
 
 # Local credentials and environment files
 .env
+.secret.local
 .env.*
 !.env.example
 secrets.properties
