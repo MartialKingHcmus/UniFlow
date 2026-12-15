@@ -1,1 +1,171 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><title>UniFlow Web Upload — foundation</title><body><h1>UniFlow Web Upload</h1><p>TV2 foundation. Upload is pending implementation.</p></body></html>
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UniFlow Web Upload · Tải tài liệu học tập</title>
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <div class="brand">
+          <span class="brand__mark" aria-hidden="true">U</span>
+          <div>
+            <div class="brand__title">UniFlow Web Upload</div>
+            <div class="brand__sub">Chuyển tài liệu từ máy tính sang học phần của bạn</div>
+          </div>
+        </div>
+
+        <div id="userChip" class="user-chip" hidden>
+          <div class="user-chip__meta">
+            <span id="userEmail" class="user-chip__email"></span>
+            <span id="userUid" class="user-chip__uid"></span>
+          </div>
+          <button id="logoutBtn" type="button" class="btn btn--secondary btn--sm">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <div id="mockBanner" class="mock-banner" role="status" hidden>
+        <strong>Dữ liệu minh họa (Mock mode)</strong> — Chưa kết nối Firebase thật; tệp chỉ lưu cục bộ trên trình duyệt này và chưa đồng bộ sang ứng dụng Android.
+      </div>
+
+      <!-- Màn đăng nhập -->
+      <section id="loginSection" class="card login-card" aria-labelledby="loginTitle">
+        <h1 id="loginTitle" class="card__title">Đăng nhập UniFlow</h1>
+        <p class="card__desc">
+          Đăng nhập bằng cùng tài khoản UniFlow trên điện thoại để tải tài liệu vào đúng môn học.
+        </p>
+
+        <form id="loginForm" class="form" novalidate>
+          <label class="field">
+            <span class="field__label">Email sinh viên</span>
+            <input
+              id="emailInput"
+              type="email"
+              class="input"
+              placeholder="an.huynh@student.hcmus.edu.vn"
+              value="an.huynh@student.hcmus.edu.vn"
+              autocomplete="email"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Mật khẩu</span>
+            <input
+              id="passwordInput"
+              type="password"
+              class="input"
+              placeholder="Nhập mật khẩu (tối thiểu 4 ký tự ở chế độ mock)"
+              value="uniflow123"
+              autocomplete="current-password"
+              required
+            />
+          </label>
+
+          <p id="loginError" class="form__error" role="alert" hidden></p>
+
+          <button type="submit" class="btn btn--primary btn--full">Đăng nhập</button>
+        </form>
+
+        <div class="divider"><span>Hoặc vào nhanh bản minh họa</span></div>
+
+        <div class="quick-login">
+          <button id="quickAnBtn" type="button" class="btn btn--secondary">
+            Huỳnh Vĩnh An (mock_uid_an)
+          </button>
+          <button id="quickOtherBtn" type="button" class="btn btn--ghost">
+            Tài khoản khác (mock_uid_other)
+          </button>
+        </div>
+      </section>
+
+      <!-- Không gian tải tài liệu -->
+      <section id="workspaceSection" class="workspace" hidden>
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h1 class="card__title">Tải tài liệu lên môn học</h1>
+              <p class="card__desc">Chọn đúng môn học rồi kéo thả tệp từ máy tính vào bên dưới.</p>
+            </div>
+            <span id="courseDocCount" class="pill">0 tài liệu</span>
+          </div>
+
+          <label class="field course-picker">
+            <span class="field__label">Môn học (HK1 2025-2026)</span>
+            <select id="courseSelect" class="select" aria-label="Chọn môn học"></select>
+          </label>
+
+          <div
+            id="dropZone"
+            class="dropzone"
+            tabindex="0"
+            role="button"
+            aria-label="Kéo thả tệp vào đây hoặc nhấn để chọn tệp từ máy tính"
+          >
+            <div class="dropzone__icon" aria-hidden="true">↑</div>
+            <p class="dropzone__title">Kéo thả tệp vào đây</p>
+            <p class="dropzone__sub">hoặc chọn trực tiếp từ máy tính của bạn</p>
+            <button id="browseBtn" type="button" class="btn btn--primary">Chọn tệp từ máy</button>
+            <input
+              id="fileInput"
+              type="file"
+              multiple
+              accept=".pdf,.jpg,.jpeg,.png,.txt,.docx,.pptx,.xlsx,.csv"
+              hidden
+            />
+            <p id="limitHint" class="dropzone__hint"></p>
+          </div>
+        </div>
+
+        <!-- Hàng đợi upload đang chạy / thất bại -->
+        <section id="uploadQueueSection" class="card" aria-labelledby="queueTitle" hidden>
+          <div class="section-header">
+            <h2 id="queueTitle" class="card__subtitle">Tiến trình tải lên</h2>
+            <button id="clearFinishedBtn" type="button" class="btn btn--ghost btn--sm" hidden>
+              Ẩn mục đã xong
+            </button>
+          </div>
+          <ul id="uploadQueueList" class="queue-list"></ul>
+        </section>
+
+        <!-- Danh sách tài liệu READY -->
+        <section class="card" aria-labelledby="docListTitle">
+          <div class="section-header">
+            <h2 id="docListTitle" class="card__subtitle">Tài liệu đã tải lên (READY)</h2>
+          </div>
+
+          <p id="emptyState" class="empty-state" hidden></p>
+          <ul id="documentList" class="doc-list"></ul>
+        </section>
+
+        <!-- Công cụ kiểm thử chế độ Mock -->
+        <details id="mockToolsPanel" class="card mock-tools" hidden>
+          <summary class="mock-tools__summary">Tùy chọn mô phỏng lỗi (chỉ có ở Mock mode)</summary>
+          <div class="mock-tools__body">
+            <label class="checkbox">
+              <input id="mockFailUpload" type="checkbox" />
+              <span>Giả lập lỗi kết nối giữa chừng (<code>failUpload</code>) → kiểm thử nút Thử lại cùng <code>documentId</code></span>
+            </label>
+            <label class="checkbox">
+              <input id="mockFailMetadata" type="checkbox" />
+              <span>Giả lập tải xong 100% nhưng ghi metadata lỗi (<code>failMetadataAfterUpload</code>)</span>
+            </label>
+            <div>
+              <button id="resetDemoBtn" type="button" class="btn btn--secondary btn--sm">
+                Khôi phục dữ liệu mẫu
+              </button>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
