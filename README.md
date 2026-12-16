@@ -2,6 +2,10 @@
 
 CSC13009 Mobile Application Development. The official business scope is [Baseline v3.1](UniFlow_Project_Scope_and_Development_Guide_v3.1.md). Start with the [developer guide](docs/development/START_HERE.md), [ownership matrix](docs/development/TEAM_OWNERSHIP.md) and [website handbook](index.html). Võ Minh Khoa is Tech Lead and Firebase Foundation owner.
 
+## Documentation
+
+Start with the [Documentation Index](docs/README.md), then follow [Contributing](CONTRIBUTING.md) for branch, ownership and review guidance. The [consistency audit](docs/reports/REPOSITORY_CONSISTENCY_AUDIT.md) records code and verification by branch and SHA.
+
 ## Clone and view documentation
 
 ```powershell
@@ -20,7 +24,7 @@ Use the [Firebase foundation guide](docs/development/FIREBASE_FOUNDATION.md) for
 
 ## Feature branches
 
-Start topic branches from `develop` and submit PRs back to it. Use the [Git workflow](docs/development/GIT_WORKFLOW.md) and [shared evidence report](docs/reports/pr-evidence/index.html). GitHub usernames and automated CODEOWNERS enforcement are pending.
+Start topic branches from `develop` and submit PRs back to it. Use the [Git workflow](docs/development/GIT_WORKFLOW.md) and [shared evidence report](docs/reports/pr-evidence/index.html). GitHub usernames and automated CODEOWNERS enforcement are pending. See the [Governance Index](docs/governance/README.md) for shared implementation assignments and adoption status.
 
 ## Foundation status
 

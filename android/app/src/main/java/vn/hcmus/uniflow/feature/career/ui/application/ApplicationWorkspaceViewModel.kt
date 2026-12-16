@@ -204,7 +204,7 @@ class ApplicationWorkspaceViewModel(
                     )
                 ),
                 deadlineDate = opportunity.deadlineDate,
-                syncToCalendar = opportunity.deadlineDate != null,
+                syncToCalendar = false,
                 createdAtEpochMs = nowEpochMs
             )
             repository.upsertApplication(record)

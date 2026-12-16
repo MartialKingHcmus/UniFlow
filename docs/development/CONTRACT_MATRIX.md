@@ -1,6 +1,8 @@
-# Cross-feature contract governance
+# Cross-feature Data Contract Matrix
 
 The [schema index](../schema/README.md) describes current and proposed Firestore paths. The [API guide](../api/README.md) covers callable/HTTP boundaries. Shared Kotlin interfaces and development fakes live in `core/model/`. Check source and Rules for what is actually available. [A06 proposals](../architecture/DECISIONS.md#proposed-for-a06) require confirmation before changing a physical schema.
+
+Decisions D-101–D-110 govern the v1.0 target under [ADR-002](../architecture/ADR-002-shared-foundation-governance.md). The matrix records the integrated baseline and the remaining implementation work. Field definitions live in the schema index.
 
 ## What a producer publishes
 
@@ -13,17 +15,70 @@ The [schema index](../schema/README.md) describes current and proposed Firestore
 
 | Producer → consumer | Source and interface on the A02 baseline | Fallback and permission | Acceptance or unresolved dependency |
 |---|---|---|---|
-| Auth/Profile owner pending → TV1–TV5 | Firebase Auth session via `AuthRepository`. Profile path/interface pending | Loading/SignedOut/SignedIn. Profile reads/writes denied on baseline | Restore session, isolate logout/account switch and confirm profile ownership |
-| TV4 → TV1/2/3 | `users/{uid}/courses/{courseId}`, `CourseRepository`, Firestore read adapter | Owner UID, `FakeCourseRepository` | Same course ID across modules. A06 confirms canonical producer, fields and writes |
+| A02 implementation owner pending; v1.0 TV1 → TV1–TV5 | Firebase Auth session via `AuthRepository`. Profile path/interface pending | Loading/SignedOut/SignedIn. Profile reads/writes denied on baseline | Restore session, isolate logout/account switch and close Profile schema/Rules P-009 |
+| TV4 → TV1/2/3 | `users/{uid}/courses/{courseId}`, `CourseRepository`, Firestore read adapter | Owner UID, `FakeCourseRepository` | Same course ID across modules. v1.0 D-102 names TV4 as canonical producer. A06 confirms fields and writes |
 | TV4 → TV1/2 | `users/{uid}/semesters/{semesterId}`, `SemesterRepository`, Firestore read adapter | Owner UID, `FakeSemesterRepository` | Same semester ID and date semantics. A06 confirms writes and course dependents |
 | TV4 → TV5 | Derived Academic Summary from attempts and conduct, `AcademicSummaryRepository` | Owner/opt-in contract, `FakeAcademicSummaryRepository` | Missing grades remain unknown, cohort calculation verified |
-| TV2 → TV3/4/5 | Document metadata and Storage bytes per schema. `FileRepository.get` exists | Owner or approved project scope, `FakeFileRepository` | Authorize file access and check metadata/object consistency. Upload, retry and delete remain pending |
-| TV1 → Calendar/Reminder and TV3/5 | `users/{uid}/events/{eventId}` baseline. Deadline and shared event interfaces pending | Owner scope. Consumer fixtures can cover event types while integration is pending | Agree interval, instant and date-only mapping, source identity and Deadline path in A06 |
+| TV2 → TV3/4/5 | Document metadata and Storage bytes per schema. `FileRepository.get` exists | Owner or approved project scope, `FakeFileRepository` | v1.0 D-104 specifies `projects/{projectId}/documents/{documentId}`. Verify metadata/object consistency and role/revocation checks. Upload, retry and delete remain pending |
+| TV1 → Calendar/Reminder and TV3/5 | `users/{uid}/events/{eventId}` baseline. Deadline and shared event interfaces pending | Owner scope. Consumer fixtures can cover event types while integration is pending | v1.0 D-103 specifies `users/{uid}/deadlines/{deadlineId}`. A06 covers temporal mapping, stable source identity and migration |
 | TV1 → TV3 | `AvailabilityRepository` over authorized schedule data | Opt-in, `FakeAvailabilityRepository`. Missing or incomplete consent/data is unknown | No titles in response. Test consent, revocation and time boundaries |
 | TV3 → TV1/5 and TV2 | Project/member/task documents. `ProjectSummaryRepository` on baseline. Project command/summary adapter work is in TV3's feature branch | Member-aware contract, `FakeProjectSummaryRepository`. Client project writes denied on baseline | Foreign/revoked members denied, updates preserve consistency, retries safe. Project file policy with TV2 |
 | TV5 ↔ TV1, TV3 when project events are linked | Source feature data, `LinkedEventRepository` | Owner opt-in, `FakeLinkedEventRepository` | Source pair is stable. Define updates, deletions, opt-out and date representation |
 | TV5 → TV1 | Career applications and opportunity records per schema | Owner-scoped applications, approved public opportunities. Feature fixtures until provider is ready | Approved-only discovery and stable identity. Only consented application events reach Calendar |
-| Notification producer pending → all TVs | `users/{uid}/notifications/{id}` in Rules. Shared repository/outbox pending | Owner read and no client writes on baseline | Authorized mark-read proposal, dedup and permission check on deep-link open |
+| TV1/Core under v1.0 D-108 → all TVs | `users/{uid}/notifications/{id}` in Rules. Shared repository/outbox pending | Owner read and no client writes on baseline | Authorized mark-read proposal, dedup and permission check on deep-link open |
+
+## Contract semantics
+
+### Identity
+- UID lấy từ Firebase Auth; không dùng email làm owner key.
+- Không tin UID do client gửi nếu không khớp session.
+- Consumer chỉ truy cập dữ liệu cùng user hoặc resource có membership hợp lệ.
+
+### Missing, empty, unknown và error
+
+| Trường hợp | Ý nghĩa |
+|---|---|
+| Empty list | Query thành công, không có record |
+| `null` | Giá trị chưa có/không xác định theo field contract |
+| `UNKNOWN` | Không đủ dữ liệu hoặc thiếu consent |
+| `PERMISSION_DENIED` | Không đủ quyền |
+| `NOT_FOUND` | Resource không tồn tại/không còn được phép nhìn thấy |
+| `NETWORK` | Lỗi kết nối |
+| `UNAUTHENTICATED` | Không có phiên hợp lệ |
+| `VALIDATION` | Input không hợp lệ |
+| `CONFLICT` | Trạng thái/thao tác xung đột |
+| `UNKNOWN_ERROR` | Lỗi chưa phân loại |
+
+Không trả empty list khi permission denied. Không chuyển GPA thiếu dữ liệu thành 0. Không chuyển Availability unknown thành free.
+
+### Time semantics
+- Firestore Timestamp dùng cho instant.
+- IANA timezone dùng cho hiển thị/diễn giải giờ địa phương.
+- Date-only dùng `YYYY-MM-DD`, không tự ép thành UTC midnight.
+- Interval phải có `start < end`.
+- Recurrence phải giữ timezone và effective dates.
+
+### Idempotency
+- Tạo document có thể retry phải giữ stable ID hoặc idempotency key.
+- Retry cùng key không tạo record mới.
+- Function có side effect phải kiểm tra idempotency server-side.
+- Event import dùng `sourceType + sourceId`.
+- Upload retry dùng cùng `documentId`.
+
+## Current Kotlin contracts và gap
+
+Snapshot hiện tại:
+- `CourseRef`: `courseId`, `semesterId`, `name`.
+- `SemesterRef`: `semesterId`, `label`.
+- `DocumentRef`: `documentId`, `storagePath`, `scope`.
+- `Availability`: `intervals`, `complete`, `consented`.
+- `ProjectSummary`: `projectId`, `title`, `deadlineEpochMs`.
+- `AcademicSummary`: GPA/credits/conduct/complete.
+- `LinkedEvent`: `sourceType`, `sourceId`, `atEpochMs`.
+- `FileRepository` mới có `get(documentId)`.
+- Chưa có NotificationRepository và task mutation contract hoàn chỉnh.
+
+Không tự sửa các interface này trong feature PR. Contract expansion phải có PR shared riêng sau khi schema và consumers được xác định.
 
 ## Changing a contract
 
