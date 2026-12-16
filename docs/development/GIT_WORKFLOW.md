@@ -1,6 +1,29 @@
 # Git workflow
 
-Use `main` for stable releases and `develop` for integration. Start `feature/*`, `fix/*` and `chore/*` branches from the current `develop` and submit PRs back to `develop`. Integrate a stable release through a reviewed PR to `main`. Use Conventional Commits, small reviewable diffs and the [PR template](../../.github/pull_request_template.md). Preserve team branches and existing local changes. Keep changes to main and develop in the reviewed PR workflow. History rewrites and changes outside the approved scope require explicit team authorization.
+Use `main` for stable releases and `develop` for integration. Start `feature/*`, `fix/*`, `chore/*` and `docs/*` branches from the current `develop` and submit PRs back to `develop`. Integrate a stable release through a reviewed PR to `main`. Use Conventional Commits, small reviewable diffs and the [PR template](../../.github/pull_request_template.md). Preserve team branches and existing local changes. Keep changes to main and develop in the reviewed PR workflow. History rewrites and changes outside the approved scope require explicit team authorization.
+
+## Branch naming
+
+- `feature/tvN-short-description`
+- `fix/tvN-short-description`
+- `chore/short-description`
+- `docs/short-description`
+
+Ví dụ: `feature/tv1-academic-calendar`, `feature/tv2-document-upload`, `fix/tv3-task-permission`, `docs/technical-governance-v1`.
+
+## Commit convention
+
+Dùng Conventional Commits:
+
+```text
+feat(academic): add timetable conflict validation
+fix(learning): preserve upload state on failure
+test(project): cover revoked member access
+docs(governance): add shared foundation v1
+chore(firebase): update emulator configuration
+```
+
+Commit mô tả thay đổi cụ thể; không gom unrelated changes.
 
 ## Review and evidence
 
@@ -14,6 +37,31 @@ Use `main` for stable releases and `develop` for integration. Start `feature/*`,
 Each PR records a Feature ID or Foundation milestone, scope, affected shared files, contract/schema changes, security and dependency effects, and known limitations. Record migration, compatibility and rollback when relevant. Include the tested commit, environment, commands, expected/actual results and any blocked checks. A verified APK build covers compilation. Integration approval also depends on the [Definition of Done](DEFINITION_OF_DONE.md) and the relevant owner reviews.
 
 For UI changes, capture the changed screens from a build of the PR code. Update only your TV1–TV5 section in the [shared evidence report](../reports/pr-evidence/index.html), put images in `docs/reports/pr-evidence/images/tvN/`, commit both with the PR and link the section. For other changes provide relevant test evidence. [PR evidence guide](PR_UI_EVIDENCE.md)
+
+## Review checks by change type
+
+| Loại PR | Checks tối thiểu |
+|---|---|
+| Documentation only | Markdown/handbook link checks and diff review |
+| Android UI/domain | `assembleDebug`, `testDebugUnitTest`, `lintDebug` |
+| Firebase repository | Android checks + Auth/Firestore Emulator tests |
+| Firestore Rules | Rules Emulator positive/negative tests |
+| Storage Rules | Storage Emulator tests |
+| Cloud Functions | npm ci/install, TypeScript build, unit tests |
+| Session/Auth | Android tests + A/B account switch + lifecycle evidence |
+| Project authorization | Owner/Leader/Member/revoked/outsider tests |
+| UI changes | Runtime screenshot từ đúng PR build |
+| Integration | AVD/device test khi phù hợp; logs đầy đủ nếu fail |
+
+These checks guide PR review. Hosting enforcement and actual check names are tracked in A09.
+
+## Merge and update develop
+
+- Chỉ merge khi review/checks theo policy đạt.
+- Không suy luận GitHub sẽ chặn merge: branch protection hiện chưa được xác nhận bật.
+- Sau mỗi merge: fetch `origin`, cập nhật `develop` fast-forward và chạy smoke checks liên quan.
+- PR tiếp theo phải được kiểm tra trên base `develop` mới nhất.
+- Không giả định mô phỏng merge cũ còn đúng sau khi `develop` thay đổi.
 
 ## A09 proposal
 
