@@ -16,3 +16,5 @@
 | `DONE` | All applicable acceptance and review criteria met, with evidence. Cloud verification applies when the milestone depends on Cloud |
 
 Keep verification scope visible. A local Emulator pass covers the cases it ran. Cloud and device results need separate evidence when relevant.
+
+For a documentation-only PR, validate document and handbook links, source evidence and the intended diff. Runtime/build evidence applies when the change affects those surfaces. [Acceptance and Evidence](ACCEPTANCE_AND_EVIDENCE.md)

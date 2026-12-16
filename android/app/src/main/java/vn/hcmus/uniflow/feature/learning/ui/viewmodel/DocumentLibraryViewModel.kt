@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.core.storage.UploadState
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
@@ -222,8 +223,8 @@ class DocumentLibraryViewModel(
             openInputStream = input.openInputStream,
         )
 
-        lateinit var job: Job
-        job = scope.launch {
+        scope.launch {
+            val job = coroutineContext.job
             var trackedDocId: String? = null
             uploadDocumentUseCase(params).collect { update ->
                 trackedDocId = update.documentId
@@ -246,9 +247,8 @@ class DocumentLibraryViewModel(
     private fun retryUpload(documentId: String) {
         val savedParams = retryParamsById[documentId] ?: return
         uploadJobs[documentId]?.cancel()
-        lateinit var job: Job
-        job = scope.launch {
-            uploadJobs[documentId] = job
+        scope.launch {
+            uploadJobs[documentId] = coroutineContext.job
             retryUploadUseCase(documentId, savedParams).collect { update ->
                 handleUploadUpdate(
                     documentId = update.documentId,
