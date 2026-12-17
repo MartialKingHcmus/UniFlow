@@ -5,30 +5,38 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
+import vn.hcmus.uniflow.core.model.ProjectSummaryRepository
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageReference
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
+import vn.hcmus.uniflow.core.auth.GoogleSignInClient
 import vn.hcmus.uniflow.core.model.CourseRepository
 import vn.hcmus.uniflow.core.model.SemesterRepository
 
-/** Shared dependency provider. Debug is always a demo project on local emulators; release uses the configured cloud app. */
+/** Emulator is the debug default; cloud debug is an explicit Gradle opt-in. Release always uses cloud. */
 object FirebaseServices {
     private const val DEMO_PROJECT = "demo-uniflow"
     private const val DEMO_STORAGE_BUCKET = "$DEMO_PROJECT.appspot.com"
-    private const val ANDROID_EMULATOR_HOST = "10.0.2.2"
     private lateinit var selectedApp: FirebaseApp
     private val storage: FirebaseStorage by lazy {
         FirebaseStorage.getInstance(selectedApp).also { service ->
-            if (BuildConfig.DEBUG) service.useEmulator(ANDROID_EMULATOR_HOST, 9199)
+            if (usesEmulator) service.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 9199)
         }
     }
     lateinit var auth: FirebaseAuth
         private set
     lateinit var firestore: FirebaseFirestore
         private set
+    lateinit var functions: FirebaseFunctions
+        private set
+    lateinit var projectSummaryRepository: ProjectSummaryRepository
+        private set
     lateinit var authRepository: AuthRepository
+        private set
+    lateinit var googleSignIn: GoogleSignInClient
         private set
     lateinit var courseRepository: CourseRepository
         private set
@@ -37,27 +45,37 @@ object FirebaseServices {
 
     fun initialize(application: Application) {
         check(!::selectedApp.isInitialized) { "FirebaseServices initialized twice" }
-        selectedApp = if (BuildConfig.DEBUG) {
+        selectedApp = if (usesEmulator) {
             val options = FirebaseOptions.Builder()
                 .setProjectId(DEMO_PROJECT)
                 .setStorageBucket(DEMO_STORAGE_BUCKET)
                 .setApplicationId("1:1234567890:android:0123456789abcdef")
-                .setApiKey("demo-uniflow-local-only")
+                // Legacy IID, pulled by Functions, validates the key shape even for Emulator calls.
+                // Deliberately fake: this is not a usable Cloud credential.
+                .setApiKey("AIza" + "0".repeat(35))
                 .build()
             FirebaseApp.initializeApp(application, options, "uniflow-emulator")
         } else {
-            FirebaseApp.getInstance()
+            FirebaseApp.getApps(application).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+                ?: requireNotNull(FirebaseApp.initializeApp(application)) { "Missing Firebase Cloud configuration" }
+        }
+        if (!usesEmulator) check(!selectedApp.options.projectId.orEmpty().startsWith("demo-")) {
+            "Cloud mode requires a real Firebase project configuration, not the demo fixture"
         }
         auth = FirebaseAuth.getInstance(selectedApp)
         firestore = FirebaseFirestore.getInstance(selectedApp)
-        if (BuildConfig.DEBUG) {
+        functions = FirebaseFunctions.getInstance(selectedApp, BuildConfig.FIREBASE_FUNCTIONS_REGION)
+        if (usesEmulator) {
             check(selectedApp.options.projectId == DEMO_PROJECT)
-            auth.useEmulator(ANDROID_EMULATOR_HOST, 9099)
-            firestore.useEmulator(ANDROID_EMULATOR_HOST, 8080)
+            auth.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 9099)
+            firestore.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 8080)
+            functions.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 5001)
         }
+        googleSignIn = GoogleSignInClient(application)
         authRepository = FirebaseAuthRepository(auth)
         courseRepository = FirestoreCourseRepository(firestore)
         semesterRepository = FirestoreSemesterRepository(firestore)
+        projectSummaryRepository = FirestoreProjectSummaries(firestore)
     }
 
     /** The signed-in user's document object under the personal Storage Rules path. */
@@ -72,5 +90,5 @@ object FirebaseServices {
     }
 
     val projectId: String get() = selectedApp.options.projectId ?: error("Missing Firebase project ID")
-    val usesEmulator: Boolean get() = BuildConfig.DEBUG
+    val usesEmulator: Boolean get() = BuildConfig.USE_FIREBASE_EMULATORS
 }

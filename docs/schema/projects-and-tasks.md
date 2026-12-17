@@ -1,69 +1,47 @@
 # TV3 — Projects, Membership, Tasks and Meetings
 
-- **Owner:** TV3.
-- **Technical/Rules owner:** TV1.
-- **Project file coordination:** TV2 + TV3.
-- **Trạng thái:** Read schema hiện có; write authorization đang bị chặn và cần A05.
+- **Owner:** TV3; **technical/Rules owner:** TV1; **project file coordination:** TV2 + TV3.
+- **Implementation status:** P0 on this branch is `LOCAL_IMPLEMENTED`; shared integration, Cloud deployment and owner/consumer review remain pending.
+- The `develop` snapshot before this feature used placeholder Project callables. This merged branch supplies the implementation below; direct client writes remain denied.
 
-## 1. Project
+## Foundation v1 alignment and remaining decisions
 
-**Path:** `projects/{projectId}`
+The foundation's owner-created membership, canonical membership authorization,
+assigned-member progress restrictions, derived overdue state and authenticated,
+transactional/idempotent callable requirements apply to this implementation.
+Course/Semester remain TV4's canonical data. Project file scope remains coordinated
+with TV2, and shared changes require Khoa plus affected consumer review.
 
-Required: `ownerUid:string`, `title:string`, `createdAt:Timestamp`. Optional/current: `courseId:string|null`, `deadlineAt:Timestamp|null`.
+The target project `status: ACTIVE|ARCHIVED` / `archivedAt` and membership
+`status: ACTIVE|REVOKED` / `invitedByUid` fields are still proposals for a separate
+migration. The tested P0 uses a project `deleted` tombstone and canonical member
+entry removal for revocation. It does not hard-delete a project with nested
+resources. Project Storage authorization, published meeting minutes and submission
+review remain separate work. See [ADR-002](../architecture/ADR-002-shared-foundation-governance.md).
 
-Target additions cần xác nhận trong implementation PR:
-- `status: ACTIVE | ARCHIVED`.
-- `updatedAt`.
-- `archivedAt`.
+## P0 implemented schema and mutation contract
 
-Không hard-delete project có documents/tasks tham chiếu nếu chưa xử lý dependent resources.
+All mutations use authenticated TypeScript callable `projectCommand`. Clients read through membership Rules; direct project writes remain denied. Server transactions validate auth, role, field shape, versions and referenced course/member/milestone IDs.
 
-## 2. Membership
+`projects/{projectId}`: `ownerUid`, `title`, `description`, `courseId:string|null`, `deadlineAt:Timestamp|null`, `createdAt`, `updatedAt`, `version:int`, `deleted:bool`. Course IDs reference the owner's existing course collection. Canonical membership: `projects/{projectId}/members/{uid}` with `role:OWNER|LEADER|MEMBER`, authenticated `email`, `joinedAt`. Owner membership is created atomically; owner cannot be demoted or removed. Team size is limited to 30.
 
-**Path:** `projects/{projectId}/members/{uid}`
+`users/{uid}/projectRefs/{projectId}`: server-maintained discovery mirror with `title`, `ownerUid`, `role`, `deadlineAt`. Owner-private reads; clients cannot write. This index never grants project access: Rules always check canonical membership.
 
-Current required: `role: OWNER | LEADER | MEMBER`, `joinedAt:Timestamp`.
+`projects/{projectId}/tasks/{taskId}`: `title`, `description`, `status:TODO|IN_PROGRESS|REVIEW|DONE|BLOCKED`, `priority:LOW|MEDIUM|HIGH`, `createdAt`, `updatedAt`, `version`, nullable `assigneeUid`, `dueAt`, `originalDueAt`, `milestoneId`, `completedAt`; `estimatedHours:number (0–1000)`, `checklist:[{title,done:boolean}]` (max 30). Dates are Timestamps. Overdue is derived from dueAt/status and excludes DONE. Completion is server-stamped; reopening clears completedAt; originalDueAt survives edits.
 
-Target additions: `status: ACTIVE | REVOKED`, `invitedByUid`, `updatedAt`.
+`milestones/{milestoneId}` under a project: `title`, nullable `dueAt`, `createdAt`, `updatedAt`, `version`. Tasks must be unlinked before milestone deletion. Members must have tasks reassigned before removal.
 
-| Role | Quyền đích |
-|---|---|
-| OWNER | Toàn quyền project; quản lý role và archive |
-| LEADER | Quản lý thành viên/task/milestone theo policy |
-| MEMBER | Đọc project; cập nhật tiến độ task được giao |
+`activityLogs/{taskId_requestId}` under a project: `taskId`, `actorUid`, `action`, previous task snapshot, next request fields (null for deletion), `createdAt`. History is atomic with task writes. Android displays the latest 100 entries.
 
-- Owner membership phải tạo cùng thao tác tạo project.
-- User không được tự thêm mình làm OWNER.
-- Invite/accept/revoke/role change là privileged operations.
-- Revoked member mất quyền Firestore và Storage.
-- Không dựa vào role cache cũ.
+`joinRequests/{uid}` under a project: `uid`, authenticated `email`, `status:PENDING|APPROVED|REJECTED`, `createdAt`, optional `respondedAt/respondedBy`. Pending requests grant no access. Owner/leader approves or rejects.
 
-## 3. Task
+`projectInviteCodes/{sha256(code)}` is server-private: `projectId`, `createdBy`, `createdAt`, `expiresAt`. Mirrored in project-local `invites/{hash}`. Codes contain 64 random bits (16 hex characters), default 24-hour expiry, maximum seven days.
 
-**Path:** `projects/{projectId}/tasks/{taskId}`
+`projectOperations/{uid_requestId}` is a server-private receipt with request fingerprint/result for idempotent retries. Its `expiresAt` is a retention hint only; no TTL policy has been deployed.
 
-Required: `title:string`, `status`, `createdAt:Timestamp`, `updatedAt:Timestamp`.
-`status`: `TODO | IN_PROGRESS | REVIEW | DONE | BLOCKED`.
+Owner/leader manage tasks, milestones, invites and metadata. Only owner changes roles, removes members or deletes a project. Assignees may update their own task status/check marks; they cannot replace checklist items or change assignment/deadlines. Updates/deletes require current `version`; stale editors receive ABORTED and must reopen.
 
-Optional: `assigneeUid:string|null`, `dueAt:Timestamp|null`, `milestoneId:string|null`, `completedAt:Timestamp|null`.
-
-Example: `{"title":"Implement board","status":"TODO","assigneeUid":"uid-b","dueAt":null}`.
-
-- Overdue là derived state từ `dueAt` và status, không phải Kanban status.
-- `assigneeUid` phải là active project member.
-- MEMBER chỉ cập nhật field tiến độ của task được giao; không tự đổi title, assignee, dueAt hoặc role.
-- OWNER/LEADER quản lý task theo policy.
-- Milestone, submission, review và history cần TV3 định nghĩa trước khi triển khai.
-
-## 4. Mutation architecture
-
-- Create project và owner membership: Callable Function/transaction.
-- Invite/respond/revoke/role changes: Callable Function.
-- Task CRUD có thể dùng Firebase SDK khi Rules có field allowlist và role checks đã test.
-- Không mở `allow write` cho mọi member.
-- Callable lấy UID từ `request.auth.uid`, authorize role, validate payload, transaction khi cần và idempotency khi retry.
-
-Hiện tại project writes bị chặn trong Rules. Callable exports hiện có là placeholder `UNIMPLEMENTED`; chưa phải Project backend hoạt động.
+Project deletion sets a tombstone and atomically removes discovery refs. Rules and Functions deny further access; nested history remains for server cleanup rather than unbounded recursive deletion. No other feature's profile/calendar/file schema changes.
 
 ## Biên bản họp F3.11 — đề xuất
 
@@ -72,4 +50,4 @@ Hiện tại project writes bị chặn trong Rules. Callable exports hiện có
 | `projects/{projectId}/meetings/{meetingId}` | `title`, `startAt:Timestamp`, `endAt:Timestamp`, `meetUrl:string|null` | Members read. Server checks Owner/Leader for changes, validates the `https://meet.google.com/` URL and requires `startAt < endAt`. |
 | `projects/{projectId}/meetingMinutes/{meetingId}` | `topics[]`, `openIssues[]`, `decisions[]`, `actionItems[]`, `approvedByUid`, `publishedAt:Timestamp`, `updatedAt:Timestamp` | One published document per meeting. Members read. Server checks Owner/Leader before reading input references or publishing. |
 
-An action item has `title`, `assigneeUid:string|null` and `dueAt:Timestamp|null`. Verify the assignee is an active member before publishing. Drafts are sent back to the editor and are not published to the shared collection. The server uses Auth UID and server timestamps for approval fields. The default keeps no raw transcript or recording in the project record. Any temporary recording upload for P2 needs separate access rules and automatic deletion. Rules and callables for these paths still need implementation and Emulator verification.
+An action item has `title`, `assigneeUid:string|null` and `dueAt:Timestamp|null`. Verify the assignee is a current member before publishing. Drafts are sent back to the editor and are not published to the shared collection. The server uses Auth UID and server timestamps for approval fields. The default keeps no raw transcript or recording in the project record. Any temporary recording upload for P2 needs separate access rules and automatic deletion. Rules and callables for these paths still need implementation and Emulator verification.

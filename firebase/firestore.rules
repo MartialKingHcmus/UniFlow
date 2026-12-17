@@ -6,6 +6,7 @@ service cloud.firestore {
     function owner(uid) { return signedIn() && request.auth.uid == uid; }
     function member(projectId) {
       return signedIn() &&
+        get(/databases/$(database)/documents/projects/$(projectId)).data.deleted != true &&
         exists(/databases/$(database)/documents/projects/$(projectId)/members/$(request.auth.uid));
     }
     function validEvent() {
@@ -20,6 +21,10 @@ service cloud.firestore {
       allow read, write: if false; // profile schema and mutations await owner review
       match /semesters/{semesterId} {
         allow read, write: if owner(uid);
+      }
+      match /projectRefs/{projectId} {
+        allow read: if owner(uid);
+        allow write: if false; // server-maintained discovery index; never grants membership
       }
       match /courses/{courseId} {
         allow read, write: if owner(uid);
