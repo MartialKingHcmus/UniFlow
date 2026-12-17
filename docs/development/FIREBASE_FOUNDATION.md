@@ -29,7 +29,7 @@ and Emulator mode. No deployment or billing action is performed by this option.
 
 ## Local setup
 
-1. Configure Android Studio, Android SDK Platform 37, platform tools and an AVD. Use JDK 25 for Android to match CI and a supported JDK for Firebase Emulator. A01 verified Rules smoke with JDK 21. Select Node 22 for Functions as declared in `functions/package.json`. Check `java -version`, `node --version`, `firebase --version` and the SDK path before running tasks.
+1. Configure Android Studio, Android SDK Platform 37 (`compileSdk 37`, `targetSdk 36`, `minSdk 24` per `D-111` in [Environment Policy](ENVIRONMENT_POLICY.md)), platform tools and a standard **Android 16 (API 36)** or **Android 15 (API 35)** AVD. Use JDK 25 for Android to match CI and JDK 21 (or newer supported) for Firebase Emulator. Select Node 22 for Functions as declared in `functions/package.json`. Check `java -version`, `node --version`, `firebase --version` and the SDK path before running tasks.
 2. From the repo root, generate the ignored fixture from public demo values.
 
    ```powershell

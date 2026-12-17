@@ -37,6 +37,7 @@ Ngày cập nhật: 14/12/2026 · Owner: Tech Lead — TV1
 | D-108 | Notification do server tạo; client chỉ update `readAt` sau khi Rules được test | TV1 | `DECIDED_V1` |
 | D-109 | A05 được định nghĩa là Security & Rules Readiness | TV1 | `DECIDED_V1` |
 | D-110 | Repository root là canonical; worktree copies không tự thay thế root | TV1 | `DECIDED_V1` |
+| D-111 | Chuẩn Android & Toolchain Baseline: `minSdk 24`, `targetSdk 36` (Android 16), `compileSdk 37`, Java 11 bytecode, JDK 25 build / JDK 21 Emulator, Node 22 Functions, AVD test chuẩn API 35–36; giữ `targetSdk 36` để tránh Android 17 `ACCESS_LOCAL_NETWORK` ảnh hưởng `10.0.2.2` Emulator | TV1 | `DECIDED_V1` |
 
 ## 4. Pending/blocked
 
