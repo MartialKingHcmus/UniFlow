@@ -294,11 +294,213 @@
           </dl>
         </div>
       </article>
+      <article id="tv2-f202-library-course">
+        <figure>
+          <a href="images/tv2/f202-library-course.png">
+            <img src="images/tv2/f202-library-course.png" alt="Năm tài liệu của môn CSC13009 trong chế độ minh họa." loading="lazy">
+          </a>
+          <figcaption>Năm tài liệu của môn CSC13009 trong chế độ minh họa.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Thư viện theo môn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Learning, chọn CSC13009, quay lại rồi mở CSC13002.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mỗi môn chỉ hiển thị tài liệu READY của người dùng hiện tại thuộc môn đó, thanh lọc hiển thị đủ 4 chip không bị cắt chữ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>CSC13009 có 5 tài liệu READY (gồm Chuong_01_Jetpack_Compose.pdf), đủ 4 chip lọc (Tất cả, PDF, Ảnh, Văn bản) và nút sắp xếp riêng hàng; không trộn chéo tài liệu giữa các môn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f202-library-search">
+        <figure>
+          <a href="images/tv2/f202-library-search.png">
+            <img src="images/tv2/f202-library-search.png" alt="Kết quả tìm kiếm với từ khóa stateflow." loading="lazy">
+          </a>
+          <figcaption>Kết quả tìm kiếm với từ khóa stateflow.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tìm theo tên tài liệu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, nhập <code>stateflow</code> rồi ẩn bàn phím.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tìm theo tên không phân biệt chữ hoa và chữ thường.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chỉ còn Ghi_chu_StateFlow_Coroutines.txt.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-mock-upload-ready">
+        <figure>
+          <a href="images/tv2/f203-mock-upload-ready.png">
+            <img src="images/tv2/f203-mock-upload-ready.png" alt="Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009." loading="lazy">
+          </a>
+          <figcaption>Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tải tệp TXT lên bộ nhớ đệm</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, chọn <code>uniflow-demo-upload.txt</code> (49 byte).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Sau khi sao chép vào cache, tệp xuất hiện trong danh sách READY.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt (49 B) ở đầu thư viện READY. Không gửi tệp lên Firebase Storage.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-oversize">
+        <figure>
+          <a href="images/tv2/f203-oversize.png">
+            <img src="images/tv2/f203-oversize.png" alt="Thông báo giới hạn dung lượng khi chọn tệp TXT 20 MiB." loading="lazy">
+          </a>
+          <figcaption>Thông báo giới hạn dung lượng khi chọn tệp TXT 20 MiB.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Từ chối tệp quá lớn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn Tải lên rồi chọn <code>uniflow-oversize.txt</code> (20 MiB).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ nhận tệp nhỏ hơn 20 MiB. Từ chối tệp đúng 20 MiB và giữ nguyên danh sách.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng báo “Dung lượng tệp phải nhỏ hơn 20 MiB.” Tệp 20 MiB không xuất hiện trong danh sách và tệp TXT hợp lệ vẫn còn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-account-b">
+        <figure>
+          <a href="images/tv2/f203-account-b.png">
+            <img src="images/tv2/f203-account-b.png" alt="Tài khoản B trong CSC13009 chỉ thấy năm tệp mẫu sau khi A đăng xuất." loading="lazy">
+          </a>
+          <figcaption>Thư viện của B sau khi A đã tải tệp và đăng xuất trên cùng thiết bị.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Chuyển tài khoản</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02 và F2.03 · Cách ly tài liệu theo UID</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập A, tải <code>uniflow-demo-upload.txt</code> vào CSC13009, đăng xuất rồi đăng nhập B. Mở lại CSC13009 mà không xóa cache.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>B chỉ thấy dữ liệu của B và các tệp mẫu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Danh sách của B có 5 tệp mẫu, không có tệp A vừa tải lên. <code>LearningIsolationTest</code> kiểm tra riêng việc B không đọc hoặc xóa được cache của A, kể cả khi hai tài liệu trùng mã.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv3-pr16-review"><div><h3>PR #16 · Xử lý review và runtime 17/12</h3><p>Đã đồng bộ develop e3d851e và gỡ toàn bộ diff trong package Academic/Learning/Performance/Career. Shared Auth/Settings/Project vẫn cần Khoa review. Build/lint, 73 JVM, 4 unit backend, 10 Rules, 58 kiểm tra Project Emulator và 17 instrumentation tests (1 full runtime + 16 regression) qua. Bản này đã cài và mở trên Realme RMX5062; automation và ảnh dưới đây chỉ chạy trên AVD.</p><p>Đã sửa hai lỗi phát hiện khi chạy thật: SDK Functions kiểm tra định dạng key demo, và Settings tạo lại Activity liên tục khi đổi theme. Khóa demo là giả; root .env/.secret.local không commit. Các hạn chế runtime trong mục 14/12 là kết quả lịch sử, được thay bằng kết quả có phạm vi ở đây; không tuyên bố Cloud backend đã deploy.</p></div></article>
+      <article id="tv3-pr16-workspace">
+        <figure><a href="images/tv3/review-2026-12-17/project-list.png"><img src="images/tv3/review-2026-12-17/project-list.png" alt="Project Workspace · F3.01/F3.14 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Project Workspace · F3.01/F3.14</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Fixture tạo dự án và 5 task qua SDK callable, mở danh sách rồi Overview.</dd></div>
+          <div><dt>Kết quả</dt><dd>Danh sách có dự án được cấp quyền; Overview tính 1/5 Done = 20%.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-overview.png">Overview và tiến độ</a> · <a href="images/tv3/review-2026-12-17/project-other-account-empty.png">Tài khoản B không có dự án A</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-kanban">
+        <figure><a href="images/tv3/review-2026-12-17/project-kanban-todo.png"><img src="images/tv3/review-2026-12-17/project-kanban-todo.png" alt="Kanban · F3.07/F3.08 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Kanban · F3.07/F3.08</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở Board và chọn lần lượt To do, In progress, In review, Done, Blocked.</dd></div>
+          <div><dt>Kết quả</dt><dd>Cả 5 trạng thái có task đúng. Trên màn hình hẹp dùng tab trạng thái; ảnh mỗi tab được giữ nguyên từ runtime.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-kanban-in_progress.png">In progress</a> · <a href="images/tv3/review-2026-12-17/project-kanban-review.png">In review</a> · <a href="images/tv3/review-2026-12-17/project-kanban-done.png">Done</a> · <a href="images/tv3/review-2026-12-17/project-kanban-blocked.png">Blocked</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-task">
+        <figure><a href="images/tv3/review-2026-12-17/project-task-editor.png"><img src="images/tv3/review-2026-12-17/project-task-editor.png" alt="Chi tiết và chỉnh task · F3.08 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Chi tiết và chỉnh task · F3.08</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở task TODO, xem checklist/lịch sử, mở form chỉnh rồi hủy khi chưa đổi dữ liệu.</dd></div>
+          <div><dt>Kết quả</dt><dd>Thông tin assignee, deadline, estimate, checklist và lịch sử hiển thị; 9 form tests qua, có validation và giữ draft.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-task-detail.png">Chi tiết task và lịch sử</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-milestones">
+        <figure><a href="images/tv3/review-2026-12-17/project-milestones.png"><img src="images/tv3/review-2026-12-17/project-milestones.png" alt="Milestone · F3.09 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Milestone · F3.09</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở Milestones với 5 task gắn P0 acceptance.</dd></div>
+          <div><dt>Kết quả</dt><dd>Danh sách task theo trạng thái và tiến độ milestone 20% (1/5) khớp Overview.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd>Ảnh gốc ở liên kết bên cạnh.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-settings">
+        <figure><a href="images/tv3/review-2026-12-17/settings-en-light.png"><img src="images/tv3/review-2026-12-17/settings-en-light.png" alt="Settings · Theme, ngôn ngữ và định dạng trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Settings · Theme, ngôn ngữ và định dạng</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Chọn Light/Dark, đổi Việt/Anh và ISO/12h; tạo lại Activity.</dd></div>
+          <div><dt>Kết quả</dt><dd>Light/Dark, nhãn Việt/Anh và định dạng giữ đúng. Test draft Project qua đổi locale và test lưu Settings/recreation đều qua sau sửa cache Application.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/settings-en-dark.png">Settings English Dark</a> · <a href="images/tv3/review-2026-12-17/settings-vi-dark.png">Settings tiếng Việt Dark</a> · <a href="images/tv3/review-2026-12-17/settings-formats.png">ISO và 12 giờ</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-account">
+        <figure><a href="images/tv3/review-2026-12-17/settings-account.png"><img src="images/tv3/review-2026-12-17/settings-account.png" alt="Tài khoản · Đăng xuất và cách ly A/B trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Tài khoản · Đăng xuất và cách ly A/B</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Xem email fixture, xác nhận đăng xuất; đăng ký B rồi trở lại A.</dd></div>
+          <div><dt>Kết quả</dt><dd>B không thấy dự án A; đăng nhập A lại thấy dự án. Ảnh chỉ chứa email giả example.test.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-other-account-empty.png">Trạng thái tài khoản B</a></dd></div>
+        </dl></div>
+      </article>
+      <article class="text-only" id="tv3-develop-sync">
+        <div>
+          <h3>Đồng bộ develop · Kiểm tra bản tích hợp</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>ab6cd0cb05804fdb24a8cf5c780b9fdc87391b7b, merge develop af1574babcdaa6f16821d492824775fa29e8e7b6; 14/12/2026. JDK 25, SDK 37, debug Cloud; Realme RMX5062 / Android 16.</dd></div>
+            <div><dt>Phạm vi</dt><dd>Giữ màn My Courses/mock của TV2, route thư viện theo courseId và nút quay lại; giữ Project, Auth và settings của TV3. Xử lý 4 conflict tài liệu/placeholder; tab Học tập vẫn được chọn khi mở route con. Giữ Foundation v1 và phân biệt implementation P0 với schema đích.</dd></div>
+            <div><dt>Kiểm tra trên máy tính</dt><dd>assembleDebug, testDebugUnitTest, lintDebug, assembleDebugAndroidTest với firebaseEnvironment=cloud đều thành công. 52 JVM test qua, không failure/error/skip. scripts/verify_site.py qua. Không còn unmerged file hoặc conflict marker trong các file đã giải quyết.</dd></div>
+            <div><dt>Thiết bị</dt><dd>adb install -r thành công, MainActivity launch Status: ok. Ca settings tiếp theo timeout ở UI đầu vào; ca còn lại bị dừng khi Nam yêu cầu ngừng tự chuyển màn hình. Đã dừng tiến trình test. Không ghi nhận hai ca này là pass, không tự chạy lại hoặc chụp màn hình sau yêu cầu dừng.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Runtime smoke My Courses/thư viện và ảnh bản merge chưa được xác nhận đầy đủ. My Courses vẫn là mock và còn chuỗi Việt được mang từ develop. Cloud Project callable deployment không thuộc lần đồng bộ này. Shared changes cần Khoa và owner/consumer liên quan review.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-compact-settings">
+        <div>
+          <h3>Compact UI · Ngôn ngữ, theme và định dạng</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>274f020363e9657a880852372594a53a18b9aad5, nền settings df49bd1; 14/12/2026. Realme RMX5062 / Android 16, JDK 25, SDK 37; debug Cloud. Nhóm setting đã được Nam duyệt trong cuộc trò chuyện.</dd></div>
+            <div><dt>Thay đổi</dt><dd>Header và empty state gọn, danh sách dự án phẳng, bớt khung và padding; điều hướng chính một hàng. Nút Cài đặt cho Việt/Anh/hệ thống, Sáng/Tối/hệ thống, Gọn/Tiêu chuẩn, định dạng ngày và giờ 12/24h. Tài khoản xem email và xác nhận trước đăng xuất. Tùy chọn lưu bằng DataStore; locale dùng AppCompat.</dd></div>
+            <div><dt>Các bước</dt><dd>Gradle assembleDebug, testDebugUnitTest, lintDebug, assembleDebugAndroidTest với firebaseEnvironment=cloud; build thêm bản emulator; adb install -r và mở MainActivity. Chạy ProjectFormsTest, AuthScreenTest, AccountSettingsTest và SettingsFlowTest qua am instrument trên máy.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>UI gọn nhưng giữ vùng bấm 48dp và cỡ chữ hệ thống. Đổi ngôn ngữ không mất bản nháp; setting còn sau Activity recreation. Theme Sáng/Tối thay đổi màu bề mặt và màu icon thanh hệ thống; ngày/giờ hiển thị theo lựa chọn, timestamp/backend payload được giữ đúng hợp đồng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build Cloud/Emulator và APK test thành công; lint qua; 35 JVM test qua, 0 failed/error/skipped. 14 test UI form/Auth/tài khoản giả qua. Mở được danh sách Project compact và settings; chọn Sáng thủ công đổi màu bề mặt và hiển thị giá trị đã chọn. Đã sửa icon thanh hệ thống của dialog theo theme sau kiểm tra ảnh.</dd></div>
+            <div><dt>Chưa kiểm tra bản cuối</dt><dd>Hai ca MainActivity settings chưa có kết quả cuối: máy khóa màn hình giữa lần chạy tiếp. Test đã bổ sung giữ sáng riêng Activity kiểm thử và dọn cờ đó sau test, không sửa timeout hệ thống. Chờ mở khóa để xác nhận persistence, đổi locale với bản nháp và ảnh Light/Dark cuối; không lấy ảnh trung gian hoặc mockup làm minh chứng bản cuối.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Không ghi dữ liệu Project lên Cloud trong các test này. Backend callable Cloud là hạng mục độc lập. Chưa triển khai avatar/tên hồ sơ, thông báo hoặc đồng bộ preferences theo tài khoản. Xem docs/development/UI_SETTINGS.md.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv3-cloud-auth">
+        <figure>
+          <a href="images/tv3/cloud-auth.png"><img src="images/tv3/cloud-auth.png" alt="UniFlow bản Cloud trên máy thật: Google Sign-In khả dụng, form email và mật khẩu" loading="lazy"></a>
+          <figcaption>Ảnh thật trước khi đăng nhập; không chứa tài khoản cá nhân hoặc dữ liệu demo dựng lại.</figcaption>
+        </figure>
+        <div>
+          <h3>Cloud debug · Google Sign-In và form Auth</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>b14a2409a86dd01d68425ba52cff817f3d6dfecb, 13/12/2026. Realme RMX5062 / Android 16, JDK 25, SDK 37. Firebase test riêng; root JSON và SHA-1 đã khớp, có Android + web OAuth client. Không commit JSON.</dd></div>
+            <div><dt>Các bước</dt><dd>Build/lint/JVM và APK test với -PfirebaseEnvironment=cloud; kiểm tra project_id trong resource được sinh và cờ emulator=false; adb install -r, mở MainActivity, chụp màn hình. Chạy hai lớp ProjectFormsTest và AuthScreenTest bằng am instrument, rồi mở lại app chính. Chủ điện thoại tự chọn tài khoản Google.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Bản Cloud dùng root config dù có fixture demo trong src/debug. Google token được đổi qua Firebase Auth; hủy chooser không gửi đăng nhập. Thiếu OAuth thì chỉ tắt hành động Google. Project form giữ validation, bản nháp và chặn bản sửa cũ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cloud build/lint qua, 30 JVM test qua. Android TestRunner trên máy thật báo 13 tests, 0 failed, 0 ignored (9 Project + 4 Auth cô lập). Host ADB ghi log bị ngắt; kết quả cuối được thu trực tiếp từ log TestRunner của tiến trình kiểm thử. Ảnh xác nhận Google button khả dụng. Người dùng xác nhận Google Sign-In thật thành công; quan sát được hành động Đăng xuất và màn Project danh sách trống. Các test Auth dùng fake calls, không thay thế kết quả đăng nhập thật này.</dd></div>
+            <div><dt>Kiểm tra chế độ local</dt><dd>Build và JVM test lại với firebaseEnvironment=emulator thành công; resource chọn demo-uniflow và cờ emulator=true. Cloud và local không dùng chung tài khoản demo.</dd></div>
+            <div><dt>Giới hạn</dt><dd>GET endpoint projectCommand ở region us-central1 của project test trả HTTP 404. CLI chưa đăng nhập nên chưa xác minh được deployment ở region khác; chưa deploy Functions/Rules/indexes hoặc đổi billing. Luồng tạo/sửa Project trên Cloud và kiểm thử nhiều tài khoản vẫn cần backend đúng region. Không chụp tài khoản Google hoặc nội dung cá nhân sau đăng nhập.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-project-input-ux">
+        <div>
+          <h3>Project · Mobile forms, Kanban và validation</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F3.01, F3.03, F3.06–F3.09: form dự án/mã mời/công việc/cột mốc; tìm kiếm và lọc Kanban.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>605cc112d8426eb12d9d11423803d79b0d5b3ab0, nhánh feature/tv3-project, 13/12/2026. JDK 25, SDK 37, debug host 127.0.0.1. Thiết bị kết nối: Realme RMX5062 / Android 16. Chỉ cấu hình demo-uniflow; không triển khai Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong android/: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest -PfirebaseEmulatorHost=127.0.0.1. Thử connectedDebugAndroidTest trên điện thoại; tiếp đó thử cài lại APK chính bằng adb install -r.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Build/lint/test qua; input sai được chặn tại app. Form cuộn được khi bật bàn phím, giữ bản nháp, xác nhận trước khi bỏ thay đổi. Không gửi bản sửa khi vai trò/phiên bản thay đổi. Kanban trên điện thoại có thẻ rộng và chọn trạng thái.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build APK chính và APK test thành công, lint qua, 26 JVM test qua (0 failed/error/skipped). Validation có ca Unicode, giới hạn độ dài, số giờ, mã mời, checklist, ngày/múi giờ và tìm kiếm tiếng Việt. Chín Compose interaction test đã biên dịch; chưa thực thi thành công trên máy.</dd></div>
+            <div><dt>UI lần kiểm tra trước — Chưa kiểm tra</dt><dd>Máy từ chối cài APK test với mã -99. Bộ chạy test đã gỡ bản app cũ; cài lại APK chính cũng trả về -99. Màn hình khóa và trình cài đặt đang cần thao tác trên máy. Chưa có ảnh app mới hoặc kết quả kiểm tra bàn phím, sáng/tối và xoay máy; không dùng mockup làm minh chứng. Dòng BUILD SUCCESSFUL của connected task không được tính là UI test qua.</dd></div>
+            <div><dt>Kiểm tra tiếp</dt><dd>Mở khóa và xác nhận cài APK, chạy lại lớp ProjectFormsTest, sau đó scripts/project-dev.sh phone để cài/mở app chính. Chụp trạng thái thật của form validation và Kanban; bổ sung ảnh vào images/tv3/ với SHA nguồn mới nếu có sửa code.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv4" aria-labelledby="tv4-title">

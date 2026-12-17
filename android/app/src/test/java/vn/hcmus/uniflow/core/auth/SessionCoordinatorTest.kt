@@ -94,6 +94,7 @@ class SessionCoordinatorTest {
         override fun currentUid(): String? = (flow.value as? AuthState.SignedIn)?.uid
         override suspend fun signIn(email: String, password: String) = Unit
         override suspend fun signUp(email: String, password: String) = Unit
+        override suspend fun signInWithGoogle(idToken: String) = Unit
         override fun signOut() {
             signOutCalls++
             flow.value = AuthState.SignedOut

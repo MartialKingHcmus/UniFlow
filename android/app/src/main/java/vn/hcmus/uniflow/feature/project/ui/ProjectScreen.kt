@@ -1,0 +1,247 @@
+package vn.hcmus.uniflow.feature.project.ui
+
+import androidx.compose.ui.platform.LocalResources
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
+import vn.hcmus.uniflow.feature.project.domain.*
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
+import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
+import java.util.UUID
+import androidx.compose.ui.platform.LocalContext
+import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.settings.*
+
+private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
+
+@Composable
+fun ProjectScreen(vm: ProjectViewModel) {
+    val strings = LocalResources.current
+    val layout = LocalUserSettings.current
+    val dates = userDateFormatter()
+    val dateText: (Long?) -> String = dates::dateTime
+    val state by vm.state.collectAsState()
+    var editor by rememberSaveable { mutableStateOf<String?>(null) }
+    var task by rememberSaveable { mutableStateOf<ProjectTask?>(null) }
+    var milestone by rememberSaveable { mutableStateOf<Milestone?>(null) }
+    var editingProject by rememberSaveable { mutableStateOf<Project?>(null) }
+    var confirmation by remember { mutableStateOf<Confirmation?>(null) }
+    var tab by rememberSaveable(state.selected) { mutableStateOf("overview") }
+    var projectQuery by rememberSaveable { mutableStateOf("") }
+    var onlyMine by rememberSaveable(state.selected) { mutableStateOf(false) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
+    BackHandler(state.selected != null && !state.busy) { vm.select(null) }
+    LaunchedEffect(editor) { if (editor != null) vm.clearError() }
+    val workspace = state.workspace
+    val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
+    val manager = role in listOf("OWNER", "LEADER")
+    val pid = state.selected.orEmpty()
+    val clipboard = LocalClipboardManager.current
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+        if (state.selected == null) {
+            Text(strings.getString(R.string.project_title), style = MaterialTheme.typography.headlineSmall)
+            if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            TextButton(onClick = { vm.select(null) }, enabled = !state.busy, contentPadding = PaddingValues(vertical = 4.dp)) {
+                Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_all))
+            }
+        }
+        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.error?.takeIf { editor == null && confirmation == null }?.let { message ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Column(Modifier.padding(12.dp)) { Text(strings.getString(message)); TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) } }
+            }
+        }
+        state.notice?.let { message ->
+            Card {
+                Column(Modifier.padding(12.dp)) {
+                    Text(strings.getString(message))
+                    state.inviteCode?.let { code ->
+                        Text(strings.getString(R.string.project_invite_code, code), style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) { Text(strings.getString(R.string.project_copy_code)) }
+                    }
+                    TextButton(onClick = vm::clearNotice) { Text(strings.getString(R.string.common_close)) }
+                }
+            }
+        }
+        if (state.loading) {
+            CircularProgressIndicator()
+            Text(strings.getString(R.string.project_loading))
+        } else if (state.selected == null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(shape = RoundedCornerShape(8.dp), onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                    Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_create))
+                }
+                OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text(strings.getString(R.string.project_join)) }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+                if (state.projects.isEmpty()) ProjectEmptyState()
+                else {
+                    OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
+                        trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } })
+                    Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                val filtered = state.projects.filter { ProjectInput.searchKey(it.title).contains(ProjectInput.searchKey(projectQuery)) }
+                if (state.projects.isNotEmpty() && filtered.isEmpty()) Text(strings.getString(R.string.project_search_empty),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                filtered.forEach { project ->
+                    ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) { vm.select(project.id) }
+                }
+                Text(strings.getString(R.string.project_member_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+            }
+        } else if (workspace != null) {
+            Text(workspace.project.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones).forEach { (key, label) ->
+                    FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) })
+                }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (tab) {
+                    "overview" -> {
+                        Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
+                        val summary = progress(workspace.tasks, now)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            MetricTile(strings.getString(R.string.project_total_tasks), summary.total.toString(), Modifier.weight(1f), strings.getString(R.string.project_overdue_count, summary.overdue))
+                            MetricTile(strings.getString(R.string.project_completed), summary.done.toString(), Modifier.weight(1f), summary.percent?.let { strings.getString(R.string.project_percent, it) } ?: strings.getString(R.string.project_unknown_progress))
+                        }
+                        ProjectProgressCard(summary, workspace.tasks)
+                        if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        if (manager) {
+                            Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_assign)) }
+                            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { editingProject = workspace.project; editor = "editProject" }, enabled = !state.busy) { Text(strings.getString(R.string.project_edit)) }
+                        }
+                        if (role == "OWNER") TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_confirm), "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete), color = MaterialTheme.colorScheme.error) }
+                    }
+                    "board" -> {
+                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_task)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = !onlyMine, onClick = { onlyMine = false }, label = { Text(strings.getString(R.string.project_filter_all)) }, modifier = Modifier.heightIn(min = 48.dp))
+                            FilterChip(selected = onlyMine, onClick = { onlyMine = true }, label = { Text(strings.getString(R.string.project_filter_mine)) }, modifier = Modifier.heightIn(min = 48.dp))
+                        }
+                        if (workspace.tasks.isEmpty()) Text(strings.getString(R.string.project_empty_tasks_hint))
+                        val filteredTasks = workspace.tasks.filter { !onlyMine || it.assigneeUid == vm.uid }
+                        if (onlyMine && workspace.tasks.isNotEmpty() && filteredTasks.isEmpty()) Text(strings.getString(R.string.project_empty_mine))
+                        ProjectTaskBoard(filteredTasks, workspace.members, now, dateText) { task = it; editor = "detail" }
+                    }
+                    "members" -> {
+                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_create_invite)) }
+                        Text(strings.getString(R.string.project_member_count, workspace.members.size), style = MaterialTheme.typography.titleMedium)
+                        workspace.members.forEach { member ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(when (member.role) { "OWNER" -> strings.getString(R.string.project_owner); "LEADER" -> strings.getString(R.string.project_leader); else -> strings.getString(R.string.project_member) },
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (role == "OWNER" && member.role != "OWNER") {
+                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_change_role, member.email), "changeRole", mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER")) }, enabled = !state.busy) { Text(if (member.role == "LEADER") strings.getString(R.string.project_demote) else strings.getString(R.string.project_promote)) }
+                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_remove_member_confirm, member.email), "removeMember", mapOf("uid" to member.uid)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_remove_member)) }
+                                    }
+                                }
+                            }
+                        }
+                        if (manager) {
+                            Text(strings.getString(R.string.project_join_requests), style = MaterialTheme.typography.titleMedium)
+                            if (workspace.requests.isEmpty()) Text(strings.getString(R.string.project_no_requests))
+                            workspace.requests.forEach { join ->
+                                Card(Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(join.email)
+                                        Row {
+                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to true)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_approve)) }
+                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to false)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_reject)) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "milestones" -> {
+                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }
+                        if (workspace.milestones.isEmpty()) Text(strings.getString(R.string.project_milestones_empty))
+                        workspace.milestones.sortedBy { it.dueAt ?: Long.MAX_VALUE }.forEach { item ->
+                            val linked = workspace.tasks.filter { it.milestoneId == item.id }
+                            val summary = progress(linked, now)
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(dateText(item.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (summary.total > 0) LinearProgressIndicator(progress = { summary.done.toFloat() / summary.total }, modifier = Modifier.fillMaxWidth())
+                                    Text(summary.percent?.let { strings.getString(R.string.project_milestone_progress, it, summary.done, summary.total) } ?: strings.getString(R.string.project_milestone_unlinked))
+                                    linked.forEach { Text("• ${it.title} — ${it.status.uiLabel()}") }
+                                    if (manager) Row {
+                                        TextButton(onClick = { milestone = item; editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.common_edit)) }
+                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_milestone_confirm), "deleteMilestone", mapOf("id" to item.id, "version" to item.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.common_delete)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+    if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") editingProject else null,
+        vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }
+    if (editor == "join") JoinEditor(state, { editor = null }) { code -> vm.submit("requestJoin", "", mapOf("code" to code)) { editor = null } }
+    if (editor == "task" && task != null && workspace != null) TaskEditor(state, task!!, workspace, manager, vm.uid, { editor = null }) {
+        vm.submit("saveTask", pid, it) { editor = null }
+    }
+    if (editor == "milestone" && milestone != null) MilestoneEditor(state, milestone!!, manager, { editor = null }) {
+        vm.submit("saveMilestone", pid, it) { editor = null }
+    }
+    if (editor == "detail" && task != null && workspace != null) {
+        val live = workspace.tasks.firstOrNull { it.id == task!!.id }
+        if (live == null) LaunchedEffect(Unit) { editor = null }
+        else Dialog(onDismissRequest = { editor = null }) {
+            DialogSystemBars()
+            Card { Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(live.title, style = MaterialTheme.typography.titleLarge)
+                Text(live.description.ifBlank { strings.getString(R.string.project_no_description) }); Text(strings.getString(R.string.project_status_label, live.status.uiLabel()))
+                Text(strings.getString(R.string.project_assignee_label, workspace.members.firstOrNull { it.uid == live.assigneeUid }?.email ?: strings.getString(R.string.project_unassigned)))
+                Text(strings.getString(R.string.project_due_label, dateText(live.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
+                live.checklist.forEach { Text("${if (it.done) "✓" else "○"} ${it.title}") }
+                if (manager || live.assigneeUid == vm.uid) Button(shape = RoundedCornerShape(8.dp), onClick = { task = live; editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_update_task)) }
+                if (manager) TextButton(onClick = { editor = null; confirmation = Confirmation(strings.getString(R.string.project_delete_task_confirm, live.title), "deleteTask", mapOf("id" to live.id, "version" to live.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete_task)) }
+                Text(strings.getString(R.string.project_recent_history), style = MaterialTheme.typography.titleMedium)
+                workspace.history.filter { it.taskId == live.id }.take(15).forEach { log ->
+                    val previous = TaskStatus.entries.firstOrNull { it.name == log.previousStatus }?.uiLabel() ?: strings.getString(R.string.project_new)
+                    val next = TaskStatus.entries.firstOrNull { it.name == log.nextStatus }?.uiLabel()
+                        ?: strings.getString(if (log.action == "deleteTask") R.string.project_history_deleted else R.string.project_history_updated)
+                    val actor = workspace.members.firstOrNull { it.uid == log.actorUid }?.email?.takeIf { it.isNotBlank() }
+                        ?: strings.getString(R.string.project_former_member)
+                    Text("${dateText(log.at)} · $actor\n$previous → $next")
+                }
+                TextButton(onClick = { editor = null }) { Text(strings.getString(R.string.common_close)) }
+            } }
+        }
+    }
+    confirmation?.let { confirm ->
+        AlertDialog(onDismissRequest = { if (!state.busy) confirmation = null }, title = { DialogSystemBars(); Text(confirm.title) },
+            text = { state.error?.let { Text(strings.getString(it)) } },
+            confirmButton = { TextButton(onClick = { vm.submit(confirm.action, pid, confirm.payload) { confirmation = null } }, enabled = !state.busy) { Text(strings.getString(R.string.common_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !state.busy) { Text(strings.getString(R.string.common_cancel)) } })
+    }
+}
