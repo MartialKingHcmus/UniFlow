@@ -29,11 +29,55 @@ async function document(path, token, method = 'GET', body) {
 
 const string = (value) => ({ stringValue: value });
 const integer = (value) => ({ integerValue: String(value) });
+const boolean = (value) => ({ booleanValue: value });
 const timestamp = (value) => ({ timestampValue: value });
-const sampleEvent = {
-  type: string('CLASS'), title: string('Lớp thử nghiệm'),
+const baseLegacyEvent = {
+  type: string('CLASS'), title: string('Lịch cũ'),
   startAt: timestamp('2026-12-07T01:00:00Z'),
   endAt: timestamp('2026-12-07T02:30:00Z'), timezone: string('Asia/Ho_Chi_Minh')
+};
+const sampleEvent = {
+  ...baseLegacyEvent,
+  title: string('Lớp thử nghiệm'),
+  temporalKind: string('INTERVAL'),
+  sourceType: string('TIMETABLE'),
+  sourceId: string('test-class'),
+  semesterId: string('demo-semester'),
+  courseId: string('demo-course-1'),
+  weekday: integer(1),
+  startMinute: integer(480),
+  endMinute: integer(570),
+  room: string('A101'),
+  effectiveFrom: string('2026-12-07'),
+  effectiveUntil: string('2027-01-25'),
+  repeatsWeekly: boolean(true)
+};
+const sampleExamEvent = {
+  type: string('EXAM'), title: string('Thi cuối kỳ'),
+  startAt: timestamp('2026-12-20T01:00:00Z'),
+  endAt: timestamp('2026-12-20T03:00:00Z'), timezone: string('Asia/Ho_Chi_Minh')
+};
+const sampleDueAtDeadline = {
+  title: string('Nộp báo cáo'),
+  timezone: string('Asia/Ho_Chi_Minh'),
+  dueAt: timestamp('2026-12-22T10:00:00Z'),
+  priority: string('HIGH'),
+  completed: boolean(false),
+  requestId: string('req-dl-1'),
+  createdAt: timestamp('2026-12-17T00:00:00Z'),
+  updatedAt: timestamp('2026-12-17T00:00:00Z')
+};
+const sampleDueDateDeadline = {
+  title: string('Ôn tập chương 3'),
+  timezone: string('Asia/Ho_Chi_Minh'),
+  dueDate: string('2026-12-24'),
+  priority: string('MEDIUM'),
+  completed: boolean(true),
+  courseId: string('demo-course-1'),
+  semesterId: string('demo-semester'),
+  requestId: string('req-dl-2'),
+  createdAt: timestamp('2026-12-17T00:00:00Z'),
+  updatedAt: timestamp('2026-12-17T00:00:00Z')
 };
 
 if (seed) {
@@ -58,24 +102,137 @@ if (seed) {
   const owner = await account(`owner-${suffix}@example.test`);
   const other = await account(`other-${suffix}@example.test`);
   const path = `users/${owner.localId}/events/test-class`;
-  assert.equal((await document(path, owner.idToken, 'PATCH', sampleEvent)).status, 200, 'owner create');
-  assert.equal((await document(path, owner.idToken)).status, 200, 'owner read');
-  assert.equal((await document(path, other.idToken)).status, 403, 'cross-user read denied');
-  assert.equal((await document(path, other.idToken, 'PATCH', sampleEvent)).status, 403, 'cross-user write denied');
-  assert.equal((await document(path, owner.idToken, 'PATCH', {
+  let checks = 0;
+  const statusCheck = async (actualPromise, expected, msg) => {
+    const res = await actualPromise;
+    assert.equal(res.status, expected, msg);
+    checks++;
+  };
+  await statusCheck(document(path, owner.idToken, 'PATCH', sampleEvent), 200, 'owner create valid CLASS');
+  await statusCheck(document(path, owner.idToken), 200, 'owner read');
+  await statusCheck(document(path, other.idToken), 403, 'cross-user read denied');
+  await statusCheck(document(path, other.idToken, 'PATCH', sampleEvent), 403, 'cross-user write denied');
+  await statusCheck(document(path, owner.idToken, 'PATCH', {
     ...sampleEvent, endAt: timestamp('2026-12-07T00:30:00Z')
-  })).status, 403, 'invalid interval denied');
-  assert.equal((await document(`users/${owner.localId}/notifications/n1`, owner.idToken, 'PATCH', {
+  }), 403, 'invalid interval denied');
+  await statusCheck(document(`users/${owner.localId}/events/incomplete-class`, owner.idToken, 'PATCH',
+    baseLegacyEvent), 403, 'incomplete CLASS denied for client writes');
+  await statusCheck(document(path, owner.idToken, 'PATCH', {
+    ...sampleEvent, sourceId: string('wrong-id')
+  }), 403, 'mismatched sourceId denied');
+  await statusCheck(document(path, owner.idToken, 'PATCH', {
+    ...sampleEvent, weekday: integer(8)
+  }), 403, 'invalid weekday denied');
+  await statusCheck(document(path, owner.idToken, 'PATCH', {
+    ...sampleEvent, startMinute: integer(600), endMinute: integer(570)
+  }), 403, 'inverted minutes denied');
+  await statusCheck(document(path, owner.idToken, 'PATCH', {
+    ...sampleEvent, repeatsWeekly: boolean(false)
+  }), 403, 'one-time CLASS with mismatched dates denied');
+  const classWithTsPath = `users/${owner.localId}/events/test-class-ts`;
+  await statusCheck(document(classWithTsPath, owner.idToken, 'PATCH', {
+    ...sampleEvent,
+    sourceId: string('test-class-ts'),
+    createdAt: timestamp('2026-12-17T00:00:00Z'),
+    updatedAt: timestamp('2026-12-17T00:00:00Z')
+  }), 200, 'CLASS event with createdAt and updatedAt allowed');
+  await statusCheck(document(classWithTsPath, owner.idToken, 'DELETE'), 200, 'owner delete classWithTs');
+  await statusCheck(document(`users/${owner.localId}/events/extra-class`, owner.idToken, 'PATCH', {
+    ...sampleEvent, sourceId: string('extra-class'), unexpectedField: string('nope')
+  }), 403, 'CLASS event with unexpected field denied');
+  await statusCheck(document(`users/${owner.localId}/events/blank-class`, owner.idToken, 'PATCH', {
+    ...sampleEvent, sourceId: string('blank-class'), title: string('   ')
+  }), 403, 'CLASS event with whitespace-only title denied');
+  await statusCheck(document(`users/${owner.localId}/events/bad-date-class`, owner.idToken, 'PATCH', {
+    ...sampleEvent, sourceId: string('bad-date-class'), effectiveFrom: string('2026-02-31')
+  }), 403, 'CLASS event with non-existent calendar date denied');
+
+  const examPath = `users/${owner.localId}/events/test-exam`;
+  await statusCheck(document(examPath, owner.idToken, 'PATCH', sampleExamEvent), 200, 'owner create EXAM');
+  await statusCheck(document(examPath, owner.idToken, 'DELETE'), 200, 'owner delete EXAM');
+
+  const legacyPath = `users/${owner.localId}/events/legacy-seeded`;
+  await statusCheck(document(legacyPath, 'owner', 'PATCH', baseLegacyEvent), 200, 'admin seed legacy');
+  await statusCheck(document(legacyPath, owner.idToken), 200, 'owner reads legacy');
+  await statusCheck(document(legacyPath, other.idToken), 403, 'cross-user legacy read denied');
+  await statusCheck(document(legacyPath, owner.idToken, 'DELETE'), 200, 'owner deletes legacy');
+
+  const dl1 = `users/${owner.localId}/deadlines/dl-1`;
+  const dl2 = `users/${owner.localId}/deadlines/dl-2`;
+
+  await statusCheck(document(dl1, owner.idToken, 'PATCH', sampleDueAtDeadline), 200, 'owner create dueAt deadline');
+  await statusCheck(document(dl2, owner.idToken, 'PATCH', sampleDueDateDeadline), 200, 'owner create dueDate deadline');
+  await statusCheck(document(dl1, other.idToken), 403, 'cross-user deadline read denied');
+  await statusCheck(document(dl1, other.idToken, 'PATCH', sampleDueAtDeadline), 403, 'cross-user deadline write denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-both`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, dueDate: string('2026-12-22')
+  }), 403, 'deadline with both dueAt and dueDate denied');
+  const { dueAt: _omittedDueAt, ...noDueDeadline } = sampleDueAtDeadline;
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-none`, owner.idToken, 'PATCH',
+    noDueDeadline), 403, 'deadline without dueAt or dueDate denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-prio`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, priority: string('URGENT')
+  }), 403, 'invalid deadline priority denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-req`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, requestId: string('')
+  }), 403, 'empty deadline requestId denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-extra`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, unexpectedField: string('blocked')
+  }), 403, 'deadline with unexpectedField denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-blank-title`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, title: string('   ')
+  }), 403, 'deadline with whitespace-only title denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-blank-req`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, requestId: string('  \t ')
+  }), 403, 'deadline with whitespace-only requestId denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-blank-tz`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, timezone: string('   ')
+  }), 403, 'deadline with whitespace-only timezone denied');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-blank-course`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, courseId: string('   ')
+  }), 403, 'deadline with whitespace-only courseId denied');
+  for (const invalidDate of ['2026-02-31', '2026-02-29', '2026-04-31', '2026-13-01']) {
+    await statusCheck(document(`users/${owner.localId}/deadlines/dl-bad-${invalidDate}`, owner.idToken, 'PATCH', {
+      ...sampleDueDateDeadline, dueDate: string(invalidDate)
+    }), 403, `deadline with invalid calendar date ${invalidDate} denied`);
+  }
+  const dlLeap = `users/${owner.localId}/deadlines/dl-leap`;
+  await statusCheck(document(dlLeap, owner.idToken, 'PATCH', {
+    ...sampleDueDateDeadline, dueDate: string('2028-02-29')
+  }), 200, 'deadline with leap-year 2028-02-29 allowed');
+  const dlAug = `users/${owner.localId}/deadlines/dl-aug`;
+  await statusCheck(document(dlAug, owner.idToken, 'PATCH', {
+    ...sampleDueDateDeadline, dueDate: string('2026-08-09')
+  }), 200, 'deadline with leading-zero 2026-08-09 allowed');
+  await statusCheck(document(`users/${owner.localId}/deadlines/dl-inverted-ts`, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline, updatedAt: timestamp('2026-12-16T23:59:59Z')
+  }), 403, 'deadline with updatedAt before createdAt denied');
+  await statusCheck(document(dl1, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline,
+    completed: boolean(true),
+    updatedAt: timestamp('2026-12-17T01:00:00Z')
+  }), 200, 'deadline update preserving createdAt allowed');
+  await statusCheck(document(dl1, owner.idToken, 'PATCH', {
+    ...sampleDueAtDeadline,
+    createdAt: timestamp('2026-12-17T00:01:00Z'),
+    updatedAt: timestamp('2026-12-17T02:00:00Z')
+  }), 403, 'deadline update mutating createdAt denied');
+  await statusCheck(document(dlLeap, owner.idToken, 'DELETE'), 200, 'owner delete dlLeap');
+  await statusCheck(document(dlAug, owner.idToken, 'DELETE'), 200, 'owner delete dlAug');
+  await statusCheck(document(dl1, owner.idToken, 'DELETE'), 200, 'owner delete dl1');
+  await statusCheck(document(dl2, owner.idToken, 'DELETE'), 200, 'owner delete dl2');
+
+  await statusCheck(document(`users/${owner.localId}/notifications/n1`, owner.idToken, 'PATCH', {
     type: string('TEST')
-  })).status, 403, 'client notification write denied');
-  assert.equal((await document(`users/${owner.localId}/unreviewed/x`, owner.idToken, 'PATCH', {
+  }), 403, 'client notification write denied');
+  await statusCheck(document(`users/${owner.localId}/unreviewed/x`, owner.idToken, 'PATCH', {
     value: string('blocked')
-  })).status, 403, 'unknown collection denied');
-  assert.equal((await document(`users/${owner.localId}/semesters/s1`, owner.idToken, 'PATCH', {
+  }), 403, 'unknown collection denied');
+  await statusCheck(document(`users/${owner.localId}/semesters/s1`, owner.idToken, 'PATCH', {
     label: string('Test')
-  })).status, 200, 'owner semester write');
-  assert.equal((await document(`users/${owner.localId}/semesters/s1`, other.idToken)).status, 403,
+  }), 200, 'owner semester write');
+  await statusCheck(document(`users/${owner.localId}/semesters/s1`, other.idToken), 403,
     'cross-user semester read denied');
-  assert.equal((await document(path, owner.idToken, 'DELETE')).status, 200, 'owner delete');
-  console.log('Firestore Rules: 10 checks passed on demo-uniflow Emulator.');
+  await statusCheck(document(path, owner.idToken, 'DELETE'), 200, 'owner delete');
+  console.log(`Firestore Rules: ${checks} checks passed on demo-uniflow Emulator.`);
 }

@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -218,7 +219,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
     val viewMode = TimetableViewMode.entries.firstOrNull { it.name == viewModeName } ?: TimetableViewMode.ALL
     var anchorDate by rememberSaveable { mutableStateOf(DetectScheduleConflict.todayIso()) }
     var dateInput by rememberSaveable { mutableStateOf(anchorDate) }
-    var filterWeekday by rememberSaveable { mutableStateOf(0) }
+    var filterWeekday by rememberSaveable { mutableIntStateOf(0) }
 
     Selector("Học kỳ", state.semesters.map { it.semesterId to it.label }, state.selectedSemesterId, !state.busy) {
         viewModel.selectSemester(it)
@@ -496,8 +497,10 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
         HorizontalDivider()
         Text("Lịch cũ · chỉ xem", style = MaterialTheme.typography.titleMedium)
         for (row in display.visibleLegacy) key(row.id) {
-            val format = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
-                timeZone = TimeZone.getTimeZone(row.timezone)
+            val format = remember(row.timezone) {
+                SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
+                    timeZone = TimeZone.getTimeZone(row.timezone)
+                }
             }
             Card(Modifier.fillMaxWidth().clickable { viewingLegacy = row }) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -653,8 +656,10 @@ private fun LegacyDetailDialog(
     row: LegacyClassInterval,
     onDismiss: () -> Unit,
 ) {
-    val format = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
-        timeZone = TimeZone.getTimeZone(row.timezone)
+    val format = remember(row.timezone) {
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone(row.timezone)
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -691,7 +696,7 @@ private fun SessionEditor(
     val initialDate = original?.effectiveFrom ?: defaultDate
     val initialWeekday = original?.weekday ?: DetectScheduleConflict.weekdayOf(initialDate) ?: 1
     var courseId by rememberSaveable { mutableStateOf(original?.courseId ?: courseOptions.first().first) }
-    var weekday by rememberSaveable { mutableStateOf(initialWeekday) }
+    var weekday by rememberSaveable { mutableIntStateOf(initialWeekday) }
     var start by rememberSaveable { mutableStateOf(original?.let { formatMinute(it.startMinute) } ?: "08:00") }
     var end by rememberSaveable { mutableStateOf(original?.let { formatMinute(it.endMinute) } ?: "09:30") }
     var room by rememberSaveable { mutableStateOf(original?.room.orEmpty()) }

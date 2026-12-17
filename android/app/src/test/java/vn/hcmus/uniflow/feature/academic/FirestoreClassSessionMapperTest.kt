@@ -133,6 +133,14 @@ class FirestoreClassSessionMapperTest {
         assertEquals("A101", data["room"])
     }
 
+    @Test fun titleIsTrimmedWhenProvidedAndFallsBackWhenBlank() {
+        val named = FirestoreClassSessionMapper.toData("class-1", draft, title = "  Lập trình Mobile  ")
+        assertEquals("Lập trình Mobile", named["title"])
+
+        val fallback = FirestoreClassSessionMapper.toData("class-1", draft, title = "   ")
+        assertEquals("Lịch học", fallback["title"])
+    }
+
     private fun mapped(id: String, data: Map<String, Any?>) =
         FirestoreClassSessionMapper.fromDocuments("owner", mapOf(id to data))
 }

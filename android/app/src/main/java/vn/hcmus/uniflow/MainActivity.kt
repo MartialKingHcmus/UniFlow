@@ -20,7 +20,7 @@ import androidx.core.view.WindowCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.core.auth.AuthScreen
-import vn.hcmus.uniflow.core.auth.AuthState
+import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
@@ -54,8 +54,8 @@ class MainActivity : AppCompatActivity() {
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
                     var saving by remember { mutableStateOf(false) }
                     var saveError by remember { mutableStateOf(false) }
-                    val state by FirebaseServices.authRepository.state.collectAsState(initial = AuthState.Loading)
-                    val current = state as? AuthState.SignedIn
+                    val state by FirebaseServices.sessionCoordinator.state.collectAsState(initial = SessionState.Bootstrapping)
+                    val current = state as? SessionState.SignedIn
                     fun save(action: suspend () -> Unit) {
                         if (saving) return
                         saving = true; saveError = false
@@ -74,18 +74,18 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                         if (preferences == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
-                        else when (state) {
-                            AuthState.Loading -> Text(stringResource(R.string.checking_auth), Modifier.padding(16.dp))
-                            AuthState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
+                        else when (val currentState = state) {
+                            SessionState.Bootstrapping -> Text(stringResource(R.string.checking_auth), Modifier.padding(16.dp))
+                            SessionState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
                                 googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
                                     ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
-                            is AuthState.SignedIn -> RootNavGraph(Modifier.weight(1f))
+                            is SessionState.SignedIn -> key(currentState.uid) { RootNavGraph(Modifier.weight(1f)) }
                         }
                     }
                     if (settingsOpen) SettingsScreen(settings, current?.email, current != null, saving, saveError,
                         dismiss = { settingsOpen = false }, signOut = { save {
                             try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
-                            finally { FirebaseServices.authRepository.signOut(); settingsOpen = false }
+                            finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
                         } }, theme = { save { repository.setTheme(it) } }, density = { save { repository.setDensity(it) } },
                         date = { save { repository.setDate(it) } }, time = { save { repository.setTime(it) } })
                 }

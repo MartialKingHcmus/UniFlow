@@ -36,17 +36,23 @@ firebase emulators:exec --config firebase/firebase.json --only auth,firestore,st
 
 Chỉ dùng account/password do local Emulator seed tạo ra. Không dùng trong Cloud.
 
-## 3. Toolchain snapshot
+## 3. Android & Toolchain Baseline (D-111)
 
-A03 ghi nhận:
-- Android Gradle: JDK 25.
-- Android SDK Platform 37.
-- Emulator terminal: JDK 21 hoặc mới hơn.
-- Functions package khai báo Node 22.
-- A03 test Functions trên Node 22.24.0 đạt 2/2.
-- Dependency Realtime Database bắc cầu cảnh báo yêu cầu Node >=24.12.0; A01 từng test Functions trên Node 24.
+Chuẩn thống nhất trên toàn bộ nhóm và CI:
 
-Không tự nâng runtime hoặc đổi package engines khi chưa kiểm tra Firebase Functions runtime support, dependency compatibility và CI.
+| Thành phần | Chuẩn bắt buộc / Khuyến nghị | Ghi chú kỹ thuật |
+|---|---|---|
+| `minSdk` | **24** (Android 7.0) | Phạm vi thiết bị hỗ trợ tối thiểu |
+| `targetSdk` | **36** (Android 16) | Khớp thiết bị/AVD nhóm đang kiểm thử và tránh Android 17 `ACCESS_LOCAL_NETWORK` chặn traffic private IP (`10.0.2.2` thuộc `10.0.0.0/8`) tới Firebase Emulator local |
+| `compileSdk` | **37** (Android SDK Platform 37) | Khớp AGP `9.4.1`, Kotlin `2.2.10`, AndroidX và CI |
+| Bytecode target | **Java 11** | `sourceCompatibility` và `targetCompatibility` trong `android/app/build.gradle.kts` |
+| Android Gradle & CI JDK | **JDK 25** | `Temurin 25` trên GitHub Actions; Android Studio JBR `25.x` ở máy dev |
+| Firebase Emulator JDK | **JDK 21** (hoặc mới hơn tương thích) | Khuyến nghị dùng JDK 21 cho `firebase emulators:start` / `emulators:exec` |
+| Functions runtime | **Node 22** | Khai báo tại `functions/package.json` (`engines: 22`); lưu ý cảnh báo dependency bắc cầu Realtime Database `Node >=24.12.0` đang theo dõi tại `P-004` |
+| AVD & UI evidence chuẩn | Khuyến nghị **Android 16 (API 36)**, tối thiểu **Android 15 (API 35)** | Hai mức API có edge-to-edge mặc định; máy thật API 30–34 chỉ là evidence bổ sung và phải ghi rõ OS/API |
+| Kết nối Emulator host | AVD: `10.0.2.2` · Máy thật USB: `127.0.0.1` + `adb reverse` | Nếu tương lai nâng `targetSdk >= 37`, **chỉ** khai báo `ACCESS_LOCAL_NETWORK` trong `android/app/src/debug/AndroidManifest.xml` (không đưa vào `src/main/AndroidManifest.xml`) và phải verify trên AVD Android 17 |
+
+Không tự nâng runtime, `targetSdk` hoặc đổi package `engines` khi chưa kiểm tra Firebase Functions runtime support, dependency compatibility, quyền Android và CI.
 
 ## 4. Local dev script
 
