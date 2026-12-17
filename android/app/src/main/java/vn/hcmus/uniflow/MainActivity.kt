@@ -33,15 +33,17 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val repository = (application as UniFlowApplication).settings
         setContent {
-            val preferences by repository.settings.collectAsState(initial = null)
+            val preferences by repository.currentSettings.collectAsState()
             val settings = preferences ?: UserSettings()
             val dark = when (settings.theme) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.DARK -> true; ThemeMode.LIGHT -> false }
-            SideEffect {
+            LaunchedEffect(preferences?.theme) {
                 if (preferences != null) AppCompatDelegate.setDefaultNightMode(when (settings.theme) {
                     ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
                     ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
                     ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
                 })
+            }
+            SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
                 }
