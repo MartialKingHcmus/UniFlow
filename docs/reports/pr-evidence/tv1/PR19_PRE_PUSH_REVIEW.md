@@ -14,15 +14,18 @@
 - **Base:** `develop` (`e3d851e5ca760bc1ba96aecc0eeadda10d092576`)
 - **Initial HEAD (đầu task):** `e1606502320aca361b8371f551067b513543f0fd` (`e160650`)
 - **Code fix commit mới:** `96f3b9eee2cc522c1b348aa9516c958f3ab3ae4d` (`96f3b9e` — `fix(academic): align timetable day counts with visible schedules`)
-- **Final HEAD:** Commit đồng bộ tài liệu (`docs(academic): sync timetable verification results`) nằm ngay sau `96f3b9e`, chỉ sửa 4 file tài liệu trong `docs/reports/pr-evidence/` *(kiểm tra SHA tip thực tế bằng `git log -1`)*.
-- **Commit mới trong đợt này (chưa push):**
+- **Final HEAD (đối chiếu sau `git fetch origin`):** `60606334144cc5351cc08f288c167b11724a2dcb` (`6060633`) *(bản cập nhật metadata Git này được commit ngay phía trên `6060633`, không sửa mã Android/Kotlin/Rules; kiểm tra tip mới nhất bằng `git log -1`)*.
+- **Danh sách đầy đủ 4 commit mới đã tạo trước khi đồng bộ báo cáo này (chưa push):**
   1. `e160650` — `fix(academic): handle legacy-only timetable empty states` *(giữ nguyên)*
   2. `96f3b9e` — `fix(academic): align timetable day counts with visible schedules`
-  3. *(HEAD)* — `docs(academic): sync timetable verification results`
-- **Ahead / behind:**
-  - So với `origin/feature/tv1-timetable-conflict-p0` (`2a135ca`): `0` behind, `3` ahead (`e160650`, `96f3b9e`, và commit đồng bộ tài liệu).
-  - So với `origin/develop` (`e3d851e`): `0` behind, `12` ahead.
-- **Working tree:** Không có thay đổi tracked nào chưa commit. Chỉ còn các mục untracked/gitignored cục bộ không đưa vào commit (`android/.kotlin/`, `android/hs_err_pid30008.log`, `android/replay_pid30008.log`, `how e160650`, `android/local.properties`, `android/app/src/debug/google-services.json`, `build/`).
+  3. `f338c5a` — `docs(academic): sync timetable verification results`
+  4. `6060633` — `docs(academic): remove trailing whitespace in pre-push review`
+- **Ahead / behind (tại `6060633` sau `git fetch origin`):**
+  - So với `origin/feature/tv1-timetable-conflict-p0` (`2a135ca`): `0` behind, `4` ahead (`e160650`, `96f3b9e`, `f338c5a`, `6060633`; +1 commit đồng bộ metadata Git này → `0` behind, `5` ahead).
+  - So với `origin/develop` (`e3d851e`): `0` behind, `13` ahead (+1 commit đồng bộ metadata Git này → `0` behind, `14` ahead).
+- **Working tree:** Không có thay đổi tracked nào chưa commit.
+  - Untracked (`git status --short`): `android/.kotlin/`, `android/hs_err_pid30008.log`, `android/replay_pid30008.log`, `"how e160650"` (tuyệt đối không stage/commit).
+  - Gitignored cục bộ: `android/local.properties`, `android/app/src/debug/google-services.json`, `build/`.
 - **Bảo toàn nhánh/lịch sử:** `e160650` và toàn bộ commit cũ không bị amend; `feature/tv1-academic` (`d77bbf0`), `backup/tv1-academic-before-split-20261214` (`d77bbf0`), `develop` (`e3d851e`), `main` (`2bbe67f`) và `stash@{0}` đều nguyên vẹn.
 
 ---
@@ -76,7 +79,7 @@
 | File | Trạng thái | Tóm tắt cập nhật |
 |---|---|---|
 | [TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md](../TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md) | Đã đồng bộ | Cập nhật candidate `96f3b9e`, lịch sử commit, mô tả sửa Empty state + badge `WEEK`, số test `63/63` & `113/113`, kích thước APK mới, dòng lint hint `221, 694`, và trạng thái `PR #19` |
-| [TV1_TIMETABLE_PR_BODY.md](../TV1_TIMETABLE_PR_BODY.md) | Đã đồng bộ | Chuẩn hóa 10 mục theo §5.2 (`Summary` → `Acceptance checklist`), giữ bảng verification 10 dòng (`63/63`, `113/113`), giải thích Vulkan `1.2.190` / `2,560 MB` RAM, tách rõ Rules smoke ≠ `FirestoreTimetableInstrumentedTest`, toàn bộ URL GitHub đầy đủ, hướng dẫn PowerShell 2 terminal |
+| [TV1_TIMETABLE_PR_BODY.md](../TV1_TIMETABLE_PR_BODY.md) | Đã đồng bộ | Chuẩn hóa 10 mục theo §5.2 (`Summary` → `Acceptance checklist`), giữ bảng verification 12 dòng (`63/63`, `113/113`), giải thích Vulkan `1.2.190` / `2,560 MB` RAM, tách rõ Rules smoke ≠ `FirestoreTimetableInstrumentedTest`, toàn bộ URL GitHub đầy đủ, hướng dẫn PowerShell 2 terminal |
 | [index.html#tv1](../index.html#tv1) | Đã đồng bộ | Cập nhật riêng `<section id="tv1">` (không chạm thành viên khác hay CSS) với SHA `e160650` + `96f3b9e`, `113/113` (`63/63` TV1), APK/lint mới nhất, link đến Pre-push Review và kế hoạch 8 ảnh |
 | [PR19_PRE_PUSH_REVIEW.md](PR19_PRE_PUSH_REVIEW.md) | Tạo mới | Báo cáo Pre-push Review chính thức theo §8 |
 
@@ -101,4 +104,4 @@
 
 **`READY FOR PUSH – Code, docs và local verification đạt.`**
 
-*(Đã sẵn sàng để Tech Lead cho phép push `e160650`, `96f3b9e` và commit đồng bộ tài liệu lên `origin/feature/tv1-timetable-conflict-p0`, sau đó cập nhật mô tả PR #19. Chưa chuyển sang Ready-to-merge cho tới khi bổ sung `FirestoreTimetableInstrumentedTest` + 8 ảnh UI thực tế.)*
+*(Đã sẵn sàng để Tech Lead cho phép push chuỗi commit mới (`e160650`, `96f3b9e`, `f338c5a`, `6060633` và commit cập nhật metadata Git này) lên `origin/feature/tv1-timetable-conflict-p0`, sau đó cập nhật mô tả PR #19. Chưa chuyển sang Ready-to-merge cho tới khi bổ sung `FirestoreTimetableInstrumentedTest` + 8 ảnh UI thực tế.)*
