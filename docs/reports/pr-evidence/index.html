@@ -145,6 +145,61 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-pr16-review"><div><h3>PR #16 · Xử lý review và runtime 17/12</h3><p>Đã đồng bộ develop e3d851e và gỡ toàn bộ diff trong package Academic/Learning/Performance/Career. Shared Auth/Settings/Project vẫn cần Khoa review. Build/lint, 73 JVM, 4 unit backend, 10 Rules, 58 kiểm tra Project Emulator và 17 instrumentation tests (1 full runtime + 16 regression) qua. Bản này đã cài và mở trên Realme RMX5062; automation và ảnh dưới đây chỉ chạy trên AVD.</p><p>Đã sửa hai lỗi phát hiện khi chạy thật: SDK Functions kiểm tra định dạng key demo, và Settings tạo lại Activity liên tục khi đổi theme. Khóa demo là giả; root .env/.secret.local không commit. Các hạn chế runtime trong mục 14/12 là kết quả lịch sử, được thay bằng kết quả có phạm vi ở đây; không tuyên bố Cloud backend đã deploy.</p></div></article>
+      <article id="tv3-pr16-workspace">
+        <figure><a href="images/tv3/review-2026-12-17/project-list.png"><img src="images/tv3/review-2026-12-17/project-list.png" alt="Project Workspace · F3.01/F3.14 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Project Workspace · F3.01/F3.14</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Fixture tạo dự án và 5 task qua SDK callable, mở danh sách rồi Overview.</dd></div>
+          <div><dt>Kết quả</dt><dd>Danh sách có dự án được cấp quyền; Overview tính 1/5 Done = 20%.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-overview.png">Overview và tiến độ</a> · <a href="images/tv3/review-2026-12-17/project-other-account-empty.png">Tài khoản B không có dự án A</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-kanban">
+        <figure><a href="images/tv3/review-2026-12-17/project-kanban-todo.png"><img src="images/tv3/review-2026-12-17/project-kanban-todo.png" alt="Kanban · F3.07/F3.08 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Kanban · F3.07/F3.08</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở Board và chọn lần lượt To do, In progress, In review, Done, Blocked.</dd></div>
+          <div><dt>Kết quả</dt><dd>Cả 5 trạng thái có task đúng. Trên màn hình hẹp dùng tab trạng thái; ảnh mỗi tab được giữ nguyên từ runtime.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-kanban-in_progress.png">In progress</a> · <a href="images/tv3/review-2026-12-17/project-kanban-review.png">In review</a> · <a href="images/tv3/review-2026-12-17/project-kanban-done.png">Done</a> · <a href="images/tv3/review-2026-12-17/project-kanban-blocked.png">Blocked</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-task">
+        <figure><a href="images/tv3/review-2026-12-17/project-task-editor.png"><img src="images/tv3/review-2026-12-17/project-task-editor.png" alt="Chi tiết và chỉnh task · F3.08 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Chi tiết và chỉnh task · F3.08</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở task TODO, xem checklist/lịch sử, mở form chỉnh rồi hủy khi chưa đổi dữ liệu.</dd></div>
+          <div><dt>Kết quả</dt><dd>Thông tin assignee, deadline, estimate, checklist và lịch sử hiển thị; 9 form tests qua, có validation và giữ draft.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-task-detail.png">Chi tiết task và lịch sử</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-milestones">
+        <figure><a href="images/tv3/review-2026-12-17/project-milestones.png"><img src="images/tv3/review-2026-12-17/project-milestones.png" alt="Milestone · F3.09 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Milestone · F3.09</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở Milestones với 5 task gắn P0 acceptance.</dd></div>
+          <div><dt>Kết quả</dt><dd>Danh sách task theo trạng thái và tiến độ milestone 20% (1/5) khớp Overview.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd>Ảnh gốc ở liên kết bên cạnh.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-settings">
+        <figure><a href="images/tv3/review-2026-12-17/settings-en-light.png"><img src="images/tv3/review-2026-12-17/settings-en-light.png" alt="Settings · Theme, ngôn ngữ và định dạng trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Settings · Theme, ngôn ngữ và định dạng</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Chọn Light/Dark, đổi Việt/Anh và ISO/12h; tạo lại Activity.</dd></div>
+          <div><dt>Kết quả</dt><dd>Light/Dark, nhãn Việt/Anh và định dạng giữ đúng. Test draft Project qua đổi locale và test lưu Settings/recreation đều qua sau sửa cache Application.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/settings-en-dark.png">Settings English Dark</a> · <a href="images/tv3/review-2026-12-17/settings-vi-dark.png">Settings tiếng Việt Dark</a> · <a href="images/tv3/review-2026-12-17/settings-formats.png">ISO và 12 giờ</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-account">
+        <figure><a href="images/tv3/review-2026-12-17/settings-account.png"><img src="images/tv3/review-2026-12-17/settings-account.png" alt="Tài khoản · Đăng xuất và cách ly A/B trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Tài khoản · Đăng xuất và cách ly A/B</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Xem email fixture, xác nhận đăng xuất; đăng ký B rồi trở lại A.</dd></div>
+          <div><dt>Kết quả</dt><dd>B không thấy dự án A; đăng nhập A lại thấy dự án. Ảnh chỉ chứa email giả example.test.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-other-account-empty.png">Trạng thái tài khoản B</a></dd></div>
+        </dl></div>
+      </article>
       <article class="text-only" id="tv3-develop-sync">
         <div>
           <h3>Đồng bộ develop · Kiểm tra bản tích hợp</h3>

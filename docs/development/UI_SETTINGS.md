@@ -115,3 +115,16 @@ the initial UI and was then stopped at Nam's request because automated screen
 changes were disruptive. No device automation should be restarted without a new
 request. The 52 merged-source JVM tests, Cloud build and lint passed; those checks
 do not close the pending settings/device acceptance.
+
+
+## PR #16 follow-up — 2026-12-17
+
+The old timeout/interruption records above are historical. Source `70f71d5`
+passed both MainActivity Settings tests on an isolated Android 15/API 35 AVD,
+including Light/Dark pixels, stored formats, locale recreation and an unsent
+Project draft. A full real-SDK Project/Settings/account flow also passed, with
+16 original screenshots. Preferences now keep an Application-lived snapshot
+through recreation, and native night mode runs in a keyed LaunchedEffect.
+The phone received the verified APK at Nam's request; automation ran on the AVD.
+See [review fixes](PR16_REVIEW_FIXES.md) and
+[runtime evidence](../reports/pr-evidence/index.html#tv3-pr16-settings).
