@@ -377,6 +377,63 @@ class TimetableViewModelTest {
         }
     }
 
+    @Test fun retryPreservesSelectedSemesterAndIsIgnoredWhileBusy() = runBlocking {
+        val scope = testScope()
+        try {
+            val gate = CompletableDeferred<Unit>()
+            val repo = FakeTimetableRepository(initial = TimetableSnapshot()).apply {
+                saveGate = gate
+            }
+            val vm = TimetableViewModel(
+                uid = "uid-1",
+                semesters = FakeSemesterRepository(listOf(sem1, sem2)),
+                courses = FakeCourseRepository(listOf(course1, course2)),
+                timetable = repo,
+                externalScope = scope,
+            )
+            vm.selectSemester("sem-2")
+            assertEquals("sem-2", (vm.state.value as TimetableUiState.Ready).selectedSemesterId)
+
+            val sem2Draft = draft.copy(semesterId = "sem-2", courseId = "course-2")
+            vm.save(sem2Draft, editingId = null) {}
+            assertTrue((vm.state.value as TimetableUiState.Ready).busy)
+
+            // retry() while busy must not cancel in-flight mutation.
+            vm.retry()
+            assertTrue((vm.state.value as TimetableUiState.Ready).busy)
+
+            gate.complete(Unit)
+            assertFalse((vm.state.value as TimetableUiState.Ready).busy)
+
+            // retry() after mutation preserves selected sem-2.
+            vm.retry()
+            val refreshed = vm.state.value as TimetableUiState.Ready
+            assertEquals("sem-2", refreshed.selectedSemesterId)
+            assertEquals(1, repo.savedCalls.size)
+            assertEquals("Công nghệ phần mềm", repo.savedTitles.single())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun savePassesResolvedCourseTitleToRepository() = runBlocking {
+        val scope = testScope()
+        try {
+            val repo = FakeTimetableRepository(initial = TimetableSnapshot())
+            val vm = TimetableViewModel(
+                uid = "uid-1",
+                semesters = FakeSemesterRepository(listOf(sem1)),
+                courses = FakeCourseRepository(listOf(course1)),
+                timetable = repo,
+                externalScope = scope,
+            )
+            vm.save(draft, editingId = null) {}
+            assertEquals(listOf("Phát triển ứng dụng di động"), repo.savedTitles)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     private class FakeTimetableRepository(
         initial: TimetableSnapshot? = null,
     ) : TimetableRepository {
@@ -389,6 +446,7 @@ class TimetableViewModelTest {
         var deleteError: Exception? = null
         var saveGate: CompletableDeferred<Unit>? = null
         val savedCalls = mutableListOf<Triple<String, ClassSessionDraft, String?>>()
+        val savedTitles = mutableListOf<String>()
         val deletedCalls = mutableListOf<Pair<String, String>>()
 
         override fun observe(ownerUid: String): Flow<TimetableSnapshot> = flow {
@@ -397,8 +455,9 @@ class TimetableViewModelTest {
             snapshots.collect { emit(it) }
         }
 
-        override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?) {
+        override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?, title: String) {
             savedCalls += Triple(ownerUid, draft, editingId)
+            savedTitles += title
             saveGate?.await()
             saveError?.let { throw it }
         }
