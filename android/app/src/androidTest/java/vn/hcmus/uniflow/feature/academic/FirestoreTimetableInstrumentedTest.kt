@@ -4,16 +4,24 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.URL
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,7 +35,7 @@ import vn.hcmus.uniflow.feature.academic.domain.usecase.DetectScheduleConflict
 
 @RunWith(AndroidJUnit4::class)
 class FirestoreTimetableInstrumentedTest {
-    @Test fun sdkCrudConflictAndLegacyCompatibility() {
+    @Test fun sdkCrudConflictLegacyAndCrossUserRules() {
         assertTrue(FirebaseServices.usesEmulator)
         assertEquals("demo-uniflow", FirebaseServices.projectId)
         assertEmulatorReachable("Auth", 9099)
@@ -37,17 +45,16 @@ class FirestoreTimetableInstrumentedTest {
         auth.signOut()
         auth.firebaseAuthSettings.setAppVerificationDisabledForTesting(true)
 
-        val user = checkNotNull(
+        val emailA = "timetable-a-${UUID.randomUUID()}@example.test"
+        val passwordA = UUID.randomUUID().toString()
+        val userA = checkNotNull(
             awaitTask(
-                step = "createUserWithEmailAndPassword",
-                task = auth.createUserWithEmailAndPassword(
-                    "timetable-${UUID.randomUUID()}@example.test",
-                    UUID.randomUUID().toString(),
-                ),
+                step = "createUserA",
+                task = auth.createUserWithEmailAndPassword(emailA, passwordA),
             ).user,
         )
-        val uid = user.uid
-        val events = FirebaseServices.firestore.collection("users").document(uid).collection("events")
+        val uidA = userA.uid
+        val events = FirebaseServices.firestore.collection("users").document(uidA).collection("events")
         val legacy = events.document("legacy")
         val malformed = events.document("malformed")
         val draft = ClassSessionDraft(
@@ -60,37 +67,78 @@ class FirestoreTimetableInstrumentedTest {
             "startAt" to Timestamp(Date(known.startEpochMs)), "endAt" to Timestamp(Date(known.endEpochMs)),
         )
         try {
-            awaitTask("seed legacy event", legacy.set(base))
-            awaitTask("seed malformed event", malformed.set(base + mapOf("weekday" to "unknown", "repeatsWeekly" to null)))
-            runBlocking {
+            // A05 validClassEvent blocks incomplete 5-field CLASS writes from client SDK.
+            assertPermissionDenied("client incomplete CLASS write") {
+                awaitTask("attempt incomplete legacy client write", legacy.set(base))
+            }
+
+            // Seed pre-existing legacy and malformed CLASS documents via Emulator admin REST.
+            seedEmulatorEventAdmin(uidA, "legacy", base, includeMalformed = false)
+            seedEmulatorEventAdmin(uidA, "malformed", base, includeMalformed = true)
+
+            val createdId: String = runBlocking {
                 val repo = FirestoreTimetableRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
-                val initial = withTimeout(30_000) { repo.observe(uid).first { it.legacy.size == 2 && !it.fromCache } }
+                val initial = withTimeout(30_000) { repo.observe(uidA).first { it.legacy.size == 2 && !it.fromCache } }
                 assertTrue(initial.classes.isEmpty())
                 try {
-                    repo.save(uid, draft)
+                    repo.save(uidA, draft, title = "Môn demo")
                     fail("Legacy interval did not block overlap")
                 } catch (expected: IllegalArgumentException) {
                     assertTrue(expected.message.orEmpty().contains("Trùng lịch"))
                 }
                 val adjacent = draft.copy(startMinute = 660, endMinute = 720)
-                withTimeout(30_000) { repo.save(uid, adjacent) }
+                withTimeout(30_000) { repo.save(uidA, adjacent, title = "Môn demo") }
                 val reloaded = FirestoreTimetableRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
                 val created = withTimeout(30_000) {
-                    reloaded.observe(uid).first { it.classes.size == 1 && !it.fromCache }
+                    reloaded.observe(uidA).first { it.classes.size == 1 && !it.fromCache }
                 }.classes.single()
                 assertEquals("A101", created.schedule.room)
-                withTimeout(30_000) { reloaded.save(uid, adjacent.copy(room = "B202"), created.id) }
+
+                withTimeout(30_000) { reloaded.save(uidA, adjacent.copy(room = "B202"), created.id, "Môn demo") }
                 val edited = withTimeout(30_000) {
-                    reloaded.observe(uid).first { it.classes.any { c -> c.schedule.room == "B202" } && !it.fromCache }
+                    reloaded.observe(uidA).first { it.classes.any { c -> c.schedule.room == "B202" } && !it.fromCache }
                 }.classes.single()
                 assertEquals(created.id, edited.id)
                 try {
                     reloaded.delete("another-uid", created.id)
                     fail("Repository accepted a foreign UID")
                 } catch (_: IllegalStateException) { }
-                withTimeout(30_000) { reloaded.delete(uid, created.id) }
+                created.id
+            }
+
+            val createdSnapshot = awaitTask("verify custom title written", events.document(createdId).get(Source.SERVER))
+            assertEquals("Môn demo", createdSnapshot.getString("title"))
+
+            // Verify real cross-user isolation under Firestore Rules with a second account B.
+            auth.signOut()
+            val userB = checkNotNull(
+                awaitTask(
+                    step = "createUserB",
+                    task = auth.createUserWithEmailAndPassword(
+                        "timetable-b-${UUID.randomUUID()}@example.test",
+                        UUID.randomUUID().toString(),
+                    ),
+                ).user,
+            )
+            try {
+                assertPermissionDenied("foreign user B read") {
+                    awaitTask("foreign read", events.document(createdId).get(Source.SERVER))
+                }
+                assertPermissionDenied("foreign user B write") {
+                    awaitTask("foreign write", events.document("foreign-write").set(base))
+                }
+            } finally {
+                awaitTask("delete temporary userB", userB.delete(), seconds = 15L)
+                auth.signOut()
+            }
+
+            // Re-authenticate as user A, delete created class, and verify legacy remained untouched.
+            awaitTask("re-authenticate userA", auth.signInWithEmailAndPassword(emailA, passwordA))
+            runBlocking {
+                val repoAfter = FirestoreTimetableRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
+                withTimeout(30_000) { repoAfter.delete(uidA, createdId) }
                 val after = withTimeout(30_000) {
-                    reloaded.observe(uid).first { it.classes.isEmpty() && it.legacy.size == 2 && !it.fromCache }
+                    repoAfter.observe(uidA).first { it.classes.isEmpty() && it.legacy.size == 2 && !it.fromCache }
                 }
                 assertEquals(0, after.unreadableCount)
             }
@@ -99,12 +147,68 @@ class FirestoreTimetableInstrumentedTest {
             assertFalse(unchanged.contains("repeatsWeekly"))
         } finally {
             try {
+                if (auth.currentUser == null) {
+                    awaitTask("signIn userA for cleanup", auth.signInWithEmailAndPassword(emailA, passwordA), seconds = 15L)
+                }
                 val remaining = awaitTask("list remaining test events", events.get(Source.SERVER), seconds = 15L)
                 remaining.documents.forEach { awaitTask("cleanup test event", it.reference.delete(), seconds = 15L) }
-                awaitTask("delete temporary emulator user", user.delete(), seconds = 15L)
+                awaitTask("delete temporary userA", auth.currentUser?.delete() ?: userA.delete(), seconds = 15L)
             } finally {
                 auth.signOut()
             }
+        }
+    }
+
+    private fun seedEmulatorEventAdmin(
+        uid: String,
+        eventId: String,
+        base: Map<String, Any>,
+        includeMalformed: Boolean,
+    ) {
+        val url = URL("http://10.0.2.2:8080/v1/projects/demo-uniflow/databases/(default)/documents/users/$uid/events/$eventId")
+        val fields = JSONObject().apply {
+            put("type", JSONObject().put("stringValue", base.getValue("type") as String))
+            put("title", JSONObject().put("stringValue", base.getValue("title") as String))
+            put("timezone", JSONObject().put("stringValue", base.getValue("timezone") as String))
+            put("startAt", JSONObject().put("timestampValue", formatUtcIso(base.getValue("startAt") as Timestamp)))
+            put("endAt", JSONObject().put("timestampValue", formatUtcIso(base.getValue("endAt") as Timestamp)))
+            if (includeMalformed) {
+                put("weekday", JSONObject().put("stringValue", "unknown"))
+                put("repeatsWeekly", JSONObject().put("nullValue", JSONObject.NULL))
+            }
+        }
+        val body = JSONObject().put("fields", fields).toString().toByteArray(Charsets.UTF_8)
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "PATCH"
+            connectTimeout = 5_000
+            readTimeout = 10_000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer owner")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        }
+        try {
+            conn.outputStream.use { it.write(body) }
+            val code = conn.responseCode
+            assertTrue("Admin seed $eventId failed with HTTP $code", code in 200..299)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun formatUtcIso(timestamp: Timestamp): String =
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(timestamp.toDate())
+
+    private fun assertPermissionDenied(action: String, block: () -> Unit) {
+        try {
+            block()
+            fail("Expected PERMISSION_DENIED for $action")
+        } catch (error: ExecutionException) {
+            val fs = error.cause as? FirebaseFirestoreException
+            assertEquals("Expected PERMISSION_DENIED for $action", FirebaseFirestoreException.Code.PERMISSION_DENIED, fs?.code)
+        } catch (error: FirebaseFirestoreException) {
+            assertEquals("Expected PERMISSION_DENIED for $action", FirebaseFirestoreException.Code.PERMISSION_DENIED, error.code)
         }
     }
 
