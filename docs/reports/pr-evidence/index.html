@@ -484,6 +484,79 @@
         </div>
       </article>
       <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
+      <article id="tv2-f205-viewer-pdf">
+        <figure>
+          <a href="images/tv2/f205-viewer-pdf.png">
+            <img src="images/tv2/f205-viewer-pdf.png" alt="Trình xem PDF nhiều trang hiển thị trang 1/8 kèm ô nhảy trang và nút thu phóng" loading="lazy">
+          </a>
+          <figcaption>PDF nhiều trang (8 trang) render bằng <code>PdfRenderer</code> trên nền trắng, có chỉ báo <code>Trang 1/8</code>, ô nhảy trang và điều khiển thu phóng 1x–3x.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Trình xem tài liệu PDF (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (PDF nhiều trang, LRU bitmap cache, nhảy trang, thu phóng)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập <code>a@abc.cc</code> qua Firebase Auth Emulator (<code>demo-uniflow</code>), Learning dùng <code>MOCK</code> (asset <code>assets/mock/sample_lecture.pdf</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab Learning &rarr; CSC13009 &rarr; chạm <code>Bai_tap_Thuc_hanh_Tuan04.pdf</code>, cuộn dọc qua nhiều trang rồi quay lại.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Render lần lượt từng trang PDF trên <code>Dispatchers.IO</code> (chỉ mở 1 trang tại một thời điểm, giới hạn LRU cache 5 trang), hiện chỉ báo <code>Trang 1/8</code>, ô nhảy trang và nút thu phóng, không tràn bộ nhớ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng nội dung trang 1/8 trên nền trắng, đầy đủ thanh điều khiển trang/zoom và banner &ldquo;Dữ liệu minh họa&rdquo;, cuộn mượt không crash.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f205-viewer-image">
+        <figure>
+          <a href="images/tv2/f205-viewer-image.png">
+            <img src="images/tv2/f205-viewer-image.png" alt="Trình xem ảnh PNG So_do_Navigation_Flow.png kèm nút thu phóng 100%" loading="lazy">
+          </a>
+          <figcaption>Ảnh PNG được decode với <code>inSampleSize</code> và hiển thị cùng thanh điều khiển thu phóng.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Trình xem ảnh (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (ảnh PNG/JPEG với <code>BitmapFactory</code> + <code>inSampleSize</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code> (<code>assets/mock/sample_diagram.png</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chạm <code>So_do_Navigation_Flow.png</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tệp được chép vào cache riêng theo UID và hiển thị rõ ảnh sơ đồ kèm điều khiển thu phóng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ ảnh <code>UniFlow Navigation Flow (Mock)</code> sắc nét cùng thanh zoom <code>100%</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f205-viewer-text">
+        <figure>
+          <a href="images/tv2/f205-viewer-text.png">
+            <img src="images/tv2/f205-viewer-text.png" alt="Trình xem văn bản UTF-8 tiếng Việt Ghi_chu_StateFlow_Coroutines.txt" loading="lazy">
+          </a>
+          <figcaption>Văn bản UTF-8 tiếng Việt cuộn dọc, giới hạn đọc theo <code>ViewerLimits.MAX_TEXT_PREVIEW_BYTES</code> (1 MB).</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Trình xem văn bản TXT (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (văn bản UTF-8 có giới hạn dung lượng đọc)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code> (<code>assets/mock/sample_notes.txt</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chạm <code>Ghi_chu_StateFlow_Coroutines.txt</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng tiếng Việt có dấu UTF-8, cuộn dọc mượt và không lỗi encoding.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị trọn vẹn nội dung ghi chú tiếng Việt có dấu, rõ ràng trên giao diện sáng mới.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f205-viewer-external">
+        <figure>
+          <a href="images/tv2/f205-viewer-external.png">
+            <img src="images/tv2/f205-viewer-external.png" alt="Thẻ thông tin tệp DOCX và thông báo cần cấu hình FileProvider khi bấm Mở bằng ứng dụng ngoài" loading="lazy">
+          </a>
+          <figcaption>Tệp Office (<code>.docx</code>) hiển thị thẻ thông tin và báo lỗi thân thiện khi chưa có <code>FileProvider</code> trong <code>AndroidManifest.xml</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tệp Office / Mở bằng ứng dụng ngoài (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (thẻ thông tin tệp không hỗ trợ xem trực tiếp &amp; <code>ExternalDocumentOpener</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code> (<code>assets/mock/sample_office.docx</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chạm <code>De_cuong_Do_an_Nhom08.docx</code>, sau đó bấm <strong>Mở bằng ứng dụng ngoài</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị thẻ thông tin (tên tệp, MIME, dung lượng) và thông báo thân thiện thay vì crash do chưa cấu hình <code>FileProvider</code> (thuộc phạm vi Tech Lead).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Thẻ thông tin hiển thị đúng và Snackbar báo &ldquo;Chưa thể mở bằng ứng dụng ngoài (cần cấu hình FileProvider).&rdquo; không crash.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra F2.05 trên <code>252ff04</code> (Windows, trong <code>android/</code>) bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest</code> (và <code>lintDebug</code> trên <code>e827302</code>): Build thành công, <strong>204/204 unit test đạt</strong> (75 test Learning, gồm 21 test mới cho Document Viewer ở 8 lớp test), lint 0 lỗi / 0 cảnh báo. Giới hạn đã biết: đang chạy trên <code>LearningDataMode.MOCK</code> (asset mẫu), nút mở tệp Office bằng app ngoài chờ cấu hình <code>FileProvider</code> trong <code>AndroidManifest.xml</code> (Request #4 gửi Tech Lead).</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
