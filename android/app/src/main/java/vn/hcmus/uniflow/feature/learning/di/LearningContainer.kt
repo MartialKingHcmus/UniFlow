@@ -2,18 +2,36 @@ package vn.hcmus.uniflow.feature.learning.di
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import java.io.File
+import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
+import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeCourseRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningFileRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.CourseRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.DocumentRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.LearningRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.LearningFileRepository
+import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetCourseSummariesUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.GetSemestersUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveDocumentsUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.RenameDocumentUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.RetryUploadUseCase
+import vn.hcmus.uniflow.feature.learning.domain.usecase.UploadDocumentUseCase
+import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentLibraryViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.MyCoursesViewModel
 
-object LearningContainer {
+// Scoped to one authenticated user on the navigation graph, shared by both Learning screens.
+class LearningContainer(
+    val ownerUid: String,
+    private val cacheDir: File,
+    currentUid: () -> String?,
+) : ViewModel() {
+    private val activeUid = { currentUid()?.takeIf { it == ownerUid }.orEmpty() }
+
     val dataMode: LearningDataMode = LearningDataMode.MOCK
 
     @Volatile
@@ -31,7 +49,17 @@ object LearningContainer {
 
     private val documentRepository: DocumentRepository by lazy {
         when (dataMode) {
-            LearningDataMode.MOCK -> FakeDocumentRepository(behaviorProvider = { fakeBehavior })
+            LearningDataMode.MOCK -> FakeDocumentRepository(
+                behaviorProvider = { fakeBehavior },
+                uidProvider = activeUid,
+                ownerUid = ownerUid,
+                initialDocuments = MockSeed.documents.filter { it.ownerUid == MockSession.DEFAULT_UID }.map {
+                    it.copy(
+                        ownerUid = ownerUid,
+                        storagePath = "users/$ownerUid/documents/" + it.storagePath.substringAfter("/documents/"),
+                    )
+                },
+            )
             LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase DocumentRepository not implemented yet")
         }
     }
@@ -43,12 +71,44 @@ object LearningContainer {
         }
     }
 
+    private val fileRepository: LearningFileRepository by lazy {
+        when (dataMode) {
+            LearningDataMode.MOCK -> FakeLearningFileRepository(
+                cacheRootProvider = { cacheDir },
+                uidProvider = activeUid,
+                failUploadProvider = { fakeBehavior.failUpload },
+                failDeleteProvider = { fakeBehavior.failDelete },
+                stepDelayMsProvider = { fakeBehavior.uploadStepDelayMs },
+            )
+            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase LearningFileRepository not implemented yet")
+        }
+    }
+
     fun provideGetSemestersUseCase(): GetSemestersUseCase = GetSemestersUseCase(courseRepository)
 
     fun provideGetCourseSummariesUseCase(): GetCourseSummariesUseCase = GetCourseSummariesUseCase(
         courseRepository = courseRepository,
         documentRepository = documentRepository,
         learningRepository = learningRepository,
+    )
+
+    fun provideObserveDocumentsUseCase(): ObserveDocumentsUseCase =
+        ObserveDocumentsUseCase(documentRepository)
+
+    fun provideUploadDocumentUseCase(): UploadDocumentUseCase = UploadDocumentUseCase(
+        documentRepository = documentRepository,
+        fileRepository = fileRepository,
+    )
+
+    fun provideRetryUploadUseCase(): RetryUploadUseCase =
+        RetryUploadUseCase(provideUploadDocumentUseCase())
+
+    fun provideRenameDocumentUseCase(): RenameDocumentUseCase =
+        RenameDocumentUseCase(documentRepository)
+
+    fun provideDeleteDocumentUseCase(): DeleteDocumentUseCase = DeleteDocumentUseCase(
+        documentRepository = documentRepository,
+        fileRepository = fileRepository,
     )
 
     fun provideMyCoursesViewModelFactory(): ViewModelProvider.Factory {
@@ -59,6 +119,27 @@ object LearningContainer {
                     return MyCoursesViewModel(
                         getSemestersUseCase = provideGetSemestersUseCase(),
                         getCourseSummariesUseCase = provideGetCourseSummariesUseCase(),
+                        showMockBanner = isMockBannerVisible,
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
+    }
+
+    fun provideDocumentLibraryViewModelFactory(courseId: String): ViewModelProvider.Factory {
+        return object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(DocumentLibraryViewModel::class.java)) {
+                    return DocumentLibraryViewModel(
+                        courseId = courseId,
+                        ownerUidProvider = activeUid,
+                        observeDocumentsUseCase = provideObserveDocumentsUseCase(),
+                        uploadDocumentUseCase = provideUploadDocumentUseCase(),
+                        retryUploadUseCase = provideRetryUploadUseCase(),
+                        renameDocumentUseCase = provideRenameDocumentUseCase(),
+                        deleteDocumentUseCase = provideDeleteDocumentUseCase(),
                         showMockBanner = isMockBannerVisible,
                     ) as T
                 }
