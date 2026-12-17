@@ -47,12 +47,10 @@ object DetectScheduleConflict {
     fun conflicts(draft: ClassSessionDraft, snapshot: TimetableSnapshot, editingId: String? = null): List<String> {
         require(validate(draft) == null) { "Invalid class session" }
         val recurring = snapshot.classes.filter { other ->
-            other.id != editingId && other.schedule.semesterId == draft.semesterId &&
-                overlaps(occurrences(draft), occurrences(other.schedule))
+            other.id != editingId && overlaps(occurrences(draft), occurrences(other.schedule))
         }.map { it.id }
         val legacy = snapshot.legacy.filter { other ->
-            (other.semesterId == null || other.semesterId == draft.semesterId) &&
-                overlaps(occurrences(draft), sequenceOf(other.interval))
+            overlaps(occurrences(draft), sequenceOf(other.interval))
         }.map { it.id }
         return recurring + legacy
     }

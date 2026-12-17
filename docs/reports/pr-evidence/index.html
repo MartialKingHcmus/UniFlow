@@ -236,6 +236,105 @@
           </dl>
         </div>
       </article>
+      <article class="text-only" id="tv1-pr20-a04-a05-status">
+        <h3>PR #20 · A04 UID Session Isolation, A05 Firestore Rules &amp; Timetable Follow-up · PASS trên <code>70aab74</code></h3>
+        <dl class="details">
+          <div><dt>Phạm vi</dt><dd>A04 (<code>SessionCoordinator</code>, <code>key(currentState.uid)</code> trong <code>MainActivity</code>, <code>FirestoreAcademicReferences</code> safe-cast), A05 (<code>validClassEvent</code> + <code>validDeadline</code> field allowlist <code>hasOnly</code>, <code>nonBlank</code>, lịch Gregorian trong <code>validIsoDate</code>, bất biến <code>createdAt</code> khi update) và bổ sung kiểm tra trùng lịch xuyên học kỳ / tên môn học / retry state / lint hints cho TV1.</dd></div>
+          <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feat/foundation-a04-a05-tv1-rules</code> sau merge <code>origin/develop</code> (<code>3c098c1</code>, gồm PR #15 + PR #16): code snapshot <code>decaca8</code>, <code>9032c8a</code>, <code>70aab74</code>. Môi trường: Android Studio JBR <code>25.0.3</code>, AVD <code>Medium_Phone</code> (Android 16 / API 36, <code>1080x2400</code>), Firebase Emulator <code>demo-uniflow</code> (JBR <code>21.0.11</code>).</dd></div>
+          <div><dt>Kết quả kiểm chứng</dt><dd><code>testDebugUnitTest</code>: <strong>183/183 PASS</strong> (<code>core.auth</code>: 7/7, <code>core.firebase</code>: 2/2, <code>core.settings</code>: 5/5, <code>feature.academic</code>: 68/68, <code>feature.career</code>: 14/14, <code>feature.learning</code>: 54/54, <code>feature.performance</code>: 18/18, <code>feature.project</code>: 14/14, <code>ExampleUnitTest</code>: 1/1; 0 fail/error/skip). <code>assembleDebug</code> &amp; <code>assembleDebugAndroidTest</code>: <strong>PASS</strong>. <code>lintDebug</code>: <strong>PASS</strong> (<code>0 errors, 44 warnings</code>, 0 TV1 lint hints). <code>node firebase/tests/emulator-smoke.mjs</code>: <strong>52/52 checks PASS</strong>. <code>FirestoreTimetableInstrumentedTest</code> trên <code>Medium_Phone</code> + <code>demo-uniflow</code>: <strong>PASS</strong> (<code>OK (2 tests)</code>, <code>8.933s</code>, gồm CRUD/conflict/legacy/cross-user + malformed Course/Semester safe-cast). Luồng đổi tài khoản <code>a@abc.cc → Sign out → b@abc.cc</code>: <strong>VERIFIED (5 ảnh thật)</strong>. <strong>Firebase Cloud: NOT TESTED</strong>.</dd></div>
+          <div><dt>Quy ước <code>requestId</code> &amp; <code>createdAt</code></dt><dd>Khi retry thao tác tạo mới bị gián đoạn mạng, client giữ nguyên <code>requestId</code> và <code>createdAt</code> gốc (idempotency); khi chỉnh sửa deadline đã tồn tại, client gửi <code>requestId</code> mới, giữ nguyên <code>createdAt</code> bất biến (Rules bắt buộc <code>request.resource.data.createdAt == resource.data.createdAt</code>) và cập nhật <code>updatedAt >= createdAt</code>.</dd></div>
+        </dl>
+      </article>
+      <article id="tv1-a04-account-a">
+        <figure>
+          <a href="images/tv1/a04-01-account-a-timetable.png">
+            <img src="images/tv1/a04-01-account-a-timetable.png" alt="Tài khoản a@abc.cc mở tab Schedule hiển thị Học kỳ demo trong thời khóa biểu" loading="lazy">
+          </a>
+          <figcaption>Bước 1: Đăng nhập <code>a@abc.cc</code> và mở tab <code>Schedule</code> hiển thị <code>Học kỳ demo</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 1: Phiên <code>a@abc.cc</code> xem dữ liệu Timetable riêng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · UID-scoped Session &amp; Timetable listener isolation</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code> (<code>--seed</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Xóa dữ liệu app, đăng nhập <code>a@abc.cc</code> và chuyển sang tab <code>Schedule</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd><code>SessionCoordinator</code> kích hoạt scope của <code>a@abc.cc</code> và tải được <code>Học kỳ demo</code> thuộc UID A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng <code>Học kỳ demo</code>; thanh <code>UniFlow</code> trên cùng giữ khoảng cách <code>safeDrawingPadding()</code> chuẩn API 36.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-settings-signout">
+        <figure>
+          <a href="images/tv1/a04-02-settings-account-signout.png">
+            <img src="images/tv1/a04-02-settings-account-signout.png" alt="Hộp thoại Account trong Settings hiển thị email a@abc.cc và nút Sign out" loading="lazy">
+          </a>
+          <figcaption>Bước 2: Mở <code>Settings → Account</code> xác nhận đúng phiên <code>a@abc.cc</code> trước khi <code>Sign out</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 2: Đăng xuất qua <code>Settings → Account</code></h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Gọi <code>FirebaseServices.sessionCoordinator.signOut()</code> từ <code>MainActivity</code> + <code>SettingsScreen</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Từ màn hình chính bấm icon bánh răng (<code>open-settings</code>) → chọn mục <code>Account</code> → bấm <code>Sign out</code> và xác nhận trên hộp thoại.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng email <code>a@abc.cc</code>; sau khi xác nhận <code>Sign out</code>, scope coroutine/listener của UID A bị hủy ngay.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng <code>a@abc.cc</code> và nút <code>Sign out</code> hoạt động trơn tru qua <code>SessionCoordinator</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-signed-out">
+        <figure>
+          <a href="images/tv1/a04-03-signed-out-auth.png">
+            <img src="images/tv1/a04-03-signed-out-auth.png" alt="Màn hình đăng nhập AuthScreen sau khi đăng xuất khỏi tài khoản A" loading="lazy">
+          </a>
+          <figcaption>Bước 3: Sau khi xác nhận <code>Sign out</code>, app chuyển sạch về <code>AuthScreen</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 3: Trở về <code>SignedOut</code> (<code>AuthScreen</code>)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Session state chuyển sang <code>SessionState.SignedOut</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Xác nhận <code>Sign out</code> trên dialog <code>Sign out of UniFlow?</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Thoát khỏi đồ thị signed-in ngay lập tức, không còn giữ dữ liệu hoặc back stack của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>App chuyển ngay về màn hình <code>Sign in</code> sạch.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-account-b-reset">
+        <figure>
+          <a href="images/tv1/a04-04-account-b-projects-reset.png">
+            <img src="images/tv1/a04-04-account-b-projects-reset.png" alt="Tài khoản b@abc.cc sau khi đăng nhập được reset về tab mặc định Projects" loading="lazy">
+          </a>
+          <figcaption>Bước 4: Đăng nhập <code>b@abc.cc</code>, <code>key(currentState.uid)</code> reset <code>RootNavGraph</code> về tab mặc định <code>Projects</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 4: Reset navigation khi đăng nhập tài khoản B</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · <code>key(currentState.uid) { RootNavGraph(...) }</code> xóa back stack UID cũ</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>b@abc.cc</code> từ <code>AuthScreen</code> ngay sau khi đăng xuất <code>a@abc.cc</code> (trước đó đang ở tab <code>Schedule</code>).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>App khởi tạo lại <code>RootNavGraph</code> tại điểm bắt đầu mặc định (<code>Projects</code>), không giữ lại tab <code>Schedule</code> của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Mở thẳng tab <code>Projects</code> sạch theo đúng mặc định của <code>RootNavGraph</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-account-b-isolated">
+        <figure>
+          <a href="images/tv1/a04-05-account-b-timetable-isolated.png">
+            <img src="images/tv1/a04-05-account-b-timetable-isolated.png" alt="Tab Schedule của b@abc.cc hiển thị trạng thái chưa có học kỳ và không lộ dữ liệu của a@abc.cc" loading="lazy">
+          </a>
+          <figcaption>Bước 5: Tab <code>Schedule</code> của <code>b@abc.cc</code> hiển thị <code>Chưa có học kỳ</code>, không rò rỉ dữ liệu của <code>a@abc.cc</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 5: Cách ly dữ liệu Timetable cho tài khoản B</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Không lộ state/cache/listener từ UID A sang UID B</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Từ phiên <code>b@abc.cc</code> chọn tab <code>Schedule</code> để kiểm tra học kỳ và danh sách ca học.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị trạng thái trống của tài khoản B (<code>Chưa có học kỳ. Chờ dữ liệu từ TV4.</code>), không thấy <code>Học kỳ demo</code> của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: không có bất kỳ dữ liệu hay cache nào của <code>a@abc.cc</code> còn sót lại.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">

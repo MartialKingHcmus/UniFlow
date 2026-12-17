@@ -42,7 +42,7 @@ class FirestoreTimetableRepository(
         awaitClose { listener.remove() }
     }
 
-    override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?) {
+    override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?, title: String) {
         mutex.withLock {
             requireOwner(ownerUid)
             if (editingId != null && editingId.isBlank()) {
@@ -58,7 +58,7 @@ class FirestoreTimetableRepository(
                 require(conflicts.isEmpty()) { "Trùng lịch với ${conflicts.size} ca học đã lưu" }
 
                 val reference = if (editingId == null) events(ownerUid).document() else events(ownerUid).document(editingId)
-                val data = FirestoreClassSessionMapper.toData(reference.id, draft) +
+                val data = FirestoreClassSessionMapper.toData(reference.id, draft, title) +
                     ("updatedAt" to FieldValue.serverTimestamp())
                 requireOwner(ownerUid)
                 if (editingId == null) {

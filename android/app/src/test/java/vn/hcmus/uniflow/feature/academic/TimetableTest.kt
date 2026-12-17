@@ -135,8 +135,85 @@ class TimetableTest {
         assertFalse(DetectScheduleConflict.occursOn(monday, "not-a-date"))
     }
 
-    @Test fun differentSemesterDoesNotConflictUnderCurrentScope() {
-        assertTrue(DetectScheduleConflict.conflicts(monday.copy(semesterId = "s2"), current).isEmpty())
+    @Test fun differentSemesterWithDisjointDatesDoesNotConflict() {
+        val disjointSummer = monday.copy(
+            semesterId = "s2",
+            effectiveFrom = "2027-01-04",
+            effectiveUntil = "2027-01-25",
+        )
+        assertTrue(DetectScheduleConflict.conflicts(disjointSummer, current).isEmpty())
+    }
+
+    @Test fun differentSemesterWithOverlappingDatesConflicts() {
+        assertEquals(listOf("class-1"), DetectScheduleConflict.conflicts(monday.copy(semesterId = "s2"), current))
+        val legacyOtherSem = LegacyClassInterval(
+            "old-s2",
+            "Hè",
+            "s2",
+            monday.timezone,
+            ClassInterval(epoch("2026-12-14 08:30"), epoch("2026-12-14 09:30")),
+        )
+        assertEquals(
+            listOf("old-s2"),
+            DetectScheduleConflict.conflicts(monday, TimetableSnapshot(legacy = listOf(legacyOtherSem))),
+        )
+    }
+
+    @Test fun dstSpringForwardGapSkipsNonexistentLocalOccurrenceAndFallBackPreservesUtcInstant() {
+        val springGap = ClassSessionDraft(
+            semesterId = "s1",
+            courseId = "c-dst",
+            weekday = 7,
+            startMinute = 150, // 02:30 jumps straight to 03:00 on 2026-03-08 in America/Los_Angeles
+            endMinute = 210,
+            room = "Online",
+            effectiveFrom = "2026-03-08",
+            effectiveUntil = "2026-03-15",
+            repeatsWeekly = true,
+            timezone = "America/Los_Angeles",
+        )
+        assertFalse(DetectScheduleConflict.occursOn(springGap, "2026-03-08"))
+        assertTrue(DetectScheduleConflict.occursOn(springGap, "2026-03-15"))
+
+        val fallBackLa = ClassSessionDraft(
+            semesterId = "s1",
+            courseId = "c-la",
+            weekday = 7,
+            startMinute = 600, // 10:00-11:00 LA (PDT=17:00Z on Oct 25; PST=18:00Z on Nov 01)
+            endMinute = 660,
+            room = "Online",
+            effectiveFrom = "2026-10-25",
+            effectiveUntil = "2026-11-01",
+            repeatsWeekly = true,
+            timezone = "America/Los_Angeles",
+        )
+        val utcSnapshot = TimetableSnapshot(
+            classes = listOf(
+                ClassSession(
+                    "utc-1800",
+                    "owner",
+                    ClassSessionDraft(
+                        semesterId = "s1",
+                        courseId = "c-utc",
+                        weekday = 7,
+                        startMinute = 1080, // 18:00-19:00 UTC
+                        endMinute = 1140,
+                        room = "UTC-Room",
+                        effectiveFrom = "2026-10-25",
+                        effectiveUntil = "2026-11-01",
+                        repeatsWeekly = true,
+                        timezone = "UTC",
+                    ),
+                ),
+            ),
+        )
+        assertEquals(listOf("utc-1800"), DetectScheduleConflict.conflicts(fallBackLa, utcSnapshot))
+        assertTrue(
+            DetectScheduleConflict.conflicts(
+                fallBackLa.copy(effectiveUntil = "2026-10-25", repeatsWeekly = false),
+                utcSnapshot,
+            ).isEmpty(),
+        )
     }
 
     @Test fun weekAndDayHelpersComputeMondayAnchoredRanges() {
