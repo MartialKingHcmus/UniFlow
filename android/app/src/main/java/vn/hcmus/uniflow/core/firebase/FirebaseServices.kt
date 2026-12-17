@@ -50,7 +50,9 @@ object FirebaseServices {
                 .setProjectId(DEMO_PROJECT)
                 .setStorageBucket(DEMO_STORAGE_BUCKET)
                 .setApplicationId("1:1234567890:android:0123456789abcdef")
-                .setApiKey("demo-uniflow-local-only")
+                // Legacy IID, pulled by Functions, validates the key shape even for Emulator calls.
+                // Deliberately fake: this is not a usable Cloud credential.
+                .setApiKey("AIza" + "0".repeat(35))
                 .build()
             FirebaseApp.initializeApp(application, options, "uniflow-emulator")
         } else {
