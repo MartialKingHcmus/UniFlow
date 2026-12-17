@@ -1,4 +1,4 @@
-package vn.hcmus.uniflow.core.storage.fake
+package vn.hcmus.uniflow.feature.learning.data.repository
 
 import java.io.File
 import java.io.InputStream
@@ -12,14 +12,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
 import vn.hcmus.uniflow.core.model.FileScope
-import vn.hcmus.uniflow.core.storage.FileRepository
-import vn.hcmus.uniflow.core.storage.StorageErrorCodes
-import vn.hcmus.uniflow.core.storage.StorageException
-import vn.hcmus.uniflow.core.storage.StoredFileInfo
-import vn.hcmus.uniflow.core.storage.UploadRequest
-import vn.hcmus.uniflow.core.storage.UploadState
+import vn.hcmus.uniflow.feature.learning.domain.model.DocumentLimits
+import vn.hcmus.uniflow.feature.learning.domain.storage.LearningFileRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.StorageErrorCodes
+import vn.hcmus.uniflow.feature.learning.domain.storage.StorageException
+import vn.hcmus.uniflow.feature.learning.domain.storage.StoredFileInfo
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadRequest
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 
-class FakeFileRepository(
+class FakeLearningFileRepository(
     private val cacheRootProvider: () -> File,
     private val uidProvider: () -> String,
     private val failUploadProvider: () -> Boolean = { false },
@@ -29,7 +30,7 @@ class FakeFileRepository(
     private val failOpenProvider: () -> Boolean = { false },
     private val missingFileProvider: () -> Boolean = { false },
     private val corruptPdfProvider: () -> Boolean = { false },
-) : FileRepository {
+) : LearningFileRepository {
 
     private data class StoredEntry(
         val ref: DocumentRef,
@@ -38,7 +39,9 @@ class FakeFileRepository(
         val file: File,
     )
 
-    private val storedEntries = ConcurrentHashMap<String, StoredEntry>()
+    private data class CacheKey(val uid: String, val documentId: String)
+
+    private val storedEntries = ConcurrentHashMap<CacheKey, StoredEntry>()
 
     override fun upload(request: UploadRequest): Flow<UploadState> = flow {
         emit(UploadState.Validating)
@@ -53,7 +56,11 @@ class FakeFileRepository(
             )
             return@flow
         }
-        if (request.ownerUid != currentUid || !isOwnedByUid(request.storagePath, currentUid)) {
+        val ref = DocumentRef(request.documentId, request.storagePath, FileScope.PRIVATE)
+        val key = CacheKey(currentUid, request.documentId)
+        if (request.ownerUid != currentUid || !isOwnedByUid(ref, currentUid) ||
+            storedEntries[key]?.ref?.let { it != ref } == true
+        ) {
             emit(
                 UploadState.Failed(
                     code = StorageErrorCodes.PERMISSION_DENIED,
@@ -72,9 +79,12 @@ class FakeFileRepository(
             return@flow
         }
 
-        val docDir = documentCacheDir(request.documentId)
-        val safeName = sanitizeLocalFileName(request.fileName)
-        val targetFile = File(docDir, safeName)
+        if (request.sizeBytes > DocumentLimits.MAX_FILE_SIZE_BYTES) {
+            emit(UploadState.Failed(StorageErrorCodes.INVALID_ARGUMENT, DocumentLimits.SIZE_ERROR))
+            return@flow
+        }
+        val docDir = documentCacheDir(key)
+        val targetFile = File(docDir, ref.storagePath.substringAfterLast('/'))
 
         try {
             val copiedBytes = withContext(Dispatchers.IO) {
@@ -83,15 +93,29 @@ class FakeFileRepository(
                 if (stream != null) {
                     stream.use { input ->
                         targetFile.outputStream().use { output ->
-                            input.copyTo(output)
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var total = 0L
+                            while (total <= DocumentLimits.MAX_FILE_SIZE_BYTES) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total <= DocumentLimits.MAX_FILE_SIZE_BYTES) output.write(buffer, 0, count)
+                            }
+                            total
                         }
                     }
-                    targetFile.length()
-                } else if (targetFile.exists() && targetFile.length() > 0L) {
+                } else if (storedEntries[key]?.file == targetFile && targetFile.exists()) {
                     targetFile.length()
                 } else {
                     -1L
                 }
+            }
+
+            if (copiedBytes > DocumentLimits.MAX_FILE_SIZE_BYTES) {
+                withContext(Dispatchers.IO) { docDir.deleteRecursively() }
+                storedEntries.remove(key)
+                emit(UploadState.Failed(StorageErrorCodes.INVALID_ARGUMENT, DocumentLimits.SIZE_ERROR))
+                return@flow
             }
 
             if (copiedBytes <= 0L) {
@@ -113,7 +137,7 @@ class FakeFileRepository(
 
             if (failUploadProvider()) {
                 withContext(Dispatchers.IO) { docDir.deleteRecursively() }
-                storedEntries.remove(request.documentId)
+                storedEntries.remove(key)
                 emit(
                     UploadState.Failed(
                         code = StorageErrorCodes.UNAVAILABLE,
@@ -128,12 +152,13 @@ class FakeFileRepository(
                 emit(UploadState.Progress(percent))
             }
 
-            val ref = DocumentRef(
-            documentId = request.documentId,
-            storagePath = request.storagePath,
-            scope = FileScope.PRIVATE,
-        )
-            storedEntries[request.documentId] = StoredEntry(
+            if (uidProvider() != currentUid) {
+                withContext(Dispatchers.IO) { docDir.deleteRecursively() }
+                storedEntries.remove(key)
+                emit(UploadState.Failed(StorageErrorCodes.PERMISSION_DENIED, "Tài khoản đã thay đổi."))
+                return@flow
+            }
+            storedEntries[key] = StoredEntry(
                 ref = ref,
                 ownerUid = request.ownerUid,
                 sizeBytes = copiedBytes,
@@ -143,7 +168,7 @@ class FakeFileRepository(
         } catch (ce: CancellationException) {
             withContext(NonCancellable + Dispatchers.IO) {
                 docDir.deleteRecursively()
-                storedEntries.remove(request.documentId)
+                storedEntries.remove(key)
             }
             throw ce
         }
@@ -191,9 +216,10 @@ class FakeFileRepository(
                 )
             )
         }
-        val existingEntry = storedEntries[ref.documentId]
-        if ((existingEntry != null && existingEntry.ownerUid != currentUid) ||
-            !isOwnedByUid(ref.storagePath, currentUid)
+        val key = CacheKey(currentUid, ref.documentId)
+        val existingEntry = storedEntries[key]
+        if ((existingEntry != null && (existingEntry.ownerUid != currentUid || existingEntry.ref != ref)) ||
+            !isOwnedByUid(ref, currentUid)
         ) {
             return Result.failure(
                 StorageException(
@@ -219,7 +245,7 @@ class FakeFileRepository(
             )
         }
 
-        val docDir = documentCacheDir(ref.documentId)
+        val docDir = documentCacheDir(key)
         if (corruptPdfProvider() && ref.storagePath.endsWith(".pdf", ignoreCase = true)) {
             val corruptFile = withContext(Dispatchers.IO) {
                 docDir.mkdirs()
@@ -242,7 +268,7 @@ class FakeFileRepository(
                 ?.firstOrNull { it.isFile && it.name != CORRUPT_TEST_FILE_NAME && it.length() > 0L }
         }
         if (existingDiskFile != null) {
-            storedEntries[ref.documentId] = StoredEntry(
+            storedEntries[key] = StoredEntry(
                 ref = ref,
                 ownerUid = currentUid,
                 sizeBytes = existingDiskFile.length(),
@@ -259,7 +285,7 @@ class FakeFileRepository(
                 )
             )
 
-        val fileName = sanitizeLocalFileName(ref.storagePath.substringAfterLast('/', "document.bin"))
+        val fileName = ref.storagePath.substringAfterLast('/', "document.bin")
         val targetFile = File(docDir, fileName)
         val sizeBytes = withContext(Dispatchers.IO) {
             docDir.mkdirs()
@@ -270,7 +296,7 @@ class FakeFileRepository(
             }
             targetFile.length()
         }
-        storedEntries[ref.documentId] = StoredEntry(
+        storedEntries[key] = StoredEntry(
             ref = ref,
             ownerUid = currentUid,
             sizeBytes = sizeBytes,
@@ -297,9 +323,9 @@ class FakeFileRepository(
                 )
             )
         }
-        val existing = storedEntries[ref.documentId]
-        val hasPathAccess = isOwnedByUid(ref.storagePath, currentUid)
-        if ((existing != null && existing.ownerUid != currentUid) || !hasPathAccess) {
+        val key = CacheKey(currentUid, ref.documentId)
+        val existing = storedEntries[key]
+        if (!isOwnedByUid(ref, currentUid) || (existing != null && existing.ref != ref)) {
             return Result.failure(
                 StorageException(
                     code = StorageErrorCodes.PERMISSION_DENIED,
@@ -316,9 +342,9 @@ class FakeFileRepository(
             )
         }
         withContext(Dispatchers.IO) {
-            documentCacheDir(ref.documentId).deleteRecursively()
+            documentCacheDir(key).deleteRecursively()
         }
-        storedEntries.remove(ref.documentId)
+        storedEntries.remove(key)
         return Result.success(Unit)
     }
 
@@ -340,14 +366,17 @@ class FakeFileRepository(
                 )
             )
         }
-        val entry = storedEntries[ref.documentId]
+        if (!isOwnedByUid(ref, currentUid)) {
+            return Result.failure(StorageException(StorageErrorCodes.PERMISSION_DENIED, "Không có quyền đọc tệp."))
+        }
+        val entry = storedEntries[CacheKey(currentUid, ref.documentId)]
             ?: return Result.failure(
                 StorageException(
                     code = StorageErrorCodes.NOT_FOUND,
                     message = "Không tìm thấy tệp.",
                 )
             )
-        if (entry.ownerUid != currentUid || !isOwnedByUid(ref.storagePath, currentUid)) {
+        if (entry.ownerUid != currentUid || entry.ref != ref) {
             return Result.failure(
                 StorageException(
                     code = StorageErrorCodes.PERMISSION_DENIED,
@@ -358,23 +387,16 @@ class FakeFileRepository(
         return Result.success(entry)
     }
 
-    private fun documentCacheDir(documentId: String): File {
-        val safeId = documentId.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        return File(File(cacheRootProvider(), "documents"), safeId)
-    }
+    private fun documentCacheDir(key: CacheKey): File =
+        cacheRootProvider().resolve("documents").resolve(key.uid).resolve(key.documentId)
 
-    private fun sanitizeLocalFileName(fileName: String): String {
-        val base = File(fileName).name
-        return base.replace(Regex("[/\\\\:*?\"<>|\\x00]"), "_").ifBlank { "document.bin" }
-    }
-
-    private fun isOwnedByUid(storagePath: String, uid: String): Boolean {
-        val parts = storagePath.trimStart('/').split('/')
-        return if (parts.size >= 2 && parts[0] == "users") {
-            parts[1] == uid
-        } else {
-            true
-        }
+    private fun isOwnedByUid(ref: DocumentRef, uid: String): Boolean {
+        if (ref.scope != FileScope.PRIVATE) return false
+        val parts = ref.storagePath.split('/')
+        return parts.size == 5 && parts[0] == "users" && parts[1] == uid &&
+            parts[2] == "documents" && parts[3] == ref.documentId &&
+            parts.all { it.isNotBlank() && it != "." && it != ".." &&
+                it.none { ch -> ch == '\\' || ch.isISOControl() } }
     }
 
     companion object {

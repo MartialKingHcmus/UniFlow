@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import vn.hcmus.uniflow.core.storage.UploadState
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 import vn.hcmus.uniflow.feature.learning.domain.usecase.formatFileSize
 import vn.hcmus.uniflow.feature.learning.ui.state.UploadItemUiState
 

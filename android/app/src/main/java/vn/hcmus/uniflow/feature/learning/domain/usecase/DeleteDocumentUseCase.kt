@@ -2,15 +2,15 @@ package vn.hcmus.uniflow.feature.learning.domain.usecase
 
 import vn.hcmus.uniflow.core.model.DocumentRef
 import vn.hcmus.uniflow.core.model.FileScope
-import vn.hcmus.uniflow.core.storage.FileRepository
-import vn.hcmus.uniflow.core.storage.StorageException
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningException
 import vn.hcmus.uniflow.feature.learning.domain.repository.DocumentRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.LearningFileRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.StorageException
 
 class DeleteDocumentUseCase(
     private val documentRepository: DocumentRepository,
-    private val fileRepository: FileRepository,
+    private val fileRepository: LearningFileRepository,
 ) {
     suspend operator fun invoke(documentId: String): Result<Unit> {
         if (documentId.isBlank()) {

@@ -15,7 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidExternalDocumentOpener
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
@@ -72,7 +72,7 @@ class DocumentViewerViewModelTest {
         scope: CoroutineScope,
     ): BaseDocumentViewerViewModel<String> {
         val docRepo = FakeDocumentRepository(behaviorProvider = behaviorProvider, initialDocuments = docs)
-        val fileRepo = FakeFileRepository(
+        val fileRepo = FakeLearningFileRepository(
             cacheRootProvider = { tempCacheDir },
             uidProvider = { MockSession.currentUid },
             assetStreamProvider = { ByteArrayInputStream("%PDF-1.4 mock".toByteArray()) },

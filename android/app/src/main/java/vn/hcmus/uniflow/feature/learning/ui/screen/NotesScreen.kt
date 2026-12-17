@@ -56,6 +56,7 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NotesViewModel
 
 @Composable
 fun NotesRoute(
+    container: LearningContainer,
     courseId: String,
     onNavigateBack: () -> Unit,
     onOpenNoteEditor: (noteId: String) -> Unit,
@@ -63,8 +64,8 @@ fun NotesRoute(
     modifier: Modifier = Modifier,
 ) {
     val viewModel: NotesViewModel = viewModel(
-        key = "notes_$courseId",
-        factory = LearningContainer.provideNotesViewModelFactory(courseId),
+        key = "notes_${container.ownerUid}_$courseId",
+        factory = container.provideNotesViewModelFactory(courseId),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

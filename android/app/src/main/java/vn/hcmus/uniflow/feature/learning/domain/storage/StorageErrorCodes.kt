@@ -1,4 +1,4 @@
-package vn.hcmus.uniflow.core.storage
+package vn.hcmus.uniflow.feature.learning.domain.storage
 
 object StorageErrorCodes {
     const val UNAUTHENTICATED = "UNAUTHENTICATED"

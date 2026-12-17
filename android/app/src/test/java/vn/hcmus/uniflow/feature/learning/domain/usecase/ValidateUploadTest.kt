@@ -10,6 +10,16 @@ import vn.hcmus.uniflow.feature.learning.domain.model.LearningException
 class ValidateUploadTest {
 
     @Test
+    fun `Storage Rules require strictly less than 20 MiB`() {
+        val limit = 20L * 1024 * 1024
+        assertTrue(validateUpload("a.txt", "text/plain", limit - 1).isSuccess)
+        for (bytes in listOf(limit, limit + 1, 25L * 1024 * 1024)) {
+            val error = validateUpload("a.txt", "text/plain", bytes).exceptionOrNull()
+            assertEquals(DocumentLimits.SIZE_ERROR, error?.message)
+        }
+    }
+
+    @Test
     fun `rejects empty filename`() {
         val result = validateUpload("   ", "application/pdf", 1024L, "%PDF-1.4".toByteArray())
         assertTrue(result.isFailure)

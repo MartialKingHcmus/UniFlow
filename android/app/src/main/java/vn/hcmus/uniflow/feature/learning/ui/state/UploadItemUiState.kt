@@ -1,6 +1,6 @@
 package vn.hcmus.uniflow.feature.learning.ui.state
 
-import vn.hcmus.uniflow.core.storage.UploadState
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 
 data class UploadItemUiState(
     val documentId: String,

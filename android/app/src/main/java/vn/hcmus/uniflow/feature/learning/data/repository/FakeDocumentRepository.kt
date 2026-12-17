@@ -22,6 +22,7 @@ class FakeDocumentRepository(
     initialDocuments: List<DocumentItem> = MockSeed.documents,
     private val referencedDocumentIds: Set<String> = emptySet(),
     private val clock: () -> Long = { System.currentTimeMillis() },
+    private val ownerUid: String = MockSession.DEFAULT_UID,
 ) : DocumentRepository {
 
     private val documentsState = MutableStateFlow(initialDocuments)
@@ -46,7 +47,7 @@ class FakeDocumentRepository(
         return flow {
             val uid = uidProvider()
             val behavior = behaviorProvider()
-            val accessError = simulateAndValidateAccess(behavior, uid)
+            val accessError = simulateAndValidateAccess(behavior, uid, ownerUid)
             if (accessError != null) {
                 emit(Result.failure(accessError))
                 return@flow
@@ -222,6 +223,8 @@ class FakeDocumentRepository(
                     message = "Phiên đăng nhập chưa sẵn sàng.",
                 )
             )
+        } else if (uid != ownerUid) {
+            permissionDenied()
         } else {
             Result.success(uid)
         }

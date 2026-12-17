@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.feature.learning.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,13 +35,12 @@ fun DocumentFilterBar(
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         LazyRow(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 2.dp),
         ) {
@@ -55,23 +56,38 @@ fun DocumentFilterBar(
             }
         }
 
-        Box {
-            OutlinedButton(onClick = { sortMenuExpanded = true }) {
-                Text(text = selectedSort.label)
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Sắp xếp theo",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-            DropdownMenu(
-                expanded = sortMenuExpanded,
-                onDismissRequest = { sortMenuExpanded = false },
-            ) {
-                DocumentSort.entries.forEach { sort ->
-                    DropdownMenuItem(
-                        text = { Text(text = sort.label) },
-                        onClick = {
-                            sortMenuExpanded = false
-                            onSelectSort(sort)
-                        },
-                    )
+            Box {
+                OutlinedButton(
+                    onClick = { sortMenuExpanded = true },
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(text = "${selectedSort.label} ▾")
+                }
+
+                DropdownMenu(
+                    expanded = sortMenuExpanded,
+                    onDismissRequest = { sortMenuExpanded = false },
+                ) {
+                    DocumentSort.entries.forEach { sort ->
+                        DropdownMenuItem(
+                            text = { Text(text = sort.label) },
+                            onClick = {
+                                sortMenuExpanded = false
+                                onSelectSort(sort)
+                            },
+                        )
+                    }
                 }
             }
         }

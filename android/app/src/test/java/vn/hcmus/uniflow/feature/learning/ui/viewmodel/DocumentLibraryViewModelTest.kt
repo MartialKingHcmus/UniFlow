@@ -19,17 +19,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import vn.hcmus.uniflow.core.storage.UploadState
-import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningFileRepository
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentFilter
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentSort
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
 import vn.hcmus.uniflow.feature.learning.domain.repository.DocumentRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveDocumentsUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RenameDocumentUseCase
@@ -64,7 +64,7 @@ class DocumentLibraryViewModelTest {
         documentRepository: DocumentRepository = FakeDocumentRepository(behaviorProvider = behaviorProvider),
         scope: CoroutineScope,
     ): DocumentLibraryViewModel {
-        val fileRepo = FakeFileRepository(
+        val fileRepo = FakeLearningFileRepository(
             cacheRootProvider = { tempCacheDir },
             uidProvider = { MockSession.currentUid },
             failUploadProvider = { behaviorProvider().failUpload },

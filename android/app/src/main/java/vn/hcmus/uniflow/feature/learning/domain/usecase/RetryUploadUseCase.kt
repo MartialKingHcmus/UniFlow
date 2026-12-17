@@ -2,8 +2,8 @@ package vn.hcmus.uniflow.feature.learning.domain.usecase
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import vn.hcmus.uniflow.core.storage.UploadState
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 
 class RetryUploadUseCase(
     private val uploadDocumentUseCase: UploadDocumentUseCase,

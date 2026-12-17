@@ -31,6 +31,7 @@ data class FakeBehavior(
 internal suspend fun simulateAndValidateAccess(
     behavior: FakeBehavior,
     uid: String,
+    expectedUid: String = MockSession.DEFAULT_UID,
 ): Throwable? {
     if (behavior.delayMs > 0L) {
         delay(behavior.delayMs)
@@ -41,7 +42,7 @@ internal suspend fun simulateAndValidateAccess(
             message = "Phiên đăng nhập chưa sẵn sàng.",
         )
     }
-    if (uid != MockSession.DEFAULT_UID) {
+    if (uid != expectedUid) {
         return LearningException(
             code = LearningErrorCode.PERMISSION_DENIED,
             message = "Bạn không có quyền truy cập dữ liệu học tập này.",
