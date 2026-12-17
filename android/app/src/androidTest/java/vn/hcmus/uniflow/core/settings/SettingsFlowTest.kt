@@ -102,8 +102,9 @@ class SettingsFlowTest {
         compose.onNodeWithText("12-hour").assertExists()
         Assert.assertEquals(ThemeMode.LIGHT, runBlocking { repository.settings.first() }.theme)
         compose.onNodeWithTag("settings-back").performClick()
-        compose.onNodeWithText("Grades").performClick()
-        compose.onNodeWithText("GPA & graduation goals").assertExists()
+        // Verify this PR's own screen; other feature packages retain their owner's presentation.
+        compose.onNode(hasText("Projects") and hasClickAction()).performClick()
+        compose.onAllNodesWithText("Projects").assertCountEquals(2)
     }
     @Test fun projectDraftSurvivesAppLocaleChange() {
         Assume.assumeNotNull(FirebaseServices.authRepository.currentUid())

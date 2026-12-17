@@ -10,9 +10,9 @@ separate product and shared-contract work.
 Use a small app bar with a persistent Settings action, a single bottom app
 navigation, and flat project rows. Project headings and empty states are shorter;
 counts and actions sit near their content. Task cards and forms use tighter
-spacing and 8dp action corners. GPA/Conduct use tabs above their content instead
-of a second bottom navigation. The typography hierarchy is consistent across
-screens and continues to use scaled sp units.
+spacing and 8dp action corners. Other feature packages retain their owners'
+presentation from develop; shared navigation labels and the Project hierarchy
+continue to use scaled sp units.
 
 Compact is the default. Standard increases content spacing. Neither mode replaces
 the system font scale. Interactive controls retain at least 48dp touch targets;
@@ -37,18 +37,19 @@ defaults.
 
 Language uses Android's per-app language APIs through AppCompat, including system
 Settings integration on Android 13+. Vietnamese is the base resource language;
-English resources cover shared navigation, Auth, Project forms/errors and the
-currently reachable performance screens. Existing model names, course names and
-user-entered content remain data. Empty/error ViewModel states retain resource
-references so their text can resolve after locale recreation.
+English resources cover shared navigation, Auth, Settings and Project forms/errors.
+Localization inside Academic, Learning, Performance and Career is owned by those
+features and is excluded from this PR. Existing model names, course names and
+user-entered content remain data. Project validation uses resource references
+that resolve after locale recreation.
 
 Date display supports system format, day-first, month-first and ISO; time display
 supports system, 12-hour and 24-hour. Preview uses a fixed example timestamp in
 the device timezone. These are display choices. Project editor serialization,
 server timestamps, task statuses and callable payloads keep their existing
 contracts. Date pickers store a local day/time as a timestamp; changing a display
-format does not modify stored dates. Numbers in the performance UI follow the
-selected locale.
+format does not modify stored dates. Other feature formatting remains unchanged
+from develop.
 
 Settings remains accessible before sign-in. Account details are behind a separate
 row; signing out requires confirmation. Preferences are kept when signing out.
@@ -56,8 +57,8 @@ The Cloud/Emulator selection remains a build setting and is not exposed as a
 user-facing toggle.
 
 Shared integration review should cover the AppCompat activity/locale metadata,
-root theme/navigation, DataStore dependency and presentation resource changes in
-TV4 screens. The existing calculation/repository APIs are preserved.
+root theme/navigation and the DataStore dependency. There is no diff against
+develop inside another owner's feature package.
 
 ## Verification
 
