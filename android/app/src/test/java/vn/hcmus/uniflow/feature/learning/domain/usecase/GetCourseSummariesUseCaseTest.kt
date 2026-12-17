@@ -38,15 +38,15 @@ class GetCourseSummariesUseCaseTest {
         val summaries = result.getOrThrow().associateBy { it.course.courseId }
         assertEquals(4, summaries.size)
 
-        // csc13009: 3 READY docs (PENDING/FAILED/DELETING/other UID excluded), 4 notes, 80% quiz
+        // csc13009: 5 READY docs (PENDING/FAILED/DELETING/other UID excluded), 4 notes, 80% quiz
         val mobile = summaries.getValue("course_csc13009")
-        assertEquals(3, mobile.documentCount)
+        assertEquals(5, mobile.documentCount)
         assertEquals(4, mobile.noteCount)
         assertEquals(80, mobile.quizProgressPercent)
 
-        // csc14003: no quiz record -> null ("Chưa có")
+        // csc14003: 3 READY docs, no quiz record -> null ("Chưa có")
         val ai = summaries.getValue("course_csc14003")
-        assertEquals(1, ai.documentCount)
+        assertEquals(3, ai.documentCount)
         assertEquals(0, ai.noteCount)
         assertNull(ai.quizProgressPercent)
 
