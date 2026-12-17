@@ -46,6 +46,9 @@ class ProjectRuntimeEvidenceTest {
         assertTrue("This fixture must never target Cloud", FirebaseServices.usesEmulator)
         instrumentation.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) }
         val auth = FirebaseServices.authRepository
+        File(instrumentation.targetContext.getExternalFilesDir(null), "pr16-evidence").deleteRecursively()
+        auth.signOut()
+        waitFor(hasTestTag("auth-email"))
         val email = "review-${UUID.randomUUID()}@example.test"
         val password = "Review-local-123!"
         runBlocking { auth.signUp(email, password) }

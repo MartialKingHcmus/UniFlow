@@ -103,8 +103,7 @@ class SettingsFlowTest {
         Assert.assertEquals(ThemeMode.LIGHT, runBlocking { repository.settings.first() }.theme)
         compose.onNodeWithTag("settings-back").performClick()
         // Verify this PR's own screen; other feature packages retain their owner's presentation.
-        compose.onNode(hasText("Projects") and hasClickAction()).performClick()
-        compose.onAllNodesWithText("Projects").assertCountEquals(2)
+        compose.onNode(hasText("Projects") and hasClickAction()).performClick().assertIsSelected()
     }
     @Test fun projectDraftSurvivesAppLocaleChange() {
         Assume.assumeNotNull(FirebaseServices.authRepository.currentUid())
