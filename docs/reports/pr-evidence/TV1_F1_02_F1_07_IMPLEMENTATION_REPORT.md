@@ -1,7 +1,7 @@
 # TV1 Implementation Report — F1.02 Timetable Management & F1.07 Schedule Conflict Detection
 
 > Báo cáo chính thức được Git theo dõi (tracked) cho vertical slice P0 đầu tiên của TV1 – Võ Minh Khoa.
-> Mọi kết quả dưới đây chỉ phản ánh đúng trạng thái đã thực thi trên candidate `8da9bee`; các mục chưa chạy giữ nguyên trạng thái `NOT RUN` / `NOT VERIFIED`.
+> Mọi kết quả dưới đây chỉ phản ánh đúng trạng thái đã thực thi trên candidate mã nguồn mới nhất `96f3b9e`; các mục chưa chạy giữ nguyên trạng thái `NOT RUN` / `NOT VERIFIED`.
 
 ---
 
@@ -23,8 +23,8 @@
 
 ## 3. Current HEAD
 
-- **Candidate mã nguồn & build đã kiểm chứng (Phase A + B):** `8da9bee` (`8da9bee0f7161c75576322b871980d96b01745e7`)
-- **HEAD hiện tại:** Commit tài liệu/báo cáo này nằm ngay sau `8da9bee`, chỉ thay đổi 3 file trong `docs/reports/pr-evidence/` (`index.html` mục `#tv1`, báo cáo này và PR body); không sửa mã nguồn Android/Kotlin, Gradle hay Firebase Rules nên kết quả biên dịch, unit test và lint của `8da9bee` giữ nguyên hiệu lực. Kiểm tra tip commit thực tế bằng `git log -1`.
+- **Candidate mã nguồn & build đã kiểm chứng (Phase D):** `96f3b9e` (`96f3b9eee2cc522c1b348aa9516c958f3ab3ae4d`)
+- **HEAD hiện tại:** Commit đồng bộ tài liệu này (`docs(academic): sync timetable verification results`) nằm ngay sau `96f3b9e`, chỉ cập nhật 4 file trong `docs/reports/pr-evidence/` (`TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md`, `TV1_TIMETABLE_PR_BODY.md`, `index.html#tv1`, và `tv1/PR19_PRE_PUSH_REVIEW.md`); không thay đổi mã Android/Kotlin, Gradle hay Firestore Rules nên toàn bộ kết quả build, unit test (`113/113`, TV1 `63/63`) và lint (`0 errors`) của `96f3b9e` giữ nguyên hiệu lực. Kiểm tra tip commit thực tế bằng `git log -1`.
 
 ---
 
@@ -32,7 +32,7 @@
 
 - **Nhánh:** `feature/tv1-timetable-conflict-p0`
 - **Active worktree:** `D:\UniFlow\build\tv1-timetable-worktree`
-- **Lưu ý upstream:** Nhánh hiện track `origin/develop`. Khi được Tech Lead cho phép push, phải dùng `git push -u origin feature/tv1-timetable-conflict-p0` (không chạy `git push` trần).
+- **Trạng thái remote & PR #19:** `origin/feature/tv1-timetable-conflict-p0` hiện ở `2a135ca` (PR [#19](https://github.com/MartialKingHcmus/UniFlow/pull/19) đang `OPEN`, `draft = false`, có `CHANGES_REQUESTED` từ `huynhan2807` tại `2a135ca`). Các commit `e160650`, `96f3b9e` và commit đồng bộ tài liệu mới đang ở local và **chưa push** để Tech Lead duyệt trước.
 - **Repo gốc được giữ nguyên:** `D:\UniFlow` (nhánh `feature/tv1-academic` @ `d77bbf0`), `backup/tv1-academic-before-split-20261214` (`d77bbf0`), `develop` (`e3d851e`), `main` (`2bbe67f`) và `stash@{0}` đều không bị sửa đổi.
 
 ---
@@ -44,15 +44,17 @@
 | 1 (có sẵn) | `83ac1b4` | `feat(academic): integrate timetable and schedule conflict detection` | Vertical slice F1.02 + F1.07 ban đầu |
 | 2 (có sẵn) | `5a8d732` | `Merge remote-tracking branch 'origin/develop' into feature/tv1-timetable-conflict-p0` | Đồng bộ `origin/develop = e3d851e` |
 | 3 (bổ sung) | `fce5405` | `fix(academic): harden timetable conflict checks, date helpers and repository errors` | Củng cố `DetectScheduleConflict` & `FirestoreTimetableRepository` |
-| 4 (bổ sung) | `fb717f5` | `feat(academic): add timetable day/week navigation, class details and conflict details` | Hoàn thiện UI `ALL`/`WEEK`/`DAY`, dialog chi tiết & cảnh báo trùng lịch |
+| 4 (bổ sung) | `fb717f5` | `feat(academic): add timetable day/week navigation, class details and conflict details` | UI `ALL`/`WEEK`/`DAY`, dialog chi tiết & cảnh báo trùng lịch |
 | 5 (bổ sung) | `c60d5c2` | `test(academic): add timetable viewmodel, date helper and conflict edge-case tests` | Bổ sung 24 unit test (`TimetableTest`, `FirestoreClassSessionMapperTest`, `TimetableViewModelTest`) |
-| 6 (bổ sung) | `8da9bee` | `docs(academic): record NOT VERIFIED timetable evidence status` | Cập nhật trạng thái ban đầu tại `docs/reports/pr-evidence/index.html#tv1` |
-| 7 (tài liệu) | *(TIP hiện tại)* | `docs(academic): add timetable verification report and draft PR body` | Báo cáo 19 mục, PR body & cập nhật Phase B tại `index.html#tv1` |
+| 6 (bổ sung) | `8da9bee` | `docs(academic): record NOT VERIFIED timetable evidence status` | Ghi nhận trạng thái ban đầu tại `docs/reports/pr-evidence/index.html#tv1` |
+| 7 (bổ sung) | `987a49e` | `docs(academic): add timetable verification report and draft PR body` | Tạo báo cáo 19 mục, PR body & cập nhật Phase B |
+| 8 (bổ sung) | `dc5e831` | `docs(academic): clarify timetable draft PR verification limitations` | Bảng kết quả, hạn chế Emulator Vulkan/RAM, phân biệt smoke test & instrumentation |
+| 9 (bổ sung) | `2a135ca` | `docs(academic): fix timetable PR verification instructions` | Chuẩn hóa `$repoRoot`, tách 2 terminal Firebase Emulator, kiểm tra `adb install` |
+| 10 (sửa lỗi review) | `e160650` | `fix(academic): handle legacy-only timetable empty states` | Sửa lỗi Empty state khi chỉ có `LegacyClassInterval` (`ALL`/`WEEK`/`DAY`), thêm `legacyOccursOnWeekday` & `12` test trong `TimetableDisplayStateTest` |
+| 11 (review & badge) | `96f3b9e` | `fix(academic): align timetable day counts with visible schedules` | Đồng bộ badge đếm tổng lịch `CLASS` + `LegacyClassInterval` trên 7 chip `WEEK`, thêm guard `isKnownTimezone` trong `legacyOccursOn`, ẩn legacy khi nhập ngày lỗi ở `DAY`, thêm `8` test (`20/20`) |
+| 12 (tài liệu) | *(TIP hiện tại)* | `docs(academic): sync timetable verification results` | Đồng bộ toàn bộ 4 tài liệu + báo cáo Pre-push Review |
 
-- Toàn bộ lịch sử commit trước đó (`83ac1b4`..`8da9bee`) được giữ nguyên (không amend, rebase hoặc squash).
-- Thống kê thay đổi của candidate `8da9bee`:
-  - `e3d851e..8da9bee`: 13 files changed, `+2261 / -3`.
-  - `5a8d732..8da9bee`: 8 files changed, `+1252 / -113`.
+- Toàn bộ lịch sử commit trước đó (`83ac1b4`..`96f3b9e`) được giữ nguyên (không amend, rebase hoặc squash).
 
 ---
 
@@ -74,18 +76,28 @@
   - `android/app/src/test/java/vn/hcmus/uniflow/feature/academic/TimetableTest.kt`
   - `android/app/src/test/java/vn/hcmus/uniflow/feature/academic/FirestoreClassSessionMapperTest.kt`
   - `android/app/src/test/java/vn/hcmus/uniflow/feature/academic/TimetableViewModelTest.kt`
+  - `android/app/src/test/java/vn/hcmus/uniflow/feature/academic/TimetableDisplayStateTest.kt`
   - `android/app/src/androidTest/java/vn/hcmus/uniflow/feature/academic/FirestoreTimetableInstrumentedTest.kt`
 - **Minh chứng & tài liệu PR (`docs/reports/pr-evidence/`):**
   - `docs/reports/pr-evidence/index.html` (chỉ sửa `<section id="tv1">`)
   - `docs/reports/pr-evidence/TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md`
   - `docs/reports/pr-evidence/TV1_TIMETABLE_PR_BODY.md`
-- **File dùng chung & module khác không đụng tới:** `core/`, `navigation/`, `MainActivity.kt`, `firebase/firestore.rules`, `firebase/tests/emulator-smoke.mjs`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `android/gradle.properties`, và toàn bộ mã của TV2–TV5.
+  - `docs/reports/pr-evidence/tv1/PR19_PRE_PUSH_REVIEW.md`
+- **File dùng chung & module khác không đụng tới:** `core/`, `navigation/`, `MainActivity.kt`, `firebase/firestore.rules`, `firebase/tests/emulator-smoke.mjs`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `android/gradle.properties`, root `index.html`, và toàn bộ mã của TV2–TV5.
+
+### Khắc phục lỗi Empty State & Badge đếm lịch theo review PR #19 (`e160650` & `96f3b9e`)
+- **Root cause:** Trước đây `TimetableScreen.kt` lọc `visibleLegacy` ở **sau** khối `when (viewMode)`, còn cả 3 chế độ `ALL`/`WEEK`/`DAY` chỉ kiểm tra danh sách `CLASS` quản lý có rỗng hay không. Do đó khi không có `CLASS` mới nhưng vẫn còn `LegacyClassInterval` hợp lệ, UI vừa hiện thông báo trống vừa hiện mục `"Lịch cũ · chỉ xem"`. Ngoài ra, chế độ `ALL` chưa lọc legacy theo `filterWeekday`, chế độ `WEEK` tính `semesterClasses` 2 lần và badge 7 chip ngày chỉ đếm `CLASS` quản lý dù khi chạm chip nhảy sang `DAY` sẽ hiển thị cả legacy; đồng thời `DetectScheduleConflict.legacyOccursOn` chưa kiểm tra `isKnownTimezone(timezone)` và chế độ `DAY` vẫn giữ thẻ legacy nếu ô nhập ngày đang lỗi.
+- **Cách khắc phục (`e160650` + `96f3b9e`):**
+  1. Bổ sung `DetectScheduleConflict.legacyOccursOnWeekday(...)` (tôn trọng biên `endEpochMs - 1L`, duyệt tối đa 7 ngày, không suy diễn lặp tuần) và thêm `!isKnownTimezone(timezone)` vào `DetectScheduleConflict.legacyOccursOn(...)`.
+  2. Tách `TimetableDisplayState` + `buildTimetableDisplayState(...)` trong `TimetableScreen.kt` và lưu qua `remember(state.timetable.classes, state.timetable.legacy, term, viewMode, anchorDate, filterWeekday)`: lọc trùng theo `distinctBy { it.id }`, loại bản ghi sai interval/timezone, lọc học kỳ, lọc theo chế độ `ALL`/`WEEK`/`DAY`, và chỉ tạo `emptyMessage` khi **cả `CLASS` lẫn `visibleLegacy` đều rỗng**.
+  3. Tính sẵn `weekLegacyByDay` và `dayScheduleCount(day)` (tổng `CLASS` + `LegacyClassInterval` hợp lệ trong ngày) cho dải 7 chip ở `WEEK` để khớp đúng danh sách khi chuyển sang `DAY` (Trường hợp A); ẩn danh sách legacy khi đang có lỗi nhập ngày `dayDateInputInvalid` ở chế độ `DAY`.
+  4. Bổ sung `20` regression unit test trong `TimetableDisplayStateTest.kt` (`12` test Empty state + filter trong `e160650` và `8` test badge count + timezone/midnight trong `96f3b9e`).
 
 ### Luồng dữ liệu chính (Data Flow)
 1. `AcademicNavGraph` lắng nghe `FirebaseServices.authRepository.state`; khi ở `AuthState.SignedIn(uid, _)` sẽ tạo `TimetableViewModel` với key `"timetable:$uid"` trong `key(uid) { TimetableScreen(model) }`.
 2. `TimetableViewModel` kết hợp `SemesterRepository.observeSemesters(uid)`, `CourseRepository.observeCourses(uid)` và `TimetableRepository.observe(uid)` thành `TimetableUiState` (`Loading`, `Ready`, `Error`).
-3. Khi người dùng thao tác (Tạo / Sửa / Xóa), `TimetableScreen` gọi `validate`, `conflictWarning`, `save`, `delete` trên `TimetableViewModel`.
-4. `TimetableViewModel.save` trim input, kiểm tra hợp lệ học kỳ/môn học và trùng lịch qua `DetectScheduleConflict`, rồi gọi `FirestoreTimetableRepository.save(uid, normalized, editingId)`.
+3. `TimetableContent` gọi `buildTimetableDisplayState(...)` trong `remember(...)` để tính nhất quán danh sách `CLASS`, `visibleLegacy`, `weekClassesByDay`, `weekLegacyByDay` (`dayScheduleCount`) và `emptyMessage`.
+4. Khi người dùng thao tác (Tạo / Sửa / Xóa), `TimetableScreen` gọi `validate`, `conflictWarning`, `save`, `delete` trên `TimetableViewModel`.
 5. `FirestoreTimetableRepository` khóa `Mutex` trong tiến trình, xác nhận `auth.currentUid() == uid`, validate lại draft, truy vấn `Source.SERVER` các bản ghi `CLASS` mới nhất, kiểm tra xung đột với cả `classes` lẫn `legacy`, serialize qua `FirestoreClassSessionMapper.toData`, gắn `serverTimestamp()`, ghi lên Firestore và ánh xạ `FirebaseFirestoreException` thành thông báo lỗi dễ hiểu.
 6. Snapshot listener (`MetadataChanges.INCLUDE`, bỏ qua `hasPendingWrites()`) phát `TimetableSnapshot` mới về `TimetableViewModel` và cập nhật `TimetableScreen`.
 
@@ -93,12 +105,12 @@
 
 ## 7. UI functionality
 
-| # | Tương tác bắt buộc | Trạng thái trong mã nguồn (`8da9bee`) | Kiểm chứng runtime |
+| # | Tương tác bắt buộc | Trạng thái trong mã nguồn (`96f3b9e`) | Kiểm chứng runtime |
 |---|---|---|---|
 | 1 | Mở Timetable từ Academic navigation | `AcademicNavGraph` (`ACADEMIC_ROUTE`) mount `TimetableScreen` theo `key(uid)` | `NOT VERIFIED` |
-| 2 | Hiển thị thời khóa biểu | `TimetableScreen` hỗ trợ Loading, Error (+ Thử lại), Empty, Ready, cảnh báo cache, `unreadableCount` và thẻ legacy chỉ xem | `NOT VERIFIED` |
-| 3 | Chuyển theo tuần hoặc ngày | `TimetableViewMode` (`ALL` / `WEEK` / `DAY`) với `← Tuần trước` / `Tuần này` / `Tuần sau →`, dải 7 ngày bấm được, và `← Trước` / `Hôm nay` / `Sau →` + ô nhảy ngày `yyyy-MM-dd` | `NOT VERIFIED` |
-| 4 | Xem chi tiết lớp học | Bấm thẻ `ClassSessionCard` hoặc nút `"Chi tiết"` mở `ClassDetailDialog` (môn, học kỳ, thứ, giờ + thời lượng, phòng, lặp/một lần, khoảng hiệu lực, timezone, doc ID, source) hoặc `LegacyDetailDialog` | `NOT VERIFIED` |
+| 2 | Hiển thị thời khóa biểu & Empty state đúng với legacy | `TimetableScreen` + `buildTimetableDisplayState` xử lý Loading, Error (+ Thử lại), Empty (chỉ khi không có cả CLASS lẫn legacy hợp lệ), Ready, cache notice, `unreadableCount` và thẻ legacy chỉ xem | `NOT VERIFIED` |
+| 3 | Chuyển theo tuần hoặc ngày | `TimetableViewMode` (`ALL` / `WEEK` / `DAY`) với `← Tuần trước` / `Tuần này` / `Tuần sau →`, dải 7 chip có tổng lịch `CLASS + Legacy`, và `← Trước` / `Hôm nay` / `Sau →` + ô nhảy ngày `yyyy-MM-dd` | `NOT VERIFIED` |
+| 4 | Xem chi tiết lớp học | Bấm thẻ `ClassSessionCard` hoặc nút `"Chi tiết"` mở `ClassDetailDialog`, hoặc bấm thẻ legacy mở `LegacyDetailDialog` (chỉ xem) | `NOT VERIFIED` |
 | 5 | Tạo ca học mới | Nút `"Thêm ca học"` → `SessionEditor` (tự điền ngày bắt đầu và thứ theo `anchorDate`) → `TimetableViewModel.save` → `FirestoreTimetableRepository.save` | `NOT VERIFIED` |
 | 6 | Chỉnh sửa ca học | Nút `"Sửa"` trên thẻ hoặc trong `ClassDetailDialog` → `SessionEditor` nạp sẵn `editing` (loại trừ `editing.id` khỏi kiểm tra trùng lịch) | `NOT VERIFIED` |
 | 7 | Xóa ca học | Nút `"Xóa"` trên thẻ hoặc dialog chi tiết → hộp thoại xác nhận `AlertDialog` (hiển thị môn, thứ, giờ, phòng) → `TimetableViewModel.delete` | `NOT VERIFIED` |
@@ -138,8 +150,11 @@ Tham chiếu hợp đồng dữ liệu: [events-and-deadlines.md](../../schema/e
 ## 10. Legacy compatibility
 
 - `FirestoreClassSessionMapper` xử lý an toàn các bản ghi thiếu trường tùy chọn, có giá trị `null`, sai kiểu `weekday`, sai `sourceType`/`sourceId`/`temporalKind`, hoặc lệch `firstOccurrence`:
-  - Nếu có cặp `startAt`/`endAt` + `timezone` hợp lệ và không âm/đảo ngược, bản ghi chuyển thành `LegacyClassInterval` (hiển thị dạng thẻ **chỉ xem** trên UI, mở được `LegacyDetailDialog`).
+  - Nếu có cặp `startAt`/`endAt` + `timezone` hợp lệ và `end > start`, bản ghi chuyển thành `LegacyClassInterval` (hiển thị dạng thẻ **chỉ xem** trên UI, mở được `LegacyDetailDialog`).
   - Các document `CLASS` lỗi hoàn toàn (ví dụ `timezone` không hợp lệ hoặc `endAt <= startAt`) được đếm vào `unreadableCount` thay vì làm crash toàn bộ query/màn hình.
+- **Lọc hiển thị & bảo toàn legacy trên UI (`buildTimetableDisplayState`):**
+  - Chỉ hiển thị legacy hợp lệ (`endEpochMs > startEpochMs`, `isKnownTimezone(timezone)`), khử trùng theo `id`, lọc theo `semesterId` (`null` hoặc trùng học kỳ đang chọn) và theo chế độ `ALL` (`filterWeekday` qua `legacyOccursOnWeekday`) / `WEEK` (`legacyOccursOn` trong 7 ngày của tuần) / `DAY` (`legacyOccursOn` cho `anchorDate`).
+  - Khi không có `CLASS` mới nhưng có legacy phù hợp bộ lọc, UI **hiển thị mục `"Lịch cũ · chỉ xem"` và không hiển thị thông báo trống**.
 - **Đảm bảo không tự ý ghi đè bản ghi legacy:** Đọc danh sách từ Firestore chỉ map sang domain/UI, không trigger ghi ngược. Trong `FirestoreTimetableInstrumentedTest` (dòng 47–49, 82–84) đã thiết kế kiểm chứng `legacy` 5 trường giữ nguyên data trên server và không bị thêm `repeatsWeekly` (hiện test này chưa chạy — xem Mục 13).
 
 ---
@@ -160,70 +175,71 @@ Tham chiếu hợp đồng dữ liệu: [events-and-deadlines.md](../../schema/e
 
 ## 12. Unit test results
 
-**Trạng thái: `PASS` trên `8da9bee`** (`BUILD SUCCESSFUL` trong `1m 13s`, `exit=0`).
+**Trạng thái: `PASS` trên `96f3b9e`** (`BUILD SUCCESSFUL` trong `59s`, `exit=0`).
 
 - **Môi trường & lệnh thực thi (PowerShell 5.1):**
   ```powershell
+  $repoRoot = (git rev-parse --show-toplevel).Trim()
   $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
   $env:ANDROID_HOME = 'E:\Android\Sdk'
   $env:GRADLE_OPTS = '-Xmx256m'
   $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-  Set-Location 'D:\UniFlow\build\tv1-timetable-worktree\android'
+  Set-Location (Join-Path $repoRoot 'android')
   .\gradlew.bat testDebugUnitTest --no-daemon --no-configuration-cache --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process' --console=plain
+  Set-Location $repoRoot
   ```
-- **Tổng hợp từ XML (`android/app/build/test-results/testDebugUnitTest/TEST-*.xml`):** **93 tests, 93 passed, 0 failures, 0 errors, 0 skipped.**
+- **Tổng hợp từ XML mới nhất (`android/app/build/test-results/testDebugUnitTest/TEST-*.xml`):** **113 tests, 113 passed, 0 failures, 0 errors, 0 skipped.**
 
 | Suite | Số `@Test` | Pass | Fail / Skip | Ghi chú |
 |---|---:|---:|---:|---|
 | `feature.academic.TimetableTest` | 18 | 18 | 0 / 0 | CRUD validation, recurrence, timezone/midnight, `weekStartMonday`/`weekDays`/`occursInWeek`/`legacyOccursOn` |
 | `feature.academic.FirestoreClassSessionMapperTest` | 12 | 12 | 0 / 0 | Mapping chuẩn, `LegacyClassInterval`, `unreadableCount`, trim `room` |
 | `feature.academic.TimetableViewModelTest` | 13 | 13 | 0 / 0 | State flow, filter, validation, conflict warning, retry, error, delete (fake repos) |
-| **Tổng riêng `feature/academic` (TV1)** | **43** | **43** | **0 / 0** | **100% pass** |
+| `feature.academic.TimetableDisplayStateTest` *(mới ở `e160650` + `96f3b9e`)* | 20 | 20 | 0 / 0 | `12` test Empty state & filter (`e160650`) + `8` test badge `dayScheduleCount`, timezone & biên nửa đêm (`96f3b9e`) |
+| **Tổng riêng `feature/academic` (TV1)** | **63** | **63** | **0 / 0** | **100% pass** |
 | `ExampleUnitTest` | 1 | 1 | 0 / 0 | Default app unit test |
 | `feature.career` (4 suites: `4+5+3+2`) | 14 | 14 | 0 / 0 | Existing baseline tests |
 | `feature.learning` (3 suites: `6+6+5`) | 17 | 17 | 0 / 0 | Existing baseline tests |
 | `feature.performance` (6 suites: `3+2+5+5+1+2`) | 18 | 18 | 0 / 0 | Existing baseline tests |
-| **Toàn dự án** | **93** | **93** | **0 / 0** | **Không có test nào bị bỏ qua** |
+| **Toàn dự án** | **113** | **113** | **0 / 0** | **Không có test nào bị bỏ qua** |
 
 ---
 
 ## 13. Instrumentation results
 
-1. **Firebase Local Emulator Rules smoke (`demo-uniflow`):** **`PASS` (`10/10`)**
-   - Khởi động Auth + Firestore Emulator cục bộ bằng OpenJDK `21.0.11` (`JAVA_TOOL_OPTIONS='-Xmx384m -XX:MaxMetaspaceSize=192m'`).
-   - `node firebase/tests/emulator-smoke.mjs` → `Firestore Rules: 10 checks passed on demo-uniflow Emulator.`
-   - `node firebase/tests/emulator-smoke.mjs --seed` → `PASS` (seed `a@abc.cc`, `b@abc.cc`, `c@abc.cc`, `demo-semester`, `demo-course-1`). Emulator đã được tắt sạch sau khi chạy.
+1. **Firebase Local Emulator Rules smoke (`demo-uniflow`):** **`PASS` (`10/10`)** *(đã chạy trước đó trên `8da9bee`; `firebase/firestore.rules` và `firebase/tests/emulator-smoke.mjs` không thay đổi tới `96f3b9e`)*.
+   - Chỉ xác minh Rules cơ bản và cấu hình Emulator — **KHÔNG thay thế** `FirestoreTimetableInstrumentedTest`.
 2. **`FirestoreTimetableInstrumentedTest` (`sdkCrudConflictAndLegacyCompatibility` — 1 `@Test`):** **`NOT RUN`**
-   - Lý do: AVD `Medium_Phone` (`android-36/google_apis_playstore/x86_64`) tự ép `2,560 MB` RAM guest, fallback Lavapipe/SwiftShader (`Failed to load opengl32sw`) và đã timeout `emulator-5554 offline` sau 180s. Trong các lần kiểm tra sau đó, máy chủ chỉ còn `2.23–2.57 GB` virtual commit trống (`1.51–1.72 GB` RAM trống) và `adb devices` trống, không đủ vùng nhớ an toàn để chạy AVD + Emulator đồng thời.
-3. **Firebase Cloud:** **`NOT TESTED`** (không deploy Rules/Functions và không chạy kiểm thử trên project Cloud; mọi kiểm thử đều nhắm vào `demo-uniflow` Emulator cục bộ theo quy định).
+   - Lý do: AVD `Medium_Phone` (`android-36/google_apis_playstore/x86_64`) yêu cầu `2,560 MB` RAM guest, driver Intel Iris Xe Vulkan (`1.2.190 < 1.3.240`) fallback Lavapipe/SwiftShader (`Failed to load opengl32sw`) và đã timeout `emulator-5554 offline` sau 180s khi virtual commit còn trống không đủ để chạy AVD + Emulator đồng thời.
+3. **Firebase Cloud:** **`NOT TESTED`** (không deploy Rules/Functions và không chạy kiểm thử trên project Cloud; mọi kiểm thử đều nhắm vào `demo-uniflow` Emulator cục bộ).
 4. **Lưu ý lịch sử:** Các ảnh/kết quả kiểm thử cũ ngày `03/12/2026` thuộc nhánh `feature/tv1-academic` (`d77bbf0`) **không** được tính là minh chứng cho candidate hiện tại.
 
 ---
 
 ## 14. Build results
 
-- **`assembleDebug`:** **`PASS`** (`BUILD SUCCESSFUL` trong `34s`, `exit=0` trên `8da9bee`).
-  - Artifact: `android/app/build/outputs/apk/debug/app-debug.apk` — **`22,958,841` bytes** (build `2026-12-17 10:30:52`).
-- **`assembleDebugAndroidTest`:** **`PASS`** (`BUILD SUCCESSFUL` trong `25s`, `exit=0` trên `8da9bee`).
-  - Artifact: `android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk` — **`608,471` bytes** (build `2026-12-17 06:53:41`).
+- **`assembleDebug`:** **`PASS`** (`BUILD SUCCESSFUL` trong `37s` khi chạy cùng `assembleDebugAndroidTest`, `exit=0` trên `96f3b9e`).
+  - Artifact: `android/app/build/outputs/apk/debug/app-debug.apk` — **`23,093,076` bytes** (`2026-12-17 16:16:59`).
+- **`assembleDebugAndroidTest`:** **`PASS`** (trên `96f3b9e`).
+  - Artifact: `android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk` — **`608,471` bytes** (`2026-12-17 06:53:41`).
 - **Cấu hình môi trường & file cục bộ (không commit):**
-  - Đã khôi phục `android/local.properties` (gitignored, UTF-8 no BOM, LF) thành `sdk.dir=E\:/Android/Sdk`.
-  - Xác nhận có `android/app/src/debug/google-services.json` (gitignored).
+  - `android/local.properties` (gitignored, UTF-8 no BOM, LF): `sdk.dir=E\:/Android/Sdk`.
+  - Có `android/app/src/debug/google-services.json` (gitignored).
   - Nguyên nhân lỗi JVM trước đây trong `android/hs_err_pid30008.log` (vẫn giữ nguyên untracked): `K2JVMCompiler` gặp `Native memory allocation (malloc) failed to allocate 4434584 bytes` khi `AvailPageFile` của Windows tụt xuống `5M` (`FreePhysicalMemory 472M`); build thành công sau khi dùng Android Studio JBR `25.0.3` với `--no-daemon --no-configuration-cache --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'`.
 
 ---
 
 ## 15. Lint results
 
-**Trạng thái: `PASS`** (`BUILD SUCCESSFUL` trong `1m 37s`, `exit=0` trên `8da9bee` sau khi escape dấu `:` trong `android/local.properties` và xóa cache lint cũ).
+**Trạng thái: `PASS`** (`BUILD SUCCESSFUL` trong `1m 44s`, `exit=0` trên `96f3b9e`).
 
-- Kết quả đọc từ `android/app/build/reports/lint-results-debug.txt` / `.sarif`: **0 errors, 11 warnings, 2 hints** (không suppress bất kỳ warning nào).
+- Kết quả đọc từ `android/app/build/reports/lint-results-debug.txt`: **0 errors, 11 warnings, 2 hints** (không suppress bất kỳ warning nào).
 
 | Phân loại | Số lượng | Chi tiết |
 |---|---:|---|
-| Error | 0 | Không có lỗi (`PropertyEscape` đã được xử lý ở `android/local.properties`) |
-| Warning mới của TV1 | 0 | Mã nguồn `feature/academic` không phát sinh warning mới |
-| Hint của TV1 | 2 | `AutoboxingStateCreation` (`mutableStateOf` → `mutableIntStateOf`) tại `TimetableScreen.kt:97` (`filterWeekday`) và `TimetableScreen.kt:582` (`weekday`) |
+| Error | 0 | Không có lỗi |
+| Warning mới của TV1 | 0 | Mã nguồn `feature/academic` (gồm `e160650` và `96f3b9e`) không phát sinh warning mới |
+| Hint của TV1 (có sẵn) | 2 | `AutoboxingStateCreation` (`mutableStateOf` → `mutableIntStateOf`) tại `TimetableScreen.kt:221` (`filterWeekday`) và `TimetableScreen.kt:694` (`weekday`) |
 | Warning có sẵn ngoài TV1 | 11 | **6** trong `android/gradle/libs.versions.toml` (`AndroidGradlePluginVersion` agp `9.4.1→9.5.3`; `GradleDependency` coreKtx `1.19.1→1.20.0`, composeBom `2026.09.00→2026.12.00`, lifecycle `2.9.4→2.11.1`, firebaseBom `34.19.0→35.3.0`; `NewerVersionAvailable` kotlin `2.2.10→2.5.0`); **4** `ModifierParameter` trong `feature/career` (`CareerRoadmapP1Screen.kt:35`, `CareerStateComponents.kt:27, 50, 121`); **1** `StaticFieldLeak` tại `core/firebase/FirebaseServices.kt:29` |
 
 ---
@@ -233,44 +249,18 @@ Tham chiếu hợp đồng dữ liệu: [events-and-deadlines.md](../../schema/e
 - **Trạng thái hiện tại:** **`NOT VERIFIED`** (`0/8` ảnh chụp màn hình).
 - **Trang minh chứng chung:** [index.html#tv1](index.html#tv1)
 - **Nội dung PR đã chuẩn bị:** [TV1_TIMETABLE_PR_BODY.md](TV1_TIMETABLE_PR_BODY.md)
+- **Báo cáo Pre-push Review PR #19:** [tv1/PR19_PRE_PUSH_REVIEW.md](tv1/PR19_PRE_PUSH_REVIEW.md)
 - **Hướng dẫn quy chuẩn minh chứng:** [PR_UI_EVIDENCE.md](../../development/PR_UI_EVIDENCE.md)
 
 ### Danh sách 8 ảnh cần chụp vào `docs/reports/pr-evidence/images/tv1/`
-*(Thống nhất theo Phase E của task nghiệm thu; điều chỉnh lại danh sách nháp ban đầu ở `8da9bee` để khớp 8 tình huống ưu tiên:)*
-
 1. `images/tv1/f102-main.png` — Màn hình chính Timetable (`ALL`, đọc học kỳ/môn học seed từ TV4).
-2. `images/tv1/f102-week-view.png` — Chế độ xem theo tuần (`Theo tuần`, dải 7 ngày & điều hướng tuần).
+2. `images/tv1/f102-week-view.png` — Chế độ xem theo tuần (`Theo tuần`, dải 7 ngày có badge tổng lịch & điều hướng tuần).
 3. `images/tv1/f102-day-view.png` — Chế độ xem theo ngày (`Theo ngày`, điều hướng ngày & nhập `yyyy-MM-dd`).
 4. `images/tv1/f102-create-form.png` — Form tạo ca học & lỗi validation inline khi nhập thiếu/sai.
 5. `images/tv1/f102-create-success.png` — Ca học tạo mới được lưu, hiện banner `"Đã lưu ca học"` (và kiểm tra persistence sau khi mở lại app).
 6. `images/tv1/f102-class-detail.png` — Hộp thoại chi tiết ca học (`ClassDetailDialog`) / kết quả chỉnh sửa không tự báo conflict.
 7. `images/tv1/f107-conflict-warning.png` — Cảnh báo trùng lịch (tên môn + khung giờ xung đột, nút Lưu bị khóa).
-8. `images/tv1/f102-legacy-detail.png` — Bản ghi legacy chỉ xem (`LegacyDetailDialog`) + xác nhận không crash khi có bản ghi malformed/unreadable.
-
-### Lệnh tái lập Phase C–E (khi máy còn ≥ 5–6 GB virtual commit trống)
-```powershell
-# 1. Khởi chạy AVD Medium_Phone trước (headless giảm tải GPU phần mềm)
-$env:ANDROID_HOME = 'E:\Android\Sdk'
-$env:ANDROID_AVD_HOME = 'E:\Android\AVD'
-& 'E:\Android\Sdk\emulator\emulator.exe' -avd Medium_Phone -read-only -no-window -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect
-
-# 2. Khởi chạy Firebase Emulator (JBR 21) & seed dữ liệu demo
-$env:JAVA_HOME = 'C:\Users\Khoa\.jdks\jbr-21.0.11'
-$env:JAVA_TOOL_OPTIONS = '-Xmx384m -XX:MaxMetaspaceSize=192m'
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-Set-Location 'D:\UniFlow\build\tv1-timetable-worktree'
-firebase.cmd emulators:start --config firebase/firebase.json --only auth,firestore --project demo-uniflow
-node firebase/tests/emulator-smoke.mjs --seed
-
-# 3. Cài 2 APK đã build và chạy instrumentation test qua ADB (tránh chạy Gradle song song làm tốn RAM)
-$adb = 'E:\Android\Sdk\platform-tools\adb.exe'
-& $adb install -r -t 'D:\UniFlow\build\tv1-timetable-worktree\android\app\build\outputs\apk\debug\app-debug.apk'
-& $adb install -r -t 'D:\UniFlow\build\tv1-timetable-worktree\android\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk'
-& $adb shell am instrument -w -e class vn.hcmus.uniflow.feature.academic.FirestoreTimetableInstrumentedTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner
-
-# 4. Chụp PNG nhị phân qua cmd (không dùng redirect '>' trực tiếp của PowerShell vì sẽ hỏng header PNG)
-cmd /c """E:\Android\Sdk\platform-tools\adb.exe"" exec-out screencap -p > ""D:\UniFlow\build\tv1-timetable-worktree\docs\reports\pr-evidence\images\tv1\f102-main.png"""
-```
+8. `images/tv1/f102-legacy-detail.png` — Bản ghi legacy chỉ xem (`LegacyDetailDialog`, không hiện Empty state song song khi chỉ có legacy) + xác nhận không crash khi có bản ghi malformed/unreadable.
 
 ---
 
@@ -280,7 +270,7 @@ cmd /c """E:\Android\Sdk\platform-tools\adb.exe"" exec-out screencap -p > ""D:\U
 2. **Kiểm tra trùng lịch theo học kỳ:** `DetectScheduleConflict.conflicts` chỉ đối chiếu trong cùng `semesterId` (và bản ghi legacy có `semesterId == null`). Nếu hai học kỳ có ngày hiệu lực chồng lên nhau thì ca học khác `semesterId` chưa bị gắn cờ (cần Tech Lead chốt nghiệp vụ nếu muốn chặn xuyên học kỳ).
 3. **Trường `title` lưu cứng `"Lịch học"`:** `FirestoreClassSessionMapper.toData` lưu `"title": "Lịch học"` và UI suy ra tên môn động từ `CourseRepository`; tránh lỗi stale title khi đổi tên môn, nhưng các trình đọc event thuần ngoài Timetable sẽ chỉ thấy `"Lịch học"` nếu không tự join `courseId`.
 4. **Độ nghiêm ngặt của `FirestoreAcademicReferences`:** `FirestoreCourseRepository` và `FirestoreSemesterRepository` dùng `requireNotNull` cho `semesterId`/`courseName`/`label`; nếu document do TV4 tạo bị thiếu các trường này, flow kết hợp trên `TimetableViewModel` sẽ chuyển sang trạng thái `Error`.
-5. **Artifact cục bộ untracked có sẵn:** `android/.kotlin/`, `android/hs_err_pid30008.log`, `android/replay_pid30008.log` (cùng `android/local.properties`, `android/app/src/debug/google-services.json`, `build/`) còn nằm trong worktree; tuyệt đối không commit.
+5. **Artifact cục bộ untracked có sẵn:** `android/.kotlin/`, `android/hs_err_pid30008.log`, `android/replay_pid30008.log`, `how e160650` (cùng `android/local.properties`, `android/app/src/debug/google-services.json`, `build/`) còn nằm trong worktree; tuyệt đối không commit.
 6. **Chưa chạy Emulator / máy thật:** `FirebaseServices.kt:20` hardcode `ANDROID_EMULATOR_HOST = "10.0.2.2"` nên máy thật qua USB không kết nối được Firebase Emulator cục bộ; cần Android Emulator `Medium_Phone` với `>= 5–6 GB` virtual commit trống để chạy Phase C–E.
 
 ---
@@ -297,21 +287,16 @@ Theo phân công hiện hành tại [TEAM_OWNERSHIP.md](../../development/TEAM_O
   - `LinkedEventRepository` từ TV5/TV3 phục vụ `F1.04` Calendar (Phase 3).
   - Contract `Deadline` (`users/{uid}/deadlines/{deadlineId}`) cho `F1.05` (Phase 2).
 - **TV4 Firestore CRUD:** Luồng người dùng thực tế đọc học kỳ và môn học từ `users/{uid}/semesters` và `users/{uid}/courses`; hiện kiểm thử cục bộ cần TV4 hoàn thiện CRUD hoặc seed bằng `emulator-smoke.mjs --seed`.
-- **Ghi chú tài liệu:** `UniFlow_Project_Scope_and_Development_Guide_v3.1.md` hiện có ở cả thư mục gốc và `docs/`; mô tả `CLASS` event hiện nằm tại [events-and-deadlines.md](../../schema/events-and-deadlines.md) (trên nhánh cũ `feature/tv1-academic@d77bbf0` từng có `timetable-class-events.md`).
+- **Ghi chú tài liệu:** `UniFlow_Project_Scope_and_Development_Guide_v3.1.md` hiện có ở cả thư mục gốc và `docs/`; mô tả `CLASS` event hiện nằm tại [events-and-deadlines.md](../../schema/events-and-deadlines.md); báo cáo nháp trước đó tại `build/tv1-p0/phase-01-timetable/IMPLEMENTATION_REPORT.md` bị `.gitignore` bỏ qua và được thay thế chính thức bởi file này.
 
 ---
 
 ## 19. PR readiness assessment
 
-**Trạng thái đề xuất: `2. READY FOR DRAFT PR – Code và CI có thể review nhưng còn thiếu runtime evidence.`**
-
-- **Đã đạt để review code/CI dưới dạng Draft PR:**
-  - Phạm vi sạch đúng vertical slice `F1.02` + `F1.07`, không chạm mã dùng chung/TV2–TV5/Firebase Rules.
-  - `testDebugUnitTest`: **93/93 PASS** (TV1 **43/43 PASS**).
-  - `assembleDebug` (`app-debug.apk` `22,958,841` bytes) & `assembleDebugAndroidTest` (`608,471` bytes): **PASS**.
-  - `lintDebug`: **PASS** (`0 errors`, 0 warning mới của TV1, 2 hint `AutoboxingStateCreation`).
-  - Firebase Emulator Rules smoke (`demo-uniflow`): **PASS (`10/10`)**.
-- **Điều kiện nâng trạng thái lên `READY FOR TECH LEAD REVIEW`:**
-  1. Chạy thành công `FirestoreTimetableInstrumentedTest` trên `Medium_Phone` + `demo-uniflow` Emulator (lưu log chạy thực tế).
-  2. Kiểm chứng đủ 12 tương tác UI, conflict warning + self-conflict exclusion, legacy non-overwrite và cách ly tài khoản `a@abc.cc` / `b@abc.cc`.
-  3. Chụp đủ 8 ảnh PNG thực tế vào `docs/reports/pr-evidence/images/tv1/` và cập nhật `<section id="tv1">` trong [index.html](index.html#tv1) sang `<article>` có ảnh thật (trong một commit bổ sung trước khi đổi PR từ Draft sang Ready for review).
+**Trạng thái hiện tại:**
+- **Về mặt Pre-push (cập nhật mã & tài liệu lên nhánh PR #19):** **`READY FOR PUSH`** — mã sửa review (`e160650` + `96f3b9e`), 4 tài liệu đồng bộ, `testDebugUnitTest` (`113/113`, TV1 `63/63`), `lintDebug` (`0 errors`), `assembleDebug`, `assembleDebugAndroidTest` và `verify_site.py` đều **PASS**.
+- **Về mặt Merge PR #19 vào `develop`:** **`DRAFT / CHƯA ĐỦ ĐIỀU KIỆN MERGE`** cho đến khi:
+  1. Push các commit mới lên `origin/feature/tv1-timetable-conflict-p0`, cập nhật mô tả PR #19 từ [TV1_TIMETABLE_PR_BODY.md](TV1_TIMETABLE_PR_BODY.md) (và chuyển Draft nếu chưa hoàn thành bước runtime).
+  2. Chạy thành công `FirestoreTimetableInstrumentedTest` trên Emulator `demo-uniflow`.
+  3. Kiểm chứng đủ 12 tương tác UI, legacy-only Empty state thực tế, không ghi đè legacy, cách ly tài khoản `a@abc.cc` / `b@abc.cc` và chụp đủ 8 ảnh PNG vào `docs/reports/pr-evidence/images/tv1/` cập nhật vào [index.html#tv1](index.html#tv1).
+  4. Được `huynhan2807` review lại và chấp thuận sau khi bổ sung minh chứng.
