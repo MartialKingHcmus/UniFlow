@@ -10,20 +10,21 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import java.io.File
 import java.io.InputStream
 import java.util.Locale
-import vn.hcmus.uniflow.core.storage.FileRepository
-import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidExternalDocumentOpener
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidPdfPageSourceFactory
+import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeCourseRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningFileRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.CourseRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.DocumentRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.ExternalDocumentOpener
 import vn.hcmus.uniflow.feature.learning.domain.repository.LearningRepository
 import vn.hcmus.uniflow.feature.learning.domain.repository.PdfPageSourceFactory
+import vn.hcmus.uniflow.feature.learning.domain.storage.LearningFileRepository
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteFlashcardSetUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteNoteUseCase
@@ -50,31 +51,22 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NoteEditorViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NotesViewModel
 import vn.hcmus.uniflow.feature.learning.ui.viewmodel.StudyHubViewModel
 
-object LearningContainer {
+// Scoped to one authenticated user on the navigation graph, shared by both Learning screens.
+class LearningContainer(
+    val ownerUid: String,
+    private val cacheDir: File,
+    private val appAssetManager: AssetManager? = null,
+    currentUid: () -> String?,
+) : ViewModel() {
+    private val activeUid = { currentUid()?.takeIf { it == ownerUid }.orEmpty() }
+
     val dataMode: LearningDataMode = LearningDataMode.MOCK
 
     @Volatile
     var fakeBehavior: FakeBehavior = FakeBehavior()
 
-    @Volatile
-    private var cacheDir: File = File(System.getProperty("java.io.tmpdir"), "uniflow_mock_cache")
-
-    @Volatile
-    private var appAssetManager: AssetManager? = null
-
     val isMockBannerVisible: Boolean
         get() = dataMode == LearningDataMode.MOCK
-
-    fun configureCacheDir(dir: File) {
-        cacheDir = dir
-    }
-
-    fun configureContext(context: Context) {
-        val appContext = context.applicationContext
-        cacheDir = appContext.cacheDir
-        appAssetManager = appContext.assets
-    }
-
     private val courseRepository: CourseRepository by lazy {
         when (dataMode) {
             LearningDataMode.MOCK -> FakeCourseRepository(behaviorProvider = { fakeBehavior })
@@ -82,10 +74,19 @@ object LearningContainer {
         }
     }
 
-    // Shared singleton so uploads/deletes on Screen 2.2 immediately reflect on Screen 2.1 counts.
     private val documentRepository: DocumentRepository by lazy {
         when (dataMode) {
-            LearningDataMode.MOCK -> FakeDocumentRepository(behaviorProvider = { fakeBehavior })
+            LearningDataMode.MOCK -> FakeDocumentRepository(
+                behaviorProvider = { fakeBehavior },
+                uidProvider = activeUid,
+                ownerUid = ownerUid,
+                initialDocuments = MockSeed.documents.filter { it.ownerUid == MockSession.DEFAULT_UID }.map {
+                    it.copy(
+                        ownerUid = ownerUid,
+                        storagePath = "users/$ownerUid/documents/" + it.storagePath.substringAfter("/documents/"),
+                    )
+                },
+            )
             LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase DocumentRepository not implemented yet")
         }
     }
@@ -97,11 +98,11 @@ object LearningContainer {
         }
     }
 
-    private val fileRepository: FileRepository by lazy {
+    private val fileRepository: LearningFileRepository by lazy {
         when (dataMode) {
-            LearningDataMode.MOCK -> FakeFileRepository(
+            LearningDataMode.MOCK -> FakeLearningFileRepository(
                 cacheRootProvider = { cacheDir },
-                uidProvider = { MockSession.currentUid },
+                uidProvider = activeUid,
                 failUploadProvider = { fakeBehavior.failUpload },
                 failDeleteProvider = { fakeBehavior.failDelete },
                 stepDelayMsProvider = { fakeBehavior.uploadStepDelayMs },
@@ -110,7 +111,7 @@ object LearningContainer {
                 missingFileProvider = { fakeBehavior.missingFile },
                 corruptPdfProvider = { fakeBehavior.corruptPdf },
             )
-            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase FileRepository not implemented yet")
+            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase LearningFileRepository not implemented yet")
         }
     }
 
@@ -208,6 +209,7 @@ object LearningContainer {
                 if (modelClass.isAssignableFrom(DocumentLibraryViewModel::class.java)) {
                     return DocumentLibraryViewModel(
                         courseId = courseId,
+                        ownerUidProvider = activeUid,
                         observeDocumentsUseCase = provideObserveDocumentsUseCase(),
                         uploadDocumentUseCase = provideUploadDocumentUseCase(),
                         retryUploadUseCase = provideRetryUploadUseCase(),

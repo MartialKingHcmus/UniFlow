@@ -23,7 +23,6 @@ fun validateUpload(
     mimeType: String,
     sizeBytes: Long,
     headBytes: ByteArray? = null,
-    maxSizeBytes: Long = DocumentLimits.MAX_FILE_SIZE_BYTES,
 ): Result<Unit> {
     validateFileName(fileName).onFailure { return Result.failure(it) }
 
@@ -46,11 +45,11 @@ fun validateUpload(
         )
     }
 
-    if (sizeBytes > maxSizeBytes) {
+    if (sizeBytes > DocumentLimits.MAX_FILE_SIZE_BYTES) {
         return Result.failure(
             LearningException(
                 code = LearningErrorCode.INVALID_ARGUMENT,
-                message = "Dung lượng tệp vượt quá giới hạn ${formatFileSize(maxSizeBytes)}.",
+                message = DocumentLimits.SIZE_ERROR,
             )
         )
     }

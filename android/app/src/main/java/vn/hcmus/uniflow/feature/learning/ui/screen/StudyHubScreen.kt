@@ -49,13 +49,14 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.StudyHubViewModel
 
 @Composable
 fun StudyHubRoute(
+    container: LearningContainer,
     courseId: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: StudyHubViewModel = viewModel(
-        key = "study_hub_$courseId",
-        factory = LearningContainer.provideStudyHubViewModelFactory(courseId),
+        key = "study_hub_${container.ownerUid}_$courseId",
+        factory = container.provideStudyHubViewModelFactory(courseId),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

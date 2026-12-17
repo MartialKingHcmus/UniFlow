@@ -61,6 +61,7 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.NoteEditorViewModel
 
 @Composable
 fun NoteEditorRoute(
+    container: LearningContainer,
     courseId: String,
     noteId: String,
     initialDocumentId: String?,
@@ -69,8 +70,8 @@ fun NoteEditorRoute(
     modifier: Modifier = Modifier,
 ) {
     val viewModel: NoteEditorViewModel = viewModel(
-        key = "note_editor_${courseId}_${noteId}_${initialDocumentId.orEmpty()}",
-        factory = LearningContainer.provideNoteEditorViewModelFactory(
+        key = "note_editor_${container.ownerUid}_${courseId}_${noteId}_${initialDocumentId.orEmpty()}",
+        factory = container.provideNoteEditorViewModelFactory(
             courseId = courseId,
             noteId = noteId,
             initialDocumentId = initialDocumentId,

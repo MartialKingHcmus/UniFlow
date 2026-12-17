@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.core.storage.UploadState
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentFilter
@@ -22,6 +21,7 @@ import vn.hcmus.uniflow.feature.learning.domain.model.DocumentItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentSort
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningException
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 import vn.hcmus.uniflow.feature.learning.domain.usecase.DeleteDocumentUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.ObserveDocumentsUseCase
 import vn.hcmus.uniflow.feature.learning.domain.usecase.RenameDocumentUseCase
