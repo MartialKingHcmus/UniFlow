@@ -1,6 +1,7 @@
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { requireAuthUid } from "./shared/validation";
+export { projectCommand, createInvite, respondInvite } from "./project/commands";
 
 // Contract-only exports. They fail closed until owners implement authorization and validation.
 function requireUser(uid: string | undefined): void {
@@ -21,8 +22,6 @@ export const extractInformation = pending("extractInformation");
 export const documentAssistant = pending("documentAssistant");
 export const generateLearningContent = pending("generateLearningContent");
 export const analyzeAssignment = pending("analyzeAssignment");
-export const createInvite = pending("createInvite");
-export const respondInvite = pending("respondInvite");
 export const cleanupDocuments = pending("cleanupDocuments");
 
 export const syncOpportunities = onSchedule("every 24 hours", async () => {

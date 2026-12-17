@@ -1,7 +1,20 @@
+import com.google.gms.googleservices.GoogleServicesTask
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.google.services)
+}
+
+val firebaseEmulatorHost = providers.gradleProperty("firebaseEmulatorHost").getOrElse("10.0.2.2")
+require(firebaseEmulatorHost in setOf("10.0.2.2", "127.0.0.1")) { "Use 10.0.2.2 (AVD) or 127.0.0.1 (USB phone)" }
+val firebaseEnvironment = providers.gradleProperty("firebaseEnvironment").getOrElse("emulator")
+require(firebaseEnvironment in setOf("emulator", "cloud")) { "firebaseEnvironment must be emulator or cloud" }
+val firebaseFunctionsRegion = providers.gradleProperty("firebaseFunctionsRegion").getOrElse("us-central1")
+require(firebaseFunctionsRegion.matches(Regex("[a-z]+(?:-[a-z]+)+[0-9]+"))) { "Invalid Firebase Functions region" }
+val cloudServicesFile = layout.projectDirectory.file("google-services.json").asFile
+if (firebaseEnvironment == "cloud") {
+    require(cloudServicesFile.isFile) { "Cloud debug requires android/app/google-services.json from your Firebase project" }
 }
 
 android {
@@ -21,11 +34,17 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
+        buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", "\"$firebaseFunctionsRegion\"")
+        buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", (firebaseEnvironment == "emulator").toString())
+        }
         release {
             optimization {
                 enable = false
@@ -35,6 +54,17 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+// Configure after the Google Services plugin's variant callback has assigned its source-set files.
+// An ignored CI/local demo fixture must never override an explicit cloud build.
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    if (firebaseEnvironment == "cloud") {
+        val variantName = variant.name.replaceFirstChar { it.uppercaseChar() }
+        tasks.named<GoogleServicesTask>("process${variantName}GoogleServices") {
+            googleServicesJsonFiles.set(listOf(cloudServicesFile))
+        }
     }
 }
 
@@ -50,8 +80,17 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.functions)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.google.identity)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.firebase.storage)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
