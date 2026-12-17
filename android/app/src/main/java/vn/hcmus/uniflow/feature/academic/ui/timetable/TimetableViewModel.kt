@@ -2,7 +2,9 @@ package vn.hcmus.uniflow.feature.academic.ui.timetable
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +38,10 @@ class TimetableViewModel(
     private val semesters: SemesterRepository,
     private val courses: CourseRepository,
     private val timetable: TimetableRepository,
+    private val externalScope: CoroutineScope? = null,
 ) : ViewModel() {
+    private val scope: CoroutineScope
+        get() = externalScope ?: viewModelScope
     private val mutableState = MutableStateFlow<TimetableUiState>(TimetableUiState.Loading)
     val state: StateFlow<TimetableUiState> = mutableState
     private var observationJob: Job? = null
@@ -48,7 +53,7 @@ class TimetableViewModel(
     fun retry() {
         observationJob?.cancel()
         mutableState.value = TimetableUiState.Loading
-        observationJob = viewModelScope.launch {
+        observationJob = scope.launch {
             try {
                 combine(
                     semesters.observeSemesters(uid), courses.observeCourses(uid), timetable.observe(uid),
@@ -73,7 +78,26 @@ class TimetableViewModel(
 
     fun selectSemester(id: String) = updateReady { current ->
         if (current.busy || current.semesters.none { it.semesterId == id }) current
-        else current.copy(selectedSemesterId = id, message = null)
+        else current.copy(selectedSemesterId = id, message = null, mutationFailed = false)
+    }
+
+    fun conflictWarning(draft: ClassSessionDraft, editingId: String? = null): String? {
+        if (DetectScheduleConflict.validate(draft) != null) return null
+        val current = state.value as? TimetableUiState.Ready ?: return null
+        val conflicts = DetectScheduleConflict.conflicts(draft, current.timetable, editingId)
+        if (conflicts.isEmpty()) return null
+        val details = conflicts.mapNotNull { id ->
+            val session = current.timetable.classes.firstOrNull { it.id == id }
+            if (session != null) {
+                val name = current.courses.firstOrNull { it.courseId == session.schedule.courseId }?.name
+                    ?: session.schedule.courseId
+                "$name (${formatMinute(session.schedule.startMinute)}–${formatMinute(session.schedule.endMinute)})"
+            } else {
+                current.timetable.legacy.firstOrNull { it.id == id }?.title
+            }
+        }
+        val suffix = if (details.isEmpty()) "" else ": ${details.joinToString(", ")}"
+        return "Trùng lịch với ${conflicts.size} ca học đã lưu$suffix"
     }
 
     fun validate(draft: ClassSessionDraft, editingId: String? = null): String? {
@@ -83,17 +107,22 @@ class TimetableViewModel(
         if (current.courses.none { it.courseId == draft.courseId && it.semesterId == draft.semesterId }) {
             return "Môn học không thuộc học kỳ đã chọn"
         }
-        val conflicts = DetectScheduleConflict.conflicts(draft, current.timetable, editingId)
-        return if (conflicts.isEmpty()) null else "Trùng lịch với ${conflicts.size} ca học đã lưu"
+        return conflictWarning(draft, editingId)
     }
 
     fun save(draft: ClassSessionDraft, editingId: String?, onSaved: () -> Unit) {
-        val warning = validate(draft, editingId)
+        val normalized = draft.copy(
+            room = draft.room.trim(),
+            effectiveFrom = draft.effectiveFrom.trim(),
+            effectiveUntil = draft.effectiveUntil.trim(),
+            timezone = draft.timezone.trim(),
+        )
+        val warning = validate(normalized, editingId)
         if (warning != null) {
             updateReady { it.copy(message = warning, mutationFailed = true) }
             return
         }
-        mutate("Đã lưu ca học", onSaved) { timetable.save(uid, draft, editingId) }
+        mutate("Đã lưu ca học", onSaved) { timetable.save(uid, normalized, editingId) }
     }
 
     fun delete(sessionId: String, onDeleted: () -> Unit) =
@@ -105,7 +134,7 @@ class TimetableViewModel(
         val current = mutableState.value as? TimetableUiState.Ready ?: return
         if (current.busy) return
         mutableState.value = current.copy(busy = true, message = null, mutationFailed = false)
-        viewModelScope.launch {
+        scope.launch {
             try {
                 action()
             } catch (cancelled: CancellationException) {
@@ -117,7 +146,7 @@ class TimetableViewModel(
                 }
                 return@launch
             }
-            updateReady { it.copy(busy = false, message = success) }
+            updateReady { it.copy(busy = false, message = success, mutationFailed = false) }
             onSuccess()
         }
     }
@@ -126,4 +155,6 @@ class TimetableViewModel(
         val current = mutableState.value as? TimetableUiState.Ready ?: return
         mutableState.value = update(current)
     }
+
+    private fun formatMinute(value: Int): String = "%02d:%02d".format(Locale.ROOT, value / 60, value % 60)
 }
