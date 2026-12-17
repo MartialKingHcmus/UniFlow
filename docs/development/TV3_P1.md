@@ -131,3 +131,20 @@ rolling authorization back to P0.
 References: [Firebase secrets](https://firebase.google.com/docs/functions/config-env),
 [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output),
 [models](https://ai.google.dev/gemini-api/docs/models).
+
+
+## Local sync after PR #16 review — 2026-12-17
+
+Merge source `f6baf32` incorporates reviewed P0 branch `376b94d`, including
+current develop `e3d851e`, removal of cross-owner feature changes, the SDK-valid
+demo key and Settings recreation fix. All original P1 milestones are preserved.
+After resolving only P1 resource/report insertions, build/lint and 79 JVM tests
+passed (zero failures/errors/skips); Functions build, 10 unit cases and 92 P1
+Emulator assertions also passed. No new live Gemini request or P1 phone UI
+automation was performed during this sync.
+
+PR #16 remains P0/shared scope and has passing CI. Its 17 AVD instrumentation
+tests and 16 screenshots correspond to P0 source `70f71d5`, not a new P1 UI
+acceptance run. Nam's phone has that verified PR APK; local checkout remains
+`tv3-p1` for continued P1 work. The P1 branch is still local; this sync does not
+publish or merge it. See [PR review follow-up](PR16_REVIEW_FIXES.md).
