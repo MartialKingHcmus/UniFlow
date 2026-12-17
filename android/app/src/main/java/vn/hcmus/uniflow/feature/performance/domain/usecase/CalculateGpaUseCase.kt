@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.feature.performance.domain.usecase
 
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -13,8 +14,8 @@ data class AssessmentScore(
 
 /**
  * Pure Kotlin GPA calculator (`[P0] GPA Calculator`).
- * Supports scale-10 to scale-4/letter conversion, weighted component scores,
- * semester GPA, and cumulative GPA with best-attempt retake handling.
+ * Distinguishes GPA credits (all GPA-counted attempts including failed) from earned credits
+ * (passed courses only), deduplicating retakes and improvements.
  */
 class CalculateGpaUseCase {
 
@@ -82,6 +83,20 @@ class CalculateGpaUseCase {
         return calculateCumulativeGpa(semesterCourses, attempts)
     }
 
+    fun calculateEarnedCredits(
+        courses: List<Course>,
+        attempts: List<CourseAttempt>
+    ): Int {
+        val passedCourseIds = attempts
+            .filter { it.isPassed || it.status == CourseStatus.PASSED }
+            .map { it.courseId }
+            .toSet()
+
+        return courses
+            .filter { it.id in passedCourseIds }
+            .sumOf { it.credits }
+    }
+
     fun calculateCompletedGpaCreditsAndPoints(
         courses: List<Course>,
         attempts: List<CourseAttempt>
@@ -105,4 +120,3 @@ class CalculateGpaUseCase {
 
     private fun round2(value: Double): Double = (value * 100.0).roundToInt() / 100.0
 }
-
