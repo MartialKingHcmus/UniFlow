@@ -95,6 +95,44 @@ class FirestoreClassSessionMapperTest {
         assertEquals(legacy, input)
     }
 
+    @Test fun mismatchedFirstOccurrenceFallsBackToLegacy() {
+        val start = (complete["startAt"] as Timestamp).toDate().time
+        val end = (complete["endAt"] as Timestamp).toDate().time
+        val shifted = complete + mapOf(
+            "startAt" to Timestamp(java.util.Date(start + 3_600_000L)),
+            "endAt" to Timestamp(java.util.Date(end + 3_600_000L)),
+        )
+        val result = mapped("class-1", shifted)
+        assertTrue(result.classes.isEmpty())
+        assertEquals("class-1", result.legacy.single().id)
+        assertEquals(0, result.unreadableCount)
+    }
+
+    @Test fun wrongSourceTypeOrSourceIdOrTemporalKindFallsBackToLegacy() {
+        val variants = listOf(
+            complete + ("sourceType" to "OTHER"),
+            complete + ("sourceId" to "other-id"),
+            complete + ("temporalKind" to "INSTANT"),
+        )
+        variants.forEach { variant ->
+            val result = mapped("class-1", variant)
+            assertTrue(result.classes.isEmpty())
+            assertEquals("class-1", result.legacy.single().id)
+        }
+    }
+
+    @Test fun nonClassTypeIsCountedAsUnreadable() {
+        val result = mapped("exam-1", complete + ("type" to "EXAM"))
+        assertTrue(result.classes.isEmpty())
+        assertTrue(result.legacy.isEmpty())
+        assertEquals(1, result.unreadableCount)
+    }
+
+    @Test fun roomIsTrimmedWhenWritingToData() {
+        val data = FirestoreClassSessionMapper.toData("class-1", draft.copy(room = "  A101  "))
+        assertEquals("A101", data["room"])
+    }
+
     private fun mapped(id: String, data: Map<String, Any?>) =
         FirestoreClassSessionMapper.fromDocuments("owner", mapOf(id to data))
 }

@@ -86,6 +86,82 @@ class TimetableTest {
         assertFalse(DetectScheduleConflict.occursOn(monday, "2027-01-04"))
     }
 
+    @Test fun midnightEndIsAllowedAndInvalidMidnightBoundariesAreRejected() {
+        assertEquals(null, DetectScheduleConflict.validate(monday.copy(startMinute = 1380, endMinute = 1440)))
+        assertNotNull(DetectScheduleConflict.validate(monday.copy(startMinute = 1440, endMinute = 1440)))
+        assertNotNull(DetectScheduleConflict.validate(monday.copy(startMinute = 0, endMinute = 0)))
+        assertNotNull(DetectScheduleConflict.validate(monday.copy(startMinute = 1380, endMinute = 1441)))
+    }
+
+    @Test fun crossMidnightTimezoneBoundaryConflictsOnExactInstant() {
+        val afternoonIct = monday.copy(startMinute = 780, endMinute = 840)
+        val afternoonSnapshot = TimetableSnapshot(classes = listOf(ClassSession("class-ict", "owner", afternoonIct)))
+        val sundayNightLa = ClassSessionDraft(
+            semesterId = "s1",
+            courseId = "c2",
+            weekday = 7,
+            startMinute = 1320,
+            endMinute = 1380,
+            room = "Online",
+            effectiveFrom = "2026-12-06",
+            effectiveUntil = "2026-12-27",
+            repeatsWeekly = true,
+            timezone = "America/Los_Angeles",
+        )
+        assertEquals(listOf("class-ict"), DetectScheduleConflict.conflicts(sundayNightLa, afternoonSnapshot))
+    }
+
+    @Test fun rangeWithoutMatchingWeekdayIsRejected() {
+        assertNotNull(
+            DetectScheduleConflict.validate(
+                monday.copy(effectiveFrom = "2026-12-08", effectiveUntil = "2026-12-09", weekday = 1, repeatsWeekly = true),
+            ),
+        )
+    }
+
+    @Test fun excessiveEffectiveSpanOverTenYearsIsRejected() {
+        assertNotNull(
+            DetectScheduleConflict.validate(
+                monday.copy(effectiveFrom = "2026-01-01", effectiveUntil = "2040-01-01"),
+            ),
+        )
+    }
+
+    @Test fun blankRoomAndBlankIdsAndInvalidOccursOnDateAreHandled() {
+        assertNotNull(DetectScheduleConflict.validate(monday.copy(room = "   ")))
+        assertNotNull(DetectScheduleConflict.validate(monday.copy(semesterId = "")))
+        assertNotNull(DetectScheduleConflict.validate(monday.copy(courseId = " ")))
+        assertFalse(DetectScheduleConflict.occursOn(monday, "2026-02-30"))
+        assertFalse(DetectScheduleConflict.occursOn(monday, "not-a-date"))
+    }
+
+    @Test fun differentSemesterDoesNotConflictUnderCurrentScope() {
+        assertTrue(DetectScheduleConflict.conflicts(monday.copy(semesterId = "s2"), current).isEmpty())
+    }
+
+    @Test fun weekAndDayHelpersComputeMondayAnchoredRanges() {
+        assertEquals("2026-12-07", DetectScheduleConflict.weekStartMonday("2026-12-07"))
+        assertEquals("2026-12-07", DetectScheduleConflict.weekStartMonday("2026-12-09"))
+        assertEquals("2026-12-07", DetectScheduleConflict.weekStartMonday("2026-12-13"))
+        assertEquals("2027-01-02", DetectScheduleConflict.shiftDays("2026-12-31", 2))
+        assertEquals("2026-12-30", DetectScheduleConflict.shiftDays("2027-01-01", -2))
+        assertEquals(null, DetectScheduleConflict.shiftDays("2026-02-30", 1))
+        val week = DetectScheduleConflict.weekDays("2026-12-09")
+        assertEquals(listOf("2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"), week)
+        assertTrue(DetectScheduleConflict.occursInWeek(monday, "2026-12-09"))
+        assertFalse(DetectScheduleConflict.occursInWeek(monday, "2027-01-06"))
+
+        val legacyEndMidnight = ClassInterval(epoch("2026-12-07 08:00"), epoch("2026-12-08 00:00"))
+        assertTrue(DetectScheduleConflict.legacyOccursOn(legacyEndMidnight, monday.timezone, "2026-12-07"))
+        assertFalse(DetectScheduleConflict.legacyOccursOn(legacyEndMidnight, monday.timezone, "2026-12-08"))
+        assertTrue(DetectScheduleConflict.legacyOccursInWeek(legacyEndMidnight, monday.timezone, "2026-12-10"))
+        assertFalse(DetectScheduleConflict.legacyOccursInWeek(legacyEndMidnight, monday.timezone, "2026-12-14"))
+
+        val fixedInstant = epoch("2026-12-07 01:00")
+        assertEquals("2026-12-07", DetectScheduleConflict.todayIso("Asia/Ho_Chi_Minh", fixedInstant))
+        assertEquals("2026-12-06", DetectScheduleConflict.todayIso("UTC", fixedInstant))
+    }
+
     private fun epoch(value: String): Long =
         SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
             timeZone = TimeZone.getTimeZone(monday.timezone)
