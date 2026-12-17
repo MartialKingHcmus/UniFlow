@@ -1,0 +1,108 @@
+# Pull Request Metadata (Draft)
+
+- **PR Title:** `feat(academic): implement timetable and schedule conflict detection`
+- **Base:** `develop` (`e3d851e`)
+- **Head:** `feature/tv1-timetable-conflict-p0`
+- **Trạng thái đề xuất:** **Draft PR** *(chưa push và chưa tạo PR trên GitHub; chỉ push khi Tech Lead duyệt)*
+- **Lệnh push khi được duyệt:**
+  ```powershell
+  git push -u origin feature/tv1-timetable-conflict-p0
+  ```
+  *(Lưu ý: không chạy `git push` trần vì upstream hiện tại đang trỏ về `origin/develop`.)*
+
+---
+
+## Phạm vi
+
+- **Feature ID hoặc mốc Foundation:**
+  - **F1.02** – Timetable Management (`P0`, Màn hình 1.2)
+  - **F1.07** – Schedule Conflict Detection (`P0`, Màn hình 1.2)
+  - Không bao gồm `F1.03` OCR (`P1`), `F1.01`, `F1.04`, `F1.05`, `F1.11` hay các tính năng ngoài `P0`.
+- **Thay đổi chính và tiêu chí nghiệm thu:**
+  - Domain & UseCase: `ClassSession`, `ClassSessionDraft`, `TimetableRepository`, `DetectScheduleConflict` (lặp hằng tuần, học một lần, khoảng ngày hiệu lực, biên timezone/midnight, kề giờ không trùng, loại trừ self-conflict khi sửa theo `editingId`, đối chiếu cả bản ghi `LegacyClassInterval`).
+  - Data & Firestore persistence: `FirestoreClassSessionMapper`, `FirestoreTimetableRepository` (đọc/ghi `users/{uid}/events/{eventId}` với `type == "CLASS"`, `Mutex` nội bộ + đọc `Source.SERVER` trước khi ghi, ánh xạ `FirebaseFirestoreException`, đọc an toàn bản ghi legacy/thiếu trường/giá trị `null`/`weekday` lỗi mà không ghi đè ngược lên server).
+  - UI & ViewModel (`TimetableViewModel`, `TimetableScreen`, `AcademicNavGraph`): lọc xem `Tất cả` (`ALL`) / `Theo tuần` (`WEEK` + dải 7 ngày) / `Theo ngày` (`DAY` + nhảy ngày `yyyy-MM-dd`), `ClassDetailDialog` & `LegacyDetailDialog`, form tạo/sửa (`SessionEditor`) có selector Học kỳ/Môn học từ TV4, switch lặp hằng tuần tự đồng bộ thứ, validation inline, cảnh báo trùng lịch kèm khóa nút Lưu, xác nhận Xóa, Loading/Empty/Error + Retry, Làm mới, gắn scope `"timetable:$uid"` theo `AuthState.SignedIn`.
+  - Unit tests: **43** `@Test` cho `feature/academic` (`TimetableTest` 18, `FirestoreClassSessionMapperTest` 12, `TimetableViewModelTest` 13).
+  - Tài liệu & minh chứng: [TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md](TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md) và cập nhật mục `#tv1` trong [index.html](index.html#tv1).
+- **File/package dùng chung và bên bị ảnh hưởng:**
+  - Chỉ chỉnh sửa trong `android/app/src/{main,test,androidTest}/java/vn/hcmus/uniflow/feature/academic/` và `docs/reports/pr-evidence/` (`index.html#tv1`, `TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md`, `TV1_TIMETABLE_PR_BODY.md`).
+  - **Không sửa** `core/`, `navigation/`, `MainActivity.kt`, `firebase/firestore.rules`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `android/gradle.properties` hay code của TV2–TV5.
+- **Thay đổi schema, contract hoặc API:**
+  - Tuân thủ contract `CLASS` event hiện hành trong [events-and-deadlines.md](../../schema/events-and-deadlines.md) (`type`, `title`, `startAt`, `endAt`, `timezone`, `temporalKind = "INTERVAL"`, `sourceType = "TIMETABLE"`, `sourceId`, `semesterId`, `courseId`, `weekday`, `startMinute`, `endMinute`, `room`, `effectiveFrom`, `effectiveUntil`, `repeatsWeekly`, `createdAt`, `updatedAt`).
+  - Không đổi `Shared Repository` hay public API của TV2–TV5; sử dụng read-only `SemesterRepository` và `CourseRepository` (TV4).
+- **Ảnh hưởng bảo mật, quyền truy cập hoặc cấu hình môi trường:**
+  - `firebase/firestore.rules` không đổi (`owner(uid)` + `validEvent()` giữ nguyên); tách `validClassEvent` sang PR Rules riêng theo A05 ([FOUNDATION_ROADMAP_A04_A05_A06.md](../../development/FOUNDATION_ROADMAP_A04_A05_A06.md)).
+  - `FirestoreTimetableRepository` kiểm tra `auth.currentUid() == uid` trước/sau đọc server và đóng listener khi lệch UID.
+  - Không commit secret, `android/local.properties`, `android/app/src/debug/google-services.json`, crash logs hay thư mục `build/`.
+- **Thay đổi dependency:** Không thêm hoặc nâng cấp dependency Gradle/Firebase nào.
+- **Giới hạn đã biết:**
+  1. **Firebase Cloud chưa được kiểm thử** (chỉ chạy trên Firebase Emulator `demo-uniflow` cục bộ; không deploy Rules/Functions lên Cloud).
+  2. **A04 (Auth & Session) chưa hoàn thiện:** `MainActivity.kt` chưa reset `RootNavGraph` navigation state theo UID; `FirestoreCourseRepository`/`FirestoreSemesterRepository` chưa tự kiểm tra lại `auth.currentUid()`; các test phiên `S-01`..`S-10` đang chờ A04.
+  3. **Conflict không được bảo vệ tuyệt đối trước concurrent writes đa thiết bị:** `Mutex` + `Source.SERVER` chỉ tuần tự hóa trong cùng tiến trình trên một thiết bị; ghi đồng thời từ hai thiết bị cần server transaction/Cloud Function về sau.
+  4. **Kiểm tra trùng lịch theo `semesterId`:** Chỉ chặn trùng trong cùng học kỳ (và bản ghi legacy có `semesterId == null`).
+  5. **Phụ thuộc dữ liệu TV4 & A06:** UI chọn Học kỳ/Môn học phụ thuộc CRUD của TV4 (hoặc dữ liệu `--seed` trên Emulator); `FirestoreCourseRepository`/`FirestoreSemesterRepository` dùng `requireNotNull` nên document TV4 thiếu trường sẽ đưa UI về trạng thái `Error`.
+  6. **Chưa có runtime instrumentation / UI screenshots trên AVD:** `Medium_Phone` (`android-36`) tự ép `2,560 MB` RAM guest và máy host chỉ còn `2.23–2.57 GB` virtual commit trống nên Phase C–E chưa chạy được trong đợt này.
+- **Kế hoạch tương thích, migration hoặc rollback nếu áp dụng:**
+  - Tương thích ngược với document `CLASS` 5 trường (`LegacyClassInterval`) và document có trường tùy chọn bị thiếu/`null`/`weekday` sai định dạng; việc đọc **không** tự ý ghi đè bản ghi cũ. Nếu cần rollback sau merge chỉ cần revert PR này (không có migration dữ liệu hoặc thay đổi Rules).
+
+## Cách kiểm tra và kết quả
+
+- **Commit đã kiểm tra và môi trường (máy ảo, máy thật, Emulator hoặc CI):**
+  - Candidate đã chạy Phase A/B & Rules smoke: `8da9bee` trên nhánh `feature/tv1-timetable-conflict-p0` (Windows 10/11, Android Studio JBR `25.0.3` cho Gradle `9.6.0` / AGP `9.4.1` / Kotlin `2.2.10`, Android SDK `E:\Android\Sdk`; OpenJDK `21.0.11` cho Firebase Local Emulator `demo-uniflow`).
+  - Commit tài liệu ngay sau `8da9bee` chỉ cập nhật báo cáo trong `docs/reports/pr-evidence/` và đã qua `verify_site.py` + `git diff --check`.
+- **Lệnh và các bước để reviewer kiểm tra lại:**
+  ```powershell
+  # 1. Unit tests, debug APK & lint (PowerShell 5.1)
+  $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+  $env:ANDROID_HOME = 'E:\Android\Sdk'
+  $env:GRADLE_OPTS = '-Xmx256m'
+  $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+  Set-Location .\android
+  .\gradlew.bat testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug --no-daemon --no-configuration-cache --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process' --console=plain
+
+  # 2. Firebase Emulator Rules smoke + seed
+  firebase emulators:start --config firebase/firebase.json --only auth,firestore --project demo-uniflow
+  node firebase/tests/emulator-smoke.mjs
+  node firebase/tests/emulator-smoke.mjs --seed
+
+  # 3. Instrumentation test (cần AVD đang chạy kết nối tới Emulator 10.0.2.2)
+  adb install -r -t android/app/build/outputs/apk/debug/app-debug.apk
+  adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+  adb shell am instrument -w -e class vn.hcmus.uniflow.feature.academic.FirestoreTimetableInstrumentedTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner
+
+  # 4. Kiểm tra tài liệu tĩnh
+  python -X utf8 scripts/verify_site.py
+  ```
+- **Kết quả mong đợi, kết quả thực tế và link bằng chứng:**
+  - `testDebugUnitTest`: **PASS** — `93/93` (riêng `feature/academic`: **43/43**, 0 fail/error/skip).
+  - `assembleDebug` (`app-debug.apk`, `22,958,841` bytes) & `assembleDebugAndroidTest` (`608,471` bytes): **PASS**.
+  - `lintDebug`: **PASS** (`0 errors`, 11 warning có sẵn ngoài TV1, 2 hint `AutoboxingStateCreation` tại `TimetableScreen.kt:97, 582`).
+  - `node firebase/tests/emulator-smoke.mjs` trên `demo-uniflow`: **PASS (`10/10`)** + `--seed` **PASS**.
+  - Báo cáo đầy đủ 19 mục: [TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md](TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md).
+- **Kiểm tra còn thiếu, bị chặn hoặc cần xác nhận thêm:**
+  - `FirestoreTimetableInstrumentedTest`: **`NOT RUN`** (chặn do tài nguyên RAM/commit máy cục bộ không đủ boot `Medium_Phone` `android-36`).
+  - **UI runtime (12 tương tác + cách ly A/B + legacy non-overwrite) & 8 ảnh chụp màn hình:** **`NOT VERIFIED (0/8)`**.
+  - **Firebase Cloud:** **`NOT TESTED`**.
+  - Cần xác nhận từ Tech Lead về quy tắc trùng lịch khi hai học kỳ có khoảng ngày hiệu lực chồng nhau (hiện chỉ chặn trong cùng `semesterId` + legacy).
+
+## Minh chứng
+
+- **Bằng chứng hiện có:** Đã cập nhật mục `TV1` tại [docs/reports/pr-evidence/index.html#tv1](index.html#tv1) và chi tiết tại [TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md](TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md).
+- **Trạng thái ảnh UI:** `NOT VERIFIED (0/8)` — chưa có ảnh mới trong `docs/reports/pr-evidence/images/tv1/`; không tái sử dụng ảnh cũ ngày `03/12/2026` và không dùng mockup thay thế.
+- **Đề xuất:** Mở ở trạng thái **Draft PR** để review trước mã nguồn, unit tests và CI; bổ sung kết quả `FirestoreTimetableInstrumentedTest` + 8 ảnh chụp thực tế trước khi chuyển sang Ready for review ([PR_UI_EVIDENCE.md](../../development/PR_UI_EVIDENCE.md)).
+
+## Review
+
+- **Peer reviewer độc lập (khác tác giả):** Đề xuất thành viên nhóm (TV2–TV5) review độc lập sau khi chuyển khỏi Draft.
+- **Tech Lead nếu đổi shared core hoặc hạ tầng:** Không đổi shared core/Rules trong PR này; vẫn cần Tech Lead duyệt ranh giới A04/A05/A06 và quy tắc trùng lịch cùng `semesterId`.
+- **Producer và các consumer bị ảnh hưởng nếu đổi contract:** TV4 (Hoàng — producer `semesters`/`courses`) và TV3 (Nam — consumer tương lai qua `AvailabilityRepository`) xác nhận giữ nguyên contract đọc hiện hành.
+
+## Checklist
+
+- [ ] Kiểm tra phù hợp với loại PR đã đạt trên commit đã nêu. *(Mới đạt `testDebugUnitTest` 93/93, `assembleDebug`, `lintDebug` và Rules smoke 10/10; còn thiếu `FirestoreTimetableInstrumentedTest` và kiểm tra UI runtime trên Emulator.)*
+- [ ] Tiêu chí nghiệm thu, UI state và edge case áp dụng đã được kiểm tra. *(Đã kiểm tra qua 43 unit test TV1; chưa nghiệm thu runtime 12 tương tác UI và 8 ảnh.)*
+- [ ] Thay đổi quyền, Rules và cách ly người dùng có bằng chứng allow/deny phù hợp. *(`emulator-smoke.mjs` đạt 10/10 trên `demo-uniflow`; cách ly A/B trên UI và `FirestoreTimetableInstrumentedTest` chưa chạy.)*
+- [x] Config local, secret, thông tin xác thực và build output nằm ngoài commit. *(Đã kiểm tra không commit `local.properties`, `google-services.json`, `hs_err_pid30008.log`, `.kotlin/`, `build/`.)*
+- [x] Thay đổi nằm đúng phạm vi. Contract, migration và rollback được ghi khi áp dụng. *(Chỉ nằm trong `feature/academic` và `docs/reports/pr-evidence/`.)*
+- [ ] Minh chứng và tài liệu đủ để reviewer lặp lại kiểm tra. *(Đã có báo cáo 19 mục và lệnh tái lập; còn thiếu 8 ảnh PNG runtime trong `docs/reports/pr-evidence/images/tv1/`.)*
+- [ ] Đã có review theo quy trình trong `docs/development/GIT_WORKFLOW.md`. *(Đang chờ mở Draft PR và review độc lập.)*
