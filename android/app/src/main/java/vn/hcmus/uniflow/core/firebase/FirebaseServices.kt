@@ -7,9 +7,13 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageReference
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
+import vn.hcmus.uniflow.core.auth.SessionCoordinator
 import vn.hcmus.uniflow.core.model.CourseRepository
 import vn.hcmus.uniflow.core.model.SemesterRepository
 
@@ -29,6 +33,8 @@ object FirebaseServices {
     lateinit var firestore: FirebaseFirestore
         private set
     lateinit var authRepository: AuthRepository
+        private set
+    lateinit var sessionCoordinator: SessionCoordinator
         private set
     lateinit var courseRepository: CourseRepository
         private set
@@ -56,8 +62,12 @@ object FirebaseServices {
             firestore.useEmulator(ANDROID_EMULATOR_HOST, 8080)
         }
         authRepository = FirebaseAuthRepository(auth)
-        courseRepository = FirestoreCourseRepository(firestore)
-        semesterRepository = FirestoreSemesterRepository(firestore)
+        sessionCoordinator = SessionCoordinator(
+            authRepository,
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+        courseRepository = FirestoreCourseRepository(firestore, authRepository)
+        semesterRepository = FirestoreSemesterRepository(firestore, authRepository)
     }
 
     /** The signed-in user's document object under the personal Storage Rules path. */
