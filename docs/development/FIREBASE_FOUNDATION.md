@@ -6,7 +6,7 @@ Võ Minh Khoa owns the Firebase project, configuration, access and release appro
 
 | Environment | Intended use | Current configuration and approval |
 |---|---|---|
-| **Local** | Individual development, seed data and Rules/SDK tests | Firebase Emulator, project `demo-uniflow`. Debug creates a named Firebase app and routes Auth/Firestore to `10.0.2.2:9099/8080` on an AVD. The debug manifest removes default Firebase auto-init and limits local cleartext. Generate the ignored debug-only fixture for clean builds |
+| **Local** | Individual development, seed data and Rules/SDK tests | Firebase Emulator, project `demo-uniflow`. Debug creates a named Firebase app and routes Auth, Firestore and Storage to `10.0.2.2` on ports 9099, 8080 and 9199 on an AVD. The debug manifest removes default Firebase auto-init and limits local cleartext. Generate the ignored debug-only fixture for clean builds |
 | **Integration** | Shared Firebase Cloud dev for authorized cross-feature verification | Khoa confirms project, UID access, region, providers, billing and deployed Rules/Functions before use. A01 found a local config for `uniflow-dev-9100d`. That metadata alone does not verify Cloud settings |
 | **Release** | Approved demo or distribution | Use the Cloud config and data environment approved for the release candidate. Confirm access and acceptance evidence before distributing an APK |
 
@@ -47,6 +47,24 @@ firebase emulators:exec --config firebase/firebase.json --only auth,firestore,st
 
 The scripts cover owner operations, named cross-UID and unauthenticated denials, invalid event intervals, notification write denial, unknown paths and denied project uploads. Member read/revocation, size/type edge cases and full Android integrations need separate evidence. On a test-ready branch and authorized device, use `./gradlew.bat connectedDebugAndroidTest` from `android/` or run the selected instrumentation test via ADB. The A01 develop package smoke crashed. See the [A03 follow-up](../architecture/DECISIONS.md#pending-confirmations-and-blockers). A branch with the TV1 Timetable tests needs the seeded Auth/Firestore Emulator for its repository integration checks.
 
+## Android Storage SDK
+
+`FirebaseServices.personalDocumentStorageReference(documentId, fileName)` returns a reference under `users/{uid}/documents/{documentId}/{fileName}`. The service uses the current Firebase Auth UID and accepts only a single segment for each ID and file name. Auth, Firestore and Storage use the same Firebase app. Storage initializes on first use. Debug selects the `demo-uniflow.appspot.com` bucket and routes Storage to the Emulator before the first operation. Release uses the bucket in the approved Cloud config.
+
+Use the scoped reference for personal documents. Storage Rules enforce UID ownership, the size bound and project write denial. Project file wiring and session lifecycle have separate acceptance.
+
+Start the Auth, Firestore and Storage Emulators for `demo-uniflow`, then run the SDK test on a dedicated AVD. The test creates and cleans up its own demo account.
+
+```powershell
+# From the repository root
+firebase emulators:start --config firebase/firebase.json --only auth,firestore,storage --project demo-uniflow
+
+# From android/ in a second terminal
+.\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=vn.hcmus.uniflow.core.firebase.FirebaseStorageFoundationInstrumentedTest"
+```
+
+The Android test uploads and downloads bytes through the SDK, checks the uploaded content at the local Storage endpoint, deletes and verifies the object is gone, and expects a permission error for an upload under another UID. Record its result separately from the HTTP Rules smoke and Gradle build.
+
 ## Shared security and deployment policy
 
 - Keep Rules and indexes versioned under `firebase/`. Default to deny and grant only explicit access. A Rules change must include relevant allowed and denied tests on the Emulator. Review field validation, role changes, cross-UID paths, old records and affected consumers.
@@ -54,4 +72,4 @@ The scripts cover owner operations, named cross-UID and unauthenticated denials,
 - Keep service-account keys, tokens, secrets and environment-specific Firebase configs out of Git and logs. Use the approved Firebase config for each environment and explicit `--project` selection for authorized Cloud CLI operations. Wire fakes and fixtures only in development/test or an approved isolated demo.
 - Deploy Rules, Functions or indexes only through a deployment that Khoa explicitly authorizes and controls. Record the project, commit, reviewers, Emulator evidence and rollback approach. Confirm access and costs before changing billing or creating a Firebase project.
 
-The baseline Android Foundation includes Auth and Firestore. Storage/Functions/FCM SDK integration and a profile repository remain separate work. See [open decisions](../architecture/DECISIONS.md) for Cloud and runtime blockers.
+The Android Foundation includes Auth, Firestore and personal Storage wiring. Functions/FCM SDK integration and a profile repository remain separate work. See [open decisions](../architecture/DECISIONS.md) for Cloud and runtime blockers.

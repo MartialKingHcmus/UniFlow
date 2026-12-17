@@ -5,10 +5,14 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
+import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
 interface PerformanceRepository {
     fun observeCourses(): Flow<List<Course>>
+    suspend fun addCourse(course: Course): Boolean
     fun observeCourseAttempts(): Flow<List<CourseAttempt>>
+    suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>)
+    suspend fun addRetakeAttempt(courseId: String)
     fun observeGraduationGoal(): Flow<GraduationGoal>
     suspend fun updateGraduationGoal(goal: GraduationGoal)
     fun observeConductRecords(): Flow<List<ConductRecord>>
