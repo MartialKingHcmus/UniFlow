@@ -116,13 +116,13 @@ fun GpaSimulatorScreen(
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "GPA tích lũy hiện tại: ${sim.currentGpa} / 4.00",
+                                    text = "GPA tích lũy hiện tại: ${sim.currentGpa} / 4.00 (${sim.gpaCredits} TC tính GPA)",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Đã tích lũy: ${sim.completedCredits}/${data.goal.totalRequiredCredits} TC · Còn lại: ${sim.remainingCredits} TC",
+                                    text = "Đã tích lũy: ${sim.earnedCredits}/${data.goal.totalRequiredCredits} TC · Còn lại: ${sim.remainingCredits} TC",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
