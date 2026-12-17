@@ -1,4 +1,4 @@
-package vn.hcmus.uniflow.core.storage
+package vn.hcmus.uniflow.feature.learning.domain.storage
 
 import java.io.File
 import java.io.InputStream
@@ -21,7 +21,7 @@ data class StoredFileInfo(
     val cachedFile: File?,
 )
 
-interface FileRepository {
+interface LearningFileRepository {
     fun upload(request: UploadRequest): Flow<UploadState>
 
     suspend fun get(ref: DocumentRef): Result<StoredFileInfo>

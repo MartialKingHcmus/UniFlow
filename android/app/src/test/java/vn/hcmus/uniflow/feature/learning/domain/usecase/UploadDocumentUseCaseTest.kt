@@ -15,14 +15,14 @@ import org.junit.Before
 import org.junit.Test
 import vn.hcmus.uniflow.core.model.DocumentRef
 import vn.hcmus.uniflow.core.model.FileScope
-import vn.hcmus.uniflow.core.storage.UploadState
-import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningFileRepository
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentStatus
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningException
+import vn.hcmus.uniflow.feature.learning.domain.storage.UploadState
 
 class UploadDocumentUseCaseTest {
 
@@ -42,13 +42,13 @@ class UploadDocumentUseCaseTest {
         tempCacheDir.deleteRecursively()
     }
 
-    private fun createDeps(referencedIds: Set<String> = emptySet()): Triple<FakeDocumentRepository, FakeFileRepository, UploadDocumentUseCase> {
+    private fun createDeps(referencedIds: Set<String> = emptySet()): Triple<FakeDocumentRepository, FakeLearningFileRepository, UploadDocumentUseCase> {
         val docRepo = FakeDocumentRepository(
             behaviorProvider = { behavior },
             initialDocuments = emptyList(),
             referencedDocumentIds = referencedIds,
         )
-        val fileRepo = FakeFileRepository(
+        val fileRepo = FakeLearningFileRepository(
             cacheRootProvider = { tempCacheDir },
             uidProvider = { MockSession.currentUid },
             failUploadProvider = { behavior.failUpload },
@@ -167,7 +167,7 @@ class UploadDocumentUseCaseTest {
         job.join()
 
         val docId = requireNotNull(capturedDocId)
-        assertFalse(File(tempCacheDir, "documents/$docId").exists())
+        assertFalse(File(tempCacheDir, "documents/${MockSession.DEFAULT_UID}/$docId").exists())
         val getRes = docRepo.get(docId)
         assertTrue(getRes.isFailure)
         assertEquals(LearningErrorCode.NOT_FOUND, (getRes.exceptionOrNull() as LearningException).code)
@@ -197,7 +197,7 @@ class UploadDocumentUseCaseTest {
 
         behavior = behavior.copy(failDelete = false)
         assertTrue(deleteUseCase(docId).isSuccess)
-        assertFalse(File(tempCacheDir, "documents/$docId").exists())
+        assertFalse(File(tempCacheDir, "documents/${MockSession.DEFAULT_UID}/$docId").exists())
         assertTrue(docRepo.get(docId).isFailure)
         assertEquals(0, docRepo.observeReadyDocumentCount("course_csc13009").first().getOrThrow())
     }

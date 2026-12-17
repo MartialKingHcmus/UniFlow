@@ -66,23 +66,20 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentLibraryViewModel
 
 @Composable
 fun DocumentLibraryRoute(
+    container: LearningContainer,
     courseId: String,
     onNavigateBack: () -> Unit,
     onOpenDocument: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DocumentLibraryViewModel = viewModel(
-        key = "document_library_$courseId",
-        factory = LearningContainer.provideDocumentLibraryViewModelFactory(courseId),
+        key = "document_library:${container.ownerUid}:$courseId",
+        factory = container.provideDocumentLibraryViewModelFactory(courseId),
     ),
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val snackbarHostState = remember { SnackbarHostState() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(appContext) {
-        LearningContainer.configureCacheDir(appContext.cacheDir)
-    }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -425,7 +422,7 @@ private fun readSelectedUploadInput(
         if (sizeBytes <= 0L) {
             var total = readCount.coerceAtLeast(0).toLong()
             val buffer = ByteArray(8192)
-            while (total <= DocumentLimits.MAX_FILE_SIZE_BYTES + 1L) {
+            while (total <= DocumentLimits.MAX_FILE_SIZE_BYTES) {
                 val chunk = stream.read(buffer)
                 if (chunk < 0) break
                 total += chunk
