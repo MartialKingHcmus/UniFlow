@@ -1,9 +1,9 @@
 # TV1 PR #19 Pre-Push Review Report
 
-**Project:** UniFlow  
-**Pull Request:** #19 (`MartialKingHcmus/UniFlow`)  
-**Feature:** F1.02 Timetable Management + F1.07 Schedule Conflict Detection (`P0`)  
-**Reviewer / Author Session:** TV1 Pre-push Review, Documentation Sync & Final Validation
+- **Project:** UniFlow
+- **Pull Request:** #19 (`MartialKingHcmus/UniFlow`)
+- **Feature:** F1.02 Timetable Management + F1.07 Schedule Conflict Detection (`P0`)
+- **Reviewer / Author Session:** TV1 Pre-push Review, Documentation Sync & Final Validation
 
 ---
 
