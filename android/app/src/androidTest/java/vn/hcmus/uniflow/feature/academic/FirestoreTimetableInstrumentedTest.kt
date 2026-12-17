@@ -29,6 +29,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
+import vn.hcmus.uniflow.core.firebase.FirestoreCourseRepository
+import vn.hcmus.uniflow.core.firebase.FirestoreSemesterRepository
 import vn.hcmus.uniflow.feature.academic.data.repository.FirestoreTimetableRepository
 import vn.hcmus.uniflow.feature.academic.domain.model.ClassSessionDraft
 import vn.hcmus.uniflow.feature.academic.domain.usecase.DetectScheduleConflict
@@ -153,6 +155,77 @@ class FirestoreTimetableInstrumentedTest {
                 val remaining = awaitTask("list remaining test events", events.get(Source.SERVER), seconds = 15L)
                 remaining.documents.forEach { awaitTask("cleanup test event", it.reference.delete(), seconds = 15L) }
                 awaitTask("delete temporary userA", auth.currentUser?.delete() ?: userA.delete(), seconds = 15L)
+            } finally {
+                auth.signOut()
+            }
+        }
+    }
+
+    @Test fun academicReferencesSkipMalformedDocumentsWithoutCrashingListener() {
+        assertTrue(FirebaseServices.usesEmulator)
+        assertEmulatorReachable("Auth", 9099)
+        assertEmulatorReachable("Firestore", 8080)
+
+        val auth = FirebaseServices.auth
+        auth.signOut()
+        auth.firebaseAuthSettings.setAppVerificationDisabledForTesting(true)
+
+        val email = "refs-${UUID.randomUUID()}@example.test"
+        val user = checkNotNull(
+            awaitTask(
+                step = "createUserRefs",
+                task = auth.createUserWithEmailAndPassword(email, UUID.randomUUID().toString()),
+            ).user,
+        )
+        val uid = user.uid
+        val userDoc = FirebaseServices.firestore.collection("users").document(uid)
+        val semesters = userDoc.collection("semesters")
+        val courses = userDoc.collection("courses")
+        try {
+            awaitTask(
+                "write valid semester",
+                semesters.document("s-valid").set(mapOf("label" to "HK1 2026-2027")),
+            )
+            awaitTask(
+                "write malformed semester",
+                semesters.document("s-bad").set(mapOf("label" to true)),
+            )
+            awaitTask(
+                "write valid course",
+                courses.document("c-valid").set(mapOf("semesterId" to "s-valid", "courseName" to "Mobile Dev")),
+            )
+            awaitTask(
+                "write malformed course",
+                courses.document("c-bad").set(mapOf("semesterId" to 123L, "courseName" to "Broken")),
+            )
+
+            runBlocking {
+                val semesterRepo = FirestoreSemesterRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
+                val courseRepo = FirestoreCourseRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
+                val loadedSemesters = withTimeout(30_000) {
+                    semesterRepo.observeSemesters(uid).first { it.any { s -> s.semesterId == "s-valid" } }
+                }
+                val loadedCourses = withTimeout(30_000) {
+                    courseRepo.observeCourses(uid).first { it.any { c -> c.courseId == "c-valid" } }
+                }
+                assertEquals(1, loadedSemesters.size)
+                assertEquals("HK1 2026-2027", loadedSemesters.single().label)
+                assertEquals(1, loadedCourses.size)
+                assertEquals("Mobile Dev", loadedCourses.single().name)
+            }
+        } finally {
+            try {
+                semesters.get(Source.SERVER).let { snap ->
+                    awaitTask("read cleanup semesters", snap).documents.forEach {
+                        awaitTask("delete semester", it.reference.delete(), seconds = 15L)
+                    }
+                }
+                courses.get(Source.SERVER).let { snap ->
+                    awaitTask("read cleanup courses", snap).documents.forEach {
+                        awaitTask("delete course", it.reference.delete(), seconds = 15L)
+                    }
+                }
+                awaitTask("delete refs user", user.delete(), seconds = 15L)
             } finally {
                 auth.signOut()
             }

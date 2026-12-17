@@ -81,22 +81,59 @@ class SessionCoordinatorTest {
         }
     }
 
+    @Test fun staleSignedInEventAfterSignOutOrAccountSwitchIsIgnored() {
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val auth = FakeAuthRepository()
+            val coordinator = SessionCoordinator(auth, appScope, Dispatchers.Unconfined)
+
+            auth.emit(AuthState.SignedIn("uid-a", "a@example.test"))
+            val sessionA = coordinator.state.value as SessionState.SignedIn
+            assertEquals("uid-a", sessionA.uid)
+
+            // Sign out makes currentUid() null; a late SignedIn("uid-a") replay must stay SignedOut.
+            coordinator.signOut()
+            assertTrue(coordinator.state.value is SessionState.SignedOut)
+            auth.emitStateOnly(AuthState.SignedIn("uid-a", "a@example.test"))
+            assertTrue(coordinator.state.value is SessionState.SignedOut)
+            assertFalse(sessionA.scope.isActive)
+
+            // Switch to B; a stale SignedIn("uid-a") arrival must not override active B session.
+            auth.emit(AuthState.SignedIn("uid-b", "b@example.test"))
+            val sessionB = coordinator.state.value as SessionState.SignedIn
+            auth.emitStateOnly(AuthState.SignedIn("uid-a", "a@example.test"))
+            val afterStale = coordinator.state.value as SessionState.SignedIn
+            assertEquals("uid-b", afterStale.uid)
+            assertSame(sessionB.scope, afterStale.scope)
+            assertTrue(sessionB.scope.isActive)
+        } finally {
+            appScope.cancel()
+        }
+    }
+
     private class FakeAuthRepository : AuthRepository {
         private val flow = MutableStateFlow<AuthState>(AuthState.Loading)
         override val state: Flow<AuthState> = flow
+        private var authoritativeUid: String? = null
         var signOutCalls = 0
             private set
 
         fun emit(authState: AuthState) {
+            authoritativeUid = (authState as? AuthState.SignedIn)?.uid
             flow.value = authState
         }
 
-        override fun currentUid(): String? = (flow.value as? AuthState.SignedIn)?.uid
+        fun emitStateOnly(authState: AuthState) {
+            flow.value = authState
+        }
+
+        override fun currentUid(): String? = authoritativeUid
         override suspend fun signIn(email: String, password: String) = Unit
         override suspend fun signUp(email: String, password: String) = Unit
         override suspend fun signInWithGoogle(idToken: String) = Unit
         override fun signOut() {
             signOutCalls++
+            authoritativeUid = null
             flow.value = AuthState.SignedOut
         }
     }

@@ -68,6 +68,13 @@ class SessionCoordinator(
 
     private fun activateScope(uid: String, email: String?) {
         synchronized(lock) {
+            val liveUid = auth.currentUid()
+            if (liveUid != uid) {
+                if (liveUid == null) {
+                    clearActiveScope()
+                }
+                return
+            }
             val current = mutableState.value as? SessionState.SignedIn
             if (current != null && current.uid == uid && current.scope.isActive) {
                 if (current.email != email) {

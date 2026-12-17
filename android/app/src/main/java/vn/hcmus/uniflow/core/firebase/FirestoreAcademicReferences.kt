@@ -26,9 +26,7 @@ class FirestoreCourseRepository(
                 if (error != null) { close(error); return@addSnapshotListener }
                 if (snapshot == null) return@addSnapshotListener
                 trySend(snapshot.documents.mapNotNull { doc ->
-                    val semesterId = doc.getString("semesterId")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    val name = doc.getString("courseName")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    CourseRef(courseId = doc.id, semesterId = semesterId, name = name)
+                    mapCourseRef(doc.id, doc.data)
                 })
             }
         awaitClose { registration.remove() }
@@ -50,10 +48,23 @@ class FirestoreSemesterRepository(
                 if (error != null) { close(error); return@addSnapshotListener }
                 if (snapshot == null) return@addSnapshotListener
                 trySend(snapshot.documents.mapNotNull { doc ->
-                    val label = doc.getString("label")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    SemesterRef(doc.id, label)
+                    mapSemesterRef(doc.id, doc.data)
                 })
             }
         awaitClose { registration.remove() }
     }
+}
+
+internal fun mapCourseRef(courseId: String, data: Map<String, Any?>?): CourseRef? {
+    val cleanId = courseId.trim().takeIf { it.isNotEmpty() } ?: return null
+    val map = data ?: return null
+    val semesterId = (map["semesterId"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val name = (map["courseName"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return CourseRef(courseId = cleanId, semesterId = semesterId, name = name)
+}
+
+internal fun mapSemesterRef(semesterId: String, data: Map<String, Any?>?): SemesterRef? {
+    val cleanId = semesterId.trim().takeIf { it.isNotEmpty() } ?: return null
+    val label = (data?.get("label") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return SemesterRef(cleanId, label)
 }
