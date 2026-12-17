@@ -20,7 +20,9 @@ Open http://localhost:8000. The six-page handbook is static. The old Python gene
 
 UniFlow uses one Android app module with five feature packages, Kotlin, Compose/Material 3 and MVVM. See the [Android ADR](docs/architecture/ADR-001-android-ui.md) for the package and lifecycle rules. Cross-feature interfaces and fakes live in `core/model/`.
 
-Use the [Firebase foundation guide](docs/development/FIREBASE_FOUNDATION.md) for SDK and JDK setup. Generate the ignored debug fixture with `node firebase/tests/write-demo-google-services.mjs` from the repo root. Debug connects to `demo-uniflow` on the local Auth/Firestore Emulator. From `android/`, run `./gradlew.bat assembleDebug testDebugUnitTest` on Windows. Functions uses Node 22 and the `npm ci`, `npm run build`, and `npm test` commands under `functions/`.
+Nam/TV3 Project MVP and run/test commands: [TV3 MVP guide](docs/development/TV3_MVP.md). Appearance/language preferences are described in [UI settings](docs/development/UI_SETTINGS.md).
+
+Use the [Firebase foundation guide](docs/development/FIREBASE_FOUNDATION.md) for SDK and JDK setup. Generate the ignored debug fixture with `node firebase/tests/write-demo-google-services.mjs` from the repo root. Default debug connects to `demo-uniflow` on local Auth/Firestore/Functions emulators. The explicit private Cloud-test option is documented in [Cloud testing](docs/development/CLOUD_TESTING.md); it does not establish readiness of the shared integration environment. From `android/`, run `./gradlew.bat assembleDebug testDebugUnitTest` on Windows. Functions uses Node 22 and the `npm ci`, `npm run build`, and `npm test` commands under `functions/`.
 
 ## Feature branches
 
