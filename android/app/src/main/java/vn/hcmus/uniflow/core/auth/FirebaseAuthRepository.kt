@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.core.auth
 
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -32,6 +33,11 @@ class FirebaseAuthRepository(private val firebase: FirebaseAuth) : AuthRepositor
     }
 
     override fun signOut() = firebase.signOut()
+
+    override suspend fun signInWithGoogle(idToken: String) {
+        require(idToken.isNotBlank()) { "Missing Google ID token" }
+        firebase.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).awaitResult()
+    }
 }
 
 private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->

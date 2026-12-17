@@ -1,5 +1,6 @@
 # Android Studio and Gradle
 .gradle/
+.kotlin/
 **/build/
 local.properties
 .idea/
@@ -10,6 +11,7 @@ captures/
 
 # Local credentials and environment files
 .env
+.secret.local
 .env.*
 !.env.example
 secrets.properties
