@@ -3,6 +3,7 @@ package vn.hcmus.uniflow.feature.academic.data.repository
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
@@ -33,7 +34,7 @@ class FirestoreTimetableRepository(
             if (auth.currentUid() != ownerUid) {
                 close()
             } else if (error != null) {
-                close(error)
+                close(mapFirestoreError(error, "Không tải được thời khóa biểu"))
             } else if (snapshot != null && !snapshot.metadata.hasPendingWrites()) {
                 trySend(snapshot.toTimetable(ownerUid))
             }
@@ -44,22 +45,29 @@ class FirestoreTimetableRepository(
     override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?) {
         mutex.withLock {
             requireOwner(ownerUid)
-            DetectScheduleConflict.validate(draft)?.let { throw IllegalArgumentException(it) }
-            val current = classes(ownerUid).get(Source.SERVER).awaitResult().toTimetable(ownerUid)
-            if (editingId != null && current.classes.none { it.id == editingId }) {
-                throw NoSuchElementException("Ca học không tồn tại hoặc chỉ đọc được dưới dạng lịch cũ")
+            if (editingId != null && editingId.isBlank()) {
+                throw IllegalArgumentException("Mã ca học không hợp lệ")
             }
-            val conflicts = DetectScheduleConflict.conflicts(draft, current, editingId)
-            require(conflicts.isEmpty()) { "Trùng lịch với ${conflicts.size} ca học đã lưu" }
+            DetectScheduleConflict.validate(draft)?.let { throw IllegalArgumentException(it) }
+            try {
+                val current = classes(ownerUid).get(Source.SERVER).awaitResult().toTimetable(ownerUid)
+                if (editingId != null && current.classes.none { it.id == editingId }) {
+                    throw NoSuchElementException("Ca học không tồn tại hoặc chỉ đọc được dưới dạng lịch cũ")
+                }
+                val conflicts = DetectScheduleConflict.conflicts(draft, current, editingId)
+                require(conflicts.isEmpty()) { "Trùng lịch với ${conflicts.size} ca học đã lưu" }
 
-            val reference = if (editingId == null) events(ownerUid).document() else events(ownerUid).document(editingId)
-            val data = FirestoreClassSessionMapper.toData(reference.id, draft) +
-                ("updatedAt" to FieldValue.serverTimestamp())
-            requireOwner(ownerUid)
-            if (editingId == null) {
-                reference.set(data + ("createdAt" to FieldValue.serverTimestamp())).awaitResult()
-            } else {
-                reference.update(data).awaitResult()
+                val reference = if (editingId == null) events(ownerUid).document() else events(ownerUid).document(editingId)
+                val data = FirestoreClassSessionMapper.toData(reference.id, draft) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+                requireOwner(ownerUid)
+                if (editingId == null) {
+                    reference.set(data + ("createdAt" to FieldValue.serverTimestamp())).awaitResult()
+                } else {
+                    reference.update(data).awaitResult()
+                }
+            } catch (error: FirebaseFirestoreException) {
+                throw mapFirestoreError(error, "Không lưu được ca học")
             }
         }
     }
@@ -67,12 +75,19 @@ class FirestoreTimetableRepository(
     override suspend fun delete(ownerUid: String, sessionId: String) {
         mutex.withLock {
             requireOwner(ownerUid)
-            val ref = events(ownerUid).document(sessionId)
-            val row = ref.get(Source.SERVER).awaitResult()
-            val current = FirestoreClassSessionMapper.fromDocuments(ownerUid, mapOf(sessionId to row.data.orEmpty()))
-            if (current.classes.isEmpty()) throw NoSuchElementException("Ca học không tồn tại hoặc chỉ đọc được dưới dạng lịch cũ")
-            requireOwner(ownerUid)
-            ref.delete().awaitResult()
+            if (sessionId.isBlank()) {
+                throw IllegalArgumentException("Mã ca học không hợp lệ")
+            }
+            try {
+                val ref = events(ownerUid).document(sessionId)
+                val row = ref.get(Source.SERVER).awaitResult()
+                val current = FirestoreClassSessionMapper.fromDocuments(ownerUid, mapOf(sessionId to row.data.orEmpty()))
+                if (current.classes.isEmpty()) throw NoSuchElementException("Ca học không tồn tại hoặc chỉ đọc được dưới dạng lịch cũ")
+                requireOwner(ownerUid)
+                ref.delete().awaitResult()
+            } catch (error: FirebaseFirestoreException) {
+                throw mapFirestoreError(error, "Không xóa được ca học")
+            }
         }
     }
 
@@ -85,6 +100,18 @@ class FirestoreTimetableRepository(
 
     private fun requireOwner(uid: String) {
         check(uid.isNotBlank() && auth.currentUid() == uid) { "Cần đăng nhập đúng tài khoản" }
+    }
+
+    private fun mapFirestoreError(error: FirebaseFirestoreException, fallback: String): IllegalStateException {
+        val message = when (error.code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Bạn không có quyền truy cập thời khóa biểu này"
+            FirebaseFirestoreException.Code.UNAUTHENTICATED -> "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại"
+            FirebaseFirestoreException.Code.UNAVAILABLE,
+            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> "Không thể kết nối máy chủ. Kiểm tra mạng và thử lại"
+            FirebaseFirestoreException.Code.NOT_FOUND -> "Ca học không tồn tại hoặc đã bị xóa"
+            else -> error.localizedMessage ?: fallback
+        }
+        return IllegalStateException(message, error)
     }
 }
 

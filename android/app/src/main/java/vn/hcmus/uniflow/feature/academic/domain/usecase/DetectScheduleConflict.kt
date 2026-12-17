@@ -11,6 +11,9 @@ import vn.hcmus.uniflow.feature.academic.domain.model.TimetableSnapshot
 
 /** F1.07 compares actual occurrences using half-open intervals [start, end). */
 object DetectScheduleConflict {
+    private const val MILLIS_PER_DAY = 86_400_000L
+    private const val MAX_EFFECTIVE_SPAN_DAYS = 3660L
+
     private val utc = TimeZone.getTimeZone("UTC")
     private val zoneIds = TimeZone.getAvailableIDs().toSet()
     private val isoDate = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -28,6 +31,9 @@ object DetectScheduleConflict {
         val from = date(draft.effectiveFrom) ?: return "Ngày bắt đầu phải có dạng yyyy-MM-dd"
         val until = date(draft.effectiveUntil) ?: return "Ngày kết thúc phải có dạng yyyy-MM-dd"
         if (from.after(until)) return "Ngày kết thúc hiệu lực phải sau hoặc bằng ngày bắt đầu"
+        if (until.timeInMillis - from.timeInMillis > MAX_EFFECTIVE_SPAN_DAYS * MILLIS_PER_DAY) {
+            return "Khoảng hiệu lực không được vượt quá 10 năm"
+        }
         if (!draft.repeatsWeekly && draft.effectiveFrom != draft.effectiveUntil) {
             return "Ca một lần phải có cùng ngày bắt đầu và kết thúc"
         }
@@ -51,13 +57,57 @@ object DetectScheduleConflict {
         return recurring + legacy
     }
 
-    fun occursOn(schedule: ClassSessionDraft, day: String): Boolean =
-        day >= schedule.effectiveFrom && day <= schedule.effectiveUntil &&
-            weekdayOf(day) == schedule.weekday && interval(date(day)!!, schedule) != null
+    fun occursOn(schedule: ClassSessionDraft, day: String): Boolean {
+        val target = date(day) ?: return false
+        val from = date(schedule.effectiveFrom) ?: return false
+        val until = date(schedule.effectiveUntil) ?: return false
+        if (target.before(from) || target.after(until)) return false
+        if (isoWeekday(target) != schedule.weekday) return false
+        return interval(target, schedule) != null
+    }
 
     fun weekdayOf(day: String): Int? = date(day)?.let(::isoWeekday)
 
     fun firstOccurrence(draft: ClassSessionDraft): ClassInterval? = occurrences(draft).firstOrNull()
+
+    fun todayIso(
+        timezone: String = TimeZone.getDefault().id,
+        nowEpochMs: Long = System.currentTimeMillis(),
+    ): String = formatDateInZone(nowEpochMs, timezone, fallback = TimeZone.getDefault())
+
+    fun shiftDays(isoDate: String, deltaDays: Int): String? {
+        val cal = date(isoDate) ?: return null
+        cal.add(Calendar.DAY_OF_MONTH, deltaDays)
+        return formatUtcDate(cal)
+    }
+
+    fun weekStartMonday(isoDate: String): String? {
+        val cal = date(isoDate) ?: return null
+        cal.add(Calendar.DAY_OF_MONTH, -(isoWeekday(cal) - 1))
+        return formatUtcDate(cal)
+    }
+
+    fun weekDays(anchorIsoDate: String): List<String> {
+        val start = weekStartMonday(anchorIsoDate) ?: return emptyList()
+        return (0..6).mapNotNull { shiftDays(start, it) }
+    }
+
+    fun occursInWeek(schedule: ClassSessionDraft, anchorIsoDate: String): Boolean =
+        weekDays(anchorIsoDate).any { occursOn(schedule, it) }
+
+    fun legacyDateInZone(epochMs: Long, timezone: String): String =
+        formatDateInZone(epochMs, timezone, fallback = utc)
+
+    fun legacyOccursOn(interval: ClassInterval, timezone: String, day: String): Boolean {
+        if (interval.endEpochMs <= interval.startEpochMs) return false
+        if (date(day) == null) return false
+        val startDay = legacyDateInZone(interval.startEpochMs, timezone)
+        val endDay = legacyDateInZone(interval.endEpochMs - 1L, timezone)
+        return day >= startDay && day <= endDay
+    }
+
+    fun legacyOccursInWeek(interval: ClassInterval, timezone: String, anchorIsoDate: String): Boolean =
+        weekDays(anchorIsoDate).any { legacyOccursOn(interval, timezone, it) }
 
     private fun overlaps(first: Sequence<ClassInterval>, second: Sequence<ClassInterval>): Boolean {
         val left = first.iterator()
@@ -125,6 +175,14 @@ object DetectScheduleConflict {
             return null
         }
         return Calendar.getInstance(utc, Locale.ROOT).apply { time = parsed }
+    }
+
+    private fun formatUtcDate(calendar: Calendar): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = utc }.format(calendar.time)
+
+    private fun formatDateInZone(epochMs: Long, timezone: String, fallback: TimeZone): String {
+        val zone = if (isKnownTimezone(timezone)) TimeZone.getTimeZone(timezone) else fallback
+        return SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = zone }.format(Date(epochMs))
     }
 
     private fun isoWeekday(date: Calendar): Int = (date.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1
