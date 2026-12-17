@@ -43,6 +43,8 @@ import java.util.TimeZone
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationRecord
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationStage
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationStatus
+import vn.hcmus.uniflow.feature.career.domain.model.CriterionStatus
+import vn.hcmus.uniflow.feature.career.domain.model.EligibilityStatus
 import vn.hcmus.uniflow.feature.career.ui.component.CareerEmptyView
 import vn.hcmus.uniflow.feature.career.ui.component.CareerErrorView
 import vn.hcmus.uniflow.feature.career.ui.component.CareerInfoBanner
@@ -72,7 +74,7 @@ fun ApplicationWorkspaceScreen(
             ApplicationWorkspaceUiState.Loading -> CareerLoadingView("Đang tải hồ sơ ứng tuyển...")
             ApplicationWorkspaceUiState.Empty -> CareerEmptyView(
                 title = "Chưa có hồ sơ chuẩn bị nào",
-                description = "Chọn một cơ hội ở màn 5.3 và bấm 'Chuẩn bị hồ sơ' để quản lý checklist giấy tờ và trạng thái nộp đơn.",
+                description = "Chọn một cơ hội ở màn 5.3 và bấm 'Chuẩn bị hồ sơ' để kiểm tra điều kiện (F5.12), checklist giấy tờ và trạng thái nộp đơn.",
                 actionLabel = "Mở Cổng cơ hội (5.3)",
                 onAction = onOpenOpportunityHub
             )
@@ -83,7 +85,7 @@ fun ApplicationWorkspaceScreen(
             is ApplicationWorkspaceUiState.Success -> {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
-                        text = "Hồ sơ & Theo dõi ứng tuyển (5.4)",
+                        text = "Đối chiếu & Hồ sơ ứng tuyển (5.4)",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -112,10 +114,31 @@ fun ApplicationWorkspaceScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        CareerInfoBanner(
-                            title = "Quy tắc bảo mật & lộ trình P1",
-                            message = "CCCD/thẻ sinh viên chỉ đánh dấu cục bộ, không tải mặc định lên server. Đối chiếu điều kiện tự động (Eligibility F5.12) thuộc đợt P1."
-                        )
+                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Cho phép đối chiếu hồ sơ học vụ TV4 (GPA, ĐRL, Tín chỉ)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Switch(
+                                        checked = current.academicConsent,
+                                        onCheckedChange = { viewModel.toggleAcademicConsent() }
+                                    )
+                                }
+                                Text(
+                                    text = "CCCD/thẻ sinh viên chỉ giữ cục bộ, không tải mặc định lên server.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
 
                     current.feedbackMessage?.let { msg ->
@@ -126,12 +149,23 @@ fun ApplicationWorkspaceScreen(
 
                     items(current.items, key = { it.id }) { app ->
                         val doneCount = app.checklist.count { it.completed }
+                        val eligibility = current.eligibilityByAppId[app.id]
+
                         ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     CareerTagChip(app.status.name)
                                     if (app.stage != ApplicationStage.NONE) {
                                         CareerTagChip(app.stage.name, isWarning = true)
+                                    }
+                                    eligibility?.let { ev ->
+                                        CareerTagChip(
+                                            text = "ĐK: ${ev.overallStatus.name}",
+                                            isWarning = ev.overallStatus != EligibilityStatus.ELIGIBLE
+                                        )
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -156,6 +190,40 @@ fun ApplicationWorkspaceScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                }
+
+                                eligibility?.let { ev ->
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                    Text(
+                                        text = "Đối chiếu điều kiện (F5.12): ${ev.summaryNote}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    ev.criteria.forEach { c ->
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "${c.criterionName} (${c.requiredText})",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                                Text(
+                                                    text = "Hiện có: ${c.actualText}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            CareerTagChip(
+                                                text = c.status.name,
+                                                isWarning = c.status != CriterionStatus.MET
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))

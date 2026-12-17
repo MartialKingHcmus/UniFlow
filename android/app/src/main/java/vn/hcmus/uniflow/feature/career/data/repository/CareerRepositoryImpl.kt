@@ -8,6 +8,7 @@ import vn.hcmus.uniflow.feature.career.data.mapper.toDto
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationRecord
 import vn.hcmus.uniflow.feature.career.domain.model.CareerGoal
 import vn.hcmus.uniflow.feature.career.domain.model.CareerPosition
+import vn.hcmus.uniflow.feature.career.domain.model.CareerRoadmap
 import vn.hcmus.uniflow.feature.career.domain.model.CertificateRecord
 import vn.hcmus.uniflow.feature.career.domain.model.Opportunity
 import vn.hcmus.uniflow.feature.career.domain.model.OpportunityStatus
@@ -32,6 +33,9 @@ class CareerRepositoryImpl(
 
     override fun observeJobDescriptions(ownerUid: String): Flow<List<SavedJobDescription>> =
         dataSource.observeJobDescriptions(ownerUid).map { list -> list.map { it.toDomain() } }
+
+    override fun observeRoadmap(ownerUid: String): Flow<CareerRoadmap?> =
+        dataSource.observeRoadmap(ownerUid).map { it?.toDomain() }
 
     override fun observeVisibleOpportunities(ownerUid: String): Flow<List<Opportunity>> =
         dataSource.observeOpportunities().map { list ->
@@ -80,6 +84,14 @@ class CareerRepositoryImpl(
 
     override suspend fun deleteJobDescription(ownerUid: String, jdId: String) {
         dataSource.deleteJobDescription(ownerUid, jdId)
+    }
+
+    override suspend fun upsertRoadmap(roadmap: CareerRoadmap) {
+        dataSource.upsertRoadmap(roadmap.toDto())
+    }
+
+    override suspend fun deleteRoadmap(ownerUid: String) {
+        dataSource.deleteRoadmap(ownerUid)
     }
 
     override suspend fun toggleBookmark(ownerUid: String, opportunityId: String) {

@@ -3,18 +3,22 @@ package vn.hcmus.uniflow.feature.career.data.mapper
 import vn.hcmus.uniflow.feature.career.data.dto.ApplicationRecordDto
 import vn.hcmus.uniflow.feature.career.data.dto.CareerGoalDto
 import vn.hcmus.uniflow.feature.career.data.dto.CareerPositionDto
+import vn.hcmus.uniflow.feature.career.data.dto.CareerRoadmapDto
 import vn.hcmus.uniflow.feature.career.data.dto.CertificateRecordDto
 import vn.hcmus.uniflow.feature.career.data.dto.ChecklistItemDto
 import vn.hcmus.uniflow.feature.career.data.dto.OpportunityDto
 import vn.hcmus.uniflow.feature.career.data.dto.PortfolioItemDto
+import vn.hcmus.uniflow.feature.career.data.dto.RoadmapItemDto
 import vn.hcmus.uniflow.feature.career.data.dto.SavedJobDescriptionDto
 import vn.hcmus.uniflow.feature.career.data.dto.UserSkillDto
+import vn.hcmus.uniflow.feature.career.domain.model.AcademicStage
 import vn.hcmus.uniflow.feature.career.domain.model.AchievementType
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationRecord
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationStage
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationStatus
 import vn.hcmus.uniflow.feature.career.domain.model.CareerGoal
 import vn.hcmus.uniflow.feature.career.domain.model.CareerPosition
+import vn.hcmus.uniflow.feature.career.domain.model.CareerRoadmap
 import vn.hcmus.uniflow.feature.career.domain.model.CertificateRecord
 import vn.hcmus.uniflow.feature.career.domain.model.ChecklistItem
 import vn.hcmus.uniflow.feature.career.domain.model.GoalStatus
@@ -23,6 +27,7 @@ import vn.hcmus.uniflow.feature.career.domain.model.OpportunityCategory
 import vn.hcmus.uniflow.feature.career.domain.model.OpportunityStatus
 import vn.hcmus.uniflow.feature.career.domain.model.OpportunityVisibility
 import vn.hcmus.uniflow.feature.career.domain.model.PortfolioItem
+import vn.hcmus.uniflow.feature.career.domain.model.RoadmapItem
 import vn.hcmus.uniflow.feature.career.domain.model.SavedJobDescription
 import vn.hcmus.uniflow.feature.career.domain.model.SkillCategory
 import vn.hcmus.uniflow.feature.career.domain.model.SkillProficiency
@@ -125,6 +130,48 @@ fun SavedJobDescription.toDto(): SavedJobDescriptionDto = SavedJobDescriptionDto
     savedAtEpochMs = savedAtEpochMs
 )
 
+fun RoadmapItemDto.toDomain(): RoadmapItem = RoadmapItem(
+    id = id,
+    title = title,
+    stage = safeEnum(stage, AcademicStage.YEAR_1_2),
+    orderIndex = orderIndex,
+    prerequisiteItemId = prerequisiteItemId,
+    deadlineDate = deadlineDate,
+    completed = completed,
+    syncToCalendar = syncToCalendar
+)
+
+fun RoadmapItem.toDto(): RoadmapItemDto = RoadmapItemDto(
+    id = id,
+    title = title,
+    stage = stage.name,
+    orderIndex = orderIndex,
+    prerequisiteItemId = prerequisiteItemId,
+    deadlineDate = deadlineDate,
+    completed = completed,
+    syncToCalendar = syncToCalendar
+)
+
+fun CareerRoadmapDto.toDomain(): CareerRoadmap = CareerRoadmap(
+    id = id,
+    ownerUid = ownerUid,
+    templateId = templateId,
+    title = title,
+    targetRoleTitle = targetRoleTitle,
+    items = items.map { it.toDomain() }.sortedBy { it.orderIndex },
+    updatedAtEpochMs = updatedAtEpochMs
+)
+
+fun CareerRoadmap.toDto(): CareerRoadmapDto = CareerRoadmapDto(
+    id = id,
+    ownerUid = ownerUid,
+    templateId = templateId,
+    title = title,
+    targetRoleTitle = targetRoleTitle,
+    items = items.map { it.toDto() },
+    updatedAtEpochMs = updatedAtEpochMs
+)
+
 fun OpportunityDto.toDomain(): Opportunity = Opportunity(
     id = id,
     title = title,
@@ -139,7 +186,15 @@ fun OpportunityDto.toDomain(): Opportunity = Opportunity(
     visibility = safeEnum(visibility, OpportunityVisibility.PUBLIC),
     ownerUid = ownerUid,
     createdAtEpochMs = createdAtEpochMs,
-    isSampleFixture = isSampleFixture
+    isSampleFixture = isSampleFixture,
+    minGpa = minGpa,
+    gpaScale = gpaScale,
+    minConductScore = minConductScore,
+    minEarnedCredits = minEarnedCredits,
+    eligibleMajors = eligibleMajors,
+    eligibleYearLevels = eligibleYearLevels,
+    requiredSkills = requiredSkills,
+    requiredCertificates = requiredCertificates
 )
 
 fun Opportunity.toDto(): OpportunityDto = OpportunityDto(
@@ -156,7 +211,15 @@ fun Opportunity.toDto(): OpportunityDto = OpportunityDto(
     visibility = visibility.name,
     ownerUid = ownerUid,
     createdAtEpochMs = createdAtEpochMs,
-    isSampleFixture = isSampleFixture
+    isSampleFixture = isSampleFixture,
+    minGpa = minGpa,
+    gpaScale = gpaScale,
+    minConductScore = minConductScore,
+    minEarnedCredits = minEarnedCredits,
+    eligibleMajors = eligibleMajors,
+    eligibleYearLevels = eligibleYearLevels,
+    requiredSkills = requiredSkills,
+    requiredCertificates = requiredCertificates
 )
 
 fun ChecklistItemDto.toDomain(): ChecklistItem = ChecklistItem(
