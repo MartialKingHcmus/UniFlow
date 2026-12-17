@@ -31,7 +31,8 @@ android {
     defaultConfig {
         applicationId = "vn.hcmus.uniflow"
         minSdk = 24
-        targetSdk = 37
+        // Standardized on Android 16 (API 36) per D-111; compileSdk remains 37 for AndroidX/CI compatibility.
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")

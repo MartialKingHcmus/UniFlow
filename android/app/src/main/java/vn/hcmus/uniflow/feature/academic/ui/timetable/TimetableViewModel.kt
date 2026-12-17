@@ -45,12 +45,14 @@ class TimetableViewModel(
     private val mutableState = MutableStateFlow<TimetableUiState>(TimetableUiState.Loading)
     val state: StateFlow<TimetableUiState> = mutableState
     private var observationJob: Job? = null
+    private var lastSelectedSemesterId: String? = null
 
     init {
         retry()
     }
 
     fun retry() {
+        if ((mutableState.value as? TimetableUiState.Ready)?.busy == true) return
         observationJob?.cancel()
         mutableState.value = TimetableUiState.Loading
         observationJob = scope.launch {
@@ -61,8 +63,10 @@ class TimetableViewModel(
                     Triple(terms, subjects, rows)
                 }.collect { (terms, subjects, rows) ->
                     val previous = mutableState.value as? TimetableUiState.Ready
-                    val term = previous?.selectedSemesterId?.takeIf { id -> terms.any { it.semesterId == id } }
+                    val preferred = previous?.selectedSemesterId ?: lastSelectedSemesterId
+                    val term = preferred?.takeIf { id -> terms.any { it.semesterId == id } }
                         ?: terms.firstOrNull()?.semesterId
+                    lastSelectedSemesterId = term
                     mutableState.value = TimetableUiState.Ready(
                         terms, subjects, term, rows, previous?.busy ?: false,
                         previous?.message, previous?.mutationFailed ?: false,
@@ -78,7 +82,10 @@ class TimetableViewModel(
 
     fun selectSemester(id: String) = updateReady { current ->
         if (current.busy || current.semesters.none { it.semesterId == id }) current
-        else current.copy(selectedSemesterId = id, message = null, mutationFailed = false)
+        else {
+            lastSelectedSemesterId = id
+            current.copy(selectedSemesterId = id, message = null, mutationFailed = false)
+        }
     }
 
     fun conflictWarning(draft: ClassSessionDraft, editingId: String? = null): String? {
@@ -122,7 +129,14 @@ class TimetableViewModel(
             updateReady { it.copy(message = warning, mutationFailed = true) }
             return
         }
-        mutate("Đã lưu ca học", onSaved) { timetable.save(uid, normalized, editingId) }
+        val courseTitle = (mutableState.value as? TimetableUiState.Ready)
+            ?.courses
+            ?.firstOrNull { it.courseId == normalized.courseId }
+            ?.name
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: "Lịch học"
+        mutate("Đã lưu ca học", onSaved) { timetable.save(uid, normalized, editingId, courseTitle) }
     }
 
     fun delete(sessionId: String, onDeleted: () -> Unit) =

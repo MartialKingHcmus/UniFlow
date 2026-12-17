@@ -10,12 +10,13 @@ import vn.hcmus.uniflow.feature.academic.domain.model.TimetableSnapshot
 import vn.hcmus.uniflow.feature.academic.domain.usecase.DetectScheduleConflict
 
 object FirestoreClassSessionMapper {
-    fun toData(id: String, draft: ClassSessionDraft): Map<String, Any> {
+    fun toData(id: String, draft: ClassSessionDraft, title: String = "Lịch học"): Map<String, Any> {
         require(DetectScheduleConflict.validate(draft) == null)
         val first = checkNotNull(DetectScheduleConflict.firstOccurrence(draft))
+        val safeTitle = title.trim().ifEmpty { "Lịch học" }
         return mapOf(
             "type" to "CLASS",
-            "title" to "Lịch học",
+            "title" to safeTitle,
             "startAt" to Timestamp(Date(first.startEpochMs)),
             "endAt" to Timestamp(Date(first.endEpochMs)),
             "timezone" to draft.timezone,
