@@ -109,6 +109,20 @@ object DetectScheduleConflict {
     fun legacyOccursInWeek(interval: ClassInterval, timezone: String, anchorIsoDate: String): Boolean =
         weekDays(anchorIsoDate).any { legacyOccursOn(interval, timezone, it) }
 
+    fun legacyOccursOnWeekday(interval: ClassInterval, timezone: String, weekday: Int): Boolean {
+        if (weekday !in 1..7 || interval.endEpochMs <= interval.startEpochMs || !isKnownTimezone(timezone)) return false
+        val startDay = legacyDateInZone(interval.startEpochMs, timezone)
+        val endDay = legacyDateInZone(interval.endEpochMs - 1L, timezone)
+        var day: String? = startDay
+        repeat(7) {
+            val current = day ?: return false
+            if (current > endDay) return false
+            if (weekdayOf(current) == weekday) return true
+            day = shiftDays(current, 1)
+        }
+        return false
+    }
+
     private fun overlaps(first: Sequence<ClassInterval>, second: Sequence<ClassInterval>): Boolean {
         val left = first.iterator()
         val right = second.iterator()

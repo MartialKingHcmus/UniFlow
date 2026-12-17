@@ -49,7 +49,123 @@ import vn.hcmus.uniflow.feature.academic.domain.usecase.DetectScheduleConflict
 private val weekdays = listOf("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
 private val shortWeekdays = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
 
-private enum class TimetableViewMode { ALL, WEEK, DAY }
+internal enum class TimetableViewMode { ALL, WEEK, DAY }
+
+internal data class TimetableDisplayState(
+    val allClasses: List<ClassSession> = emptyList(),
+    val weekDays: List<String> = emptyList(),
+    val weekClassesByDay: Map<String, List<ClassSession>> = emptyMap(),
+    val dayClasses: List<ClassSession> = emptyList(),
+    val visibleLegacy: List<LegacyClassInterval> = emptyList(),
+    val emptyMessage: String? = null,
+) {
+    val showLegacySection: Boolean get() = visibleLegacy.isNotEmpty()
+    val showEmptyState: Boolean get() = emptyMessage != null
+    val hasWeekClasses: Boolean get() = weekClassesByDay.values.any { it.isNotEmpty() }
+}
+
+internal fun buildTimetableDisplayState(
+    classes: List<ClassSession>,
+    legacy: List<LegacyClassInterval>,
+    selectedSemesterId: String?,
+    viewMode: TimetableViewMode,
+    anchorDate: String,
+    filterWeekday: Int,
+): TimetableDisplayState {
+    val normalizedWeekday = filterWeekday.takeIf { it in 1..7 } ?: 0
+    val semesterClasses = if (selectedSemesterId == null) {
+        emptyList()
+    } else {
+        classes.filter { it.schedule.semesterId == selectedSemesterId }
+    }
+    val weekDays = if (selectedSemesterId != null && viewMode == TimetableViewMode.WEEK) {
+        DetectScheduleConflict.weekDays(anchorDate)
+    } else {
+        emptyList()
+    }
+    val visibleLegacy = legacy.asSequence()
+        .distinctBy { it.id }
+        .filter { row ->
+            row.interval.endEpochMs > row.interval.startEpochMs &&
+                DetectScheduleConflict.isKnownTimezone(row.timezone) &&
+                (selectedSemesterId == null || row.semesterId == null || row.semesterId == selectedSemesterId) &&
+                when {
+                    selectedSemesterId == null -> true
+                    viewMode == TimetableViewMode.ALL -> normalizedWeekday == 0 ||
+                        DetectScheduleConflict.legacyOccursOnWeekday(row.interval, row.timezone, normalizedWeekday)
+                    viewMode == TimetableViewMode.WEEK -> weekDays.any {
+                        DetectScheduleConflict.legacyOccursOn(row.interval, row.timezone, it)
+                    }
+                    else -> DetectScheduleConflict.legacyOccursOn(row.interval, row.timezone, anchorDate)
+                }
+        }
+        .toList()
+
+    if (selectedSemesterId == null) {
+        return TimetableDisplayState(visibleLegacy = visibleLegacy)
+    }
+
+    return when (viewMode) {
+        TimetableViewMode.ALL -> {
+            val filtered = semesterClasses.filter {
+                normalizedWeekday == 0 || it.schedule.weekday == normalizedWeekday
+            }
+            val empty = if (filtered.isEmpty() && visibleLegacy.isEmpty()) {
+                if (normalizedWeekday == 0) {
+                    "Chưa có ca học nào trong học kỳ này."
+                } else {
+                    "Không có ca học vào ${weekdays[normalizedWeekday - 1]}."
+                }
+            } else {
+                null
+            }
+            TimetableDisplayState(
+                allClasses = filtered,
+                visibleLegacy = visibleLegacy,
+                emptyMessage = empty,
+            )
+        }
+
+        TimetableViewMode.WEEK -> {
+            if (weekDays.size != 7) {
+                return TimetableDisplayState(visibleLegacy = visibleLegacy)
+            }
+            val byDay = weekDays.associateWith { day ->
+                semesterClasses
+                    .filter { DetectScheduleConflict.occursOn(it.schedule, day) }
+                    .sortedBy { it.schedule.startMinute }
+            }
+            val hasClasses = byDay.values.any { it.isNotEmpty() }
+            val empty = if (!hasClasses && visibleLegacy.isEmpty()) {
+                "Không có ca học trong tuần ${weekDays.first()} → ${weekDays.last()}."
+            } else {
+                null
+            }
+            TimetableDisplayState(
+                weekDays = weekDays,
+                weekClassesByDay = byDay,
+                visibleLegacy = visibleLegacy,
+                emptyMessage = empty,
+            )
+        }
+
+        TimetableViewMode.DAY -> {
+            val dayList = semesterClasses
+                .filter { DetectScheduleConflict.occursOn(it.schedule, anchorDate) }
+                .sortedBy { it.schedule.startMinute }
+            val empty = if (dayList.isEmpty() && visibleLegacy.isEmpty()) {
+                "Không có ca học trong ngày $anchorDate."
+            } else {
+                null
+            }
+            TimetableDisplayState(
+                dayClasses = dayList,
+                visibleLegacy = visibleLegacy,
+                emptyMessage = empty,
+            )
+        }
+    }
+}
 
 @Composable
 fun TimetableScreen(viewModel: TimetableViewModel) {
@@ -129,10 +245,15 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
         }) { Text("Thêm ca học") }
     }
 
-    val semesterClasses = if (term == null) {
-        emptyList()
-    } else {
-        state.timetable.classes.filter { it.schedule.semesterId == term }
+    val display = remember(state.timetable.classes, state.timetable.legacy, term, viewMode, anchorDate, filterWeekday) {
+        buildTimetableDisplayState(
+            classes = state.timetable.classes,
+            legacy = state.timetable.legacy,
+            selectedSemesterId = term,
+            viewMode = viewMode,
+            anchorDate = anchorDate,
+            filterWeekday = filterWeekday,
+        )
     }
 
     if (term != null) {
@@ -175,16 +296,11 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                         filterWeekday = it.toInt()
                     }
                 }
-                val classes = semesterClasses.filter { filterWeekday == 0 || it.schedule.weekday == filterWeekday }
-                if (classes.isEmpty()) {
-                    val emptyText = if (filterWeekday == 0) {
-                        "Chưa có ca học nào trong học kỳ này."
-                    } else {
-                        "Không có ca học vào ${weekdays[filterWeekday - 1]}."
-                    }
-                    Text(emptyText)
+                val emptyMessage = display.emptyMessage
+                if (emptyMessage != null) {
+                    Text(emptyMessage)
                 }
-                for (session in classes) key(session.id) {
+                for (session in display.allClasses) key(session.id) {
                     ClassSessionCard(
                         session = session,
                         courseName = courseNameById[session.schedule.courseId] ?: session.schedule.courseId,
@@ -208,7 +324,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
             }
 
             TimetableViewMode.WEEK -> {
-                val weekDays = DetectScheduleConflict.weekDays(anchorDate)
+                val weekDays = display.weekDays
                 if (weekDays.size == 7) {
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -242,7 +358,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         weekDays.forEachIndexed { index, day ->
-                            val count = semesterClasses.count { DetectScheduleConflict.occursOn(it.schedule, day) }
+                            val count = display.weekClassesByDay[day].orEmpty().size
                             val suffix = if (count > 0) " ($count)" else ""
                             FilterChip(
                                 selected = day == anchorDate,
@@ -255,14 +371,12 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                             )
                         }
                     }
-                    val anyInWeek = semesterClasses.any { DetectScheduleConflict.occursInWeek(it.schedule, anchorDate) }
-                    if (!anyInWeek) {
-                        Text("Không có ca học trong tuần ${weekDays.first()} → ${weekDays.last()}.")
-                    } else {
+                    val emptyMessage = display.emptyMessage
+                    if (emptyMessage != null) {
+                        Text(emptyMessage)
+                    } else if (display.hasWeekClasses) {
                         weekDays.forEachIndexed { index, day ->
-                            val dayClasses = semesterClasses
-                                .filter { DetectScheduleConflict.occursOn(it.schedule, day) }
-                                .sortedBy { it.schedule.startMinute }
+                            val dayClasses = display.weekClassesByDay[day].orEmpty()
                             if (dayClasses.isNotEmpty()) {
                                 Text(
                                     "${weekdays[index]} · $day",
@@ -338,13 +452,11 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                 if (trimmedDateInput.isNotEmpty() && !dateInputValid) {
                     Text("Ngày lọc không hợp lệ", color = MaterialTheme.colorScheme.error)
                 } else {
-                    val dayClasses = semesterClasses
-                        .filter { DetectScheduleConflict.occursOn(it.schedule, anchorDate) }
-                        .sortedBy { it.schedule.startMinute }
-                    if (dayClasses.isEmpty()) {
-                        Text("Không có ca học trong ngày $anchorDate.")
+                    val emptyMessage = display.emptyMessage
+                    if (emptyMessage != null) {
+                        Text(emptyMessage)
                     } else {
-                        for (session in dayClasses) key("$anchorDate:${session.id}") {
+                        for (session in display.dayClasses) key("$anchorDate:${session.id}") {
                             ClassSessionCard(
                                 session = session,
                                 courseName = courseNameById[session.schedule.courseId] ?: session.schedule.courseId,
@@ -371,19 +483,10 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
         }
     }
 
-    val visibleLegacy = state.timetable.legacy.filter { row ->
-        val matchesSemester = term == null || row.semesterId == null || row.semesterId == term
-        val matchesRange = when {
-            term == null || viewMode == TimetableViewMode.ALL -> true
-            viewMode == TimetableViewMode.WEEK -> DetectScheduleConflict.legacyOccursInWeek(row.interval, row.timezone, anchorDate)
-            else -> DetectScheduleConflict.legacyOccursOn(row.interval, row.timezone, anchorDate)
-        }
-        matchesSemester && matchesRange
-    }
-    if (visibleLegacy.isNotEmpty()) {
+    if (display.showLegacySection) {
         HorizontalDivider()
         Text("Lịch cũ · chỉ xem", style = MaterialTheme.typography.titleMedium)
-        for (row in visibleLegacy) key(row.id) {
+        for (row in display.visibleLegacy) key(row.id) {
             val format = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
                 timeZone = TimeZone.getTimeZone(row.timezone)
             }
