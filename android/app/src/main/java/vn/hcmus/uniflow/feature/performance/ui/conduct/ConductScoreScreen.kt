@@ -1,10 +1,5 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
-import vn.hcmus.uniflow.core.settings.*
-import vn.hcmus.uniflow.R
-import androidx.compose.ui.platform.LocalResources
-import vn.hcmus.uniflow.core.ui.resolve
-import vn.hcmus.uniflow.feature.performance.ui.localizedLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,8 +42,6 @@ import androidx.compose.ui.unit.dp
 fun ConductScoreScreen(
     viewModel: ConductViewModel = remember { ConductViewModel() }
 ) {
-    val strings = LocalResources.current
-    val layout = LocalUserSettings.current
     DisposableEffect(viewModel) {
         onDispose { viewModel.dispose() }
     }
@@ -62,10 +55,9 @@ fun ConductScoreScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                expandedHeight = if (layout.density == DisplayDensity.COMPACT) 48.dp else 56.dp,
                 title = {
                     Text(
-                        text = strings.getString(R.string.perf_conduct_title),
+                        text = "Điểm rèn luyện",
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -93,7 +85,7 @@ fun ConductScoreScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = currentState.message.resolve(),
+                        text = currentState.message,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -103,7 +95,7 @@ fun ConductScoreScreen(
                             viewModel.saveSelfAssessment("HK1_2027_2028", "30", "26", "28")
                         }
                     ) {
-                        Text(strings.getString(R.string.perf_conduct_sample))
+                        Text("Tạo phiếu rèn luyện mẫu")
                     }
                 }
             }
@@ -117,13 +109,13 @@ fun ConductScoreScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = currentState.message.resolve(),
+                        text = currentState.message,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = { viewModel.retry() }) {
-                        Text(strings.getString(R.string.common_retry))
+                        Text("Thử lại")
                     }
                 }
             }
@@ -133,14 +125,14 @@ fun ConductScoreScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                    contentPadding = PaddingValues(layout.inset),
-                    verticalArrangement = Arrangement.spacedBy(layout.gap)
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     data.feedbackMessage?.let { msg ->
                         item {
                             AssistChip(
                                 onClick = { viewModel.clearFeedback() },
-                                label = { Text(strings.getString(R.string.perf_hide_feedback, msg.resolve())) }
+                                label = { Text("$msg (Chạm để ẩn)") }
                             )
                         }
                     }
@@ -150,9 +142,9 @@ fun ConductScoreScreen(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                         ) {
-                            Column(modifier = Modifier.padding(layout.inset)) {
+                            Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
-                                    text = strings.getString(R.string.perf_self_assess),
+                                    text = "Tự đánh giá điểm rèn luyện",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -163,7 +155,7 @@ fun ConductScoreScreen(
                                         semesterInput = it
                                         viewModel.clearValidationError()
                                     },
-                                    label = { Text(strings.getString(R.string.perf_semester)) },
+                                    label = { Text("Học kỳ (VD: HK1_2027_2028)") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -175,7 +167,7 @@ fun ConductScoreScreen(
                                             studyInput = it
                                             viewModel.clearValidationError()
                                         },
-                                        label = { Text(strings.getString(R.string.perf_study)) },
+                                        label = { Text("Học tập (0-35)") },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
                                         modifier = Modifier.weight(1f)
@@ -186,7 +178,7 @@ fun ConductScoreScreen(
                                             communityInput = it
                                             viewModel.clearValidationError()
                                         },
-                                        label = { Text(strings.getString(R.string.perf_community)) },
+                                        label = { Text("Cộng đồng (0-30)") },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
                                         modifier = Modifier.weight(1f)
@@ -197,7 +189,7 @@ fun ConductScoreScreen(
                                             movementInput = it
                                             viewModel.clearValidationError()
                                         },
-                                        label = { Text(strings.getString(R.string.perf_movement)) },
+                                        label = { Text("Phong trào (0-35)") },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
                                         modifier = Modifier.weight(1f)
@@ -206,7 +198,7 @@ fun ConductScoreScreen(
                                 data.validationError?.let { err ->
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = err.resolve(),
+                                        text = err,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -222,7 +214,7 @@ fun ConductScoreScreen(
                                         )
                                     }
                                 ) {
-                                    Text(strings.getString(R.string.perf_conduct_save))
+                                    Text("Lưu điểm rèn luyện")
                                 }
                             }
                         }
@@ -233,7 +225,7 @@ fun ConductScoreScreen(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                         ) {
-                            Column(modifier = Modifier.padding(layout.inset)) {
+                            Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -245,7 +237,7 @@ fun ConductScoreScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "${record.totalScore}/100 · ${record.classification.localizedLabel()}",
+                                        text = "${record.totalScore}/100 · ${record.classification.label}",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -253,7 +245,7 @@ fun ConductScoreScreen(
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = strings.getString(R.string.perf_conduct_details, record.studyScore, record.communityScore, record.movementScore),
+                                    text = "Học tập: ${record.studyScore} · Cộng đồng: ${record.communityScore} · Phong trào: ${record.movementScore}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

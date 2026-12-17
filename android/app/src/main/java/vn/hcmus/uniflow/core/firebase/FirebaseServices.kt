@@ -7,6 +7,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import vn.hcmus.uniflow.core.model.ProjectSummaryRepository
+import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageReference
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
@@ -17,7 +19,13 @@ import vn.hcmus.uniflow.core.model.SemesterRepository
 /** Emulator is the debug default; cloud debug is an explicit Gradle opt-in. Release always uses cloud. */
 object FirebaseServices {
     private const val DEMO_PROJECT = "demo-uniflow"
+    private const val DEMO_STORAGE_BUCKET = "$DEMO_PROJECT.appspot.com"
     private lateinit var selectedApp: FirebaseApp
+    private val storage: FirebaseStorage by lazy {
+        FirebaseStorage.getInstance(selectedApp).also { service ->
+            if (usesEmulator) service.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 9199)
+        }
+    }
     lateinit var auth: FirebaseAuth
         private set
     lateinit var firestore: FirebaseFirestore
@@ -40,6 +48,7 @@ object FirebaseServices {
         selectedApp = if (usesEmulator) {
             val options = FirebaseOptions.Builder()
                 .setProjectId(DEMO_PROJECT)
+                .setStorageBucket(DEMO_STORAGE_BUCKET)
                 .setApplicationId("1:1234567890:android:0123456789abcdef")
                 .setApiKey("demo-uniflow-local-only")
                 .build()
@@ -65,6 +74,17 @@ object FirebaseServices {
         courseRepository = FirestoreCourseRepository(firestore)
         semesterRepository = FirestoreSemesterRepository(firestore)
         projectSummaryRepository = FirestoreProjectSummaries(firestore)
+    }
+
+    /** The signed-in user's document object under the personal Storage Rules path. */
+    fun personalDocumentStorageReference(documentId: String, fileName: String): StorageReference {
+        val uid = checkNotNull(authRepository.currentUid()) { "Sign in to access personal documents" }
+        require(listOf(uid, documentId, fileName).all { segment ->
+            segment.isNotBlank() && segment != "." && segment != ".." &&
+                '/' !in segment && '\\' !in segment
+        }) { "Storage UID, document ID and file name must be single path segments" }
+
+        return storage.reference.child("users/$uid/documents/$documentId/$fileName")
     }
 
     val projectId: String get() = selectedApp.options.projectId ?: error("Missing Firebase project ID")

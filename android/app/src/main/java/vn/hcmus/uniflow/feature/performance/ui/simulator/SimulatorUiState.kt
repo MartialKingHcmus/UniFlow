@@ -1,6 +1,5 @@
 package vn.hcmus.uniflow.feature.performance.ui.simulator
 
-import vn.hcmus.uniflow.core.ui.UiText
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.SimulationResult
 
@@ -17,8 +16,8 @@ data class SimulatorContent(
 
 sealed interface SimulatorUiState {
     data object Loading : SimulatorUiState
-    data class Empty(val message: UiText) : SimulatorUiState
-    data class Error(val message: UiText) : SimulatorUiState
+    data class Empty(val message: String) : SimulatorUiState
+    data class Error(val message: String) : SimulatorUiState
     data class Success(val data: SimulatorContent) : SimulatorUiState
 }
 

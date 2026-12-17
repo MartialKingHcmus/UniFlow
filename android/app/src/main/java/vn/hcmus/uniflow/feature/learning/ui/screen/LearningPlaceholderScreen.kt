@@ -8,8 +8,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import vn.hcmus.uniflow.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,20 +28,20 @@ fun LearningPlaceholderScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(R.string.learning_library_pending),
+                text = "Document Library (Screen 2.2) – sắp ra mắt",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (!courseId.isNullOrBlank()) {
                 Text(
-                    text = stringResource(R.string.learning_course_reference, courseId),
+                    text = "courseId: $courseId",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
             if (onNavigateBack != null) {
                 Button(onClick = onNavigateBack) {
-                    Text(text = stringResource(R.string.settings_back))
+                    Text(text = "Quay lại")
                 }
             }
         }
