@@ -72,29 +72,48 @@
 
 Đây là giới hạn môi trường kiểm thử cục bộ, không phải kết quả xác nhận source code có lỗi.
 
-- **Lệnh và các bước để reviewer kiểm tra lại:**
-  ```powershell
-  # 1. Unit tests, debug APK & lint (PowerShell 5.1)
-  $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-  $env:ANDROID_HOME = 'E:\Android\Sdk'
-  $env:GRADLE_OPTS = '-Xmx256m'
-  $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-  Set-Location .\android
-  .\gradlew.bat testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug --no-daemon --no-configuration-cache --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process' --console=plain
+- **Lệnh và các bước để reviewer kiểm tra lại (PowerShell 5.1):**
+  - **Bước 1 – Unit tests, debug APK & lint** *(mở PowerShell bên trong repository/worktree)*:
+    ```powershell
+    $repoRoot = (git rev-parse --show-toplevel).Trim()
+    $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+    $env:ANDROID_HOME = 'E:\Android\Sdk'
+    $env:GRADLE_OPTS = '-Xmx256m'
+    $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
-  # 2. Firebase Emulator Rules smoke + seed
-  firebase emulators:start --config firebase/firebase.json --only auth,firestore --project demo-uniflow
-  node firebase/tests/emulator-smoke.mjs
-  node firebase/tests/emulator-smoke.mjs --seed
+    Set-Location (Join-Path $repoRoot 'android')
+    .\gradlew.bat testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug --no-daemon --no-configuration-cache --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process' --console=plain
 
-  # 3. Instrumentation test (cần AVD đang chạy kết nối tới Emulator 10.0.2.2)
-  adb install -r -t android/app/build/outputs/apk/debug/app-debug.apk
-  adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-  adb shell am instrument -w -e class vn.hcmus.uniflow.feature.academic.FirestoreTimetableInstrumentedTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner
-
-  # 4. Kiểm tra tài liệu tĩnh
-  python -X utf8 scripts/verify_site.py
-  ```
+    # Trở về repository root trước khi chạy các lệnh dùng đường dẫn tương đối
+    Set-Location $repoRoot
+    ```
+  - **Bước 2 – Firebase Auth/Firestore Emulator (tách 2 terminal):**
+    - *Terminal A* — khởi chạy và giữ Emulator đang chạy:
+      ```powershell
+      $repoRoot = (git rev-parse --show-toplevel).Trim()
+      Set-Location $repoRoot
+      # Đảm bảo JAVA_HOME trỏ JDK 21 (ví dụ JBR 21) nếu java mặc định không tương thích Emulator
+      firebase emulators:start --config firebase/firebase.json --only auth,firestore --project demo-uniflow
+      ```
+    - *Terminal B* — chạy smoke test và seed dữ liệu demo từ repository root (khi Terminal A đã sẵn sàng):
+      ```powershell
+      $repoRoot = (git rev-parse --show-toplevel).Trim()
+      Set-Location $repoRoot
+      node firebase/tests/emulator-smoke.mjs
+      node firebase/tests/emulator-smoke.mjs --seed
+      ```
+  - **Bước 3 – Instrumentation test từ repository root** *(chạy trên Terminal B khi Emulator đang chạy và AVD kết nối tới `10.0.2.2`)*:
+    ```powershell
+    Set-Location $repoRoot
+    adb install -r -t android/app/build/outputs/apk/debug/app-debug.apk
+    adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    adb shell am instrument -w -e class vn.hcmus.uniflow.feature.academic.FirestoreTimetableInstrumentedTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner
+    ```
+  - **Bước 4 – Kiểm tra tài liệu tĩnh từ repository root:**
+    ```powershell
+    Set-Location $repoRoot
+    python -X utf8 scripts/verify_site.py
+    ```
 
 ## Minh chứng
 
