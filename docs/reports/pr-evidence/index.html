@@ -82,7 +82,15 @@
     <!-- Thành viên chỉ sửa section của mình. Mẫu article nằm trong docs/development/PR_UI_EVIDENCE.md. -->
     <section class="member" id="tv1" aria-labelledby="tv1-title">
       <h2 id="tv1-title">TV1 · Võ Minh Khoa · Academic Planner</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv1-f102-f107-status">
+        <h3>Màn 1.2 · Thời khóa biểu &amp; Kiểm tra trùng lịch · UI evidence: NOT VERIFIED</h3>
+        <dl class="details">
+          <div><dt>Tính năng</dt><dd>F1.02 · Timetable Management, F1.07 · Schedule Conflict Detection (Màn hình 1.2)</dd></div>
+          <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv1-timetable-conflict-p0</code>, base <code>origin/develop</code> (<code>e3d851e</code>), merge <code>5a8d732</code>, code commits <code>83ac1b4</code> + <code>fce5405</code>, <code>fb717f5</code>, <code>c60d5c2</code> (commit tài liệu này không thay đổi mã Android).</dd></div>
+          <div><dt>Trạng thái kiểm chứng</dt><dd><strong>Build / Unit test / Lint / Emulator / Instrumentation: NOT RUN; UI evidence: NOT VERIFIED.</strong> Nguyên nhân: môi trường máy hiện thiếu <code>ANDROID_HOME</code> hợp lệ, <code>java</code> mặc định <code>1.8.0_513</code>, và lỗi JVM cấp phát native memory <code>malloc</code> (<code>android/hs_err_pid30008.log</code>). Tech Lead tạm hoãn khôi phục môi trường; không tái sử dụng ảnh cũ 03/12/2026 và không tạo ảnh giả.</dd></div>
+          <div><dt>Kế hoạch chụp minh chứng (sau khi khôi phục môi trường)</dt><dd>Build debug từ HEAD và chạy trên Emulator <code>demo-uniflow</code> (Auth + Firestore, seed <code>node firebase/tests/emulator-smoke.mjs --seed</code>), chụp và lưu 8 ảnh vào <code>docs/reports/pr-evidence/images/tv1/</code>: <code>f102-main.png</code>, <code>f102-empty.png</code>, <code>f102-create-success.png</code>, <code>f102-detail-edit.png</code>, <code>f102-delete-confirm.png</code>, <code>f102-validation-error.png</code>, <code>f107-conflict-warning.png</code>, <code>f102-reopen-persisted.png</code>; kiểm tra đọc semester/course từ TV4 và cách ly tài khoản A/B.</dd></div>
+        </dl>
+      </article>
     </section>
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">
