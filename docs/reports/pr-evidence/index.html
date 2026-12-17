@@ -152,10 +152,10 @@
           <h3>Màn hình 2.2 · Thư viện theo môn</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F2.02</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>207a1ce</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
             <div><dt>Các bước</dt><dd>Mở Learning, chọn CSC13009, quay lại rồi mở CSC13002.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Mỗi môn chỉ hiển thị tài liệu READY của người dùng hiện tại thuộc môn đó.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>CSC13009 có 5 tài liệu, gồm Chuong_01_Jetpack_Compose.pdf. CSC13002 có Clean_Architecture_Slide.pdf. Hai tệp không xuất hiện chéo giữa hai môn.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mỗi môn chỉ hiển thị tài liệu READY của người dùng hiện tại thuộc môn đó, thanh lọc hiển thị đủ 4 chip không bị cắt chữ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>CSC13009 có 5 tài liệu READY (gồm Chuong_01_Jetpack_Compose.pdf), đủ 4 chip lọc (Tất cả, PDF, Ảnh, Văn bản) và nút sắp xếp riêng hàng; không trộn chéo tài liệu giữa các môn.</dd></div>
           </dl>
         </div>
       </article>
@@ -170,7 +170,7 @@
           <h3>Màn hình 2.2 · Tìm theo tên tài liệu</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F2.02</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>207a1ce</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
             <div><dt>Các bước</dt><dd>Trong CSC13009, nhập <code>stateflow</code> rồi ẩn bàn phím.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Tìm theo tên không phân biệt chữ hoa và chữ thường.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>Chỉ còn Ghi_chu_StateFlow_Coroutines.txt.</dd></div>
@@ -188,10 +188,10 @@
           <h3>Màn hình 2.2 · Tải tệp TXT lên bộ nhớ đệm</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F2.03</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>207a1ce</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
-            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, mở Downloads và chọn <code>uniflow-demo-upload.txt</code> (50 byte).</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, chọn <code>uniflow-demo-upload.txt</code> (49 byte).</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Sau khi sao chép vào cache, tệp xuất hiện trong danh sách READY.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt trong thư viện. Không gửi tệp lên Firebase Storage.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt (49 B) ở đầu thư viện READY. Không gửi tệp lên Firebase Storage.</dd></div>
           </dl>
         </div>
       </article>
@@ -206,7 +206,7 @@
           <h3>Màn hình 2.2 · Từ chối tệp quá lớn</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F2.03</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>207a1ce</code> · Android 16 (AVD API 36), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
             <div><dt>Các bước</dt><dd>Chọn Tải lên rồi chọn <code>uniflow-oversize.txt</code> (20 MiB).</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Chỉ nhận tệp nhỏ hơn 20 MiB. Từ chối tệp đúng 20 MiB và giữ nguyên danh sách.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>Ứng dụng báo “Dung lượng tệp phải nhỏ hơn 20 MiB.” Tệp 20 MiB không xuất hiện trong danh sách và tệp TXT hợp lệ vẫn còn.</dd></div>
@@ -224,14 +224,14 @@
           <h3>Màn hình 2.2 · Chuyển tài khoản</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>F2.02 và F2.03 · Cách ly tài liệu theo UID</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>207a1ce</code> · Android 16 (AVD API 36), Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
             <div><dt>Các bước</dt><dd>Đăng nhập A, tải <code>uniflow-demo-upload.txt</code> vào CSC13009, đăng xuất rồi đăng nhập B. Mở lại CSC13009 mà không xóa cache.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>B chỉ thấy dữ liệu của B và các tệp mẫu.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>Danh sách của B có 5 tệp mẫu, không có tệp A vừa tải lên. <code>LearningIsolationTest</code> kiểm tra riêng việc B không đọc hoặc xóa được cache của A, kể cả khi hai tài liệu trùng mã.</dd></div>
           </dl>
         </div>
       </article>
-      <p>Kiểm tra <code>207a1ce</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --no-daemon --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning). Lint có 0 lỗi và 11 cảnh báo ngoài Learning. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
+      <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
