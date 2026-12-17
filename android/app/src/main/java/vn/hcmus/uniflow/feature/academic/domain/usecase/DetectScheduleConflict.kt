@@ -99,7 +99,7 @@ object DetectScheduleConflict {
         formatDateInZone(epochMs, timezone, fallback = utc)
 
     fun legacyOccursOn(interval: ClassInterval, timezone: String, day: String): Boolean {
-        if (interval.endEpochMs <= interval.startEpochMs) return false
+        if (interval.endEpochMs <= interval.startEpochMs || !isKnownTimezone(timezone)) return false
         if (date(day) == null) return false
         val startDay = legacyDateInZone(interval.startEpochMs, timezone)
         val endDay = legacyDateInZone(interval.endEpochMs - 1L, timezone)

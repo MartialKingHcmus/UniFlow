@@ -55,6 +55,7 @@ internal data class TimetableDisplayState(
     val allClasses: List<ClassSession> = emptyList(),
     val weekDays: List<String> = emptyList(),
     val weekClassesByDay: Map<String, List<ClassSession>> = emptyMap(),
+    val weekLegacyByDay: Map<String, List<LegacyClassInterval>> = emptyMap(),
     val dayClasses: List<ClassSession> = emptyList(),
     val visibleLegacy: List<LegacyClassInterval> = emptyList(),
     val emptyMessage: String? = null,
@@ -62,6 +63,9 @@ internal data class TimetableDisplayState(
     val showLegacySection: Boolean get() = visibleLegacy.isNotEmpty()
     val showEmptyState: Boolean get() = emptyMessage != null
     val hasWeekClasses: Boolean get() = weekClassesByDay.values.any { it.isNotEmpty() }
+
+    fun dayScheduleCount(day: String): Int =
+        weekClassesByDay[day].orEmpty().size + weekLegacyByDay[day].orEmpty().size
 }
 
 internal fun buildTimetableDisplayState(
@@ -76,7 +80,7 @@ internal fun buildTimetableDisplayState(
     val semesterClasses = if (selectedSemesterId == null) {
         emptyList()
     } else {
-        classes.filter { it.schedule.semesterId == selectedSemesterId }
+        classes.filter { it.schedule.semesterId == selectedSemesterId }.distinctBy { it.id }
     }
     val weekDays = if (selectedSemesterId != null && viewMode == TimetableViewMode.WEEK) {
         DetectScheduleConflict.weekDays(anchorDate)
@@ -135,6 +139,9 @@ internal fun buildTimetableDisplayState(
                     .filter { DetectScheduleConflict.occursOn(it.schedule, day) }
                     .sortedBy { it.schedule.startMinute }
             }
+            val legacyByDay = weekDays.associateWith { day ->
+                visibleLegacy.filter { DetectScheduleConflict.legacyOccursOn(it.interval, it.timezone, day) }
+            }
             val hasClasses = byDay.values.any { it.isNotEmpty() }
             val empty = if (!hasClasses && visibleLegacy.isEmpty()) {
                 "Không có ca học trong tuần ${weekDays.first()} → ${weekDays.last()}."
@@ -144,6 +151,7 @@ internal fun buildTimetableDisplayState(
             TimetableDisplayState(
                 weekDays = weekDays,
                 weekClassesByDay = byDay,
+                weekLegacyByDay = legacyByDay,
                 visibleLegacy = visibleLegacy,
                 emptyMessage = empty,
             )
@@ -255,6 +263,9 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
             filterWeekday = filterWeekday,
         )
     }
+    val trimmedDateInput = dateInput.trim()
+    val dateInputValid = trimmedDateInput.isNotEmpty() && DetectScheduleConflict.weekdayOf(trimmedDateInput) != null
+    val dayDateInputInvalid = viewMode == TimetableViewMode.DAY && trimmedDateInput.isNotEmpty() && !dateInputValid
 
     if (term != null) {
         Row(
@@ -358,7 +369,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         weekDays.forEachIndexed { index, day ->
-                            val count = display.weekClassesByDay[day].orEmpty().size
+                            val count = display.dayScheduleCount(day)
                             val suffix = if (count > 0) " ($count)" else ""
                             FilterChip(
                                 selected = day == anchorDate,
@@ -433,8 +444,6 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                         }
                     }) { Text("Sau →") }
                 }
-                val trimmedDateInput = dateInput.trim()
-                val dateInputValid = trimmedDateInput.isNotEmpty() && DetectScheduleConflict.weekdayOf(trimmedDateInput) != null
                 val activeWeekday = DetectScheduleConflict.weekdayOf(anchorDate)
                 val dayHeading = if (activeWeekday != null) "${weekdays[activeWeekday - 1]} · $anchorDate" else anchorDate
                 Text(dayHeading, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -449,7 +458,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (trimmedDateInput.isNotEmpty() && !dateInputValid) {
+                if (dayDateInputInvalid) {
                     Text("Ngày lọc không hợp lệ", color = MaterialTheme.colorScheme.error)
                 } else {
                     val emptyMessage = display.emptyMessage
@@ -483,7 +492,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
         }
     }
 
-    if (display.showLegacySection) {
+    if (display.showLegacySection && !dayDateInputInvalid) {
         HorizontalDivider()
         Text("Lịch cũ · chỉ xem", style = MaterialTheme.typography.titleMedium)
         for (row in display.visibleLegacy) key(row.id) {

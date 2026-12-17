@@ -12,6 +12,7 @@ import vn.hcmus.uniflow.feature.academic.domain.model.ClassInterval
 import vn.hcmus.uniflow.feature.academic.domain.model.ClassSession
 import vn.hcmus.uniflow.feature.academic.domain.model.ClassSessionDraft
 import vn.hcmus.uniflow.feature.academic.domain.model.LegacyClassInterval
+import vn.hcmus.uniflow.feature.academic.domain.usecase.DetectScheduleConflict
 import vn.hcmus.uniflow.feature.academic.ui.timetable.TimetableViewMode
 import vn.hcmus.uniflow.feature.academic.ui.timetable.buildTimetableDisplayState
 
@@ -366,6 +367,183 @@ class TimetableDisplayStateTest {
         assertTrue(nullSemester.allClasses.isEmpty())
         assertEquals(listOf(legacyMonday), nullSemester.visibleLegacy)
         assertNull(nullSemester.emptyMessage)
+    }
+
+    @Test fun weekDayCountMatchesClassesOnly() {
+        val state = buildTimetableDisplayState(
+            classes = listOf(managedMonday),
+            legacy = emptyList(),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-16",
+            filterWeekday = 0,
+        )
+        assertEquals(1, state.dayScheduleCount("2026-12-14"))
+        for (day in state.weekDays.filter { it != "2026-12-14" }) {
+            assertEquals(0, state.dayScheduleCount(day))
+        }
+    }
+
+    @Test fun weekDayCountMatchesLegacyOnly() {
+        val state = buildTimetableDisplayState(
+            classes = emptyList(),
+            legacy = listOf(legacyMonday),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-16",
+            filterWeekday = 0,
+        )
+        assertTrue(state.showLegacySection)
+        assertFalse(state.showEmptyState)
+        assertEquals(1, state.dayScheduleCount("2026-12-14"))
+        for (day in state.weekDays.filter { it != "2026-12-14" }) {
+            assertEquals(0, state.dayScheduleCount(day))
+        }
+    }
+
+    @Test fun weekDayCountSumsClassesAndLegacy() {
+        val duplicateClass = managedMonday.copy(
+            schedule = managedMonday.schedule.copy(room = "B202"),
+        )
+        val state = buildTimetableDisplayState(
+            classes = listOf(managedMonday, duplicateClass),
+            legacy = listOf(legacyMonday),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-14",
+            filterWeekday = 0,
+        )
+        assertEquals(2, state.dayScheduleCount("2026-12-14"))
+    }
+
+    @Test fun weekDayCountDeduplicatesDuplicateLegacyIds() {
+        val duplicateLegacy = legacyMonday.copy(title = "Bản trùng bị loại")
+        val state = buildTimetableDisplayState(
+            classes = emptyList(),
+            legacy = listOf(legacyMonday, duplicateLegacy),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-14",
+            filterWeekday = 0,
+        )
+        assertEquals(1, state.visibleLegacy.size)
+        assertEquals(1, state.dayScheduleCount("2026-12-14"))
+    }
+
+    @Test fun weekDayCountExcludesLegacyOutsideDayAndWeek() {
+        val sameWeekState = buildTimetableDisplayState(
+            classes = emptyList(),
+            legacy = listOf(legacyMonday),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-16",
+            filterWeekday = 0,
+        )
+        assertEquals(0, sameWeekState.dayScheduleCount("2026-12-15"))
+
+        val nextWeekState = buildTimetableDisplayState(
+            classes = emptyList(),
+            legacy = listOf(legacyMonday),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-23",
+            filterWeekday = 0,
+        )
+        assertTrue(nextWeekState.showEmptyState)
+        assertTrue(nextWeekState.weekDays.all { nextWeekState.dayScheduleCount(it) == 0 })
+    }
+
+    @Test fun weekDayCountExcludesOtherSemesterAndInvalidLegacy() {
+        val otherSemester = legacyMonday.copy(id = "other-sem", semesterId = "sem-2")
+        val inverted = legacyMonday.copy(
+            id = "inverted",
+            interval = ClassInterval(epoch("2026-12-14 10:00"), epoch("2026-12-14 09:00")),
+        )
+        val badZone = legacyMonday.copy(id = "bad-zone", timezone = "Invalid/Zone")
+        val nullSemester = legacyMonday.copy(id = "null-sem", semesterId = null)
+
+        val state = buildTimetableDisplayState(
+            classes = emptyList(),
+            legacy = listOf(otherSemester, inverted, badZone, nullSemester),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-14",
+            filterWeekday = 0,
+        )
+        assertEquals(listOf("null-sem"), state.visibleLegacy.map { it.id })
+        assertEquals(1, state.dayScheduleCount("2026-12-14"))
+    }
+
+    @Test fun legacyOccursOnAndWeekdayRespectMidnightEndNextDayStartAndTimezone() {
+        val endsAtMidnight = ClassInterval(epoch("2026-12-14 23:00"), epoch("2026-12-15 00:00"))
+        val startsAtMidnightNextDay = ClassInterval(epoch("2026-12-15 00:00"), epoch("2026-12-15 01:30"))
+        val crossMidnight = ClassInterval(epoch("2026-12-14 23:00"), epoch("2026-12-15 01:00"))
+        val ictEarlyMonday = ClassInterval(epoch("2026-12-14 01:00"), epoch("2026-12-14 02:30"))
+
+        assertTrue(DetectScheduleConflict.legacyOccursOn(endsAtMidnight, zone, "2026-12-14"))
+        assertFalse(DetectScheduleConflict.legacyOccursOn(endsAtMidnight, zone, "2026-12-15"))
+        assertFalse(DetectScheduleConflict.legacyOccursOn(startsAtMidnightNextDay, zone, "2026-12-14"))
+        assertTrue(DetectScheduleConflict.legacyOccursOn(startsAtMidnightNextDay, zone, "2026-12-15"))
+        assertFalse(DetectScheduleConflict.legacyOccursOn(ictEarlyMonday, "Invalid/Zone", "2026-12-14"))
+        assertTrue(DetectScheduleConflict.legacyOccursOn(ictEarlyMonday, zone, "2026-12-14"))
+        assertTrue(DetectScheduleConflict.legacyOccursOn(ictEarlyMonday, "UTC", "2026-12-13"))
+        assertTrue(DetectScheduleConflict.legacyOccursOnWeekday(ictEarlyMonday, "UTC", 7))
+        assertFalse(DetectScheduleConflict.legacyOccursOnWeekday(ictEarlyMonday, "UTC", 1))
+
+        val crossRow = legacyMonday.copy(id = "cross", interval = crossMidnight)
+        val endMidnightRow = legacyMonday.copy(id = "end-midnight", interval = endsAtMidnight)
+        val startNextDayRow = legacyMonday.copy(id = "start-next", interval = startsAtMidnightNextDay)
+        val weekState = buildTimetableDisplayState(
+            classes = emptyList(),
+            legacy = listOf(crossRow, endMidnightRow, startNextDayRow),
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-14",
+            filterWeekday = 0,
+        )
+        assertEquals(listOf("cross", "end-midnight", "start-next"), weekState.visibleLegacy.map { it.id })
+        assertEquals(2, weekState.dayScheduleCount("2026-12-14"))
+        assertEquals(2, weekState.dayScheduleCount("2026-12-15"))
+    }
+
+    @Test fun weekDayCountsAlwaysMatchCorrespondingDayViewTotals() {
+        val crossLegacy = legacyMonday.copy(
+            id = "cross",
+            interval = ClassInterval(epoch("2026-12-14 23:00"), epoch("2026-12-15 01:00")),
+        )
+        val otherSemester = legacyMonday.copy(id = "other-sem", semesterId = "sem-2")
+        val duplicateLegacy = legacyMonday.copy(title = "Bản trùng")
+        val wednesdayClass = managedMonday.copy(
+            id = "cls-wed",
+            schedule = managedMonday.schedule.copy(weekday = 3, repeatsWeekly = false, effectiveFrom = "2026-12-16", effectiveUntil = "2026-12-16"),
+        )
+        val allClasses = listOf(managedMonday, wednesdayClass)
+        val allLegacy = listOf(legacyMonday, duplicateLegacy, crossLegacy, otherSemester)
+
+        val weekState = buildTimetableDisplayState(
+            classes = allClasses,
+            legacy = allLegacy,
+            selectedSemesterId = "sem-1",
+            viewMode = TimetableViewMode.WEEK,
+            anchorDate = "2026-12-14",
+            filterWeekday = 0,
+        )
+        assertEquals(7, weekState.weekDays.size)
+        for (day in weekState.weekDays) {
+            val dayState = buildTimetableDisplayState(
+                classes = allClasses,
+                legacy = allLegacy,
+                selectedSemesterId = "sem-1",
+                viewMode = TimetableViewMode.DAY,
+                anchorDate = day,
+                filterWeekday = 0,
+            )
+            assertEquals(
+                "Mismatch for $day",
+                dayState.dayClasses.size + dayState.visibleLegacy.size,
+                weekState.dayScheduleCount(day),
+            )
+        }
     }
 
     private fun epoch(value: String): Long =
