@@ -129,6 +129,14 @@ if (seed) {
   await statusCheck(document(path, owner.idToken, 'PATCH', {
     ...sampleEvent, repeatsWeekly: boolean(false)
   }), 403, 'one-time CLASS with mismatched dates denied');
+  const classWithTsPath = `users/${owner.localId}/events/test-class-ts`;
+  await statusCheck(document(classWithTsPath, owner.idToken, 'PATCH', {
+    ...sampleEvent,
+    sourceId: string('test-class-ts'),
+    createdAt: timestamp('2026-12-17T00:00:00Z'),
+    updatedAt: timestamp('2026-12-17T00:00:00Z')
+  }), 200, 'CLASS event with createdAt and updatedAt allowed');
+  await statusCheck(document(classWithTsPath, owner.idToken, 'DELETE'), 200, 'owner delete classWithTs');
   await statusCheck(document(`users/${owner.localId}/events/extra-class`, owner.idToken, 'PATCH', {
     ...sampleEvent, sourceId: string('extra-class'), unexpectedField: string('nope')
   }), 403, 'CLASS event with unexpected field denied');

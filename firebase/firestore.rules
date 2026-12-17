@@ -39,8 +39,11 @@ service cloud.firestore {
         data.keys().hasOnly([
           'type', 'title', 'startAt', 'endAt', 'timezone', 'temporalKind',
           'sourceType', 'sourceId', 'semesterId', 'courseId', 'weekday',
-          'startMinute', 'endMinute', 'room', 'effectiveFrom', 'effectiveUntil', 'repeatsWeekly'
+          'startMinute', 'endMinute', 'room', 'effectiveFrom', 'effectiveUntil', 'repeatsWeekly',
+          'createdAt', 'updatedAt'
         ]) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp) &&
         (!('temporalKind' in data) || data.temporalKind == 'INTERVAL') &&
         data.sourceType == 'TIMETABLE' && data.sourceId == eventId &&
         nonBlank(data.semesterId) &&
