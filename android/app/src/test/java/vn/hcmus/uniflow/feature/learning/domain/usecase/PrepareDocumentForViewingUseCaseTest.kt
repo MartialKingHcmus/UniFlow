@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import vn.hcmus.uniflow.core.storage.fake.FakeFileRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FakeLearningFileRepository
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
@@ -45,7 +45,7 @@ class PrepareDocumentForViewingUseCaseTest {
             behaviorProvider = { behavior },
             initialDocuments = docs,
         )
-        val fileRepo = FakeFileRepository(
+        val fileRepo = FakeLearningFileRepository(
             cacheRootProvider = { tempCacheDir },
             uidProvider = { MockSession.currentUid },
             assetStreamProvider = { path ->

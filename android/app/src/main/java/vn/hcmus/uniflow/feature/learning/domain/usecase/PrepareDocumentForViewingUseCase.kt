@@ -5,9 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
 import vn.hcmus.uniflow.core.model.FileScope
-import vn.hcmus.uniflow.core.storage.FileRepository
-import vn.hcmus.uniflow.core.storage.StorageErrorCodes
-import vn.hcmus.uniflow.core.storage.StorageException
+import vn.hcmus.uniflow.feature.learning.domain.storage.LearningFileRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.StorageErrorCodes
+import vn.hcmus.uniflow.feature.learning.domain.storage.StorageException
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentItem
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentStatus
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
@@ -26,7 +26,7 @@ data class PreparedDocument(
 
 class PrepareDocumentForViewingUseCase(
     private val documentRepository: DocumentRepository,
-    private val fileRepository: FileRepository,
+    private val fileRepository: LearningFileRepository,
     private val pdfPageCountProvider: suspend (File) -> Result<Int>,
     private val maxTextBytes: Int = ViewerLimits.MAX_TEXT_PREVIEW_BYTES,
 ) {

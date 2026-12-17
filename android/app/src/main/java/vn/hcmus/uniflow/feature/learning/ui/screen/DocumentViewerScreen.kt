@@ -81,19 +81,15 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.DocumentViewerViewModel
 
 @Composable
 fun DocumentViewerRoute(
+    container: LearningContainer,
     documentId: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: DocumentViewerViewModel = viewModel(
+        key = "document_viewer:${container.ownerUid}:$documentId",
+        factory = container.provideDocumentViewerViewModelFactory(documentId),
+    ),
 ) {
-    val context = LocalContext.current
-    remember(context) {
-        LearningContainer.configureContext(context)
-        true
-    }
-    val viewModel: DocumentViewerViewModel = viewModel(
-        key = "document_viewer_$documentId",
-        factory = LearningContainer.provideDocumentViewerViewModelFactory(documentId),
-    )
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

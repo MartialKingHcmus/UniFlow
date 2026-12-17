@@ -1,4 +1,4 @@
-package vn.hcmus.uniflow.core.storage
+package vn.hcmus.uniflow.feature.learning.domain.storage
 
 sealed interface UploadState {
     data object Idle : UploadState
