@@ -16,7 +16,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import vn.hcmus.uniflow.core.designsystem.AppCard
+import vn.hcmus.uniflow.core.designsystem.AppSpacing
+import vn.hcmus.uniflow.core.designsystem.AppTabItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import vn.hcmus.uniflow.feature.career.domain.model.AchievementType
 import vn.hcmus.uniflow.feature.career.ui.component.CareerEmptyView
@@ -57,15 +60,11 @@ fun PortfolioScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             items(PortfolioTab.entries) { tab ->
-                FilterChip(
-                    selected = selectedTab == tab,
-                    onClick = { viewModel.selectTab(tab) },
-                    label = { Text(tab.label) }
-                )
+                AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
             }
         }
 
@@ -86,8 +85,8 @@ fun PortfolioScreen(
             is PortfolioUiState.Success -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(AppSpacing.content),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                 ) {
                     current.feedbackMessage?.let { msg ->
                         item { CareerInfoBanner(title = "Thông báo", message = msg) }
@@ -98,12 +97,15 @@ fun PortfolioScreen(
                             item {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                                 ) {
                                     Text(
                                         text = "Dự án Portfolio (F5.15)",
+                                        modifier = Modifier.weight(1f),
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Button(onClick = { showAddProjectDialog = true }) {
                                         Text("+ Thêm dự án")
@@ -113,12 +115,14 @@ fun PortfolioScreen(
 
                             if (current.availableTeamProjects.isNotEmpty()) {
                                 item {
-                                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                    AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(12.dp)) {
                                             Text(
                                                 text = "Dự án nhóm từ TV3 (ProjectSummaryRepository)",
                                                 style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Spacer(modifier = Modifier.height(6.dp))
                                             current.availableTeamProjects.forEach { proj ->
@@ -152,7 +156,7 @@ fun PortfolioScreen(
                                 }
                             } else {
                                 items(current.portfolioItems, key = { it.id }) { item ->
-                                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                    AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 CareerTagChip(if (item.isPublic) "Công khai" else "Riêng tư")
@@ -238,7 +242,7 @@ fun PortfolioScreen(
                                 }
                             } else {
                                 items(current.certificates, key = { it.id }) { cert ->
-                                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                    AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
                                             CareerTagChip(cert.type.name)
                                             Spacer(modifier = Modifier.height(6.dp))

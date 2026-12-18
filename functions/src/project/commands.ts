@@ -141,6 +141,8 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
           const assigned = await tx.get(projectRef.collection("tasks").where("assigneeUid", "==", target).limit(1));
           if (!assigned.empty) throw new HttpsError("failed-precondition", "Reassign this member's tasks before removing them");
           tx.delete(memberRef(target)); tx.delete(userRef(target));
+          tx.delete(projectRef.collection("availability").doc(target));
+          tx.delete(projectRef.collection("capacity").doc(target));
         }
         break;
       }
@@ -151,9 +153,13 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
         const old = previous.data();
         if (!old && payload.version != null && payload.version !== 0) missing();
         if (old) revision(payload, old);
+        if (old?.reviewRequired && old.status === "REVIEW") throw new HttpsError("failed-precondition", "Review the pending submission before editing or deleting this task");
         if (!manager && (!old || old.assigneeUid !== uid || action === "deleteTask")) denied();
         if (action === "deleteTask") {
           if (!old) missing();
+          const resources = await tx.get(projectRef.collection("resources").where("taskId", "==", taskId).limit(1));
+          const deliverables = await tx.get(projectRef.collection("deliverables").where("taskId", "==", taskId).limit(1));
+          check(resources.empty && deliverables.empty, "Unlink resources and final checklist items before deleting this task");
           tx.delete(ref);
         } else {
           let next: DocumentData;
@@ -174,6 +180,14 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
               priority: payload.priority, estimatedHours: payload.estimatedHours, checklist: checklist(payload.checklist), status: payload.status };
           }
           check(statuses.includes(next.status), "Invalid task status");
+          if (old?.reviewRequired) {
+            if (old.status === "DONE" && next.status !== "DONE" && !manager) denied("Only a project leader may reopen reviewed work");
+            check(next.status !== "DONE" || old.status === "DONE", "Approve the current submission through review first");
+            check(next.status !== "REVIEW" || old.status === "REVIEW", "Submit a new version for review");
+            check(old.status !== "REVIEW" || next.status === "REVIEW", "Review the pending submission first");
+            next.reviewRequired = true;
+            next.latestSubmissionId = old.latestSubmissionId;
+          }
           next.completedAt = next.status === "DONE" ? (old?.status === "DONE" ? old.completedAt : now) : null;
           next.createdAt = old?.createdAt ?? now;
           next.updatedAt = now; next.version = (old?.version ?? 0) + 1;

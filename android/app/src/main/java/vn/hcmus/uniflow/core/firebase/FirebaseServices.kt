@@ -99,6 +99,12 @@ object FirebaseServices {
         return storage.reference.child("users/$uid/documents/$documentId/$fileName")
     }
 
+    fun currentUserAvatarStorageReference(): StorageReference {
+        val uid = checkNotNull(authRepository.currentUid()) { "Sign in to update your avatar" }
+        require(uid.isNotBlank() && '/' !in uid && '\\' !in uid) { "Invalid user ID" }
+        return storage.reference.child("users/$uid/profile/avatar")
+    }
+
     val projectId: String get() = selectedApp.options.projectId ?: error("Missing Firebase project ID")
     val usesEmulator: Boolean get() = BuildConfig.USE_FIREBASE_EMULATORS
 }

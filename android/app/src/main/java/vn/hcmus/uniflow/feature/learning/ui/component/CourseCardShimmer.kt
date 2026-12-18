@@ -16,8 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ElevatedCard
+import vn.hcmus.uniflow.core.designsystem.AppCard
 import androidx.compose.material3.MaterialTheme
+import vn.hcmus.uniflow.core.settings.LocalUserSettings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -32,16 +33,12 @@ import androidx.compose.ui.unit.dp
 fun CourseCardShimmer(
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "course_card_shimmer")
-    val translateAnim by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 600f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shimmer_offset",
-    )
+    val translateAnim = if (LocalUserSettings.current.reduceMotion) 0f else {
+        val transition = rememberInfiniteTransition(label = "course_card_shimmer")
+        val offset by transition.animateFloat(initialValue = 0f, targetValue = 600f,
+            animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart), label = "shimmer_offset")
+        offset
+    }
 
     val shimmerBrush = Brush.linearGradient(
         colors = listOf(
@@ -53,7 +50,7 @@ fun CourseCardShimmer(
         end = Offset(translateAnim, 200f),
     )
 
-    ElevatedCard(
+    AppCard(
         modifier = modifier
             .fillMaxWidth()
             .semantics { contentDescription = "Đang tải thông tin môn học" },

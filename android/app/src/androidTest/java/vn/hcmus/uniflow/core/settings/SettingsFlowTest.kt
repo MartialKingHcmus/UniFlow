@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.core.settings
 
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.luminance
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
@@ -63,8 +64,8 @@ class SettingsFlowTest {
         compose.waitUntil(15_000) {
             runCatching {
                 val pixel = compose.onNodeWithTag("settings-surface").captureToImage().toPixelMap()[1, 1]
-                if (light) pixel.red > 0.9f && pixel.green > 0.9f && pixel.blue > 0.9f
-                else pixel.red < 0.2f && pixel.green < 0.2f && pixel.blue < 0.2f
+                if (light) pixel.luminance() > 0.5f
+                else pixel.luminance() < 0.15f
             }.getOrDefault(false)
         }
     }

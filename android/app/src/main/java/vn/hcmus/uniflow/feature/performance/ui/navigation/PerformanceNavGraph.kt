@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import vn.hcmus.uniflow.core.designsystem.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,22 +46,32 @@ fun PerformanceHubScreen() {
     val destinations = PerformanceDestination.entries
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PrimaryScrollableTabRow(selectedTabIndex = selectedIndex) {
+        if (!frostedAppearance) PrimaryScrollableTabRow(selectedTabIndex = selectedIndex) {
             destinations.forEachIndexed { index, dest ->
                 Tab(
                     selected = selectedIndex == index,
                     onClick = { selectedIndex = index },
-                    text = { Text(dest.label, maxLines = 1) }
+                    text = {
+                        Text(dest.label, style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                 )
             }
         }
         Box(modifier = Modifier.weight(1f)) {
-            when (destinations[selectedIndex]) {
+            val pills: (@Composable () -> Unit)? = if (frostedAppearance) ({
+                AppPillTabs(destinations.map { it.label.substringAfter(' ') }, selectedIndex, { selectedIndex = it })
+            }) else null
+            CompositionLocalProvider(LocalPageTabs provides pills) {
+            AppTabContent(selectedIndex, Modifier.fillMaxSize()) { targetIndex ->
+            when (destinations[targetIndex]) {
                 PerformanceDestination.ROADMAP -> AcademicRoadmapScreen()
                 PerformanceDestination.RESULTS -> CourseResultsScreen()
                 PerformanceDestination.SIMULATOR -> GpaSimulatorScreen()
                 PerformanceDestination.CONDUCT -> ConductScoreScreen()
                 PerformanceDestination.PROGRESS -> GraduationProgressScreen()
+            }
+            }
             }
         }
     }
