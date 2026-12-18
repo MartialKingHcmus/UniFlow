@@ -56,8 +56,8 @@ is required. App Check and global abuse/budget controls need deployment review.
 
 ## Run and test
 
-Use Node 22 and the repository's existing JDK/SDK setup. No P1 command was run
-against Nam's phone; automated screen changes remain stopped.
+Use Node 22 and the repository's existing JDK/SDK setup. The 2026-12-18 phone
+installation/launch record is below; repeated phone UI automation remains stopped.
 
 ```sh
 # Terminal 1: local Auth/Firestore/Functions, persistent development data.
@@ -148,3 +148,28 @@ tests and 16 screenshots correspond to P0 source `70f71d5`, not a new P1 UI
 acceptance run. Nam's phone has that verified PR APK; local checkout remains
 `tv3-p1` for continued P1 work. The P1 branch is still local; this sync does not
 publish or merge it. See [PR review follow-up](PR16_REVIEW_FIXES.md).
+
+## P1 phone launch — 2026-12-18
+
+Source `c12c07f`, local branch `tv3-p1`, clean worktree before this record.
+`assembleDebug` passed with Emulator mode and host `127.0.0.1`. The P1 APK was
+installed with `adb -s 3B1F6EE9CEQTEDU1 install -r` on Realme RMX5062;
+MainActivity opened with `Status: ok` (cold launch). USB ports 9099, 8080 and
+5001 are forwarded to the local Auth/Firestore/Functions suite. This replaces
+the P0 review APK that was installed on the previous day.
+
+Services were started with the persistent `project-dev.sh services` workflow.
+Demo accounts were seeded. Sign in locally as `a@abc.cc` / `12345678`, open or
+create a project, then scroll the workspace tab row to Planning, Meetings,
+Delivery and Insights. Keep the cable connected and services running.
+
+The explicit live AI PoC passed through authenticated local callables with two
+synthetic Vietnamese inputs and `gemini-3.5-flash-lite`. It produced two task
+suggestions, created only after confirmation; the undecided meeting sample
+produced zero decisions/action items. No personal input or Cloud deployment.
+This verifies the backend/provider path, not every phone UI flow.
+
+The phone was no longer showing UniFlow when the optional foreground check ran,
+so no additional UI inspection or automation was performed. No P1 screenshot,
+completed phone acceptance suite, CSV picker test or file/calendar integration
+completion is claimed. The previously documented integration limits remain.
