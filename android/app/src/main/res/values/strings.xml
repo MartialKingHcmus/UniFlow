@@ -385,4 +385,5 @@
     <string name="project_next_month">Tháng sau</string>
     <string name="project_meeting_count">%1$d cuộc họp</string>
     <string name="project_confirmed_calendar">Dấu chấm là ngày có lịch họp dự án đã xác nhận.</string>
+    <string name="project_details">Thông tin dự án</string>
 </resources>

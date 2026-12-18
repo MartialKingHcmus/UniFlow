@@ -6,10 +6,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -58,6 +60,8 @@ private fun ProjectContent(vm: ProjectViewModel) {
     val manager = role in listOf("OWNER", "LEADER")
     val pid = state.selected.orEmpty()
     val clipboard = LocalClipboardManager.current
+    val sectionScroll = rememberSaveable(state.selected, tab, saver = ScrollState.Saver) { ScrollState(0) }
+    val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(layout.gap + 4.dp)) {
         if (state.selected == null) {
@@ -127,7 +131,8 @@ private fun ProjectContent(vm: ProjectViewModel) {
                             borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), selectedBorderColor = MaterialTheme.colorScheme.primary))
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(sectionScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                sectionState.SaveableStateProvider(tab) {
                 when (tab) {
                     "planning", "meetings", "delivery", "insights" -> {
                         if (state.p1Loading) CircularProgressIndicator()
@@ -142,9 +147,6 @@ private fun ProjectContent(vm: ProjectViewModel) {
                         }
                     }
                     "overview" -> {
-                        Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
                         val summary = progress(workspace.tasks, now)
                         ProjectProgressCard(summary, workspace.tasks)
                         Text(strings.getString(R.string.project_tools), style = MaterialTheme.typography.titleLarge)
@@ -155,6 +157,12 @@ private fun ProjectContent(vm: ProjectViewModel) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             ToolShortcut(strings.getString(R.string.p1_delivery), UniFlowIcons.Book, Modifier.weight(1f).testTag("project-tool-delivery")) { tab = "delivery" }
                             ToolShortcut(strings.getString(R.string.p1_insights), UniFlowIcons.Chart, Modifier.weight(1f).testTag("project-tool-insights")) { tab = "insights" }
+                        }
+                        GlassCard(Modifier.fillMaxWidth()) {
+                            Text(strings.getString(R.string.project_details), style = MaterialTheme.typography.titleMedium)
+                            Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
                         }
                         if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
@@ -227,6 +235,7 @@ private fun ProjectContent(vm: ProjectViewModel) {
                             }
                         }
                     }
+                }
                 }
                 Spacer(Modifier.height(16.dp))
             }

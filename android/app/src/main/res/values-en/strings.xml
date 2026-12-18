@@ -385,4 +385,5 @@
     <string name="project_next_month">Next month</string>
     <string name="project_meeting_count">%1$d meetings</string>
     <string name="project_confirmed_calendar">Dots mark confirmed project meetings.</string>
+    <string name="project_details">Project details</string>
 </resources>
