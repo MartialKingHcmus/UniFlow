@@ -488,6 +488,19 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-p1-develop-merge-5c3abc7">
+        <div>
+          <h3>P1 · Đồng bộ develop và kiểm tra tích hợp · 5c3abc7</h3>
+          <dl class="details">
+            <div><dt>Source và môi trường</dt><dd>Merge commit <code>5c3abc779159adb73d34cfbb5b863f4125de796f</code> tích hợp <code>develop 6460d7a</code>; Linux, OpenJDK 17.0.21.0.3, Gradle 9.6.0 và Android SDK cục bộ.</dd></div>
+            <div><dt>Xung đột đã xử lý</dt><dd><code>MainActivity</code> dùng <code>SessionCoordinator</code> để giữ session scope của develop, đồng thời giữ Settings/avatar/splash và dock appearance của PR. Learning placeholder giữ shared top bar, course/document IDs và nội dung riêng cho thư viện/trình xem bằng tài nguyên Việt/Anh. Cập nhật test Settings theo API hiện tại.</dd></div>
+            <div><dt>Android kiểm tra</dt><dd><code>cd android &amp;&amp; ./gradlew clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --no-daemon --max-workers=1</code> — BUILD SUCCESSFUL: APK build, JVM unit tests, lint và instrumentation-test compilation đều qua. Instrumentation chưa chạy trên device/AVD.</dd></div>
+            <div><dt>Storage Rules</dt><dd><code>npx --yes firebase-tools@14.14.0 emulators:exec --config firebase/firebase.json --only auth,storage --project demo-uniflow "node firebase/tests/storage-smoke.mjs"</code> — 15 checks passed. Chưa deploy lên Cloud.</dd></div>
+            <div><dt>UI runtime và ảnh</dt><dd>Chưa có thiết bị ADB hoặc Android Emulator trong môi trường; chưa chụp UI từ merge candidate. Ảnh lịch sử ở các mục P1 khác không đại diện cho commit này.</dd></div>
+            <div><dt>Kết quả</dt><dd>Không còn xung đột; Android build/unit/lint/test compilation và Storage Rules Emulator qua. UI trực tiếp, upload avatar qua Firebase SDK và Cloud chưa được xác nhận.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article class="text-only" id="tv3-p1-pr-validation-e9993f8">
         <div>
           <h3>P1 · Workspace, appearance và profile · candidate e9993f8</h3>
