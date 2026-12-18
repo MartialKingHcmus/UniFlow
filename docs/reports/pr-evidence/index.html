@@ -145,6 +145,21 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article id="tv3-p1-style">
+        <figure><a href="images/tv3/p1-style-2026-12-18/workspace-overview-light.png"><img src="images/tv3/p1-style-2026-12-18/workspace-overview-light.png" alt="P1 Overview với tiến độ thực 25%, thẻ bo tròn và thanh điều hướng tối" loading="lazy"></a><figcaption>Ảnh runtime nguyên bản trên AVD, không chỉnh nội dung.</figcaption></figure>
+        <div><h3>P1 · Workspace theo mẫu thiết kế · 18/12/2026</h3><dl class="details">
+          <div><dt>Nguồn và môi trường</dt><dd>tv3-p1, source 17bb74a gồm visual milestone bce5f68. Android 15/API 35 AVD, 540×1080, KVM; SDK Auth/Firestore/Functions Emulator, fixture tổng hợp example.test. Không dùng dữ liệu cá nhân hay Cloud.</dd></div>
+          <div><dt>Thay đổi</dt><dd>Nền xanh/kem nhẹ, thẻ trong mờ, chữ mực và dock tối có pill đang chọn. Overview mở nhanh Planning/Meetings/Delivery/Insights. Tiến độ 1/4 task Done = 25%; không dựng lịch sử hiệu suất hay bảng xếp hạng giả. Đổi công cụ mở đầu trang và giữ bản nháp theo tài khoản/dự án.</dd></div>
+          <div><dt>Kiểm chứng</dt><dd>Build app/test APK và lint qua; 79 JVM tests không failure/error/skip. 1 style flow + 16 Auth/Settings/Project regression UI tests qua, không skip. Style flow kiểm tra shortcut, lịch tháng và giữ nội dung đã nhập khi rời/quay lại Planning.</dd></div>
+          <div><dt>Theme/ngôn ngữ/font</dt><dd>Ảnh English/light, English/dark và Vietnamese/dark. Kiểm tra thủ công font hệ thống 150% chỉ trên danh sách dự án và dock; chưa nghiệm thu toàn bộ form ở mọi cỡ chữ. Theme/locale automation chỉ chạy AVD.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/p1-style-2026-12-18/workspace-list-light.png">Danh sách</a> · <a href="images/tv3/p1-style-2026-12-18/planning-light.png">Planning</a> · <a href="images/tv3/p1-style-2026-12-18/delivery-light.png">Delivery</a> · <a href="images/tv3/p1-style-2026-12-18/board-light.png">Board</a> · <a href="images/tv3/p1-style-2026-12-18/insights-light.png">Insights</a> · <a href="images/tv3/p1-style-2026-12-18/workspace-overview-dark.png">Overview tối</a> · <a href="images/tv3/p1-style-2026-12-18/planning-vi-dark.png">Planning Việt/tối</a> · <a href="images/tv3/p1-style-2026-12-18/workspace-large-text.png">Danh sách font 150%</a></dd></div>
+          <div><dt>Phạm vi/review</dt><dd>Shared RootNavGraph đổi diện mạo có chủ ý, cần Khoa review. Đợt refresh không sửa package Academic/Learning/Performance/Career so với baseline 40b0856 (develop đã tích hợp e3d851e); develop 6460d7a mới hơn chưa được merge trong đợt này. APK đã cài trên Realme RMX5062; không tự động đổi theme/ngôn ngữ trên điện thoại. Chưa deploy Cloud, đổi storage hoặc hoàn tất mọi tích hợp P1. <a href="../../development/PROJECT_UPLOAD_OPTIONS.md">Đề xuất upload</a>.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-p1-style-calendar">
+        <figure><a href="images/tv3/p1-style-2026-12-18/meetings-light.png"><img src="images/tv3/p1-style-2026-12-18/meetings-light.png" alt="Lịch tháng và cuộc họp Weekly check-in đã được xác nhận trong dự án" loading="lazy"></a><figcaption>Ảnh gốc của cùng lượt style flow, source 17bb74a.</figcaption></figure>
+        <div><h3>P1 · Lịch họp đã xác nhận</h3><p>Lưới tháng lấy cuộc họp đã chốt của dự án, đánh dấu ngày và có nút tháng trước/sau. Test tạo Weekly check-in qua SDK callable, mở Meetings và thao tác hai nút tháng. Không đọc lịch cá nhân hay thay phần đồng bộ calendar của TV1.</p></div>
+      </article>
       <article class="text-only" id="tv3-p1">
         <div>
           <h3>P1 · Kế hoạch, họp nhóm, bàn giao và báo cáo</h3>

@@ -173,3 +173,41 @@ The phone was no longer showing UniFlow when the optional foreground check ran,
 so no additional UI inspection or automation was performed. No P1 screenshot,
 completed phone acceptance suite, CSV picker test or file/calendar integration
 completion is claimed. The previously documented integration limits remain.
+
+## Workspace visual refresh — 2026-12-18
+
+Source `17bb74a` includes visual milestone `bce5f68` on local `tv3-p1`.
+The reference informed the sage/cream background, translucent rounded cards,
+ink typography and dark navigation dock. Progress, workload and meeting markers
+use actual project data; no invented chart history or member rankings.
+Overview has direct shortcuts to the four P1 tools. Each section opens at the
+top, and saved input drafts survive switching tools within the same account/project.
+The shared navigation appearance is intentional and needs Khoa review; Academic,
+Learning, Performance and Career feature packages are unchanged by this refresh
+(baseline `40b0856`, integrated develop `e3d851e`). Current local remote-tracking
+develop is newer (`6460d7a`); those newer commits have not been merged in this refresh.
+
+Final Emulator build: assembleDebug, assembleDebugAndroidTest,
+testDebugUnitTest and lintDebug passed; **79 JVM tests**, zero failures/errors/skips.
+`ProjectStyleEvidenceTest` passed with real Auth/Firestore/Functions Emulator
+SDK commands and synthetic example.test fixtures: four tasks, 25% completed,
+confirmed meeting, capacity and resource link. It checks tool navigation, month
+controls and draft retention, and records English/light, English/dark and
+Vietnamese/dark. The existing Auth/Settings/Project regression classes passed
+**16 tests**, for **17 UI tests** total without skips. No live AI call was needed
+for this visual change; the earlier provider verification remains separate.
+
+Ten original screenshots are in
+[the evidence report](../reports/pr-evidence/index.html#tv3-p1-style): nine from
+the automated flow, plus a manual 150% system-font inspection of the project
+list. The large-text check covers that screen and navigation only, not every
+P1 form. All screenshots came from isolated Android 15/API 35 AVD at 540×1080
+with KVM; none were generated or edited. Physical-phone theme/locale automation
+was not run. The refreshed APK is installed on Realme RMX5062 (package update
+18/12/2026 09:49:45); USB forwarding remains configured for local services.
+Use Settings → Light for the closest match to the supplied reference.
+
+Upload remains pending the shared TV2/A05 lifecycle and provider decision.
+See [upload options and proposed flow](PROJECT_UPLOAD_OPTIONS.md). No bucket,
+billing, credentials, Cloud deployment or storage-provider switch was performed.
+This is not acceptance of every P1 integration or the full phone test matrix.
