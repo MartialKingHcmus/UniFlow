@@ -30,6 +30,10 @@ internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     val start = parsedDate(from); val end = parsedDate(to)
     val validRange = start != null && end != null && start > System.currentTimeMillis() && end > start && end - start <= 12 * 3600000
     val own = state.p1.availability.firstOrNull { it.id == vm.uid }
+    ProjectMeetingCalendar(state.p1.meetings)
+    state.p1.meetings.sortedBy { it.number("startAt") }.forEach { meeting ->
+        key(meeting.id) { MeetingCard(vm, state, w, manager, meeting) }
+    }
     P1Section(s(R.string.p1_availability)) {
         Text(s(R.string.p1_availability_hint), style = MaterialTheme.typography.bodySmall)
         Text(s(R.string.p1_start)); DeadlineField(from, { from = it }, enabled)
@@ -94,9 +98,6 @@ internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
         val poll = state.p1.polls.firstOrNull { it.id == confirmPoll } ?: return@TextButton
         vm.submit("confirmMeeting", w.project.id, mapOf("pollId" to poll.id, "version" to poll.version(), "optionIndex" to confirmOption, "meetUrl" to meetUrl)) { confirmPoll = null }
     }) { Text(s(R.string.common_confirm)) } }, dismissButton = { TextButton(enabled = enabled, onClick = { confirmPoll = null }) { Text(s(R.string.common_cancel)) } })
-    state.p1.meetings.sortedByDescending { it.number("startAt") }.forEach { meeting ->
-        key(meeting.id) { MeetingCard(vm, state, w, manager, meeting) }
-    }
 }
 
 private data class MinuteAction(val title: String = "", val assigneeUid: String? = null, val due: String = "") : Serializable

@@ -13,6 +13,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.settings.*
@@ -28,7 +33,7 @@ internal fun TaskStatus.uiLabel(): String = stringResource(when (this) {
 internal fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
     Column(modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(value, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1).sp)
         caption?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -36,42 +41,55 @@ internal fun MetricTile(label: String, value: String, modifier: Modifier = Modif
 @Composable
 internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String, onClick: () -> Unit) {
     val settings = LocalUserSettings.current
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
-        Row(Modifier.padding(vertical = settings.rowInset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(UniFlowIcons.Project, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
+        Row(Modifier.padding(settings.inset + 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                Icon(UniFlowIcons.Project, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(project.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(project.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(if (owner) R.string.project_owner else R.string.project_member) + " · " + deadline.ifBlank { stringResource(R.string.project_no_deadline) },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Icon(UniFlowIcons.Arrow, stringResource(R.string.project_open), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
 internal fun ProjectEmptyState() {
-    val settings = LocalUserSettings.current
-    Column(Modifier.fillMaxWidth().padding(vertical = settings.inset), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.project_empty_title), style = MaterialTheme.typography.titleMedium)
+    GlassCard(Modifier.fillMaxWidth()) {
+        Box(Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+            Icon(UniFlowIcons.Project, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Text(stringResource(R.string.project_empty_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.project_empty_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
-    Column(verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap)) {
+    GlassCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.project_progress), style = MaterialTheme.typography.titleSmall)
-            Text(summary.percent?.let { "$it%" } ?: "—", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.project_progress), style = MaterialTheme.typography.titleMedium)
+            Icon(UniFlowIcons.Chart, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.secondary)
         }
-        if (summary.total > 0) LinearProgressIndicator(progress = { summary.done.toFloat() / summary.total }, modifier = Modifier.fillMaxWidth().height(4.dp))
+        Text(summary.percent?.let { "$it%" } ?: "—", fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
+        if (summary.total > 0) Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50))) {
+            TaskStatus.entries.forEach { status ->
+                val count = tasks.count { it.status == status }
+                if (count > 0) Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(statusTint(status)))
+            }
+        }
         Text(if (summary.total == 0) stringResource(R.string.project_no_tasks) else stringResource(R.string.project_tasks_completed, summary.done, summary.total),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             TaskStatus.entries.forEach { status ->
-                Text("${status.uiLabel()} ${tasks.count { it.status == status }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(statusTint(status)))
+                    Text("${status.uiLabel()} ${tasks.count { it.status == status }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
@@ -87,7 +105,9 @@ internal fun ProjectTaskBoard(tasks: List<ProjectTask>, members: List<Member>, n
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TaskStatus.entries.forEach { status ->
-                        FilterChip(selected = selected == status.name, onClick = { selected = status.name },
+                        FilterChip(selected = selected == status.name, onClick = { selected = status.name }, shape = RoundedCornerShape(50),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
                             label = { Text("${status.uiLabel()} ${tasks.count { it.status == status }}") }, modifier = Modifier.heightIn(min = 48.dp))
                     }
                 }
@@ -113,18 +133,24 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
     val settings = LocalUserSettings.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(settings.gap)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(status.uiLabel(), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(statusTint(status)))
+                Text(status.uiLabel(), style = MaterialTheme.typography.titleMedium)
+            }
             Text(items.size.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (items.isEmpty()) Text(stringResource(R.string.project_status_empty), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
         items.forEach { task ->
-            Surface(onClick = { openTask(task) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(settings.inset), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(task.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text(members.firstOrNull { it.uid == task.assigneeUid }?.email ?: stringResource(R.string.project_unassigned),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Surface(onClick = { openTask(task) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)) {
+                Column(Modifier.padding(settings.inset + 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val assignee = members.firstOrNull { it.uid == task.assigneeUid }?.email ?: stringResource(R.string.project_unassigned)
+                        PersonMark(assignee, Modifier.size(28.dp))
+                        Text(assignee, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(when (task.priority) { "HIGH" -> R.string.project_priority_high; "LOW" -> R.string.project_priority_low; else -> R.string.project_priority_medium }),
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

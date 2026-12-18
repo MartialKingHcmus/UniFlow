@@ -380,4 +380,9 @@
     <string name="p1_replace_draft">Thay bản nháp đang sửa?</string>
     <string name="p1_replace_draft_hint">Bản nháp AI sẽ thay nội dung kế hoạch chưa lưu của bạn.</string>
     <string name="p1_interval_invalid">Chọn khoảng tương lai có giờ kết thúc sau giờ bắt đầu, tối đa 12 giờ.</string>
+    <string name="project_tools">Công cụ dự án</string>
+    <string name="project_previous_month">Tháng trước</string>
+    <string name="project_next_month">Tháng sau</string>
+    <string name="project_meeting_count">%1$d cuộc họp</string>
+    <string name="project_confirmed_calendar">Dấu chấm là ngày có lịch họp dự án đã xác nhận.</string>
 </resources>

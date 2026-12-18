@@ -23,6 +23,7 @@ import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
 import java.util.UUID
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.settings.*
 
@@ -30,6 +31,11 @@ private data class Confirmation(val title: String, val action: String, val paylo
 
 @Composable
 fun ProjectScreen(vm: ProjectViewModel) {
+    ProjectCanvas { ProjectContent(vm) }
+}
+
+@Composable
+private fun ProjectContent(vm: ProjectViewModel) {
     val strings = LocalResources.current
     val layout = LocalUserSettings.current
     val dates = userDateFormatter()
@@ -53,9 +59,9 @@ fun ProjectScreen(vm: ProjectViewModel) {
     val pid = state.selected.orEmpty()
     val clipboard = LocalClipboardManager.current
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(layout.gap + 4.dp)) {
         if (state.selected == null) {
-            Text(strings.getString(R.string.project_title), style = MaterialTheme.typography.headlineSmall)
+            Text(strings.getString(R.string.project_title), fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
             if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -86,16 +92,16 @@ fun ProjectScreen(vm: ProjectViewModel) {
             Text(strings.getString(R.string.project_loading))
         } else if (state.selected == null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(shape = RoundedCornerShape(8.dp), onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                Button(shape = RoundedCornerShape(50), onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
                     Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_create))
                 }
-                OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text(strings.getString(R.string.project_join)) }
+                OutlinedButton(shape = RoundedCornerShape(50), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text(strings.getString(R.string.project_join)) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
                 else {
                     OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
-                        singleLine = true, label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
+                        singleLine = true, shape = RoundedCornerShape(24.dp), label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
                         trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } })
                     Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
@@ -109,11 +115,16 @@ fun ProjectScreen(vm: ProjectViewModel) {
                 Spacer(Modifier.height(12.dp))
             }
         } else if (workspace != null) {
-            Text(workspace.project.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(workspace.project.title, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp, maxLines = 2)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones,
                     "planning" to R.string.p1_planning, "meetings" to R.string.p1_meetings, "delivery" to R.string.p1_delivery, "insights" to R.string.p1_insights).forEach { (key, label) ->
-                    FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) })
+                    FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) },
+                        shape = RoundedCornerShape(50), modifier = Modifier.heightIn(min = 48.dp),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = tab == key,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), selectedBorderColor = MaterialTheme.colorScheme.primary))
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -135,11 +146,16 @@ fun ProjectScreen(vm: ProjectViewModel) {
                         Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
                         val summary = progress(workspace.tasks, now)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            MetricTile(strings.getString(R.string.project_total_tasks), summary.total.toString(), Modifier.weight(1f), strings.getString(R.string.project_overdue_count, summary.overdue))
-                            MetricTile(strings.getString(R.string.project_completed), summary.done.toString(), Modifier.weight(1f), summary.percent?.let { strings.getString(R.string.project_percent, it) } ?: strings.getString(R.string.project_unknown_progress))
-                        }
                         ProjectProgressCard(summary, workspace.tasks)
+                        Text(strings.getString(R.string.project_tools), style = MaterialTheme.typography.titleLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ToolShortcut(strings.getString(if (manager) R.string.p1_planning else R.string.project_board), UniFlowIcons.Project, Modifier.weight(1f).testTag("project-tool-planning")) { tab = if (manager) "planning" else "board" }
+                            ToolShortcut(strings.getString(R.string.p1_meetings), UniFlowIcons.Calendar, Modifier.weight(1f).testTag("project-tool-meetings")) { tab = "meetings" }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ToolShortcut(strings.getString(R.string.p1_delivery), UniFlowIcons.Book, Modifier.weight(1f).testTag("project-tool-delivery")) { tab = "delivery" }
+                            ToolShortcut(strings.getString(R.string.p1_insights), UniFlowIcons.Chart, Modifier.weight(1f).testTag("project-tool-insights")) { tab = "insights" }
+                        }
                         if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
                             Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_assign)) }

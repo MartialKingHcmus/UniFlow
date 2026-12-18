@@ -1,15 +1,22 @@
 package vn.hcmus.uniflow.navigation
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,23 +60,34 @@ fun RootNavGraph(modifier: Modifier = Modifier) {
             performanceNavGraph(navController)
             careerNavGraph(navController)
         }
-        NavigationBar(Modifier.fillMaxWidth().height(64.dp), windowInsets = WindowInsets(0, 0, 0, 0), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
-            tabs.forEach { (route, label, icon) ->
-                NavigationBarItem(
-                    selected = currentRoute == route || currentRoute?.startsWith("$route/") == true,
-                    onClick = {
-                        navController.navigate(route) {
-                            popUpTo(PROJECT_ROUTE) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+        // Shared chrome only; feature routes and owner packages keep their contracts.
+        val fontScale = LocalDensity.current.fontScale
+        Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            color = Color(0xFF192020), shape = RoundedCornerShape(28.dp)) {
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                tabs.forEach { (route, label, icon) ->
+                    val selected = currentRoute == route || currentRoute?.startsWith("$route/") == true
+                    val showLabel = selected && fontScale < 1.5f
+                    Surface(Modifier.weight(if (showLabel) 1.9f else 1f).clip(RoundedCornerShape(50)),
+                        color = if (selected) Color(0xFFFDFEFB) else Color.Transparent, shape = RoundedCornerShape(50)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = selected, role = Role.Tab, onClick = {
+                            navController.navigate(route) {
+                                popUpTo(PROJECT_ROUTE) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }).padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center) {
+                            Icon(icon, contentDescription = if (showLabel) null else label, modifier = Modifier.size(23.dp),
+                                tint = if (selected) Color(0xFF192020) else Color(0xFFF4F5F1))
+                            if (showLabel) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(label, color = Color(0xFF192020), style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                            }
                         }
-                    },
-                    icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp)) },
-                    label = { Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
-                    colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary, indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                )
+                    }
+                }
             }
         }
     }

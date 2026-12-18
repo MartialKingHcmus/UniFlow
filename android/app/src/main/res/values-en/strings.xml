@@ -380,4 +380,9 @@
     <string name="p1_replace_draft">Replace your current draft?</string>
     <string name="p1_replace_draft_hint">The AI draft will replace your unsaved plan.</string>
     <string name="p1_interval_invalid">Choose a future range ending after its start, up to 12 hours.</string>
+    <string name="project_tools">Your workspace</string>
+    <string name="project_previous_month">Previous month</string>
+    <string name="project_next_month">Next month</string>
+    <string name="project_meeting_count">%1$d meetings</string>
+    <string name="project_confirmed_calendar">Dots mark confirmed project meetings.</string>
 </resources>

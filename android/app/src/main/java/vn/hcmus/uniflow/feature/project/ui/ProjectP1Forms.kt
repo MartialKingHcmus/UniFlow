@@ -27,6 +27,7 @@ internal fun P1Field(label: String, value: String, change: (String) -> Unit, ena
     valid: Boolean = true, max: Int = 200, multiline: Boolean = false) {
     var rejected by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(value, { if (it.length <= max) { rejected = false; change(it) } else rejected = true }, enabled = enabled,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = !multiline,
         minLines = if (multiline) 3 else 1, maxLines = if (multiline) 6 else 1, isError = rejected || (!valid && value.isNotEmpty()),
         supportingText = if (rejected || (!valid && value.isNotEmpty()) || value.length > max * 0.9) {
@@ -48,11 +49,9 @@ internal fun P1Choice(label: String, value: String?, options: List<Pair<String?,
 }
 @Composable
 internal fun P1Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        content()
     }
 }
 @Composable

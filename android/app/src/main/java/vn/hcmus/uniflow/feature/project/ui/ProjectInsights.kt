@@ -38,11 +38,24 @@ internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
             exporting = false
         }
     }
+    ProjectProgressCard(progress(w.tasks, now), w.tasks)
     P1Section(s(R.string.p1_workload)) {
         Text(s(R.string.p1_workload_hint), style = MaterialTheme.typography.bodySmall)
         workloads(w, state.p1).forEach { load ->
-            Text(w.members.first { it.uid == load.uid }.email.ifBlank { load.uid }, style = MaterialTheme.typography.titleSmall)
-            Text(s(R.string.p1_load_counts, load.activeTasks, number.format(load.hours), load.capacity?.let(number::format) ?: s(R.string.p1_not_specified)), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                val name = w.members.first { it.uid == load.uid }.email.ifBlank { load.uid }
+                PersonMark(name)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(name, style = MaterialTheme.typography.titleSmall)
+                    Text(s(R.string.p1_load_counts, load.activeTasks, number.format(load.hours), load.capacity?.let(number::format) ?: s(R.string.p1_not_specified)), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            load.capacity?.let { capacity ->
+                val fraction = if (capacity > 0) (load.hours / capacity).toFloat().coerceIn(0f, 1f) else if (load.hours > 0) 1f else 0f
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().height(7.dp),
+                    color = if (load.hours > capacity) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
     CapacityPanel(vm, state, w)
