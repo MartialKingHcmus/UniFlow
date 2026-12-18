@@ -424,4 +424,5 @@
     <string name="academic_pending_body">The timetable is not integrated on this branch yet.</string>
     <string name="academic_pending_title">Your academic space</string>
     <string name="learning_documents_pending">The document library is under development.</string>
+    <string name="learning_document_viewer_pending">The document viewer is under development.</string>
 </resources>

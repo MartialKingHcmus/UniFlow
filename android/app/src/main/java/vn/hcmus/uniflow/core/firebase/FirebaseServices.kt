@@ -9,10 +9,14 @@ import com.google.firebase.functions.FirebaseFunctions
 import vn.hcmus.uniflow.core.model.ProjectSummaryRepository
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageReference
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
 import vn.hcmus.uniflow.core.auth.GoogleSignInClient
+import vn.hcmus.uniflow.core.auth.SessionCoordinator
 import vn.hcmus.uniflow.core.model.CourseRepository
 import vn.hcmus.uniflow.core.model.SemesterRepository
 
@@ -37,6 +41,8 @@ object FirebaseServices {
     lateinit var authRepository: AuthRepository
         private set
     lateinit var googleSignIn: GoogleSignInClient
+        private set
+    lateinit var sessionCoordinator: SessionCoordinator
         private set
     lateinit var courseRepository: CourseRepository
         private set
@@ -73,8 +79,12 @@ object FirebaseServices {
         }
         googleSignIn = GoogleSignInClient(application)
         authRepository = FirebaseAuthRepository(auth)
-        courseRepository = FirestoreCourseRepository(firestore)
-        semesterRepository = FirestoreSemesterRepository(firestore)
+        sessionCoordinator = SessionCoordinator(
+            authRepository,
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+        courseRepository = FirestoreCourseRepository(firestore, authRepository)
+        semesterRepository = FirestoreSemesterRepository(firestore, authRepository)
         projectSummaryRepository = FirestoreProjectSummaries(firestore)
     }
 

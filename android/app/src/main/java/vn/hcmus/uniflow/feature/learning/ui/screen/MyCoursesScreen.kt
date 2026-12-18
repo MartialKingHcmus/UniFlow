@@ -54,10 +54,12 @@ import vn.hcmus.uniflow.feature.learning.ui.viewmodel.MyCoursesViewModel
 
 @Composable
 fun MyCoursesRoute(
+    container: LearningContainer,
     onOpenCourse: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MyCoursesViewModel = viewModel(
-        factory = LearningContainer.provideMyCoursesViewModelFactory(),
+        key = "my_courses:${container.ownerUid}",
+        factory = container.provideMyCoursesViewModelFactory(),
     ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

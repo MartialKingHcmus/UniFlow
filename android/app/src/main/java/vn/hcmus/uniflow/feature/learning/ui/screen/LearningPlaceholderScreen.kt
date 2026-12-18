@@ -24,8 +24,15 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LearningPlaceholderScreen(
     courseId: String? = null,
+    documentId: String? = null,
     onNavigateBack: (() -> Unit)? = null,
 ) {
+    val message = if (!documentId.isNullOrBlank()) {
+        stringResource(R.string.learning_document_viewer_pending)
+    } else {
+        stringResource(R.string.learning_documents_pending)
+    }
+
     Scaffold(containerColor = pageContainerColor, topBar = {
         AppTopBar(title = { AppPageTitle(stringResource(R.string.nav_learning)) }, navigationIcon = {
             if (onNavigateBack != null) IconButton(onClick = onNavigateBack) {
@@ -42,13 +49,20 @@ fun LearningPlaceholderScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(R.string.learning_documents_pending),
+                text = message,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (!courseId.isNullOrBlank()) {
                 Text(
                     text = "courseId: $courseId",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (!documentId.isNullOrBlank()) {
+                Text(
+                    text = "documentId: $documentId",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

@@ -424,4 +424,5 @@
     <string name="academic_pending_body">Lịch học chưa được tích hợp trên nhánh này.</string>
     <string name="academic_pending_title">Không gian học tập</string>
     <string name="learning_documents_pending">Thư viện tài liệu đang được phát triển.</string>
+    <string name="learning_document_viewer_pending">Trình xem tài liệu đang được phát triển.</string>
 </resources>

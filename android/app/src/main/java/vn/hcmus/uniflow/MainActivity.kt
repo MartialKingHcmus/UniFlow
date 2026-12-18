@@ -47,7 +47,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import vn.hcmus.uniflow.core.auth.AuthScreen
-import vn.hcmus.uniflow.core.auth.AuthState
+import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.designsystem.LocalUserEmail
 import vn.hcmus.uniflow.core.designsystem.LocalUserPhotoUrl
@@ -97,8 +97,10 @@ class MainActivity : AppCompatActivity() {
                     isAppearanceLightStatusBars = !dark
                 }
             }
-            val state by FirebaseServices.authRepository.state.collectAsState(initial = AuthState.Loading)
-            val current = state as? AuthState.SignedIn
+            val sessionState by FirebaseServices.sessionCoordinator.state.collectAsState(
+                initial = SessionState.Bootstrapping
+            )
+            val current = sessionState as? SessionState.SignedIn
             var avatarUrl by remember(current?.uid) {
                 mutableStateOf(FirebaseServices.auth.currentUser?.photoUrl?.toString())
             }
@@ -130,7 +132,7 @@ class MainActivity : AppCompatActivity() {
                             finally { saving = false }
                         }
                     }
-                    val appReady = preferences != null && state != AuthState.Loading
+                    val appReady = preferences != null && sessionState !is SessionState.Bootstrapping
                     Box(Modifier.fillMaxSize()) {
                         if (appReady && minimumSplashElapsed) {
                             Column(Modifier.fillMaxSize().then(if (current == null) Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing) else Modifier)) {
@@ -138,12 +140,14 @@ class MainActivity : AppCompatActivity() {
                                     Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                     UserAvatarButton(onClick = { settingsOpen = true })
                                 }
-                                when (state) {
-                                    AuthState.Loading -> Unit
-                                    AuthState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
+                                when (val currentState = sessionState) {
+                                    SessionState.Bootstrapping -> Unit
+                                    SessionState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
                                         googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
                                             ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
-                                    is AuthState.SignedIn -> RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true })
+                                    is SessionState.SignedIn -> key(currentState.uid) {
+                                        RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true })
+                                    }
                                 }
                             }
                         }
@@ -169,7 +173,7 @@ class MainActivity : AppCompatActivity() {
                         dismiss = { settingsOpen = false },
                         signOut = { save {
                             try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
-                            finally { FirebaseServices.authRepository.signOut(); settingsOpen = false }
+                            finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
                         } },
                         updateAccount = { displayName, email, currentPassword, newPassword ->
                             save {

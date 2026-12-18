@@ -82,7 +82,259 @@
     <!-- Thành viên chỉ sửa section của mình. Mẫu article nằm trong docs/development/PR_UI_EVIDENCE.md. -->
     <section class="member" id="tv1" aria-labelledby="tv1-title">
       <h2 id="tv1-title">TV1 · Võ Minh Khoa · Academic Planner</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv1-f102-f107-status">
+        <h3>Màn 1.2 · Thời khóa biểu &amp; Kiểm tra trùng lịch · Local Build/Unit/Lint/Instrumentation PASS · UI evidence: VERIFIED (8/8)</h3>
+        <dl class="details">
+          <div><dt>Tính năng</dt><dd>F1.02 · Timetable Management, F1.07 · Schedule Conflict Detection (Màn hình 1.2 · P0)</dd></div>
+          <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv1-timetable-conflict-p0</code>, base <code>origin/develop</code> (<code>e3d851e</code>), merge <code>5a8d732</code>, candidate mã nguồn mới nhất <code>37f6f54</code> (gồm <code>83ac1b4</code>, <code>fce5405</code>, <code>fb717f5</code>, <code>c60d5c2</code>, <code>e160650</code>, <code>96f3b9e</code>, và <code>37f6f54</code> củng cố <code>FirestoreTimetableInstrumentedTest</code>). Môi trường kiểm chứng: Android Studio JBR <code>25.0.3</code>, Gradle <code>9.6.0</code>, AGP <code>9.4.1</code>, Kotlin <code>2.2.10</code>, Android Emulator <code>Medium_Phone</code> (<code>android-36/google_apis_playstore/x86_64</code>, headless SwiftShader), Firebase Emulator <code>demo-uniflow</code> (JBR <code>21.0.11</code>).</dd></div>
+          <div><dt>Trạng thái kiểm chứng</dt><dd><code>testDebugUnitTest</code> trên <code>37f6f54</code>: <strong>PASS</strong> — <code>113/113</code> toàn repo (riêng <code>feature/academic</code>: <code>63/63</code>, gồm <code>20/20</code> regression test trong <code>TimetableDisplayStateTest</code>; 0 fail/error/skip). <code>assembleDebug</code>: <strong>PASS</strong> (<code>23,093,076</code> bytes) &amp; <code>assembleDebugAndroidTest</code>: <strong>PASS</strong> (<code>620,916</code> bytes). <code>lintDebug</code>: <strong>PASS</strong> — <code>0 errors, 11 warnings, 2 hints</code> (0 error/warning mới ở TV1). <code>node firebase/tests/emulator-smoke.mjs</code> (<code>demo-uniflow</code> Auth/Firestore): <strong>PASS</strong> (<code>10/10</code>). <code>FirestoreTimetableInstrumentedTest</code> trên <code>Medium_Phone</code> + <code>demo-uniflow</code>: <strong>PASS</strong> (<code>OK (1 test)</code>, <code>18.354s</code>). Kiểm thử UI thực tế (12 tương tác, Empty state khi chỉ có legacy ở <code>ALL</code>/<code>WEEK</code>/<code>DAY</code>, không ghi đè legacy, cách ly UID <code>a@abc.cc</code>/<code>b@abc.cc</code>): <strong>VERIFIED (8/8 ảnh thật)</strong>. <strong>Firebase Cloud: NOT TESTED</strong>.</dd></div>
+          <div><dt>Ranh giới và phụ thuộc</dt><dd>Kiểm tra trùng lịch sử dụng <code>Mutex</code> cục bộ kết hợp đọc <code>Source.SERVER</code> trước khi ghi, không đảm bảo ngăn concurrent writes tuyệt đối đa thiết bị nếu chưa có server-side transaction/Cloud Function; các phụ thuộc nền dùng chung A04 (Auth/Session reset), A05 (<code>validClassEvent</code> Rules) và A06 (shared contract / TV4 CRUD) tách riêng theo lộ trình nhóm.</dd></div>
+          <div><dt>Báo cáo chi tiết &amp; Pre-push Review</dt><dd><a href="TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md">TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md</a> · <a href="TV1_TIMETABLE_PR_BODY.md">TV1_TIMETABLE_PR_BODY.md</a> · <a href="tv1/PR19_PRE_PUSH_REVIEW.md">tv1/PR19_PRE_PUSH_REVIEW.md</a> · Trạng thái local: <strong>READY FOR TECH LEAD REVIEW</strong> (<code>Firebase Cloud: NOT TESTED</code>).</dd></div>
+        </dl>
+      </article>
+      <article id="tv1-f102-main">
+        <figure>
+          <a href="images/tv1/f102-main.png">
+            <img src="images/tv1/f102-main.png" alt="Màn hình chính Thời khóa biểu ở chế độ Tất cả hiển thị ca học lặp hằng tuần phòng A101 và ca học một lần phòng B202" loading="lazy">
+          </a>
+          <figcaption>Chế độ <code>Tất cả</code> (<code>ALL</code>) hiển thị ca lặp hằng tuần phòng <code>A101</code> và ca một lần phòng <code>B202</code> đọc học kỳ/môn học từ TV4.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Màn hình chính Thời khóa biểu (Tất cả)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Timetable Management (danh sách ca học theo học kỳ &amp; lọc theo thứ)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code>, tài khoản <code>a@abc.cc</code></dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>a@abc.cc</code>, mở tab Academic, tạo ca lặp hằng tuần (<code>A101</code>) và ca một lần (<code>B202</code>), chọn <code>Làm mới</code> và xem ở tab <code>Tất cả</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng 2 thẻ ca học thuộc <code>Học kỳ demo</code> / <code>Môn demo</code> kèm nhãn <code>Hằng tuần</code> và <code>Một lần</code>, có đủ nút <code>Chi tiết</code>, <code>Sửa</code>, <code>Xóa</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: cả hai ca học hiển thị đầy đủ từ Firestore Emulator (cũng đã kiểm chứng persistence sau <code>am force-stop</code>).</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-week-view">
+        <figure>
+          <a href="images/tv1/f102-week-view.png">
+            <img src="images/tv1/f102-week-view.png" alt="Chế độ xem Theo tuần hiển thị tuần 2026-12-14 đến 2026-12-20 với badge đếm lịch T2 14 (1) và T5 17 (1)" loading="lazy">
+          </a>
+          <figcaption>Chế độ <code>Theo tuần</code> (<code>WEEK</code>) với điều hướng tuần và badge tổng lịch theo ngày <code>T2 14 (1)</code>, <code>T5 17 (1)</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Chế độ xem Theo tuần &amp; Badge đếm lịch</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Chuyển tuần (<code>← Tuần trước</code> / <code>Tuần này</code> / <code>Tuần sau →</code>) và nhóm ca học theo ngày</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Chuyển sang tab <code>Theo tuần</code>, kiểm tra <code>← Tuần trước</code> (chuyển về <code>2026-12-07 → 2026-12-13</code>), bấm <code>Tuần sau →</code> và <code>Tuần này</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị tuần <code>2026-12-14 → 2026-12-20</code>, chip ngày mang badge <code>T2 14 (1)</code>, <code>T5 17 (1)</code> và nhóm đúng ca học <code>A101</code> (Thứ Hai), <code>B202</code> (Thứ Năm).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Khớp hoàn toàn giữa badge chip ngày và danh sách ca học theo từng ngày trong tuần.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-day-view">
+        <figure>
+          <a href="images/tv1/f102-day-view.png">
+            <img src="images/tv1/f102-day-view.png" alt="Chế độ xem Theo ngày hiển thị Thứ Hai 2026-12-14 với ô nhảy ngày yyyy-MM-dd và ca học phòng A101" loading="lazy">
+          </a>
+          <figcaption>Chế độ <code>Theo ngày</code> (<code>DAY</code>) tại <code>Thứ Hai · 2026-12-14</code> sau khi nhảy tới ngày <code>2026-12-14</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Chế độ xem Theo ngày &amp; Nhảy tới ngày</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Xem lịch theo từng ngày (<code>← Trước</code> / <code>Hôm nay</code> / <code>Sau →</code> / nhập <code>yyyy-MM-dd</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Mở <code>Theo ngày</code>, kiểm tra <code>← Trước</code> (sang <code>2026-12-16</code> trống), <code>Hôm nay</code>, rồi nhập <code>2026-12-14</code> vào ô <code>Chuyển tới ngày (yyyy-MM-dd)</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị tiêu đề <code>Thứ Hai · 2026-12-14</code> cùng ca học <code>Môn demo · 08:00–09:30 · Phòng A101</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cập nhật ngày và danh sách ca học chính xác theo múi giờ <code>Asia/Bangkok</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-create-form">
+        <figure>
+          <a href="images/tv1/f102-create-form.png">
+            <img src="images/tv1/f102-create-form.png" alt="Hộp thoại Thêm ca học hiển thị lỗi validation Nhập phòng học khi để trống phòng học" loading="lazy">
+          </a>
+          <figcaption>Form <code>Thêm ca học</code> báo lỗi inline <code>Nhập phòng học</code> khi bấm lưu mà bỏ trống phòng học.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Form Thêm ca học &amp; Validation</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Nhập ca học mới và kiểm tra dữ liệu đầu vào phía UI/domain</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Bấm <code>Thêm ca học</code>, giữ nguyên <code>Phòng học</code> trống và nhấn <code>Thêm ca</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chặn ghi dữ liệu lên Firestore và hiển thị thông báo lỗi <code>Nhập phòng học</code> ngay dưới múi giờ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Thông báo đỏ <code>Nhập phòng học</code> xuất hiện rõ ràng trong <code>SessionEditor</code>, hộp thoại vẫn mở để sửa.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-create-success">
+        <figure>
+          <a href="images/tv1/f102-create-success.png">
+            <img src="images/tv1/f102-create-success.png" alt="Thông báo Đã lưu ca học và thẻ ca học Môn demo phòng A101 hiển thị ngay sau khi lưu thành công" loading="lazy">
+          </a>
+          <figcaption>Banner <code>Đã lưu ca học</code> và thẻ ca học mới (<code>Phòng A101</code>) cập nhật ngay từ Firestore.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Lưu ca học thành công lên Firestore</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Tạo ca học lặp hằng tuần lưu vào <code>users/{uid}/events</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Chọn <code>Thứ Hai</code>, giờ <code>08:00</code>–<code>09:30</code>, phòng <code>A101</code>, hiệu lực <code>2026-12-07</code> → <code>2027-01-25</code>, bật <code>Lặp hằng tuần</code> và bấm <code>Thêm ca</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Đóng dialog, hiện banner <code>Đã lưu ca học</code> kèm nút <code>Đóng</code> và hiển thị thẻ <code>Phòng A101</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Lưu thành công vào Firestore Emulator và đồng bộ ngay qua snapshot listener.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-class-detail">
+        <figure>
+          <a href="images/tv1/f102-class-detail.png">
+            <img src="images/tv1/f102-class-detail.png" alt="Hộp thoại Chi tiết ca học hiển thị đầy đủ thông tin môn học, học kỳ, giờ học, phòng học, hiệu lực, mã ca học và nút Xóa Đóng Sửa" loading="lazy">
+          </a>
+          <figcaption><code>ClassDetailDialog</code> hiển thị đầy đủ metadata của ca học kèm hành động <code>Xóa</code>, <code>Đóng</code>, <code>Sửa</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Chi tiết ca học (ClassDetailDialog)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Xem chi tiết, chỉnh sửa (<code>Sửa</code>) và xóa (<code>Xóa</code>) ca học chuẩn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Bấm nút <code>Chi tiết</code> trên thẻ ca học <code>Môn demo · Phòng A101</code>; sau đó kiểm tra bấm <code>Sửa</code> để đổi phòng sang <code>A102</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đầy đủ tên môn/mã môn, học kỳ, thứ, thời lượng (<code>90 phút</code>), phòng, hiệu lực, múi giờ, mã ca học, nguồn <code>TIMETABLE</code>; khi bấm <code>Sửa</code> không tự báo conflict với chính ca đang sửa.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: toàn bộ trường hiển thị chính xác và cập nhật <code>A101 → A102</code> không gặp self-conflict.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f107-conflict-warning">
+        <figure>
+          <a href="images/tv1/f107-conflict-warning.png">
+            <img src="images/tv1/f107-conflict-warning.png" alt="Hộp thoại Thêm ca học hiển thị cảnh báo đỏ Cảnh báo trùng lịch: Trùng lịch với 1 ca học đã lưu: Môn demo (08:00-09:30) và khóa nút Thêm ca" loading="lazy">
+          </a>
+          <figcaption><code>F1.07</code> cảnh báo <code>Cảnh báo trùng lịch: Trùng lịch với 1 ca học đã lưu: Môn demo (08:00–09:30)</code> và khóa nút <code>Thêm ca</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Cảnh báo trùng lịch &amp; Chặn lưu (F1.07)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.07 · Schedule Conflict Detection khi tạo ca học trùng khung giờ đã lưu</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Mở <code>Thêm ca học</code>, chọn <code>Thứ Hai</code>, nhập <code>08:30</code>–<code>10:00</code>, phòng <code>C303</code>, khoảng hiệu lực <code>2026-12-07</code> → <code>2027-01-25</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị rõ tên môn và khung giờ bị trùng (<code>08:00–09:30</code>), đồng thời khóa nút <code>Thêm ca</code> (<code>enabled = false</code>).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cảnh báo màu đỏ hiển thị ngay trong dialog và nút <code>Thêm ca</code> chuyển sang trạng thái vô hiệu hóa đúng thiết kế.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-legacy-detail">
+        <figure>
+          <a href="images/tv1/f102-legacy-detail.png">
+            <img src="images/tv1/f102-legacy-detail.png" alt="Hộp thoại Lịch cũ (chỉ xem) trên nền cảnh báo 1 bản ghi không có khoảng giờ hợp lệ và không hiện Empty state song song" loading="lazy">
+          </a>
+          <figcaption><code>LegacyDetailDialog</code> chỉ xem cho bản ghi <code>legacy-demo</code> kèm banner <code>1 bản ghi không có khoảng giờ hợp lệ.</code> ở nền sau.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Tương thích bản ghi Legacy &amp; Empty State</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 / F1.07 · Đọc an toàn <code>LegacyClassInterval</code>, bản ghi lỗi và không hiển thị Empty state song song</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code> (seed REST <code>legacy-demo</code>, <code>malformed-demo</code>, <code>unreadable-demo</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Seed 3 bản ghi legacy bằng REST API khi chưa có <code>CLASS</code> mới, bấm <code>Làm mới</code>, kiểm tra các tab <code>Tất cả</code>, <code>Theo tuần</code> (chip <code>T2 14 (1)</code>, <code>T4 16 (1)</code>), <code>Theo ngày</code> (<code>2026-12-14</code>), bấm thẻ <code>Lịch cũ học kỳ</code> và kiểm tra REST <code>GET</code> sau khi đọc.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không hiện thông báo trống khi còn legacy hợp lệ ở cả 3 chế độ; báo <code>1 bản ghi không có khoảng giờ hợp lệ.</code> không crash; mở <code>LegacyDetailDialog</code> chỉ có nút <code>Đóng</code> và bản ghi trên Firestore không bị tự ghi đè thêm <code>repeatsWeekly</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cả 3 chế độ đều ẩn Empty state đúng; dialog chỉ xem hiển thị đầy đủ; REST <code>GET</code> xác nhận <code>legacy-demo</code> giữ nguyên 5 trường gốc.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv1-pr20-a04-a05-status">
+        <h3>PR #20 · A04 UID Session Isolation, A05 Firestore Rules &amp; Timetable Follow-up · PASS trên <code>70aab74</code></h3>
+        <dl class="details">
+          <div><dt>Phạm vi</dt><dd>A04 (<code>SessionCoordinator</code>, <code>key(currentState.uid)</code> trong <code>MainActivity</code>, <code>FirestoreAcademicReferences</code> safe-cast), A05 (<code>validClassEvent</code> + <code>validDeadline</code> field allowlist <code>hasOnly</code>, <code>nonBlank</code>, lịch Gregorian trong <code>validIsoDate</code>, bất biến <code>createdAt</code> khi update) và bổ sung kiểm tra trùng lịch xuyên học kỳ / tên môn học / retry state / lint hints cho TV1.</dd></div>
+          <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feat/foundation-a04-a05-tv1-rules</code> sau merge <code>origin/develop</code> (<code>3c098c1</code>, gồm PR #15 + PR #16): code snapshot <code>decaca8</code>, <code>9032c8a</code>, <code>70aab74</code>. Môi trường: Android Studio JBR <code>25.0.3</code>, AVD <code>Medium_Phone</code> (Android 16 / API 36, <code>1080x2400</code>), Firebase Emulator <code>demo-uniflow</code> (JBR <code>21.0.11</code>).</dd></div>
+          <div><dt>Kết quả kiểm chứng</dt><dd><code>testDebugUnitTest</code>: <strong>183/183 PASS</strong> (<code>core.auth</code>: 7/7, <code>core.firebase</code>: 2/2, <code>core.settings</code>: 5/5, <code>feature.academic</code>: 68/68, <code>feature.career</code>: 14/14, <code>feature.learning</code>: 54/54, <code>feature.performance</code>: 18/18, <code>feature.project</code>: 14/14, <code>ExampleUnitTest</code>: 1/1; 0 fail/error/skip). <code>assembleDebug</code> &amp; <code>assembleDebugAndroidTest</code>: <strong>PASS</strong>. <code>lintDebug</code>: <strong>PASS</strong> (<code>0 errors, 44 warnings</code>, 0 TV1 lint hints). <code>node firebase/tests/emulator-smoke.mjs</code>: <strong>52/52 checks PASS</strong>. <code>FirestoreTimetableInstrumentedTest</code> trên <code>Medium_Phone</code> + <code>demo-uniflow</code>: <strong>PASS</strong> (<code>OK (2 tests)</code>, <code>8.933s</code>, gồm CRUD/conflict/legacy/cross-user + malformed Course/Semester safe-cast). Luồng đổi tài khoản <code>a@abc.cc → Sign out → b@abc.cc</code>: <strong>VERIFIED (5 ảnh thật)</strong>. <strong>Firebase Cloud: NOT TESTED</strong>.</dd></div>
+          <div><dt>Quy ước <code>requestId</code> &amp; <code>createdAt</code></dt><dd>Khi retry thao tác tạo mới bị gián đoạn mạng, client giữ nguyên <code>requestId</code> và <code>createdAt</code> gốc (idempotency); khi chỉnh sửa deadline đã tồn tại, client gửi <code>requestId</code> mới, giữ nguyên <code>createdAt</code> bất biến (Rules bắt buộc <code>request.resource.data.createdAt == resource.data.createdAt</code>) và cập nhật <code>updatedAt >= createdAt</code>.</dd></div>
+        </dl>
+      </article>
+      <article id="tv1-a04-account-a">
+        <figure>
+          <a href="images/tv1/a04-01-account-a-timetable.png">
+            <img src="images/tv1/a04-01-account-a-timetable.png" alt="Tài khoản a@abc.cc mở tab Schedule hiển thị Học kỳ demo trong thời khóa biểu" loading="lazy">
+          </a>
+          <figcaption>Bước 1: Đăng nhập <code>a@abc.cc</code> và mở tab <code>Schedule</code> hiển thị <code>Học kỳ demo</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 1: Phiên <code>a@abc.cc</code> xem dữ liệu Timetable riêng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · UID-scoped Session &amp; Timetable listener isolation</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code> (<code>--seed</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Xóa dữ liệu app, đăng nhập <code>a@abc.cc</code> và chuyển sang tab <code>Schedule</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd><code>SessionCoordinator</code> kích hoạt scope của <code>a@abc.cc</code> và tải được <code>Học kỳ demo</code> thuộc UID A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng <code>Học kỳ demo</code>; thanh <code>UniFlow</code> trên cùng giữ khoảng cách <code>safeDrawingPadding()</code> chuẩn API 36.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-settings-signout">
+        <figure>
+          <a href="images/tv1/a04-02-settings-account-signout.png">
+            <img src="images/tv1/a04-02-settings-account-signout.png" alt="Hộp thoại Account trong Settings hiển thị email a@abc.cc và nút Sign out" loading="lazy">
+          </a>
+          <figcaption>Bước 2: Mở <code>Settings → Account</code> xác nhận đúng phiên <code>a@abc.cc</code> trước khi <code>Sign out</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 2: Đăng xuất qua <code>Settings → Account</code></h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Gọi <code>FirebaseServices.sessionCoordinator.signOut()</code> từ <code>MainActivity</code> + <code>SettingsScreen</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Từ màn hình chính bấm icon bánh răng (<code>open-settings</code>) → chọn mục <code>Account</code> → bấm <code>Sign out</code> và xác nhận trên hộp thoại.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng email <code>a@abc.cc</code>; sau khi xác nhận <code>Sign out</code>, scope coroutine/listener của UID A bị hủy ngay.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng <code>a@abc.cc</code> và nút <code>Sign out</code> hoạt động trơn tru qua <code>SessionCoordinator</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-signed-out">
+        <figure>
+          <a href="images/tv1/a04-03-signed-out-auth.png">
+            <img src="images/tv1/a04-03-signed-out-auth.png" alt="Màn hình đăng nhập AuthScreen sau khi đăng xuất khỏi tài khoản A" loading="lazy">
+          </a>
+          <figcaption>Bước 3: Sau khi xác nhận <code>Sign out</code>, app chuyển sạch về <code>AuthScreen</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 3: Trở về <code>SignedOut</code> (<code>AuthScreen</code>)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Session state chuyển sang <code>SessionState.SignedOut</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Xác nhận <code>Sign out</code> trên dialog <code>Sign out of UniFlow?</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Thoát khỏi đồ thị signed-in ngay lập tức, không còn giữ dữ liệu hoặc back stack của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>App chuyển ngay về màn hình <code>Sign in</code> sạch.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-account-b-reset">
+        <figure>
+          <a href="images/tv1/a04-04-account-b-projects-reset.png">
+            <img src="images/tv1/a04-04-account-b-projects-reset.png" alt="Tài khoản b@abc.cc sau khi đăng nhập được reset về tab mặc định Projects" loading="lazy">
+          </a>
+          <figcaption>Bước 4: Đăng nhập <code>b@abc.cc</code>, <code>key(currentState.uid)</code> reset <code>RootNavGraph</code> về tab mặc định <code>Projects</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 4: Reset navigation khi đăng nhập tài khoản B</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · <code>key(currentState.uid) { RootNavGraph(...) }</code> xóa back stack UID cũ</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>b@abc.cc</code> từ <code>AuthScreen</code> ngay sau khi đăng xuất <code>a@abc.cc</code> (trước đó đang ở tab <code>Schedule</code>).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>App khởi tạo lại <code>RootNavGraph</code> tại điểm bắt đầu mặc định (<code>Projects</code>), không giữ lại tab <code>Schedule</code> của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Mở thẳng tab <code>Projects</code> sạch theo đúng mặc định của <code>RootNavGraph</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-account-b-isolated">
+        <figure>
+          <a href="images/tv1/a04-05-account-b-timetable-isolated.png">
+            <img src="images/tv1/a04-05-account-b-timetable-isolated.png" alt="Tab Schedule của b@abc.cc hiển thị trạng thái chưa có học kỳ và không lộ dữ liệu của a@abc.cc" loading="lazy">
+          </a>
+          <figcaption>Bước 5: Tab <code>Schedule</code> của <code>b@abc.cc</code> hiển thị <code>Chưa có học kỳ</code>, không rò rỉ dữ liệu của <code>a@abc.cc</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 5: Cách ly dữ liệu Timetable cho tài khoản B</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Không lộ state/cache/listener từ UID A sang UID B</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Từ phiên <code>b@abc.cc</code> chọn tab <code>Schedule</code> để kiểm tra học kỳ và danh sách ca học.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị trạng thái trống của tài khoản B (<code>Chưa có học kỳ. Chờ dữ liệu từ TV4.</code>), không thấy <code>Học kỳ demo</code> của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: không có bất kỳ dữ liệu hay cache nào của <code>a@abc.cc</code> còn sót lại.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">
@@ -141,6 +393,97 @@
           </dl>
         </div>
       </article>
+      <article id="tv2-f202-library-course">
+        <figure>
+          <a href="images/tv2/f202-library-course.png">
+            <img src="images/tv2/f202-library-course.png" alt="Năm tài liệu của môn CSC13009 trong chế độ minh họa." loading="lazy">
+          </a>
+          <figcaption>Năm tài liệu của môn CSC13009 trong chế độ minh họa.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Thư viện theo môn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Learning, chọn CSC13009, quay lại rồi mở CSC13002.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mỗi môn chỉ hiển thị tài liệu READY của người dùng hiện tại thuộc môn đó, thanh lọc hiển thị đủ 4 chip không bị cắt chữ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>CSC13009 có 5 tài liệu READY (gồm Chuong_01_Jetpack_Compose.pdf), đủ 4 chip lọc (Tất cả, PDF, Ảnh, Văn bản) và nút sắp xếp riêng hàng; không trộn chéo tài liệu giữa các môn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f202-library-search">
+        <figure>
+          <a href="images/tv2/f202-library-search.png">
+            <img src="images/tv2/f202-library-search.png" alt="Kết quả tìm kiếm với từ khóa stateflow." loading="lazy">
+          </a>
+          <figcaption>Kết quả tìm kiếm với từ khóa stateflow.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tìm theo tên tài liệu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, nhập <code>stateflow</code> rồi ẩn bàn phím.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tìm theo tên không phân biệt chữ hoa và chữ thường.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chỉ còn Ghi_chu_StateFlow_Coroutines.txt.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-mock-upload-ready">
+        <figure>
+          <a href="images/tv2/f203-mock-upload-ready.png">
+            <img src="images/tv2/f203-mock-upload-ready.png" alt="Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009." loading="lazy">
+          </a>
+          <figcaption>Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tải tệp TXT lên bộ nhớ đệm</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, chọn <code>uniflow-demo-upload.txt</code> (49 byte).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Sau khi sao chép vào cache, tệp xuất hiện trong danh sách READY.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt (49 B) ở đầu thư viện READY. Không gửi tệp lên Firebase Storage.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-oversize">
+        <figure>
+          <a href="images/tv2/f203-oversize.png">
+            <img src="images/tv2/f203-oversize.png" alt="Thông báo giới hạn dung lượng khi chọn tệp TXT 20 MiB." loading="lazy">
+          </a>
+          <figcaption>Thông báo giới hạn dung lượng khi chọn tệp TXT 20 MiB.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Từ chối tệp quá lớn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn Tải lên rồi chọn <code>uniflow-oversize.txt</code> (20 MiB).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ nhận tệp nhỏ hơn 20 MiB. Từ chối tệp đúng 20 MiB và giữ nguyên danh sách.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng báo “Dung lượng tệp phải nhỏ hơn 20 MiB.” Tệp 20 MiB không xuất hiện trong danh sách và tệp TXT hợp lệ vẫn còn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-account-b">
+        <figure>
+          <a href="images/tv2/f203-account-b.png">
+            <img src="images/tv2/f203-account-b.png" alt="Tài khoản B trong CSC13009 chỉ thấy năm tệp mẫu sau khi A đăng xuất." loading="lazy">
+          </a>
+          <figcaption>Thư viện của B sau khi A đã tải tệp và đăng xuất trên cùng thiết bị.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Chuyển tài khoản</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02 và F2.03 · Cách ly tài liệu theo UID</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập A, tải <code>uniflow-demo-upload.txt</code> vào CSC13009, đăng xuất rồi đăng nhập B. Mở lại CSC13009 mà không xóa cache.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>B chỉ thấy dữ liệu của B và các tệp mẫu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Danh sách của B có 5 tệp mẫu, không có tệp A vừa tải lên. <code>LearningIsolationTest</code> kiểm tra riêng việc B không đọc hoặc xóa được cache của A, kể cả khi hai tài liệu trùng mã.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
