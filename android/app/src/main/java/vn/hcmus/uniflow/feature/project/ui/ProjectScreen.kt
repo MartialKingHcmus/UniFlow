@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -32,12 +34,12 @@ import vn.hcmus.uniflow.core.settings.*
 private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
 
 @Composable
-fun ProjectScreen(vm: ProjectViewModel) {
-    ProjectCanvas { ProjectContent(vm) }
+fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {}) {
+    ProjectCanvas { ProjectContent(vm, openSettings) }
 }
 
 @Composable
-private fun ProjectContent(vm: ProjectViewModel) {
+private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     val strings = LocalResources.current
     val layout = LocalUserSettings.current
     val dates = userDateFormatter()
@@ -50,6 +52,7 @@ private fun ProjectContent(vm: ProjectViewModel) {
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
     var tab by rememberSaveable(state.selected) { mutableStateOf("overview") }
     var projectQuery by rememberSaveable { mutableStateOf("") }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var onlyMine by rememberSaveable(state.selected) { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
@@ -63,14 +66,25 @@ private fun ProjectContent(vm: ProjectViewModel) {
     val sectionScroll = rememberSaveable(state.selected, tab, saver = ScrollState.Saver) { ScrollState(0) }
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(layout.gap + 4.dp)) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    Column(Modifier.fillMaxSize().padding(horizontal = if (dark) 20.dp else 22.dp).padding(top = if (dark) 12.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(layout.gap + 4.dp)) {
         if (state.selected == null) {
-            Text(strings.getString(R.string.project_title), fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(strings.getString(R.string.project_title), Modifier.weight(1f), fontSize = if (dark) 34.sp else 38.sp, lineHeight = if (dark) 40.sp else 44.sp, fontWeight = FontWeight.Medium, letterSpacing = if (dark) (-1).sp else (-1.5).sp)
+                if (!dark) {
+                    GlassIconButton(strings.getString(R.string.project_search), UniFlowIcons.Search, enabled = state.projects.isNotEmpty()) { searchExpanded = !searchExpanded }
+                    GlassIconButton(strings.getString(R.string.settings_title), UniFlowIcons.Settings, Modifier.testTag("open-settings"), click = openSettings)
+                }
+            }
             if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            TextButton(onClick = { vm.select(null) }, enabled = !state.busy, contentPadding = PaddingValues(vertical = 4.dp)) {
-                Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_all))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { vm.select(null) }, enabled = !state.busy, contentPadding = PaddingValues(vertical = 4.dp), modifier = Modifier.weight(1f)) {
+                    Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_all))
+                    Spacer(Modifier.weight(1f))
+                }
+                if (!dark) GlassIconButton(strings.getString(R.string.settings_title), UniFlowIcons.Settings, Modifier.testTag("open-settings"), click = openSettings)
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -104,7 +118,7 @@ private fun ProjectContent(vm: ProjectViewModel) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
                 else {
-                    OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
+                    if (dark || searchExpanded || projectQuery.isNotEmpty()) OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
                         singleLine = true, shape = RoundedCornerShape(24.dp), label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
                         trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } })
                     Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -126,9 +140,9 @@ private fun ProjectContent(vm: ProjectViewModel) {
                     FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) },
                         shape = RoundedCornerShape(50), modifier = Modifier.heightIn(min = 48.dp),
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.65f else 0.3f)),
                         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = tab == key,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), selectedBorderColor = MaterialTheme.colorScheme.primary))
+                            borderColor = if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f), selectedBorderColor = MaterialTheme.colorScheme.primary))
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(sectionScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {

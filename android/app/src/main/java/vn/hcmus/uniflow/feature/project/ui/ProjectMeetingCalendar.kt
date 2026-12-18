@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -24,6 +26,7 @@ import java.util.Calendar
 /** A read-only view of confirmed Project meetings; does not expose private calendars. */
 @Composable
 internal fun ProjectMeetingCalendar(meetings: List<P1Record>) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val locale = LocalConfiguration.current.locales[0]
     val today = Calendar.getInstance()
@@ -67,7 +70,7 @@ internal fun ProjectMeetingCalendar(meetings: List<P1Record>) {
                                 Box(Modifier.size(34.dp).clip(CircleShape).background(if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) {
                                     Text(day.toString(), fontSize = 14.sp, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                                 }
-                                if (count > 0) Box(Modifier.align(Alignment.BottomCenter).size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
+                                if (count > 0) Box(Modifier.align(Alignment.BottomCenter).size(5.dp).clip(CircleShape).background(if (dark) MaterialTheme.colorScheme.secondary else Color(0xFF58CD87)))
                             }
                         }
                     }

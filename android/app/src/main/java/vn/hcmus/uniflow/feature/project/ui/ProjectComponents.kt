@@ -18,6 +18,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.settings.*
@@ -41,8 +47,10 @@ internal fun MetricTile(label: String, value: String, modifier: Modifier = Modif
 @Composable
 internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String, onClick: () -> Unit) {
     val settings = LocalUserSettings.current
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(if (dark) 24.dp else 28.dp),
+        color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.38f),
+        border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.8f))) {
         Row(Modifier.padding(settings.inset + 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
                 Icon(UniFlowIcons.Project, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -70,13 +78,25 @@ internal fun ProjectEmptyState() {
 
 @Composable
 internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     GlassCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.project_progress), style = MaterialTheme.typography.titleMedium)
             Icon(UniFlowIcons.Chart, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.secondary)
         }
         Text(summary.percent?.let { "$it%" } ?: "—", fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
-        if (summary.total > 0) Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50))) {
+        if (summary.total > 0 && !dark) {
+            val fraction = summary.done.toFloat() / summary.total
+            BoxWithConstraints(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.24f))
+                .semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f) }) {
+                if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFADAA), Color(0xFFF7C765), Color(0xFF87E663)))))
+                if (fraction > 0f && fraction < 1f) Box(Modifier.offset(x = (maxWidth * fraction - 1.dp).coerceAtLeast(0.dp))
+                    .align(Alignment.CenterStart).width(2.dp).height(24.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)))
+            }
+        }
+        if (summary.total > 0 && dark) Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50))) {
             TaskStatus.entries.forEach { status ->
                 val count = tasks.count { it.status == status }
                 if (count > 0) Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(statusTint(status)))
@@ -131,6 +151,7 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
     dateText: (Long?) -> String, modifier: Modifier, openTask: (ProjectTask) -> Unit) {
     val items = tasks.filter { it.status == status }.sortedBy { it.dueAt ?: Long.MAX_VALUE }
     val settings = LocalUserSettings.current
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     Column(modifier, verticalArrangement = Arrangement.spacedBy(settings.gap)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +164,8 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
         items.forEach { task ->
             Surface(onClick = { openTask(task) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)) {
+                border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.8f)),
+                color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.38f)) {
                 Column(Modifier.padding(settings.inset + 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

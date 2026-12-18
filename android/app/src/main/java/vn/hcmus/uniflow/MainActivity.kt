@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
             }
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
+                    isAppearanceLightStatusBars = !dark
                 }
             }
             CompositionLocalProvider(LocalUserSettings provides settings) {
@@ -56,6 +56,9 @@ class MainActivity : AppCompatActivity() {
                     var saveError by remember { mutableStateOf(false) }
                     val state by FirebaseServices.authRepository.state.collectAsState(initial = AuthState.Loading)
                     val current = state as? AuthState.SignedIn
+                    if (current == null) SideEffect {
+                        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
+                    }
                     fun save(action: suspend () -> Unit) {
                         if (saving) return
                         saving = true; saveError = false
@@ -66,8 +69,8 @@ class MainActivity : AppCompatActivity() {
                             finally { saving = false }
                         }
                     }
-                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.fillMaxSize().then(if (current == null) Modifier.safeDrawingPadding() else Modifier)) {
+                        if (current == null) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             IconButton(onClick = { settingsOpen = true }, enabled = preferences != null, modifier = Modifier.testTag("open-settings")) {
                                 Icon(UniFlowIcons.Settings, stringResource(R.string.settings_title), Modifier.size(21.dp))
@@ -79,7 +82,7 @@ class MainActivity : AppCompatActivity() {
                             AuthState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
                                 googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
                                     ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
-                            is AuthState.SignedIn -> RootNavGraph(Modifier.weight(1f))
+                            is AuthState.SignedIn -> RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true })
                         }
                     }
                     if (settingsOpen) SettingsScreen(settings, current?.email, current != null, saving, saveError,

@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -46,12 +48,24 @@ internal fun ProjectCanvas(content: @Composable () -> Unit) {
         outline = if (dark) Color(0xFF7F9083) else Color(0xFF87968B),
         outlineVariant = if (dark) Color(0xFF455449) else Color(0xFFD8DFD3)
     )
-    val wash = if (dark) listOf(Color(0xFF1E3024), colors.background, Color(0xFF302820))
-        else listOf(Color(0xFFE3EED9), Color(0xFFF3F4F0), Color(0xFFF1E4D8))
+    val wash = listOf(Color(0xFF1E3024), colors.background, Color(0xFF302820))
     MaterialTheme(colorScheme = colors,
         shapes = Shapes(small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(22.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(32.dp))) {
         CompositionLocalProvider(LocalContentColor provides colors.onBackground) {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(wash)), contentAlignment = Alignment.TopStart) { content() }
+            Box(Modifier.fillMaxSize()
+                .then(if (dark) Modifier.background(Brush.linearGradient(wash)) else Modifier
+                    .clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp))
+                    .drawWithCache {
+                        // A visible sage/olive/peach wash beneath the frosted surfaces.
+                        // Draw at the viewport size so scrolling never shifts the gradient.
+                        val washBrush = Brush.linearGradient(
+                            0f to Color(0xFFC8E1B2), 0.48f to Color(0xFFC6C7AF), 1f to Color(0xFFEFCFB8),
+                            start = Offset.Zero, end = Offset(size.width, size.height * 0.65f))
+                        val light = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.62f), Color.Transparent),
+                            center = Offset(size.width * 0.85f, 0f), radius = size.height * 0.85f)
+                        onDrawBehind { drawRect(washBrush); drawRect(light) }
+                    }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))),
+                contentAlignment = Alignment.TopStart) { content() }
         }
     }
 }
@@ -59,9 +73,9 @@ internal fun ProjectCanvas(content: @Composable () -> Unit) {
 @Composable
 internal fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    Surface(modifier, shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.93f else 0.82f),
-        border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.9f))) {
+    Surface(modifier, shape = RoundedCornerShape(if (dark) 26.dp else 28.dp),
+        color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.93f) else Color.White.copy(alpha = 0.38f),
+        border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.78f))) {
         Column(Modifier.padding(LocalUserSettings.current.inset + 6.dp), verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap + 4.dp), content = content)
     }
 }
@@ -77,12 +91,21 @@ internal fun PersonMark(name: String, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ToolShortcut(label: String, icon: ImageVector, modifier: Modifier = Modifier, click: () -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     Surface(onClick = click, modifier = modifier.heightIn(min = 72.dp), shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
+        color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.34f),
+        border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.75f))) {
         Row(Modifier.padding(LocalUserSettings.current.inset + 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(22.dp)); Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 2)
         }
+    }
+}
+
+@Composable
+internal fun GlassIconButton(label: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, click: () -> Unit) {
+    Surface(onClick = click, enabled = enabled, modifier = modifier.size(48.dp), shape = CircleShape,
+        color = Color.White.copy(alpha = 0.3f), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f))) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, label, Modifier.size(23.dp)) }
     }
 }
 

@@ -71,6 +71,11 @@ class ProjectStyleEvidenceTest {
             command("saveResource", mapOf("version" to 0, "title" to "Design notes", "url" to "https://github.com/MartialKingHcmus/UniFlow", "taskId" to null))
         }
         waitFor(hasText("Semester workspace")); screenshot("workspace-list-light")
+        // The circular search action must expose a usable filter, not be decorative.
+        compose.onNodeWithContentDescription(label(R.string.project_search)).performClick()
+        compose.onNode(hasSetTextAction() and hasText(label(R.string.project_search))).performTextInput("No matching workspace")
+        compose.onNodeWithText(label(R.string.project_search_empty)).assertIsDisplayed()
+        compose.onNode(hasSetTextAction() and hasText(label(R.string.project_search))).performTextClearance()
         compose.onNodeWithText("Semester workspace").performClick()
         waitFor(hasText("25%")); screenshot("workspace-overview-light")
         compose.onNodeWithTag("project-tool-planning").performScrollTo().performClick()
@@ -111,5 +116,12 @@ class ProjectStyleEvidenceTest {
         runBlocking { preferences.setTheme(ThemeMode.LIGHT) }
         waitFor(hasText(label(R.string.project_all)))
         compose.onNodeWithText(label(R.string.project_all)).performClick()
+        // Moving the signed-in header must preserve Settings on the other root routes.
+        compose.onNodeWithContentDescription(label(R.string.nav_academic)).performClick()
+        compose.onAllNodesWithTag("open-settings").assertCountEquals(1)
+        compose.onNodeWithTag("open-settings").performClick()
+        waitFor(hasTestTag("setting-theme"))
+        compose.onNodeWithTag("settings-back").performClick()
+        compose.onNodeWithContentDescription(label(R.string.nav_project)).performClick()
     }
 }

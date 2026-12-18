@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.navigation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,14 +9,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
@@ -25,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -40,7 +49,7 @@ import vn.hcmus.uniflow.feature.project.ui.navigation.PROJECT_ROUTE
 import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
 
 @Composable
-fun RootNavGraph(modifier: Modifier = Modifier) {
+fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val tabs = listOf(
@@ -48,7 +57,23 @@ fun RootNavGraph(modifier: Modifier = Modifier) {
         Triple(PROJECT_ROUTE, stringResource(R.string.nav_project), UniFlowIcons.Project), Triple(PERFORMANCE_ROUTE, stringResource(R.string.nav_performance), UniFlowIcons.Chart),
         Triple(CAREER_ROUTE, stringResource(R.string.nav_career), UniFlowIcons.Compass)
     )
-    Column(modifier.fillMaxSize()) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    val project = currentRoute == null || currentRoute == PROJECT_ROUTE || currentRoute.startsWith("$PROJECT_ROUTE/")
+    val referenceShell = project && !dark
+    val activity = LocalActivity.current
+    val view = LocalView.current
+    SideEffect {
+        activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightNavigationBars = !dark && !referenceShell }
+    }
+    Column(modifier.fillMaxSize().then(if (referenceShell) Modifier.background(Color(0xFF171E21)) else Modifier.safeDrawingPadding())) {
+        // Light Project owns its title/settings row so the wash continues behind it.
+        // Other tabs and dark mode retain the existing shared header.
+        if (!referenceShell) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            IconButton(onClick = openSettings, modifier = Modifier.testTag("open-settings")) {
+                Icon(UniFlowIcons.Settings, stringResource(R.string.settings_title), Modifier.size(21.dp))
+            }
+        }
         NavHost(
             navController = navController,
             startDestination = PROJECT_ROUTE,
@@ -56,15 +81,17 @@ fun RootNavGraph(modifier: Modifier = Modifier) {
         ) {
             academicNavGraph(navController)
             learningNavGraph(navController)
-            projectNavGraph(navController)
+            projectNavGraph(navController, openSettings)
             performanceNavGraph(navController)
             careerNavGraph(navController)
         }
         // Shared chrome only; feature routes and owner packages keep their contracts.
         val fontScale = LocalDensity.current.fontScale
-        Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            color = Color(0xFF192020), shape = RoundedCornerShape(28.dp)) {
-            Row(Modifier.fillMaxWidth().selectableGroup().padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+        Surface(Modifier.fillMaxWidth().padding(horizontal = if (referenceShell) 0.dp else 12.dp, vertical = if (referenceShell) 0.dp else 8.dp),
+            color = if (referenceShell) Color(0xFF171E21) else Color(0xFF192020), shape = RoundedCornerShape(if (referenceShell) 0.dp else 28.dp)) {
+            Row(Modifier.fillMaxWidth().selectableGroup()
+                .then(if (referenceShell) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) else Modifier)
+                .padding(horizontal = if (referenceShell) 12.dp else 8.dp, vertical = if (referenceShell) 16.dp else 8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 tabs.forEach { (route, label, icon) ->
                     val selected = currentRoute == route || currentRoute?.startsWith("$route/") == true
