@@ -145,6 +145,19 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-p1-pr-validation-e9993f8">
+        <div>
+          <h3>P1 · Workspace, appearance và profile · candidate e9993f8</h3>
+          <dl class="details">
+            <div><dt>Source và môi trường</dt><dd>Commit <code>e9993f8edf9771bbeb18dd48b9c3bada8f8b2bdd</code>; Linux, JDK/Android SDK cục bộ. Firebase dùng demo project <code>demo-uniflow</code> và Emulator local; không dùng Cloud hay dữ liệu cá nhân.</dd></div>
+            <div><dt>Build, unit và lint</dt><dd><code>cd android &amp;&amp; ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --no-daemon --max-workers=1</code> — BUILD SUCCESSFUL. Android instrumentation test được biên dịch, không chạy trên thiết bị.</dd></div>
+            <div><dt>Storage Rules</dt><dd><code>npx --yes firebase-tools@14.14.0 emulators:exec --config firebase/firebase.json --only auth,storage --project demo-uniflow "node firebase/tests/storage-smoke.mjs"</code> — 15 checks passed, gồm upload/read/delete avatar, từ chối UID khác, MIME không hợp lệ và file đạt giới hạn 5 MiB. Firebase CLI phát cảnh báo Node 26 nằm ngoài engine đã khai báo của một dependency, nhưng Emulator và test hoàn tất thành công.</dd></div>
+            <div><dt>UI runtime và ảnh</dt><dd>Chưa kiểm tra UI runtime/chưa có ảnh của candidate này: <code>adb devices -l</code> không liệt kê thiết bị và Android Emulator không có sẵn trong môi trường. Ảnh P1 ở các mục bên dưới thuộc các commit 17bb74a/65b14f1, không dùng làm minh chứng cho candidate e9993f8.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Workspace/theme/settings/avatar hiển thị và thao tác đúng trên thiết bị; cần reviewer kiểm tra dock, dark spotlights, profile/avatar và các trang dùng shared title trên máy thật hoặc AVD.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build, unit tests, lint, compile instrumentation và Storage Rules Emulator đã qua. Hành vi UI trực tiếp, upload avatar qua Firebase SDK và hiển thị trên điện thoại chưa được xác nhận.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article id="tv3-p1-gradient">
         <figure><a href="images/tv3/p1-gradient-2026-12-18/workspace-overview-light.png"><img src="images/tv3/p1-gradient-2026-12-18/workspace-overview-light.png" alt="P1 light: gradient xanh olive đào, thẻ kính trắng và dock tối nối liền khung nội dung" loading="lazy"></a><figcaption>Ảnh runtime gốc · source 65b14f1 · 18/12/2026.</figcaption></figure>
         <div><h3>P1 · Light theme sát mẫu hơn</h3><dl class="details">
