@@ -211,3 +211,33 @@ Upload remains pending the shared TV2/A05 lifecycle and provider decision.
 See [upload options and proposed flow](PROJECT_UPLOAD_OPTIONS.md). No bucket,
 billing, credentials, Cloud deployment or storage-provider switch was performed.
 This is not acceptance of every P1 integration or the full phone test matrix.
+
+## Light reference refinement — 2026-12-18
+
+Source `65b14f1` replaces the very pale wash with a visible sage/olive/peach
+gradient, translucent white cards and white borders. Light Project integrates
+Settings/search into its title area, extends the gradient behind the status
+bar and joins the rounded content panel to the charcoal dock/navigation area.
+The progress fill uses a coral/amber/lime gradient for the actual completed
+task fraction. Dark Project keeps its existing palette and shared header;
+other feature packages are unchanged by this revision. Shared MainActivity and
+RootNavGraph inset/header changes still require Khoa review.
+
+Final assembleDebug, assembleDebugAndroidTest, testDebugUnitTest and lintDebug
+passed: 79 JVM tests, zero failures/errors/skips. The extended style flow passed
+(1 test), including working search/no-match/clear, retained P1 draft, month
+controls, light/dark/locale changes and opening Settings from another root tab.
+Existing Auth/AccountSettings/ProjectForms/SettingsFlow regression passed all
+16 tests; total 17 UI tests without skips. A preliminary run hit a local callable
+timeout during concurrent build/startup; the final runs passed after local
+workers were ready. No production backend or live AI call was used.
+
+[Original runtime screenshots](../reports/pr-evidence/index.html#tv3-p1-gradient)
+were captured on the isolated API 35 AVD, 540×1080. Screenshots are not edited.
+The final APK was installed and opened on Realme RMX5062 with `Status: ok`;
+its installed SHA-256 matches the tested APK:
+`b9139bb40228d407f485b79aa7a62bede718979c93d581f92235a2bac01ce449`.
+No theme/locale automation ran on the physical phone. Select Light in Settings
+to see this reference treatment. Local services were restored after interruption
+using an export of the surviving demo Firestore and the prior Auth snapshot;
+no emulator database was cleared. Keep USB connected for local testing.
