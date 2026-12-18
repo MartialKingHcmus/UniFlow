@@ -1,125 +1,578 @@
 package vn.hcmus.uniflow.core.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import vn.hcmus.uniflow.R
-import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
+import vn.hcmus.uniflow.core.designsystem.AppBackdrop
+import vn.hcmus.uniflow.core.designsystem.AppSpacing
+import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
+import vn.hcmus.uniflow.core.designsystem.ProfileAvatar
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
+import vn.hcmus.uniflow.core.designsystem.motionMillis
 
 @Composable
-fun SettingsScreen(settings: UserSettings, email: String?, signedIn: Boolean,
-    busy: Boolean, error: Boolean, dismiss: () -> Unit, signOut: () -> Unit,
-    theme: (ThemeMode) -> Unit, density: (DisplayDensity) -> Unit,
-    date: (DateStyle) -> Unit, time: (TimeStyle) -> Unit) {
+fun SettingsScreen(
+    settings: UserSettings,
+    email: String?,
+    displayName: String?,
+    avatarUrl: String?,
+    signedIn: Boolean,
+    passwordProvider: Boolean,
+    busy: Boolean,
+    error: Boolean,
+    dismiss: () -> Unit,
+    signOut: () -> Unit,
+    updateAccount: (String, String, String, String) -> Unit,
+    pickAvatar: (Uri) -> Unit,
+    openNotifications: () -> Unit,
+    theme: (ThemeMode) -> Unit,
+    density: (DisplayDensity) -> Unit,
+    date: (DateStyle) -> Unit,
+    time: (TimeStyle) -> Unit,
+    appearance: (AppearanceStyle) -> Unit,
+    reduceMotion: (Boolean) -> Unit
+) {
+    var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
-    var account by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable(email, displayName) { mutableStateOf(displayName.orEmpty()) }
+    var changedEmail by rememberSaveable(email) { mutableStateOf(email.orEmpty()) }
+    var currentPassword by remember(email) { mutableStateOf("") }
+    var newPassword by remember(email) { mutableStateOf("") }
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
     val language = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(',')
     val system = stringResource(R.string.common_system)
     val languages = listOf("" to system, "vi" to "Tiếng Việt", "en" to "English")
-    val themes = listOf(ThemeMode.SYSTEM to system, ThemeMode.LIGHT to stringResource(R.string.settings_light), ThemeMode.DARK to stringResource(R.string.settings_dark))
-    val densities = listOf(DisplayDensity.COMPACT to stringResource(R.string.settings_compact), DisplayDensity.STANDARD to stringResource(R.string.settings_standard))
-    val dates = listOf(DateStyle.SYSTEM to system, DateStyle.DAY_FIRST to stringResource(R.string.settings_day_first), DateStyle.MONTH_FIRST to stringResource(R.string.settings_month_first), DateStyle.ISO to stringResource(R.string.settings_iso))
-    val times = listOf(TimeStyle.SYSTEM to system, TimeStyle.H12 to stringResource(R.string.settings_12h), TimeStyle.H24 to stringResource(R.string.settings_24h))
-    val preview = UserDateFormatter(settings, configuration.locales[0], android.text.format.DateFormat.is24HourFormat(context)).dateTime(1797168600000L)
-    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val themes = listOf(
+        ThemeMode.SYSTEM to system,
+        ThemeMode.LIGHT to stringResource(R.string.settings_light),
+        ThemeMode.DARK to stringResource(R.string.settings_dark)
+    )
+    val densities = listOf(
+        DisplayDensity.COMPACT to stringResource(R.string.settings_compact),
+        DisplayDensity.STANDARD to stringResource(R.string.settings_standard)
+    )
+    val dates = listOf(
+        DateStyle.SYSTEM to system,
+        DateStyle.DAY_FIRST to stringResource(R.string.settings_day_first),
+        DateStyle.MONTH_FIRST to stringResource(R.string.settings_month_first),
+        DateStyle.ISO to stringResource(R.string.settings_iso)
+    )
+    val times = listOf(
+        TimeStyle.SYSTEM to system,
+        TimeStyle.H12 to stringResource(R.string.settings_12h),
+        TimeStyle.H24 to stringResource(R.string.settings_24h)
+    )
+    val appearances = listOf(
+        AppearanceStyle.FROSTED to stringResource(R.string.settings_frosted),
+        AppearanceStyle.CLASSIC to stringResource(R.string.settings_classic)
+    )
+    val avatarPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri -> uri?.let(pickAvatar) }
+
+    Dialog(
+        onDismissRequest = dismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
         DialogSystemBars()
         Surface(Modifier.fillMaxSize().testTag("settings-surface"), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = dismiss, modifier = Modifier.testTag("settings-back")) { Icon(UniFlowIcons.Back, stringResource(R.string.settings_back), Modifier.size(22.dp)) }
-                    Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            AppBackdrop {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(AppWindowInsets.safeDrawing)) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = AppSpacing.small),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { if (page == "profile") dismiss() else page = "profile" },
+                            modifier = Modifier.testTag("settings-back")
+                        ) {
+                            Icon(UniFlowIcons.Back, stringResource(R.string.settings_back), Modifier.size(20.dp))
+                        }
+                        Text(
+                            stringResource(pageTitle(page)),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    val pageTransitionMillis = motionMillis(180)
+                    AnimatedContent(
+                        targetState = page,
+                        modifier = Modifier.weight(1f),
+                        transitionSpec = {
+                            (fadeIn(tween(pageTransitionMillis)) + slideInHorizontally(tween(pageTransitionMillis)) { it / 24 }) togetherWith
+                                (fadeOut(tween(pageTransitionMillis)) + slideOutHorizontally(tween(pageTransitionMillis)) { -it / 32 })
+                        },
+                        label = "settings-page"
+                    ) { currentPage ->
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .padding(horizontal = AppSpacing.content, vertical = AppSpacing.xSmall),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
+                        ) {
+                            when (currentPage) {
+                                "profile" -> ProfileSettingsPage(
+                                    email, displayName, avatarUrl, signedIn, busy,
+                                    openAccount = { page = "account" },
+                                    pickAvatar = {
+                                        avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    },
+                                    openPage = { page = it },
+                                    openNotifications = { page = "notifications" },
+                                    theme = themes.first { it.first == settings.theme }.second,
+                                    language = languages.firstOrNull { it.first == language }?.second ?: system,
+                                    appearance = appearances.first { it.first == settings.appearance }.second,
+                                    density = densities.first { it.first == settings.density }.second,
+                                    reduceMotion = settings.reduceMotion,
+                                    date = dates.first { it.first == settings.date }.second,
+                                    time = times.first { it.first == settings.time }.second,
+                                    error = error,
+                                    select = { picker = it },
+                                    toggleMotion = reduceMotion,
+                                    signOut = { confirmSignOut = true }
+                                )
+                                "account" -> AccountSettingsPage(
+                                    email = email,
+                                    name = name,
+                                    onNameChange = { name = it.take(80) },
+                                    changedEmail = changedEmail,
+                                    onEmailChange = { changedEmail = it.take(254) },
+                                    currentPassword = currentPassword,
+                                    onCurrentPasswordChange = { currentPassword = it },
+                                    newPassword = newPassword,
+                                    onNewPasswordChange = { newPassword = it },
+                                    passwordProvider = passwordProvider,
+                                    busy = busy,
+                                    error = error,
+                                    update = {
+                                        updateAccount(name.trim(), changedEmail.trim(), currentPassword, newPassword)
+                                    }
+                                )
+                                "notifications" -> InfoSettingsPage(
+                                    title = stringResource(R.string.settings_notifications),
+                                    body = stringResource(R.string.settings_notifications_unconfigured),
+                                    action = stringResource(R.string.settings_manage_device_notifications),
+                                    onAction = openNotifications
+                                )
+                                "security" -> InfoSettingsPage(
+                                    title = stringResource(R.string.settings_security_privacy),
+                                    body = stringResource(R.string.settings_security_body),
+                                    action = stringResource(R.string.settings_manage_account),
+                                    onAction = { page = "account" }
+                                )
+                                "help" -> InfoSettingsPage(
+                                    title = stringResource(R.string.settings_help_center),
+                                    body = stringResource(R.string.settings_contact_unconfigured)
+                                )
+                                "legal" -> InfoSettingsPage(
+                                    title = stringResource(R.string.settings_terms_privacy),
+                                    body = stringResource(R.string.settings_legal_unconfigured)
+                                )
+                                "about" -> {
+                                    val version = remember {
+                                        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+                                            .getOrNull().orEmpty()
+                                    }
+                                    InfoSettingsPage(
+                                        title = stringResource(R.string.settings_about),
+                                        body = stringResource(R.string.settings_about_body),
+                                        detail = stringResource(R.string.settings_app_version, version.ifBlank { "—" })
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Section(stringResource(R.string.settings_general))
-                    PreferenceRow(stringResource(R.string.settings_language), languages.firstOrNull { it.first == language }?.second ?: system, "language", !busy) { picker = "language" }
-                    Section(stringResource(R.string.settings_appearance))
-                    PreferenceRow(stringResource(R.string.settings_theme), themes.first { it.first == settings.theme }.second, "theme", !busy) { picker = "theme" }
-                    PreferenceRow(stringResource(R.string.settings_density), densities.first { it.first == settings.density }.second, "density", !busy) { picker = "density" }
-                    Text(stringResource(R.string.settings_density_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Section(stringResource(R.string.settings_formats))
-                    PreferenceRow(stringResource(R.string.settings_date), dates.first { it.first == settings.date }.second, "date", !busy) { picker = "date" }
-                    PreferenceRow(stringResource(R.string.settings_time), times.first { it.first == settings.time }.second, "time", !busy) { picker = "time" }
-                    Text(stringResource(R.string.settings_preview, preview), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Section(stringResource(R.string.settings_account))
-                    PreferenceRow(stringResource(R.string.settings_account), stringResource(if (signedIn) R.string.settings_account_manage else R.string.settings_signed_out), "account", signedIn && !busy) { account = true }
-                    if (error) Text(stringResource(R.string.settings_save_error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
-                    Text(stringResource(R.string.settings_device_note), Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                }
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
     }
+
     if (picker != null) {
         val key = picker!!
-        val title = stringResource(when (key) { "language" -> R.string.settings_language; "theme" -> R.string.settings_theme; "density" -> R.string.settings_density; "date" -> R.string.settings_date; else -> R.string.settings_time })
-        val choices = when (key) { "language" -> languages; "theme" -> themes.map { it.first.name to it.second }; "density" -> densities.map { it.first.name to it.second }; "date" -> dates.map { it.first.name to it.second }; else -> times.map { it.first.name to it.second } }
-        val selected = when (key) { "language" -> language; "theme" -> settings.theme.name; "density" -> settings.density.name; "date" -> settings.date.name; else -> settings.time.name }
-        AlertDialog(onDismissRequest = { picker = null }, title = { DialogSystemBars(); Text(title) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                choices.forEach { (value, label) ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("pref-$key-${value.ifEmpty { "system" }}")
-                        .selectable(selected == value, enabled = !busy, role = Role.RadioButton, onClick = {
-                            picker = null
-                            when (key) {
-                                "language" -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(value))
-                                "theme" -> theme(ThemeMode.valueOf(value))
-                                "density" -> density(DisplayDensity.valueOf(value))
-                                "date" -> date(DateStyle.valueOf(value))
-                                else -> time(TimeStyle.valueOf(value))
-                            }
-                        }), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected == value, onClick = null); Spacer(Modifier.width(12.dp)); Text(label)
+        val title = stringResource(
+            when (key) {
+                "language" -> R.string.settings_language
+                "appearance" -> R.string.settings_style
+                "theme" -> R.string.settings_theme
+                "density" -> R.string.settings_density
+                "date" -> R.string.settings_date
+                else -> R.string.settings_time
+            }
+        )
+        val choices = when (key) {
+            "language" -> languages
+            "appearance" -> appearances.map { it.first.name to it.second }
+            "theme" -> themes.map { it.first.name to it.second }
+            "density" -> densities.map { it.first.name to it.second }
+            "date" -> dates.map { it.first.name to it.second }
+            else -> times.map { it.first.name to it.second }
+        }
+        val selected = when (key) {
+            "language" -> language
+            "appearance" -> settings.appearance.name
+            "theme" -> settings.theme.name
+            "density" -> settings.density.name
+            "date" -> settings.date.name
+            else -> settings.time.name
+        }
+        AlertDialog(
+            onDismissRequest = { picker = null },
+            title = { DialogSystemBars(); Text(title) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    choices.forEach { (value, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .testTag("pref-$key-${value.ifEmpty { "system" }}")
+                                .selectable(selected == value, enabled = !busy, role = Role.RadioButton, onClick = {
+                                    picker = null
+                                    when (key) {
+                                        "language" -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(value))
+                                        "theme" -> theme(ThemeMode.valueOf(value))
+                                        "appearance" -> appearance(AppearanceStyle.valueOf(value))
+                                        "density" -> density(DisplayDensity.valueOf(value))
+                                        "date" -> date(DateStyle.valueOf(value))
+                                        else -> time(TimeStyle.valueOf(value))
+                                    }
+                                }),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected == value, onClick = null)
+                            Spacer(Modifier.width(10.dp))
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
-            } }, confirmButton = {}, dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.common_cancel)) } })
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.common_cancel)) } }
+        )
     }
-    if (account && signedIn) AlertDialog(onDismissRequest = { account = false }, title = { DialogSystemBars(); Text(stringResource(R.string.settings_account)) },
-        text = { Text(email ?: stringResource(R.string.settings_current_account)) },
-        confirmButton = { TextButton(onClick = { account = false; confirmSignOut = true }, enabled = !busy) { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { account = false }) { Text(stringResource(R.string.common_close)) } })
-    if (confirmSignOut) AlertDialog(onDismissRequest = { confirmSignOut = false }, title = { DialogSystemBars(); Text(stringResource(R.string.settings_sign_out_title)) },
-        text = { Text(stringResource(R.string.settings_sign_out_hint)) },
-        confirmButton = { TextButton(onClick = { confirmSignOut = false; signOut() }, enabled = !busy) { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.common_cancel)) } })
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { DialogSystemBars(); Text(stringResource(R.string.settings_sign_out_title)) },
+            text = { Text(stringResource(R.string.settings_sign_out_hint)) },
+            confirmButton = {
+                TextButton(onClick = { confirmSignOut = false; signOut() }, enabled = !busy) {
+                    Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.common_cancel)) } }
+        )
+    }
 }
 
 @Composable
-private fun Section(title: String) {
-    Text(title, Modifier.padding(start = 12.dp, top = 18.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-}
-
-@Composable
-private fun PreferenceRow(title: String, value: String, tag: String, enabled: Boolean, click: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = click).testTag("setting-$tag").padding(horizontal = 12.dp, vertical = LocalUserSettings.current.rowInset)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ProfileSettingsPage(
+    email: String?,
+    displayName: String?,
+    avatarUrl: String?,
+    signedIn: Boolean,
+    busy: Boolean,
+    openAccount: () -> Unit,
+    pickAvatar: () -> Unit,
+    openPage: (String) -> Unit,
+    openNotifications: () -> Unit,
+    theme: String,
+    language: String,
+    appearance: String,
+    density: String,
+    reduceMotion: Boolean,
+    date: String,
+    time: String,
+    error: Boolean,
+    select: (String) -> Unit,
+    toggleMotion: (Boolean) -> Unit,
+    signOut: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(top = AppSpacing.xSmall, bottom = AppSpacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            onClick = pickAvatar,
+            enabled = signedIn && !busy,
+            modifier = Modifier.size(64.dp).testTag("change-avatar"),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Box {
+                ProfileAvatar(email, avatarUrl, Modifier.fillMaxSize(), stringResource(R.string.settings_change_avatar))
+                Surface(
+                    onClick = pickAvatar,
+                    enabled = signedIn && !busy,
+                    modifier = Modifier.align(Alignment.BottomEnd).size(26.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(UniFlowIcons.Pencil, stringResource(R.string.settings_change_avatar), Modifier.size(14.dp))
+                    }
+                }
             }
-            if (enabled) Icon(UniFlowIcons.Arrow, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(displayName?.takeIf(String::isNotBlank) ?: accountName(email).ifBlank { stringResource(R.string.app_name) },
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(email ?: stringResource(R.string.settings_signed_out),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+    }
+
+    PreferenceGroup(stringResource(R.string.settings_account)) {
+        PreferenceRow(stringResource(R.string.settings_account_details), email.orEmpty(), "account", !busy, UniFlowIcons.Project) { openAccount() }
+    }
+    PreferenceGroup(stringResource(R.string.settings_notifications)) {
+        PreferenceRow(
+            stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_device),
+            "notifications", !busy, UniFlowIcons.Calendar, openNotifications
+        )
+    }
+    PreferenceGroup(stringResource(R.string.settings_appearance)) {
+        PreferenceRow(stringResource(R.string.settings_theme), theme, "theme", !busy, UniFlowIcons.Compass) { select("theme") }
+        PreferenceDivider()
+        PreferenceRow(stringResource(R.string.settings_style), appearance, "appearance", !busy, UniFlowIcons.Project) { select("appearance") }
+        PreferenceDivider()
+        PreferenceRow(stringResource(R.string.settings_density), density, "density", !busy, UniFlowIcons.Chart) { select("density") }
+        PreferenceDivider()
+        ToggleRow(stringResource(R.string.settings_reduce_motion), reduceMotion, !busy, toggleMotion)
+    }
+    PreferenceGroup(stringResource(R.string.settings_language_region)) {
+        PreferenceRow(stringResource(R.string.settings_language), language, "language", !busy, UniFlowIcons.Book) { select("language") }
+        PreferenceDivider()
+        PreferenceRow(stringResource(R.string.settings_date), date, "date", !busy, UniFlowIcons.Calendar) { select("date") }
+        PreferenceDivider()
+        PreferenceRow(stringResource(R.string.settings_time), time, "time", !busy, UniFlowIcons.Calendar) { select("time") }
+    }
+    PreferenceGroup(stringResource(R.string.settings_security_privacy)) {
+        PreferenceRow(stringResource(R.string.settings_security_privacy), stringResource(R.string.settings_security_summary),
+            "security", !busy, UniFlowIcons.Project) { openPage("security") }
+    }
+    PreferenceGroup(stringResource(R.string.settings_support)) {
+        PreferenceRow(stringResource(R.string.settings_help_center), stringResource(R.string.settings_not_configured),
+            "help", !busy, UniFlowIcons.Book) { openPage("help") }
+        PreferenceDivider()
+        PreferenceRow(stringResource(R.string.settings_terms_privacy), stringResource(R.string.settings_not_configured),
+            "legal", !busy, UniFlowIcons.Project) { openPage("legal") }
+        PreferenceDivider()
+        PreferenceRow(stringResource(R.string.settings_about), stringResource(R.string.app_name),
+            "about", !busy, UniFlowIcons.Compass) { openPage("about") }
+    }
+    if (error) {
+        Text(stringResource(R.string.settings_save_error), Modifier.padding(12.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    Spacer(Modifier.height(AppSpacing.medium))
+    OutlinedButton(
+        onClick = signOut,
+        enabled = signedIn && !busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings-sign-out"),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+    ) {
+        Text(stringResource(R.string.settings_sign_out), style = MaterialTheme.typography.labelLarge)
+    }
+    Spacer(Modifier.height(AppSpacing.content))
+}
+
+@Composable
+private fun AccountSettingsPage(
+    email: String?,
+    name: String,
+    onNameChange: (String) -> Unit,
+    changedEmail: String,
+    onEmailChange: (String) -> Unit,
+    currentPassword: String,
+    onCurrentPasswordChange: (String) -> Unit,
+    newPassword: String,
+    onNewPasswordChange: (String) -> Unit,
+    passwordProvider: Boolean,
+    busy: Boolean,
+    error: Boolean,
+    update: () -> Unit
+) {
+    PreferenceGroup(stringResource(R.string.settings_account_details)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                name, onNameChange, Modifier.fillMaxWidth().testTag("account-display-name"),
+                label = { Text(stringResource(R.string.settings_display_name)) }, singleLine = true,
+                enabled = !busy, shape = RoundedCornerShape(16.dp)
+            )
+            OutlinedTextField(
+                changedEmail, onEmailChange, Modifier.fillMaxWidth().testTag("account-email"),
+                label = { Text(stringResource(R.string.settings_email)) }, singleLine = true,
+                enabled = !busy, shape = RoundedCornerShape(16.dp)
+            )
+            if (changedEmail.trim() != email.orEmpty()) {
+                Text(stringResource(R.string.settings_email_verify_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    PreferenceGroup(stringResource(R.string.settings_password)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (passwordProvider) {
+                OutlinedTextField(
+                    currentPassword, onCurrentPasswordChange, Modifier.fillMaxWidth().testTag("account-current-password"),
+                    label = { Text(stringResource(R.string.settings_current_password)) },
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                    enabled = !busy, shape = RoundedCornerShape(16.dp)
+                )
+            } else {
+                Text(stringResource(R.string.settings_google_reauth_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            OutlinedTextField(
+                newPassword, onNewPasswordChange, Modifier.fillMaxWidth().testTag("account-new-password"),
+                label = { Text(stringResource(R.string.settings_new_password_optional)) },
+                visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                enabled = !busy, shape = RoundedCornerShape(16.dp)
+            )
+        }
+    }
+    if (error) {
+        Text(stringResource(R.string.settings_account_update_error), Modifier.padding(12.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    Button(
+        onClick = update, enabled = !busy && (name.isNotBlank() || changedEmail.isNotBlank()),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("account-save"),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Text(stringResource(R.string.settings_save_account))
+    }
+}
+
+@Composable
+private fun InfoSettingsPage(title: String, body: String, detail: String? = null, action: String? = null, onAction: (() -> Unit)? = null) {
+    PreferenceGroup(title) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (action != null && onAction != null) {
+                OutlinedButton(onClick = onAction, modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(14.dp)) { Text(action) }
+            }
         }
     }
 }
+
+@Composable
+private fun PreferenceGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(
+            title,
+            Modifier.padding(start = AppSpacing.medium, top = AppSpacing.medium, bottom = AppSpacing.xSmall),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+private fun PreferenceRow(
+    title: String,
+    value: String,
+    tag: String,
+    enabled: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    click: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = click)
+            .testTag("setting-$tag").heightIn(min = 48.dp).padding(horizontal = AppSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium)
+    ) {
+        Icon(icon, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(vertical = AppSpacing.small), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (value.isNotBlank()) Text(value, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(UniFlowIcons.Arrow, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun PreferenceDivider() {
+    HorizontalDivider(Modifier.padding(start = 44.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+}
+
+@Composable
+private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().testTag("setting-reduce-motion")
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 48.dp).padding(horizontal = AppSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(UniFlowIcons.Compass, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, Modifier.weight(1f).padding(horizontal = AppSpacing.medium), style = MaterialTheme.typography.bodyMedium)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+private fun pageTitle(page: String): Int = when (page) {
+    "account" -> R.string.settings_account_details
+    "notifications" -> R.string.settings_notifications
+    "security" -> R.string.settings_security_privacy
+    "help" -> R.string.settings_help_center
+    "legal" -> R.string.settings_terms_privacy
+    "about" -> R.string.settings_about
+    else -> R.string.settings_profile_title
+}
+
+private fun accountName(email: String?): String =
+    email.orEmpty().substringBefore('@').replace(Regex("[._-]+"), " ")
+        .split(Regex("\\s+")).filter(String::isNotBlank)
+        .joinToString(" ") { it.replaceFirstChar(Char::uppercase) }

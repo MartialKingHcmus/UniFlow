@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import vn.hcmus.uniflow.core.designsystem.frostedAppearance
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import vn.hcmus.uniflow.core.designsystem.AppCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,6 +42,7 @@ import vn.hcmus.uniflow.feature.career.ui.component.CareerInfoBanner
 import vn.hcmus.uniflow.feature.career.ui.component.CareerLoadingView
 import vn.hcmus.uniflow.feature.career.ui.component.CareerTagChip
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OpportunityHubScreen(
     viewModel: OpportunityHubViewModel,
@@ -68,7 +72,7 @@ fun OpportunityHubScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
+                        if (!frostedAppearance) Text(
                             text = "Cổng cơ hội sinh viên (5.3)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
@@ -123,7 +127,7 @@ fun OpportunityHubScreen(
                     } else {
                         items(current.items, key = { it.id }) { opp ->
                             val isSaved = opp.id in current.savedIds
-                            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                            AppCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         CareerTagChip(opp.category.name)
@@ -156,7 +160,7 @@ fun OpportunityHubScreen(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Button(onClick = { onPrepareApplication(opp) }) {
                                             Text("Chuẩn bị hồ sơ")
                                         }

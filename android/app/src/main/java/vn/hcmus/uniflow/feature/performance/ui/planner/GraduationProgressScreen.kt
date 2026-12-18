@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.ui.planner
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,13 +48,11 @@ fun GraduationProgressScreen(
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
+        containerColor = pageContainerColor,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
-                    Text(
-                        text = "Tiến độ tốt nghiệp",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    AppPageTitle("Tiến độ tốt nghiệp")
                 }
             )
         }

@@ -1,9 +1,17 @@
 package vn.hcmus.uniflow.feature.learning.ui.screen
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.stringResource
+import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -18,7 +26,13 @@ fun LearningPlaceholderScreen(
     courseId: String? = null,
     onNavigateBack: (() -> Unit)? = null,
 ) {
-    Scaffold { innerPadding ->
+    Scaffold(containerColor = pageContainerColor, topBar = {
+        AppTopBar(title = { AppPageTitle(stringResource(R.string.nav_learning)) }, navigationIcon = {
+            if (onNavigateBack != null) IconButton(onClick = onNavigateBack) {
+                Icon(UniFlowIcons.Back, stringResource(R.string.settings_back))
+            }
+        })
+    }) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -28,7 +42,7 @@ fun LearningPlaceholderScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Document Library (Screen 2.2) – sắp ra mắt",
+                text = stringResource(R.string.learning_documents_pending),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )

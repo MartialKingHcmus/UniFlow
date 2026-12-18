@@ -1,6 +1,9 @@
 package vn.hcmus.uniflow.feature.career.ui.navigation
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -9,6 +12,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import vn.hcmus.uniflow.core.designsystem.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +66,7 @@ fun CareerShellScreen(
     modifier: Modifier = Modifier
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(CareerDestination.OPPORTUNITIES) }
+    val pageState = rememberSaveableStateHolder()
 
     val profileVm = rememberCareerViewModel(viewModelStoreOwner) {
         CareerProfileViewModel(
@@ -89,39 +96,45 @@ fun CareerShellScreen(
     }
 
     Scaffold(
+        containerColor = pageContainerColor,
         modifier = modifier,
         topBar = {
-            TopAppBar(
+            Column {
+            AppTopBar(
                 title = {
-                    Text(
-                        text = currentDestination.topBarTitle,
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    AppPageTitle(if (frostedAppearance) currentDestination.label else currentDestination.topBarTitle)
                 }
             )
+            if (frostedAppearance) AppPillTabs(CareerDestination.entries.map { it.label }, currentDestination.ordinal,
+                { currentDestination = CareerDestination.entries[it] })
+            }
         },
         bottomBar = {
-            NavigationBar {
+            if (!frostedAppearance) NavigationBar {
                 CareerDestination.entries.forEach { dest ->
                     NavigationBarItem(
                         selected = currentDestination == dest,
                         onClick = { currentDestination = dest },
                         icon = { Text(dest.shortCode, style = MaterialTheme.typography.labelMedium) },
-                        label = { Text(dest.label, maxLines = 1) }
+                        label = {
+                            Text(dest.label, style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
                     )
                 }
             }
         }
     ) { innerPadding ->
-        val contentModifier = Modifier.padding(innerPadding)
-        when (currentDestination) {
+        AppTabContent(currentDestination, Modifier.padding(innerPadding)) { destination ->
+        pageState.SaveableStateProvider(destination.name) {
+        when (destination) {
             CareerDestination.PROFILE -> CareerProfileScreen(
                 viewModel = profileVm,
-                modifier = contentModifier
+                modifier = Modifier.fillMaxSize()
             )
             CareerDestination.ROADMAP -> CareerRoadmapP1Screen(
                 linkedEventRepository = CareerServiceLocator.linkedEventRepository,
-                modifier = contentModifier
+                modifier = Modifier.fillMaxSize()
             )
             CareerDestination.OPPORTUNITIES -> OpportunityHubScreen(
                 viewModel = opportunityVm,
@@ -129,17 +142,19 @@ fun CareerShellScreen(
                     applicationVm.createFromOpportunity(opp)
                     currentDestination = CareerDestination.APPLICATIONS
                 },
-                modifier = contentModifier
+                modifier = Modifier.fillMaxSize()
             )
             CareerDestination.APPLICATIONS -> ApplicationWorkspaceScreen(
                 viewModel = applicationVm,
                 onOpenOpportunityHub = { currentDestination = CareerDestination.OPPORTUNITIES },
-                modifier = contentModifier
+                modifier = Modifier.fillMaxSize()
             )
             CareerDestination.PORTFOLIO -> PortfolioScreen(
                 viewModel = portfolioVm,
-                modifier = contentModifier
+                modifier = Modifier.fillMaxSize()
             )
+        }
+        }
         }
     }
 }

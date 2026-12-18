@@ -25,8 +25,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
+import vn.hcmus.uniflow.core.designsystem.frostedOutlinedFieldColors
+import vn.hcmus.uniflow.core.designsystem.frostedAppearance
 import vn.hcmus.uniflow.feature.project.domain.*
 import java.math.BigDecimal
 import java.util.Calendar
@@ -34,6 +38,8 @@ import java.util.TimeZone
 import java.util.UUID
 import vn.hcmus.uniflow.core.settings.*
 import androidx.compose.ui.platform.LocalConfiguration
+import vn.hcmus.uniflow.core.designsystem.AppSpacing
+import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 
 @Composable
 private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Boolean,
@@ -43,12 +49,16 @@ private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Bo
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val tryDismiss = { if (!state.busy) { if (dirty) confirmDiscard = true else dismiss() } }
+    val frosted = LocalUserSettings.current.appearance == AppearanceStyle.FROSTED
     Dialog(onDismissRequest = tryDismiss, properties = DialogProperties(usePlatformDefaultWidth = false,
         dismissOnBackPress = !state.busy, dismissOnClickOutside = !state.busy)) {
-        DialogSystemBars()
-        BoxWithConstraints(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(12.dp).imePadding()) {
+        DialogSystemBars(dimAmount = 0.24f)
+        BoxWithConstraints(
+            Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing).imePadding()
+                .widthIn(max = 560.dp).fillMaxWidth().padding(AppSpacing.medium)
+        ) {
             Surface(Modifier.fillMaxWidth().heightIn(max = maxHeight), shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                color = if (frosted) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(strings.getString(R.string.editor_required), style = MaterialTheme.typography.bodySmall,
@@ -96,6 +106,7 @@ private fun Field(label: String, value: String, change: (String) -> Unit, tag: S
         keyboardOptions = KeyboardOptions(keyboardType = keyboard,
             capitalization = if (keyboard == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
             autoCorrectEnabled = keyboard == KeyboardType.Text, imeAction = if (lines == 1) ImeAction.Next else ImeAction.Default),
+        colors = frostedOutlinedFieldColors(),
         supportingText = if (displayError != null || hint.isNotBlank() || maxLength != null) { { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(displayError ?: hint, Modifier.weight(1f), color = if (displayError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             maxLength?.let { Text("${ProjectInput.clean(value).length}/$it") }
@@ -106,14 +117,20 @@ private fun Field(label: String, value: String, change: (String) -> Unit, tag: S
 private fun Choice(label: String, value: String?, options: List<Pair<String?, String>>, change: (String?) -> Unit,
     enabled: Boolean = true, validation: String? = null) {
     val strings = LocalResources.current
+    val darkFrosted = frostedAppearance && MaterialTheme.colorScheme.background.luminance() < 0.3f
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Box {
-            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (darkFrosted) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)) {
                 Text(options.firstOrNull { it.first == value }?.second ?: strings.getString(R.string.editor_choice_gone))
             }
-            DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+            DropdownMenu(
+                expanded = expanded && enabled,
+                onDismissRequest = { expanded = false },
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
                 options.forEach { (id, name) -> DropdownMenuItem(text = { Text(name) }, onClick = { change(id); expanded = false }) }
             }
         }
@@ -125,6 +142,7 @@ private fun Choice(label: String, value: String?, options: List<Pair<String?, St
 @Composable
 internal fun DeadlineField(value: String, change: (String) -> Unit, enabled: Boolean, projectDeadline: Long? = null) {
     val strings = LocalResources.current
+    val darkFrosted = frostedAppearance && MaterialTheme.colorScheme.background.luminance() < 0.3f
     var showDate by rememberSaveable { mutableStateOf(false) }
     var pendingDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var pickerError by rememberSaveable { mutableStateOf(false) }
@@ -136,7 +154,8 @@ internal fun DeadlineField(value: String, change: (String) -> Unit, enabled: Boo
     val initial = Calendar.getInstance().apply { timeInMillis = existing ?: now.timeInMillis }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { showDate = true }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("deadline-picker")) {
+            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { showDate = true }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("deadline-picker"),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (darkFrosted) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)) {
                 Icon(UniFlowIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                 Text(if (existing == null) strings.getString(R.string.editor_choose_deadline) else dates.dateTime(existing))
             }

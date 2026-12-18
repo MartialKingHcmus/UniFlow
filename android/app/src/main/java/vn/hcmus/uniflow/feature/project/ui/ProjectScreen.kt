@@ -8,6 +8,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,12 +37,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.settings.*
+import vn.hcmus.uniflow.core.designsystem.frostedAppearance
+import vn.hcmus.uniflow.core.designsystem.AppSpacing
+import vn.hcmus.uniflow.core.designsystem.AppTabContent
+import vn.hcmus.uniflow.core.designsystem.AppTabItem
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.motionMillis
+import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
 
 private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
 
 @Composable
 fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {}) {
-    ProjectCanvas { ProjectContent(vm, openSettings) }
+    ProjectContent(vm, openSettings)
 }
 
 @Composable
@@ -67,14 +81,47 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    Column(Modifier.fillMaxSize().padding(horizontal = if (dark) 20.dp else 22.dp).padding(top = if (dark) 12.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(layout.gap + 4.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = AppSpacing.content).padding(top = AppSpacing.small), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
         if (state.selected == null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(strings.getString(R.string.project_title), Modifier.weight(1f), fontSize = if (dark) 34.sp else 38.sp, lineHeight = if (dark) 40.sp else 44.sp, fontWeight = FontWeight.Medium, letterSpacing = if (dark) (-1).sp else (-1.5).sp)
-                if (!dark) {
-                    GlassIconButton(strings.getString(R.string.project_search), UniFlowIcons.Search, enabled = state.projects.isNotEmpty()) { searchExpanded = !searchExpanded }
-                    GlassIconButton(strings.getString(R.string.settings_title), UniFlowIcons.Settings, Modifier.testTag("open-settings"), click = openSettings)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = AppSpacing.tabHeight)
+                    .animateContentSize(animationSpec = tween(motionMillis(180))),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AppPageTitle(strings.getString(R.string.project_title), Modifier.weight(1f))
+                UserAvatarButton(openSettings, modifier = Modifier.size(40.dp))
+            }
+            if (frostedAppearance) {
+                Surface(
+                    onClick = { searchExpanded = !searchExpanded },
+                    enabled = state.projects.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("project-search-toggle"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(Modifier.padding(horizontal = AppSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(UniFlowIcons.Search, strings.getString(R.string.project_search), Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.getString(R.string.project_search), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
+            }
+            AnimatedVisibility(
+                visible = searchExpanded || projectQuery.isNotEmpty(),
+                enter = fadeIn(tween(motionMillis(180))) + expandVertically(tween(motionMillis(180))),
+                exit = fadeOut(tween(motionMillis(180))) + shrinkVertically(tween(motionMillis(180)))
+            ) {
+                OutlinedTextField(
+                    projectQuery, { if (it.length <= 100) projectQuery = it },
+                    modifier = Modifier.fillMaxWidth().testTag("project-search-field"),
+                    singleLine = true, shape = RoundedCornerShape(20.dp),
+                    label = { Text(strings.getString(R.string.project_search)) },
+                    leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(18.dp)) },
+                    trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } }
+                )
             }
             if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,15 +131,10 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_all))
                     Spacer(Modifier.weight(1f))
                 }
-                if (!dark) GlassIconButton(strings.getString(R.string.settings_title), UniFlowIcons.Settings, Modifier.testTag("open-settings"), click = openSettings)
+                if (frostedAppearance) UserAvatarButton(openSettings)
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.takeIf { editor == null && confirmation == null }?.let { message ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                Column(Modifier.padding(12.dp)) { Text(strings.getString(message)); TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) } }
-            }
-        }
         state.notice?.let { message ->
             Card {
                 Column(Modifier.padding(12.dp)) {
@@ -118,7 +160,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
                 else {
-                    if (dark || searchExpanded || projectQuery.isNotEmpty()) OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
+                    if (!frostedAppearance) OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
                         singleLine = true, shape = RoundedCornerShape(24.dp), label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
                         trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } })
                     Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -130,30 +172,26 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) { vm.select(project.id) }
                 }
                 Text(strings.getString(R.string.project_member_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(AppSpacing.medium))
             }
         } else if (workspace != null) {
-            Text(workspace.project.title, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp, maxLines = 2)
+            AppPageTitle(workspace.project.title, maxLines = 2)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones,
                     "planning" to R.string.p1_planning, "meetings" to R.string.p1_meetings, "delivery" to R.string.p1_delivery, "insights" to R.string.p1_insights).forEach { (key, label) ->
-                    FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(strings.getString(label)) },
-                        shape = RoundedCornerShape(50), modifier = Modifier.heightIn(min = 48.dp),
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.65f else 0.3f)),
-                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = tab == key,
-                            borderColor = if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f), selectedBorderColor = MaterialTheme.colorScheme.primary))
+                    AppTabItem(strings.getString(label), tab == key, { tab = key })
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(sectionScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                sectionState.SaveableStateProvider(tab) {
-                when (tab) {
+            AppTabContent(tab, Modifier.weight(1f)) { selectedTab ->
+            Column(Modifier.fillMaxSize().verticalScroll(sectionScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                sectionState.SaveableStateProvider(selectedTab) {
+                when (selectedTab) {
                     "planning", "meetings", "delivery", "insights" -> {
                         if (state.p1Loading) CircularProgressIndicator()
                         else if (state.p1Error != null) {
                             Text(strings.getString(state.p1Error!!), color = MaterialTheme.colorScheme.error)
                             TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) }
-                        } else when (tab) {
+                        } else when (selectedTab) {
                             "planning" -> PlannerPanel(vm, state, workspace, manager)
                             "meetings" -> MeetingsPanel(vm, state, workspace, manager)
                             "delivery" -> DeliveryPanel(vm, state, workspace, manager)
@@ -251,7 +289,8 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     }
                 }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(AppSpacing.content))
+            }
             }
         }
     }

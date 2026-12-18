@@ -1,5 +1,14 @@
 package vn.hcmus.uniflow.feature.project.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import vn.hcmus.uniflow.core.designsystem.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -47,10 +56,16 @@ internal fun MetricTile(label: String, value: String, modifier: Modifier = Modif
 @Composable
 internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String, onClick: () -> Unit) {
     val settings = LocalUserSettings.current
+    val interaction = remember { MutableInteractionSource() }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(if (dark) 24.dp else 28.dp),
-        color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.38f),
-        border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.8f))) {
+    val shape = RoundedCornerShape(if (dark) 24.dp else 28.dp)
+    val gradient = dark && frostedAppearance
+    val cardModifier = Modifier.fillMaxWidth().then(
+        if (gradient) Modifier.clip(shape).background(frostedSurfaceBrush()) else Modifier
+    ).pressFeedback(interaction)
+    Surface(onClick = onClick, interactionSource = interaction, modifier = cardModifier, shape = shape,
+        color = if (gradient) Color.Transparent else if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else if (frostedAppearance) Color.White.copy(alpha = 0.38f) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.8f))) {
         Row(Modifier.padding(settings.inset + 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
                 Icon(UniFlowIcons.Project, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -79,6 +94,11 @@ internal fun ProjectEmptyState() {
 @Composable
 internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    val fraction = if (summary.total > 0) summary.done.toFloat() / summary.total else 0f
+    val reduced = LocalUserSettings.current.reduceMotion
+    var appeared by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { appeared = true }
+    val displayedFraction by animateFloatAsState(if (appeared) fraction else 0f, tween(motionMillis(420)), label = "task-completion")
     GlassCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.project_progress), style = MaterialTheme.typography.titleMedium)
@@ -86,13 +106,12 @@ internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
         }
         Text(summary.percent?.let { "$it%" } ?: "—", fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
         if (summary.total > 0 && !dark) {
-            val fraction = summary.done.toFloat() / summary.total
             BoxWithConstraints(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50))
                 .background(Color.White.copy(alpha = 0.24f))
                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f) }) {
-                if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(50))
+                if (displayedFraction > 0f) Box(Modifier.fillMaxWidth(displayedFraction).fillMaxHeight().clip(RoundedCornerShape(50))
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFFADAA), Color(0xFFF7C765), Color(0xFF87E663)))))
-                if (fraction > 0f && fraction < 1f) Box(Modifier.offset(x = (maxWidth * fraction - 1.dp).coerceAtLeast(0.dp))
+                if (displayedFraction > 0f && displayedFraction < 1f) Box(Modifier.offset(x = (maxWidth * displayedFraction - 1.dp).coerceAtLeast(0.dp))
                     .align(Alignment.CenterStart).width(2.dp).height(24.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)))
             }
         }
@@ -163,7 +182,8 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
         if (items.isEmpty()) Text(stringResource(R.string.project_status_empty), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
         items.forEach { task ->
-            Surface(onClick = { openTask(task) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp),
+            val interaction = remember(task.id) { MutableInteractionSource() }
+            Surface(onClick = { openTask(task) }, interactionSource = interaction, modifier = Modifier.fillMaxWidth().pressFeedback(interaction).heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp),
                 border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.8f)),
                 color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.38f)) {
                 Column(Modifier.padding(settings.inset + 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

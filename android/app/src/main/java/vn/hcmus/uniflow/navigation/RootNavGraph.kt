@@ -1,5 +1,11 @@
 package vn.hcmus.uniflow.navigation
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import vn.hcmus.uniflow.core.designsystem.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
@@ -9,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -26,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
 import vn.hcmus.uniflow.R
@@ -58,47 +64,77 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
         Triple(CAREER_ROUTE, stringResource(R.string.nav_career), UniFlowIcons.Compass)
     )
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    val project = currentRoute == null || currentRoute == PROJECT_ROUTE || currentRoute.startsWith("$PROJECT_ROUTE/")
-    val referenceShell = project && !dark
+    val referenceShell = frostedAppearance
+    val darkFrosted = referenceShell && dark
+    val enterDuration = motionMillis(220)
+    val exitDuration = motionMillis(140)
     val activity = LocalActivity.current
     val view = LocalView.current
     SideEffect {
         activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightNavigationBars = !dark && !referenceShell }
     }
-    Column(modifier.fillMaxSize().then(if (referenceShell) Modifier.background(Color(0xFF171E21)) else Modifier.safeDrawingPadding())) {
-        // Light Project owns its title/settings row so the wash continues behind it.
-        // Other tabs and dark mode retain the existing shared header.
-        if (!referenceShell) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.fillMaxSize().then(if (referenceShell) {
+        Modifier.background(if (darkFrosted) MaterialTheme.colorScheme.background else Color(0xFF171E21))
+    } else Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing))) {
+        // Frosted pages own their title/settings row. Classic retains shared chrome.
+        if (!referenceShell) Row(Modifier.fillMaxWidth().heightIn(min = AppSpacing.tabHeight)
+            .padding(start = AppSpacing.content, end = AppSpacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
             Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = openSettings, modifier = Modifier.testTag("open-settings")) {
-                Icon(UniFlowIcons.Settings, stringResource(R.string.settings_title), Modifier.size(21.dp))
-            }
+            UserAvatarButton(onClick = openSettings)
         }
-        NavHost(
-            navController = navController,
-            startDestination = PROJECT_ROUTE,
-            modifier = Modifier.weight(1f)
-        ) {
-            academicNavGraph(navController)
-            learningNavGraph(navController)
-            projectNavGraph(navController, openSettings)
-            performanceNavGraph(navController)
-            careerNavGraph(navController)
+        AppBackdrop(Modifier.weight(1f), roundedBottom = referenceShell) {
+            Box(Modifier.fillMaxSize().then(if (referenceShell) Modifier
+                .consumeWindowInsets(AppWindowInsets.bottom)
+                .windowInsetsPadding(AppWindowInsets.content) else Modifier)) {
+                CompositionLocalProvider(LocalOpenAppSettings provides if (referenceShell) openSettings else null) {
+                    NavHost(
+                        navController = navController, startDestination = PROJECT_ROUTE, modifier = Modifier.fillMaxSize(),
+                        enterTransition = { fadeIn(tween(enterDuration)) + slideInHorizontally(tween(enterDuration)) { it / 40 } },
+                        exitTransition = { fadeOut(tween(exitDuration)) },
+                        popEnterTransition = { fadeIn(tween(enterDuration)) + slideInHorizontally(tween(enterDuration)) { -it / 40 } },
+                        popExitTransition = { fadeOut(tween(exitDuration)) }
+                    ) {
+                        academicNavGraph(navController)
+                        learningNavGraph(navController)
+                        projectNavGraph(navController, openSettings)
+                        performanceNavGraph(navController)
+                        careerNavGraph(navController)
+                    }
+                }
+            }
         }
         // Shared chrome only; feature routes and owner packages keep their contracts.
         val fontScale = LocalDensity.current.fontScale
-        Surface(Modifier.fillMaxWidth().padding(horizontal = if (referenceShell) 0.dp else 12.dp, vertical = if (referenceShell) 0.dp else 8.dp),
-            color = if (referenceShell) Color(0xFF171E21) else Color(0xFF192020), shape = RoundedCornerShape(if (referenceShell) 0.dp else 28.dp)) {
+        val dockShape = RoundedCornerShape(AppSpacing.page)
+        val dockGlow = Brush.verticalGradient(
+            listOf(
+                MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                MaterialTheme.colorScheme.background
+            )
+        )
+        Surface(Modifier.fillMaxWidth()
+            .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small)
+            .then(if (darkFrosted) Modifier.background(dockGlow, dockShape) else Modifier),
+            color = if (darkFrosted) Color.Transparent else if (referenceShell) Color(0xFF171E21) else Color(0xFF192020),
+            shape = dockShape) {
             Row(Modifier.fillMaxWidth().selectableGroup()
-                .then(if (referenceShell) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) else Modifier)
-                .padding(horizontal = if (referenceShell) 12.dp else 8.dp, vertical = if (referenceShell) 16.dp else 8.dp), verticalAlignment = Alignment.CenterVertically,
+                .then(if (referenceShell) Modifier.windowInsetsPadding(AppWindowInsets.dock) else Modifier)
+                .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 tabs.forEach { (route, label, icon) ->
                     val selected = currentRoute == route || currentRoute?.startsWith("$route/") == true
                     val showLabel = selected && fontScale < 1.5f
-                    Surface(Modifier.weight(if (showLabel) 1.9f else 1f).clip(RoundedCornerShape(50)),
-                        color = if (selected) Color(0xFFFDFEFB) else Color.Transparent, shape = RoundedCornerShape(50)) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = selected, role = Role.Tab, onClick = {
+                    val weight by animateFloatAsState(if (showLabel) 1.9f else 1f, tween(motionMillis(180)), label = "dock-width")
+                    val selectedPillColor = if (darkFrosted) Color.White else Color(0xFFFDFEFB)
+                    val pill by animateColorAsState(if (selected) selectedPillColor else Color.Transparent, tween(motionMillis(180)), label = "dock-color")
+                    val pillShape = RoundedCornerShape(50)
+                    Surface(
+                        Modifier.weight(weight).clip(pillShape),
+                        color = pill,
+                        shape = pillShape
+                    ) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("nav-$route").selectable(selected = selected, role = Role.Tab, onClick = {
                             navController.navigate(route) {
                                 popUpTo(PROJECT_ROUTE) { saveState = true }
                                 launchSingleTop = true
@@ -107,10 +143,11 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
                         }).padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
                             Icon(icon, contentDescription = if (showLabel) null else label, modifier = Modifier.size(23.dp),
-                                tint = if (selected) Color(0xFF192020) else Color(0xFFF4F5F1))
+                                tint = if (selected) Color(0xFF21151D) else Color(0xFFF4F5F1))
                             if (showLabel) {
                                 Spacer(Modifier.width(6.dp))
-                                Text(label, color = Color(0xFF192020), style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                                Text(label, color = Color(0xFF21151D), style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                         }
                     }

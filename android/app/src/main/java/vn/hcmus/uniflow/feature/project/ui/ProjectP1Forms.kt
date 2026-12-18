@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource as s
 import androidx.compose.ui.unit.dp
 import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.designsystem.frostedOutlinedFieldColors
 import vn.hcmus.uniflow.feature.project.domain.*
 import java.net.URI
 
@@ -30,6 +31,7 @@ internal fun P1Field(label: String, value: String, change: (String) -> Unit, ena
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = !multiline,
         minLines = if (multiline) 3 else 1, maxLines = if (multiline) 6 else 1, isError = rejected || (!valid && value.isNotEmpty()),
+        colors = frostedOutlinedFieldColors(),
         supportingText = if (rejected || (!valid && value.isNotEmpty()) || value.length > max * 0.9) {
             { Text(if (rejected) s(R.string.editor_paste_rejected) else if (!valid && value.isNotEmpty()) s(R.string.p1_invalid) else "${value.length}/$max") }
         } else null)
