@@ -1,14 +1,15 @@
-import { readFile, writeFile, chmod } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readFile, writeFile, chmod, mkdir, mkdtemp, stat, rename, rm } from 'node:fs/promises';
+import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
-if (args.length !== 2 || args[0] !== '--service-account') {
-  console.error('Usage: node scripts/supabase-env.mjs --service-account /path/to/service-account.json');
+if (![2, 4].includes(args.length) || args[0] !== '--service-account' ||
+    (args.length === 4 && args[2] !== '--output')) {
+  console.error('Usage: node scripts/supabase-env.mjs --service-account /path/to/service-account.json [--output /private/path/secrets.env]');
   process.exit(1);
 }
 const root = new URL('../', import.meta.url);
-const target = new URL('supabase/.env.local', root);
+const target = args.length === 4 ? resolve(args[3]) : fileURLToPath(new URL('supabase/.env.local', root));
 // Never echo credential contents, even on parse errors.
 let account;
 try { account = JSON.parse(await readFile(resolve(args[1]), 'utf8')); }
@@ -33,6 +34,22 @@ for (const name of ['GEMINI_API_KEY', 'GEMINI_MODEL']) {
     entries.set(name, value);
   }
 }
-await writeFile(target, [...entries].map(([name, value]) => `${name}=${value}`).join('\n') + '\n', { mode: 0o600 });
-await chmod(target, 0o600);
-console.log(`Prepared ${fileURLToPath(target)}. Values hidden. No Cloud changes.`);
+await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+const staging = await mkdtemp(join(dirname(target), '.env.prepare-'));
+try {
+  // Check the filesystem before writing secrets: some mounted drives ignore chmod.
+  await chmod(staging, 0o700);
+  if (((await stat(staging)).mode & 0o777) !== 0o700) {
+    throw new Error('Destination filesystem cannot enforce private permissions. Use --output in a private home directory; no secrets written');
+  }
+  const temporary = join(staging, 'secrets.env');
+  await writeFile(temporary, [...entries].map(([name, value]) => `${name}=${value}`).join('\n') + '\n', { mode: 0o600 });
+  await chmod(temporary, 0o600);
+  if (((await stat(temporary)).mode & 0o777) !== 0o600) {
+    throw new Error('Cannot enforce mode 0600. Use --output in a private home directory');
+  }
+  await rename(temporary, target);
+} finally {
+  await rm(staging, { recursive: true, force: true });
+}
+console.log(`Prepared ${target}. Values hidden. No Cloud changes.`);

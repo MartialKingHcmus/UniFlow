@@ -35,6 +35,7 @@ Thumbs.db
 node_modules/
 google-services.json
 *service-account*.json
+*firebase-adminsdk*.json
 .firebase/
 firebase-debug.log
 firestore-debug.log
@@ -42,4 +43,5 @@ firestore-debug.log
 .npm-cache/
 functions/lib/
 android/supabase.properties
+supabase/.temp/
 supabase/functions/project-api/_shared/
