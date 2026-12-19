@@ -7,8 +7,10 @@ No Express service, client-side AI key, or changes to another owner's feature pa
 
 2026-12-19: `tv3-p1-supabase` carries the remaining P1 work and an opt-in
 Supabase Free backend/storage candidate. Firebase Google Auth/Firestore remain
-shared. See [setup, deployment and limitations](TV3_SUPABASE.md). No Supabase
-project/deployment or phone acceptance of that backend is claimed yet.
+shared. See [setup, deployment and limitations](TV3_SUPABASE.md). The private
+Supabase bucket and Edge function are deployed; authenticated acceptance is
+blocked by disabled Firestore in the private Firebase test project. Phone
+acceptance of that backend remains pending.
 
 ## Coverage and remaining integration
 

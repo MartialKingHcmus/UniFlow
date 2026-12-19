@@ -6,9 +6,14 @@ commands and private file storage can run on Supabase without Firebase Functions
 or Firebase Storage billing. Personal documents/avatar and other owners' features
 still use their existing providers; this does not migrate the whole app.
 
-No hosted project has been configured or deployed. The Android URL used in build
-verification is a placeholder, not a working service. Keep the current phone
-installation until a real project is configured.
+The preparation milestone used a placeholder Android URL. The user has since
+created **FinalTermUniFlow** (`qgliufjgjwnldktxftst`) and its real URL is saved in
+ignored `android/supabase.properties`. The private `project-files` bucket and
+**version 1** of `project-api` are deployed. Five endpoint authentication, method
+and route checks pass. Authenticated acceptance is blocked by Firestore
+`403 PERMISSION_DENIED / SERVICE_DISABLED` in `uniflow-test-c5cb2`, despite valid
+service-account OAuth. Keep the current phone installation until authenticated
+backend checks pass.
 
 ## Create the free project
 
@@ -27,19 +32,36 @@ installation until a real project is configured.
    service-account JSON for that Firebase project. Keep it outside tracked source.
    The Edge function needs server credentials to run the existing Firestore
    transactions. Never put this JSON, a service-role key or Gemini key in Android.
+   `android/app/google-services.json` is Android client configuration, not this
+   server credential. See the [Admin SDK setup](https://firebase.google.com/docs/admin/setup#initialize_the_sdk_in_non-google_environments).
 
 ## Prepare and deploy
 
-Run from the repository root. Node 22 and Deno 2 are used for preparation/tests;
-the Supabase CLI can be run with `npx supabase`.
+Run from the repository root. Node 22 and Deno 2 are used for preparation/tests.
+The commands below use Supabase CLI **3.7.0** with an explicit remote project;
+replace `YOUR_PROJECT_REF` with `qgliufjgjwnldktxftst` for FinalTermUniFlow.
 
 ```sh
 node scripts/prepare-supabase.mjs
-node scripts/supabase-env.mjs --service-account /absolute/path/to/service-account.json
-npx supabase login
-npx supabase secrets set --env-file supabase/.env.local --project-ref YOUR_PROJECT_REF
-npx supabase functions deploy project-api --project-ref YOUR_PROJECT_REF --no-verify-jwt
+node scripts/supabase-env.mjs --service-account /absolute/path/to/service-account.json \
+  --output "$HOME/.config/uniflow/secrets/supabase-qgliufjgjwnldktxftst.env"
+npx --yes supabase@3.7.0 login
+npx --yes supabase@3.7.0 secrets set \
+  --env-file "$HOME/.config/uniflow/secrets/supabase-qgliufjgjwnldktxftst.env" --remote=YOUR_PROJECT_REF
+npx --yes supabase@3.7.0 functions deploy project-api --remote=YOUR_PROJECT_REF --no-verify-jwt --use-api
 ```
+
+The user completes CLI login in their own terminal. `--use-api` bundles the Edge
+function on Supabase without starting local Docker containers. After login, the
+bucket migration can also be applied from this checkout instead of the SQL editor:
+
+```sh
+npx --yes supabase@3.7.0 db query --remote=YOUR_PROJECT_REF \
+  --file supabase/migrations/202612190001_private_project_files.sql
+```
+
+Check the printed target and SQL before confirming the hosted change. These
+commands follow the [CLI reference](https://supabase.com/docs/reference/cli/introduction).
 
 The preparation script copies the same source handlers/validators used by the
 Firebase tests, adding Deno import specifiers. `_shared/` is generated/ignored:
@@ -48,7 +70,11 @@ remain compatible with the team.
 
 The secrets helper verifies the service account belongs to the Firebase project
 in the Android JSON. It writes the credential and existing root `.env` Gemini
-settings to ignored `supabase/.env.local` with mode 0600, without printing them.
+settings with mode 0600, without printing them. The default output is ignored
+`supabase/.env.local`; `--output` selects a private location outside the checkout.
+It verifies filesystem permissions before writing any secrets and replaces the
+output atomically. Mounted drives may ignore chmod: this checkout's F: drive
+does, so its active secrets live under `$HOME/.config/uniflow/secrets/` instead.
 `FIREBASE_SERVICE_ACCOUNT_BASE64` is still a secret. The hosted runtime supplies
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` automatically. AI remains optional;
 without its key, the manual editor works and AI reports unavailable.
@@ -129,8 +155,7 @@ Storage fixture**, not hosted Supabase. They cover private file bytes/hash,
 canonical roles/removal/deleted projects, invalid tokens/input, immutable retry,
 upload leases, reference-protected deletion and existing P0/P1 commands. Hosted
 Supabase, Google login against this backend, and physical-phone upload acceptance
-remain pending until the user creates/configures the project. No hosted success
-or complete P1 acceptance is claimed.
+are tracked separately below. No complete P1 acceptance is claimed.
 
 Verified locally on 2026-12-19: Supabase-mode Android debug build, lint and
 **195 JVM tests** passed; Edge TypeScript check and **2 Deno tests** passed
@@ -139,3 +164,46 @@ secret-preparation fixture passed. Existing Functions build/unit files, **54
 Firebase-local file checks** and **92 P1 assertions** also passed. No live AI
 request, hosted deployment or new phone installation was performed for this
 Supabase preparation milestone.
+
+After receiving the real FinalTermUniFlow URL on 2026-12-19, Android Cloud mode
+with the Supabase backend passed assembleDebug, lintDebug and **195 JVM tests**
+(zero failures/errors/skips). Shared modules were regenerated; Edge TypeScript
+check and the secret-preparation fixture passed again. Supabase CLI login and
+matching server credentials were subsequently verified. The bucket migration was
+applied and read back: `public=false`, limit 20,971,519 bytes and zero Storage
+object policies. Secrets were uploaded from a private home directory;
+`project-api` is ACTIVE at version 1 with `verify_jwt=false`. Five hosted endpoint
+checks pass (missing/invalid Firebase token, anonymous download, wrong method,
+unknown route). One initial download probe encountered a transport error; its
+individual retry passed.
+
+Authenticated hosted verification stopped at its read-only Firestore preflight:
+the API returns `SERVICE_DISABLED` for `uniflow-test-c5cb2`. No synthetic Auth user,
+project or Storage object was created by that attempt. The user has explicitly
+authorized enabling Firestore and creating the Standard/Native `(default)`
+database in `asia-southeast1` plus this checkout's Rules/indexes on this **private
+test project**. A Firebase Owner CLI login is still needed; the runtime service
+account has no API-enable/database-create permissions. No Firebase configuration,
+billing or phone installation has been changed during this deployment step.
+
+The secrets helper now has **4 passing fixture tests**, including refusal of an
+Android client JSON, private external output, preservation of existing settings,
+and refusal before writing credentials when a filesystem ignores private modes.
+Actual permission refusal on F: and successful mode-0600 output in home were also
+checked. No secrets remain in `supabase/.env.local` on F:.
+
+To run the opt-in hosted acceptance after Firestore is configured:
+
+```sh
+node supabase/tests/hosted-project-api.mjs --run-hosted \
+  --service-account /absolute/path/to/service-account.json \
+  --project-url https://qgliufjgjwnldktxftst.supabase.co
+```
+
+This runner creates isolated synthetic Firebase accounts and a project, then
+checks Owner/Leader/Member, private stored bytes/checksum, retry, resource-protected
+deletion, membership removal and revoked Firebase sessions. It cleans its fixture
+files/project/accounts in `finally`; no AI endpoint is called. These authenticated
+scenarios have **not passed yet** because the Firestore preflight is blocked.
+Even after they pass, Google sign-in and phone picker/cancel/recreation acceptance
+remain separate checks.
