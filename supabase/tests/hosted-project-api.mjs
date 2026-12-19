@@ -36,7 +36,16 @@ async function response(user, name, data, method = 'POST', headers = {}) {
   });
 }
 async function invoke(user, name, data, expected, label = name) {
-  const res = await response(user, name, JSON.stringify({ data }), 'POST', { 'Content-Type': 'application/json' });
+  const payload = JSON.stringify({ data });
+  let res;
+  try { res = await response(user, name, payload, 'POST', { 'Content-Type': 'application/json' }); }
+  catch (error) {
+    // Only replay idempotent commands with the same requestId, never AI or file bytes.
+    if (!data.requestId || !['projectCommand', 'projectP1Command'].includes(name) ||
+        !['TimeoutError', 'TypeError'].includes(error.name)) throw error;
+    console.log(`RETRY ${label}: transport interrupted; retaining requestId`);
+    res = await response(user, name, payload, 'POST', { 'Content-Type': 'application/json' });
+  }
   const body = await res.json();
   check(expected ? body.error?.status === expected : res.ok && body.error === undefined, label);
   return body.result;
@@ -49,10 +58,11 @@ const p1 = (user, action, payload) => invoke(user, 'projectP1Command', {
 }, undefined, action);
 const did = randomUUID(), leaderDid = randomUUID();
 const bytes = Buffer.from('UniFlow hosted private-file acceptance fixture.\n');
+const callableLong = value => ({ '@type': 'type.googleapis.com/google.protobuf.Int64Value', value: String(value) });
 const file = { fileName: 'hosted-test.txt', mimeType: 'text/plain', sizeBytes: bytes.length,
   sha256: createHash('sha256').update(bytes).digest('hex') };
 const fileCommand = (user, action, expected, documentId = did, details = file) => invoke(user, 'projectFileCommand', {
-  projectId: pid, documentId, action, file: details,
+  projectId: pid, documentId, action, file: { ...details, sizeBytes: callableLong(details.sizeBytes) },
 }, expected, `file ${action}` + (expected ? ` rejects ${expected}` : ''));
 const fileRoute = (name, documentId = did) => `${name}?projectId=${encodeURIComponent(pid)}&documentId=${encodeURIComponent(documentId)}`;
 async function upload(user, documentId = did) {
@@ -102,7 +112,12 @@ try {
       headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
       ...(method === 'PATCH' ? { body: JSON.stringify({ fields: { title: { stringValue: 'Blocked fixture edit' } } }) } : {}),
     });
-  await command(owner, 'createProject', { title: '[TV3 smoke] Hosted acceptance' });
+  const deadlineAt = Date.now() + 86400000;
+  await command(owner, 'createProject', { title: '[TV3 smoke] Hosted acceptance', description: '', courseId: null,
+    deadlineAt: callableLong(deadlineAt), version: 0 });
+  const createdProject = await db.doc(`projects/${pid}`).get();
+  check(createdProject.get('courseId') === null && createdProject.get('deadlineAt').toMillis() === deadlineAt,
+    'Android callable payload creates a standalone project with a Long deadline');
   const invite = await command(owner, 'createInvite', { hours: 1 });
   for (const user of [leader, member]) {
     await command(user, 'requestJoin', { code: invite.code });

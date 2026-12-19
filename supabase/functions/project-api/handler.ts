@@ -4,6 +4,7 @@ import { runProjectCommand } from "./_shared/project/commands.ts";
 import { runP1Command, runProjectDraft } from "./_shared/project/p1.ts";
 import { fileCommand, uploadFile, downloadFile } from "./files.ts";
 import { boundedBody, PrivateStorage } from "./storage.ts";
+import { decodeCallableData } from "./callable.ts";
 
 // Compatible with the existing Firebase callable protocol; Android keeps its typed errors.
 const statusCodes: Record<string, number> = { "invalid-argument": 400, unauthenticated: 401, "permission-denied": 403,
@@ -29,7 +30,9 @@ export function createHandler(store: PrivateStorage) {
       try { body = JSON.parse(new TextDecoder().decode(await boundedBody(request, 256 * 1024))); }
       catch (error) { if (error instanceof HttpsError) throw error; throw new HttpsError("invalid-argument", "Invalid JSON request"); }
       if (!body || typeof body.data !== "object" || body.data === null || Array.isArray(body.data)) throw new HttpsError("invalid-argument", "Missing request data");
-      const input = { auth: { uid: token.uid, token, rawToken: header.slice(7) }, data: body.data };
+      const data = decodeCallableData(body.data);
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpsError("invalid-argument", "Missing request data");
+      const input = { auth: { uid: token.uid, token, rawToken: header.slice(7) }, data };
       let result;
       switch (name) {
         case "projectCommand": result = await runProjectCommand(input); break;
