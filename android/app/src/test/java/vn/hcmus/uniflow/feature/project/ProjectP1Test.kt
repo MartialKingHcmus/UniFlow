@@ -49,6 +49,26 @@ class ProjectP1Test {
         assertEquals(setOf(RiskKind.OVERDUE, RiskKind.BLOCKED, RiskKind.OVER_CAPACITY), risks.map { it.kind }.toSet())
         assertFalse(risks.any { it.reference == "Done" })
     }
+    private fun freeWindows(id: String, vararg windows: Pair<Int, Int>) = P1Record(id, mapOf(
+        "consented" to true, "startAt" to 0L, "endAt" to 3600000L,
+        "intervals" to windows.map { mapOf("startAt" to it.first * 60000L, "endAt" to it.second * 60000L) }))
+    @Test fun schedulerFindsCommonWindowBetweenQuarterHourTicks() {
+        val slots = suggestMeetingSlots(listOf("a", "b"), listOf(freeWindows("a", 7 to 37), freeWindows("b", 7 to 37)), 0, 3600000, 30)
+        assertEquals(MeetingSlot(7 * 60000L, 37 * 60000L, 2, 0, 2), slots.first())
+    }
+    @Test fun schedulerMergesAdjacentAndOverlappingWindowsWithoutBridgingGaps() {
+        val merged = suggestMeetingSlots(listOf("a"), listOf(freeWindows("a", 30 to 60, 0 to 20, 15 to 30)), 0, 3600000, 60)
+        assertEquals(1, merged.single().available)
+        val gap = suggestMeetingSlots(listOf("a"), listOf(freeWindows("a", 0 to 29, 30 to 60)), 0, 3600000, 60)
+        assertEquals(0, gap.single().available)
+    }
+    @Test fun schedulerCountsEachMemberOnceAndRejectsImpossibleRanges() {
+        val slots = suggestMeetingSlots(listOf("a", "a", "b"), listOf(free("a", true)), 0, 3600000, 60)
+        assertEquals(MeetingSlot(0, 3600000, 1, 1, 2), slots.single())
+        assertTrue(suggestMeetingSlots(emptyList(), emptyList(), 0, 3600000, 30).isEmpty())
+        assertTrue(suggestMeetingSlots(listOf("a"), emptyList(), Long.MIN_VALUE, Long.MAX_VALUE, 30).isEmpty())
+        assertTrue(suggestMeetingSlots(listOf("a"), emptyList(), 0, 60000, 30).isEmpty())
+    }
     @Test fun csvEscapesFormulaInjectionQuotesNewlinesAndKeepsUtcSnapshot() {
         for (value in listOf("=1+1", " +SUM(A1)", "-cmd", "@formula", "\tformula")) assertTrue(csvCell(value).startsWith("\"'"))
         assertEquals("\"line,\"\"quote\"\"\nnext\"", csvCell("line,\"quote\"\nnext"))

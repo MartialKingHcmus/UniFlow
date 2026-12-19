@@ -42,21 +42,53 @@ fun allocationCandidates(workspace: Workspace, data: P1Workspace, requiredSkill:
 }
 data class MeetingSlot(val startAt: Long, val endAt: Long, val available: Int, val unknown: Int, val total: Int)
 fun suggestMeetingSlots(memberIds: List<String>, availability: List<P1Record>, from: Long, to: Long, durationMinutes: Int): List<MeetingSlot> {
-    if (from >= to || to - from > 12 * 3600000 || durationMinutes !in 15..240) return emptyList()
+    val span = runCatching { Math.subtractExact(to, from) }.getOrNull() ?: return emptyList()
+    if (span !in 1..12 * 3600000L || durationMinutes !in 15..240) return emptyList()
     val duration = durationMinutes * 60000L
-    val known = memberIds.mapNotNull { uid -> availability.firstOrNull { it.id == uid && it.flag("consented") && it.number("startAt") <= from && it.number("endAt") >= to } }
-    val slots = mutableListOf<MeetingSlot>()
+    val members = memberIds.distinct()
+    if (members.isEmpty() || duration > span) return emptyList()
+    val lastStart = to - duration
+    // Only complete, consented snapshots covering the entire query are known.
+    // Intervals here are declared FREE time, not TV1's BusyInterval read model.
+    val known = members.mapNotNull { uid ->
+        val record = availability.firstOrNull { it.id == uid && it.flag("consented") &&
+            it.number("startAt") <= from && it.number("endAt") >= to } ?: return@mapNotNull null
+        val intervals = record.rows("intervals").mapNotNull { row ->
+            val start = (row["startAt"] as? Number)?.toDouble()?.takeIf { it.isFinite() }?.toLong() ?: return@mapNotNull null
+            val end = (row["endAt"] as? Number)?.toDouble()?.takeIf { it.isFinite() }?.toLong() ?: return@mapNotNull null
+            val clippedStart = maxOf(from, start); val clippedEnd = minOf(to, end)
+            if (clippedStart >= clippedEnd) null else clippedStart to clippedEnd
+        }.sortedBy { it.first }
+        val merged = mutableListOf<Pair<Long, Long>>()
+        intervals.forEach { interval ->
+            val previous = merged.lastOrNull()
+            if (previous != null && interval.first <= previous.second) {
+                merged[merged.lastIndex] = previous.first to maxOf(previous.second, interval.second)
+            } else merged += interval
+        }
+        merged
+    }
+    // A valid window can begin at any interval boundary, not only quarter hours.
+    val candidates = sortedSetOf<Long>()
     var cursor = from
-    while (cursor + duration <= to && slots.size < 100) {
-        val count = known.count { record -> record.rows("intervals").any { row ->
-            (row["startAt"] as? Number)?.toLong()?.let { it <= cursor } == true &&
-                (row["endAt"] as? Number)?.toLong()?.let { it >= cursor + duration } == true
-        } }
-        slots += MeetingSlot(cursor, cursor + duration, count, memberIds.size - known.size, memberIds.size)
+    while (cursor <= lastStart) {
+        candidates += cursor
+        if (lastStart - cursor < 15 * 60000L) break
         cursor += 15 * 60000L
     }
-    return slots.sortedWith(compareByDescending<MeetingSlot> { it.available }.thenBy { it.startAt }).take(5)
+    known.flatten().forEach { (start, end) ->
+        if (start <= lastStart && end - start >= duration) {
+            candidates += start
+            candidates += end - duration
+        }
+    }
+    return candidates.map { start ->
+        val end = start + duration
+        MeetingSlot(start, end, known.count { intervals -> intervals.any { it.first <= start && it.second >= end } },
+            members.size - known.size, members.size)
+    }.sortedWith(compareByDescending<MeetingSlot> { it.available }.thenBy { it.startAt }).take(5)
 }
+
 enum class RiskKind { OVERDUE, BLOCKED, UNASSIGNED, MILESTONE_DUE, OVER_CAPACITY }
 data class ProjectRisk(val kind: RiskKind, val reference: String, val count: Int = 1)
 fun projectRisks(workspace: Workspace, data: P1Workspace, now: Long): List<ProjectRisk> = buildList {
