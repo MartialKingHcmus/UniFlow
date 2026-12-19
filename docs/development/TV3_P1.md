@@ -241,3 +241,20 @@ No theme/locale automation ran on the physical phone. Select Light in Settings
 to see this reference treatment. Local services were restored after interruption
 using an export of the surviving demo Firestore and the prior Auth snapshot;
 no emulator database was cleared. Keep USB connected for local testing.
+
+## Develop-synced phone launch — 2026-12-19
+
+Source `2c4be0441f4bd180efac3042891570285917bc16` on
+`feature/tv3-p1-workspace-appearance`, including the develop merge `5c3abc7`.
+Built with Emulator mode and host `127.0.0.1`; assembleDebug,
+testDebugUnitTest and lintDebug passed. JVM results: **190 tests**, zero
+failures/errors/skips. No instrumentation or theme automation ran on the phone.
+
+Installed and opened on Realme RMX5062 via ADB (`Status: ok`); the app process
+remained running. Installed APK SHA-256 matched the newly built artifact:
+`d70efc7ec348b5748135d364a9d7ef74908390be8cecc5e236a9e11b33f5d4ec`.
+Local Auth/Firestore/Functions/Storage services run with the persisted demo
+snapshot and USB forwarding on ports 9099/8080/5001/9199. Storage is available
+for the merged avatar/file paths; an actual avatar upload was not verified.
+Keep USB and the local services running. No Cloud deployment or credentials
+change was performed during this launch.
