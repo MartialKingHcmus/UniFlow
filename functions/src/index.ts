@@ -3,6 +3,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { requireAuthUid } from "./shared/validation";
 export { projectCommand, createInvite, respondInvite } from "./project/commands";
 export { projectP1Command, analyzeAssignment, draftMeetingMinutes, publishMeetingMinutes } from "./project/p1";
+export { projectFileCommand, projectFileDownload } from "./project/files";
 
 // Contract-only exports. They fail closed until owners implement authorization and validation.
 function requireUser(uid: string | undefined): void {

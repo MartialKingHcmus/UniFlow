@@ -20,7 +20,7 @@ const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 type Request = Pick<CallableRequest, "auth" | "data">;
 
 // AI reads no unapproved file/transcript references. Auth/role/quota precede external I/O.
-async function draft(request: Request, kind: "assignment" | "minutes") {
+export async function runProjectDraft(request: Request, kind: "assignment" | "minutes", apiKey = geminiKey.value()) {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in required");
   const data = object(request.data), projectId = id(data.projectId), source = text(data.sourceText, "Source", 30000);
@@ -38,7 +38,7 @@ async function draft(request: Request, kind: "assignment" | "minutes") {
     if ((q.get("count") ?? 0) >= 20) throw new HttpsError("resource-exhausted", "Daily AI limit reached. Use the manual editor.");
     tx.set(quota, { count: (q.get("count") ?? 0) + 1, expiresAt: Timestamp.fromMillis(Date.now() + 2 * 86400000) });
   });
-  const result = await new ProjectGeminiClient(geminiKey.value()).generate({ operation: "PROJECT_ANALYZER", uid, input: source,
+  const result = await new ProjectGeminiClient(apiKey).generate({ operation: "PROJECT_ANALYZER", uid, input: source,
     promptVersion: kind === "assignment" ? "project-assignment-v1" : "project-minutes-v1" });
   // Roles may change while the provider runs; do not return a draft after revocation.
   const [p, me] = await db.getAll(project, project.collection("members").doc(uid));
@@ -46,8 +46,8 @@ async function draft(request: Request, kind: "assignment" | "minutes") {
   return result;
 }
 const aiOptions = { secrets: [geminiKey], timeoutSeconds: 60, maxInstances: 3, concurrency: 4 };
-export const analyzeAssignment = onCall(aiOptions, request => draft(request, "assignment"));
-export const draftMeetingMinutes = onCall(aiOptions, request => draft(request, "minutes"));
+export const analyzeAssignment = onCall(aiOptions, request => runProjectDraft(request, "assignment"));
+export const draftMeetingMinutes = onCall(aiOptions, request => runProjectDraft(request, "minutes"));
 
 export async function runP1Command(request: Request) {
   const uid = request.auth?.uid;
@@ -69,6 +69,17 @@ export async function runP1Command(request: Request) {
     const members = await tx.get(project.collection("members")), memberIds = members.docs.map(m => m.id);
     const canManage = manager(me.get("role")), now = Timestamp.now();
     const manage = () => { if (!canManage) denied(); };
+    const attachment = async () => {
+      const documentId = p.documentId == null ? null : id(p.documentId);
+      if (!documentId) return { url: url(p.url), documentId: null, fileName: null, sha256: null };
+      check(p.url == null || p.url === "", "Choose a file or a URL, not both");
+      const ref = project.collection("documents").doc(documentId), document = await tx.get(ref);
+      check(document.exists && document.get("status") === "READY" && document.get("projectId") === projectId,
+        "Choose a ready file from this project");
+      // Serialize new references against file deletion, including empty-query races.
+      tx.update(ref, { referenceTouchedAt: now });
+      return { url: null, documentId, fileName: document.get("fileName"), sha256: document.get("sha256") };
+    };
     let result: Record<string, unknown> = { projectId };
     const log = (taskId: string, before: DocumentData, after: DocumentData) => tx.create(project.collection("activityLogs").doc(`${taskId}_${requestId}`),
       { taskId, actorUid: uid, action, previous: before, next: after, createdAt: now });
@@ -157,7 +168,8 @@ export async function runP1Command(request: Request) {
         manage(); const resourceId = p.id == null ? generatedId : id(p.id), ref = project.collection("resources").doc(resourceId), old = await tx.get(ref); stale(p, old.data());
         const taskId = p.taskId == null ? null : id(p.taskId);
         if (taskId && !(await tx.get(project.collection("tasks").doc(taskId))).exists) absent();
-        tx.set(ref, { title: text(p.title, "Resource title"), url: url(p.url), taskId, createdBy: old.get("createdBy") ?? uid,
+        const attached = await attachment();
+        tx.set(ref, { title: text(p.title, "Resource title"), ...attached, taskId, createdBy: old.get("createdBy") ?? uid,
           createdAt: old.get("createdAt") ?? now, updatedAt: now, version: (old.get("version") ?? 0) + 1 }); result.id = resourceId; break;
       }
       case "deleteResource": {
@@ -169,7 +181,8 @@ export async function runP1Command(request: Request) {
         const taskId = id(p.taskId), ref = project.collection("tasks").doc(taskId), task = await tx.get(ref); if (!task.exists) absent(); stale(p, task.data());
         if (task.get("assigneeUid") !== uid) denied();
         check(task.get("status") !== "DONE" && task.get("status") !== "REVIEW", "Reopen or wait for the current review");
-        const submission = { taskId, authorUid: uid, url: url(p.url), note: text(p.note ?? "", "Submission note", 2000, true),
+        const attached = await attachment();
+        const submission = { taskId, authorUid: uid, ...attached, note: text(p.note ?? "", "Submission note", 2000, true),
           status: "PENDING", createdAt: now, version: 1, taskVersion: task.get("version") + 1 };
         tx.create(project.collection("submissions").doc(generatedId), submission);
         const changes = { status: "REVIEW", completedAt: null, reviewRequired: true, latestSubmissionId: generatedId, version: task.get("version") + 1, updatedAt: now };

@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
+import vn.hcmus.uniflow.core.firebase.projectCallable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -63,7 +64,7 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
     @Suppress("UNCHECKED_CAST")
     override suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String): Map<String, Any?> {
         val callable = if (action in p1Actions) "projectP1Command" else "projectCommand"
-        val result = functions.getHttpsCallable(callable).apply { setTimeout(30, TimeUnit.SECONDS) }
+        val result = functions.projectCallable(callable).apply { setTimeout(30, TimeUnit.SECONDS) }
             .call(mapOf("action" to action, "projectId" to projectId, "payload" to payload, "requestId" to requestId)).await()
         return result.data as? Map<String, Any?> ?: error("Invalid project response")
     }
@@ -89,7 +90,7 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun draft(kind: String, projectId: String, source: String, consent: Boolean, meetingId: String?): AiDraft {
-        val result = functions.getHttpsCallable(if (kind == "assignment") "analyzeAssignment" else "draftMeetingMinutes")
+        val result = functions.projectCallable(if (kind == "assignment") "analyzeAssignment" else "draftMeetingMinutes")
             .apply { setTimeout(60, TimeUnit.SECONDS) }.call(mapOf("projectId" to projectId, "sourceText" to source, "consent" to consent, "meetingId" to meetingId)).await()
         val response = result.data as? Map<String, Any?> ?: error("Invalid AI result")
         val fields = (response["draft"] as? Map<String, List<Map<String, Any?>>>).orEmpty()

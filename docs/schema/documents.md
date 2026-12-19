@@ -76,13 +76,19 @@ Project — target:
 - Có thể mở MEMBER upload own document sau khi test uploader ownership, membership revocation và Storage Rules.
 - Khi membership revoke, project Storage access bị deny theo membership hiện hành.
 
-Project writes hiện bị chặn trong Firestore/Storage Rules; không bật project upload trước A05.
+Direct client Firestore metadata writes remain denied. On `tv3-p1-supabase`,
+an opt-in project implementation writes metadata through authorized server
+commands. Owner/Leader management and member reads are tested locally; this is
+a candidate for TV2/TV1 review, not approval to deploy shared Cloud Rules.
+See [TV3 Supabase setup](../development/TV3_SUPABASE.md).
 
 ## 5. File validation
 
 - Storage Rules hiện giới hạn dưới 20 MiB; giữ giới hạn MVP cho đến khi có quyết định mới.
 - Kiểm tra MIME/extension ở client và server/Rules khi khả thi.
-- Rules snapshot hiện chưa có MIME validation; đây là gap A05.
+- The project candidate validates extension/MIME/size/SHA-256 on client/server;
+  the private Supabase bucket also limits declared MIME and file size. This is
+  not malware scanning/content-type detection. Personal paths keep existing policy.
 - Không tin metadata client nếu chưa validate.
 - Không ghi document contents vào logs/notification.
 
@@ -90,4 +96,18 @@ Project writes hiện bị chặn trong Firestore/Storage Rules; không bật pr
 
 `FileRepository` cần observe/get metadata, upload/progress, retry, delete, partial-failure handling và permission-aware access. Phải phân biệt not-found, permission-denied, network và upload failure.
 
-`FileRepository` hiện chỉ có `get(documentId)`. Không coi upload/delete/retry đã triển khai.
+`FileRepository` retains `get(documentId)` for compatibility. The additive
+`ProjectFileRepository` has observe/upload-progress/delete/private-download and
+immutable retry support on this branch. Personal repository implementations
+are unchanged. Hosted Supabase and full device acceptance are pending.
+
+## 7. Project provider candidate (2026-12-19)
+
+Supabase metadata adds `storageProvider: supabase`, `sha256`, and a short-lived
+server-only upload lease. Logical `storagePath` is unchanged inside the private
+`project-files` bucket. Firebase-local upload uses a separate staging path and
+private published object; it is retained for local regression, not required by
+the Supabase Cloud path. Do not silently migrate existing objects between providers.
+Referenced resources/submission history prevent file deletion. All Supabase
+access goes through Edge Firebase-token/canonical-membership verification;
+there are no direct client bucket policies or permanent download URLs.

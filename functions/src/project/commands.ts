@@ -14,7 +14,7 @@ function revision(payload: any, current: DocumentData) {
 }
 
 // All writes use Admin transactions with explicit authorization. Client rules stay read-only.
-async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">) {
+export async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">) {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in required");
   const data = request.data;
@@ -67,7 +67,7 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
         courseId, deadlineAt: stamp(payload.deadlineAt), createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
-      tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now });
+      tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
       tx.create(userRef(uid), summary(p, "OWNER"));
       return finish();
     }
@@ -99,7 +99,10 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
         if (me.role !== "OWNER") denied();
         revision(payload, project!);
         tx.update(projectRef, { deleted: true, updatedAt: now, version: project!.version + 1 });
-        members.docs.forEach((member) => tx.delete(userRef(member.id)));
+        members.docs.forEach((member) => {
+          tx.delete(userRef(member.id));
+          tx.update(member.ref, { projectActive: false });
+        });
         break;
       }
       case "createInvite": {
@@ -122,7 +125,7 @@ async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">
         if (payload.accept) {
           check(members.size < 30, "Project supports up to 30 members");
           if (members.docs.some((m) => m.id === target)) throw new HttpsError("already-exists", "Already a member");
-          tx.create(memberRef(target), { role: "MEMBER", email: join.get("email"), joinedAt: now });
+          tx.create(memberRef(target), { role: "MEMBER", email: join.get("email"), joinedAt: now, projectActive: true });
           tx.create(userRef(target), summary(project!, "MEMBER"));
         }
         tx.update(joinRef, { status: payload.accept ? "APPROVED" : "REJECTED", respondedAt: now, respondedBy: uid });

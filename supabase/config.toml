@@ -1,0 +1,5 @@
+project_id = "uniflow-tv3"
+
+[functions.project-api]
+# Firebase JWTs are verified by our handler, not by the Supabase JWT gateway.
+verify_jwt = false

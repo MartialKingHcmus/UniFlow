@@ -3,7 +3,8 @@ service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
     function member(projectId) {
-      return signedIn() && firestore.exists(/databases/(default)/documents/projects/$(projectId)/members/$(request.auth.uid));
+      return signedIn() && firestore.get(/databases/(default)/documents/projects/$(projectId)).data.deleted != true &&
+        firestore.exists(/databases/(default)/documents/projects/$(projectId)/members/$(request.auth.uid));
     }
     match /users/{uid}/documents/{documentId}/{fileName} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
@@ -18,7 +19,30 @@ service firebase.storage {
           request.resource.contentType == 'image/png' ||
           request.resource.contentType == 'image/webp');
     }
-    match /projects/{projectId}/{rest=**} {
+    match /projectUploads/{projectId}/{documentId}/{fileName} {
+      function document() {
+        return firestore.get(/databases/(default)/documents/projects/$(projectId)/documents/$(documentId)).data;
+      }
+      function manager() {
+        let me = firestore.get(/databases/(default)/documents/projects/$(projectId)/members/$(request.auth.uid)).data;
+        return me.projectActive == true && me.role in ['OWNER', 'LEADER'];
+      }
+      allow read: if false; // temporary SDK objects are never downloaded through the app
+      allow create: if resource == null && signedIn() && manager() &&
+        document().status == 'PENDING' && document().scope == 'PROJECT' &&
+        document().projectId == projectId &&
+        document().uploadedByUid == request.auth.uid && document().fileName == fileName &&
+        document().uploadPath == 'projectUploads/' + projectId + '/' + documentId + '/' + fileName &&
+        request.resource.size > 0 && request.resource.size < 20 * 1024 * 1024 &&
+        request.resource.size == document().sizeBytes && request.resource.contentType == document().mimeType;
+      allow update, delete: if false; // finalize/delete are authorized server commands
+    }
+    match /projects/{projectId}/documents/{documentId}/{fileName} {
+      allow read, write: if false; // published objects are served by the authenticated download function
+    }
+    // Legacy flat objects keep their read policy; never overlap the canonical
+    // document path, where READY metadata is required.
+    match /projects/{projectId}/{fileName} {
       allow read: if member(projectId);
       allow write: if false; // project uploads await role and metadata tests
     }

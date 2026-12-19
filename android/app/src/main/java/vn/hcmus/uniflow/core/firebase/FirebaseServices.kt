@@ -22,6 +22,14 @@ import vn.hcmus.uniflow.core.model.SemesterRepository
 
 /** Emulator is the debug default; cloud debug is an explicit Gradle opt-in. Release always uses cloud. */
 object FirebaseServices {
+    fun projectFiles(projectId: String, uid: String): vn.hcmus.uniflow.core.model.ProjectFileRepository {
+        val supabaseBase = "${BuildConfig.SUPABASE_URL}/functions/v1/project-api"
+        val endpoint = if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND) "$supabaseBase/projectFileDownload"
+            else if (usesEmulator) "http://${BuildConfig.FIREBASE_EMULATOR_HOST}:5001/demo-uniflow/us-central1/projectFileDownload"
+            else "https://${BuildConfig.FIREBASE_FUNCTIONS_REGION}-${selectedApp.options.projectId}.cloudfunctions.net/projectFileDownload"
+        return FirebaseProjectFiles(projectId, uid, firestore, functions, storage, auth, endpoint, selectedApp.applicationContext.cacheDir,
+            if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND) "$supabaseBase/projectFileUpload" else null)
+    }
     private const val DEMO_PROJECT = "demo-uniflow"
     private const val DEMO_STORAGE_BUCKET = "$DEMO_PROJECT.appspot.com"
     private lateinit var selectedApp: FirebaseApp

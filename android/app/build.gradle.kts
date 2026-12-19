@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesTask
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +11,19 @@ val firebaseEmulatorHost = providers.gradleProperty("firebaseEmulatorHost").getO
 require(firebaseEmulatorHost in setOf("10.0.2.2", "127.0.0.1")) { "Use 10.0.2.2 (AVD) or 127.0.0.1 (USB phone)" }
 val firebaseEnvironment = providers.gradleProperty("firebaseEnvironment").getOrElse("emulator")
 require(firebaseEnvironment in setOf("emulator", "cloud")) { "firebaseEnvironment must be emulator or cloud" }
+val supabaseProperties = Properties().apply {
+    val file = rootProject.file("supabase.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+val projectBackend = providers.gradleProperty("projectBackend").orNull
+    ?: supabaseProperties.getProperty("projectBackend", "firebase")
+require(projectBackend in setOf("firebase", "supabase")) { "projectBackend must be firebase or supabase" }
+val supabaseUrl = (providers.gradleProperty("supabaseUrl").orNull
+    ?: supabaseProperties.getProperty("supabaseUrl", "")).trimEnd('/')
+if (projectBackend == "supabase") {
+    require(firebaseEnvironment == "cloud") { "Supabase uses Firebase Cloud Google login. Set -PfirebaseEnvironment=cloud" }
+    require(supabaseUrl.matches(Regex("https://[a-z0-9-]+\\.supabase\\.co"))) { "Set your public supabaseUrl in android/supabase.properties" }
+}
 val firebaseFunctionsRegion = providers.gradleProperty("firebaseFunctionsRegion").getOrElse("us-central1")
 require(firebaseFunctionsRegion.matches(Regex("[a-z]+(?:-[a-z]+)+[0-9]+"))) { "Invalid Firebase Functions region" }
 val cloudServicesFile = layout.projectDirectory.file("google-services.json").asFile
@@ -37,6 +51,8 @@ android {
         versionName = "1.0"
         buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", "\"$firebaseFunctionsRegion\"")
+        buildConfigField("boolean", "USE_SUPABASE_PROJECT_BACKEND", (projectBackend == "supabase").toString())
+        buildConfigField("String", "SUPABASE_URL", "\"${if (projectBackend == "supabase") supabaseUrl else ""}\"")
         buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -334,7 +334,7 @@
     <string name="p1_external_confirmed">A team lead confirmed external submission.</string>
     <string name="p1_external_pending">External submission not confirmed.</string>
     <string name="p1_external_submission">This checklist records team confirmation. UniFlow does not submit work or verify that an instructor received it.</string>
-    <string name="p1_file_pending">You can attach resource links. Direct file upload is not available yet.</string>
+    <string name="p1_file_pending">Attach HTTPS resource links; manage project files in the section above.</string>
     <string name="p1_final_checklist">Final submission checklist</string>
     <string name="p1_free_range">I am free throughout this range</string>
     <string name="p1_generate">Generate AI draft</string>
@@ -425,4 +425,22 @@
     <string name="academic_pending_title">Your academic space</string>
     <string name="learning_documents_pending">The document library is under development.</string>
     <string name="learning_document_viewer_pending">The document viewer is under development.</string>
+    <string name="p1_project_files">Project files</string>
+    <string name="p1_file_policy">PDF, text, images, ZIP or Office; under 20 MiB. Owners/leaders upload; members can download.</string>
+    <string name="p1_file_upload">Upload file</string>
+    <string name="p1_file_download">Save file</string>
+    <string name="p1_file_retry">Retry selected file</string>
+    <string name="p1_file_retry_select">Select the same file again</string>
+    <string name="p1_file_transferring">Transferring file…</string>
+    <string name="p1_file_verifying">Verifying file…</string>
+    <string name="p1_file_ready">File is ready.</string>
+    <string name="p1_file_deleted">File deleted.</string>
+    <string name="p1_file_cancelled">Transfer stopped. You can retry.</string>
+    <string name="p1_file_invalid">Invalid file. Check type, name and size under 20 MiB; retries must use the same file.</string>
+    <string name="p1_file_failed">File operation failed. Check your connection and project permission, then retry.</string>
+    <string name="p1_file_status_ready">Ready</string>
+    <string name="p1_file_status_deleting">Deleting</string>
+    <string name="p1_file_status_failed">Incomplete</string>
+    <string name="p1_file_status_pending">Awaiting upload</string>
+    <string name="p1_file_in_use">This file is referenced. Unlink resources first; submitted files are retained for history.</string>
 </resources>

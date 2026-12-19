@@ -41,3 +41,5 @@ firestore-debug.log
 .gradle-local/
 .npm-cache/
 functions/lib/
+android/supabase.properties
+supabase/functions/project-api/_shared/

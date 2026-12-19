@@ -334,7 +334,7 @@
     <string name="p1_external_confirmed">Người phụ trách đã xác nhận nộp bên ngoài.</string>
     <string name="p1_external_pending">Chưa xác nhận nộp bên ngoài.</string>
     <string name="p1_external_submission">Checklist ghi xác nhận của nhóm. UniFlow không tự nộp bài và không xác minh giảng viên đã nhận.</string>
-    <string name="p1_file_pending">Hiện có thể gắn liên kết tài nguyên. Tải tệp trực tiếp chưa khả dụng.</string>
+    <string name="p1_file_pending">Gắn liên kết HTTPS vào tài nguyên; quản lý tệp dự án ở mục phía trên.</string>
     <string name="p1_final_checklist">Checklist nộp bài</string>
     <string name="p1_free_range">Tôi rảnh trong toàn bộ khoảng này</string>
     <string name="p1_generate">Tạo bản nháp AI</string>
@@ -425,4 +425,22 @@
     <string name="academic_pending_title">Không gian học tập</string>
     <string name="learning_documents_pending">Thư viện tài liệu đang được phát triển.</string>
     <string name="learning_document_viewer_pending">Trình xem tài liệu đang được phát triển.</string>
+    <string name="p1_project_files">Tệp dự án</string>
+    <string name="p1_file_policy">PDF, văn bản, ảnh, ZIP hoặc Office; dưới 20 MiB. Chỉ Owner/Leader tải lên, thành viên được tải về.</string>
+    <string name="p1_file_upload">Tải tệp lên</string>
+    <string name="p1_file_download">Lưu tệp về máy</string>
+    <string name="p1_file_retry">Thử lại tệp vừa chọn</string>
+    <string name="p1_file_retry_select">Chọn lại cùng tệp</string>
+    <string name="p1_file_transferring">Đang truyền tệp…</string>
+    <string name="p1_file_verifying">Đang xác minh tệp…</string>
+    <string name="p1_file_ready">Tệp đã sẵn sàng.</string>
+    <string name="p1_file_deleted">Đã xóa tệp.</string>
+    <string name="p1_file_cancelled">Đã dừng truyền tệp. Có thể thử lại.</string>
+    <string name="p1_file_invalid">Tệp không hợp lệ. Kiểm tra loại, tên và dung lượng dưới 20 MiB; khi thử lại hãy dùng đúng tệp cũ.</string>
+    <string name="p1_file_failed">Chưa thể xử lý tệp. Kiểm tra kết nối và quyền dự án rồi thử lại.</string>
+    <string name="p1_file_status_ready">Sẵn sàng</string>
+    <string name="p1_file_status_deleting">Đang xóa</string>
+    <string name="p1_file_status_failed">Chưa hoàn tất</string>
+    <string name="p1_file_status_pending">Đang chờ tải lên</string>
+    <string name="p1_file_in_use">Tệp đang được tham chiếu. Gỡ liên kết tài nguyên trước; tệp đã nộp được giữ để bảo toàn lịch sử.</string>
 </resources>

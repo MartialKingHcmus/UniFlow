@@ -69,6 +69,7 @@ internal fun TaskCollaboration(vm: ProjectViewModel, state: ProjectState, w: Wor
 
 @Composable
 internal fun DeliveryPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean) {
+    ProjectFilesPanel(vm.uid, w.project.id, manager)
     val enabled = !state.busy
     val uri = LocalUriHandler.current
     var title by rememberSaveable(w.project.id) { mutableStateOf("") }

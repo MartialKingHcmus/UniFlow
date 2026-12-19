@@ -5,6 +5,11 @@ Scope: baseline v3.1 §5, `members/tv3-project.html`, and `tv3-project.md`.
 Same stack: Kotlin/Compose, Firebase SDK/callables, TypeScript, Node 22.
 No Express service, client-side AI key, or changes to another owner's feature package.
 
+2026-12-19: `tv3-p1-supabase` carries the remaining P1 work and an opt-in
+Supabase Free backend/storage candidate. Firebase Google Auth/Firestore remain
+shared. See [setup, deployment and limitations](TV3_SUPABASE.md). No Supabase
+project/deployment or phone acceptance of that backend is claimed yet.
+
 ## Coverage and remaining integration
 
 | Feature | Local implementation | Still pending |
@@ -14,8 +19,8 @@ No Express service, client-side AI key, or changes to another owner's feature pa
 | F3.06 | Declared skill/capacity suggestions minus open work and other draft assignments; explicit selection | Shared self-report convention review |
 | F3.10 | Opt-in free intervals, unknown handling, ranked slots/counts, manual poll/votes, confirmed project meeting and validated Meet link | TV1 availability/calendar and notification integration |
 | F3.11 | Task comments; AI or manual minutes; versioned Owner/Leader publication, member reads | Device acceptance; P2 Meet/audio import excluded |
-| F3.12 | Versioned HTTPS resources linked to project/task | Upload/read/retry integration with TV2 FileRepository; existing A05 upload lock retained |
-| F3.13 | Link submission by assignee, another leader approves/requests changes; versions and history | File submission depends on F3.12; device acceptance |
+| F3.12 | Versioned HTTPS resources; project file panel with upload/progress/cancel/retry/private download/delete; additive ProjectFileRepository; Firebase-local and Supabase candidate adapters | Hosted Supabase and device acceptance; TV2/TV1 contract review; file selector in resources |
+| F3.13 | Link submission by assignee, another leader approves/requests changes; versions and history; server accepts authorized READY file references | File selection UI and device acceptance |
 | F3.15 | Open task/estimated-hour workload, declared capacity, no contribution ranking | Device acceptance |
 | F3.16 | Explainable overdue, blocked, unassigned, near-due milestone and capacity warnings | No AI prediction |
 | F3.17 | Snapshot CSV, UTC timestamps, quoting/formula neutralization, Android document picker | Device export acceptance; PDF remains P2 |
