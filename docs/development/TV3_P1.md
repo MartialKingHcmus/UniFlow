@@ -8,20 +8,22 @@ No Express service, client-side AI key, or changes to another owner's feature pa
 2026-12-19: `tv3-p1-supabase` carries the remaining P1 work and an opt-in
 Supabase Free backend/storage candidate. Firebase Google Auth/Firestore remain
 shared. See [setup, deployment and limitations](TV3_SUPABASE.md). The private
-Supabase bucket and Edge function are deployed; authenticated acceptance is
-blocked by disabled Firestore in the private Firebase test project. Phone
-acceptance of that backend remains pending.
+Supabase bucket and Edge function are deployed; **49 hosted checks** pass against
+real Firebase Auth/Firestore and Supabase Storage. The approved private Firebase
+test database is configured, billing remains disabled, and the real-URL APK is
+installed/opened on RMX5062. Google login and phone file-flow acceptance remain
+pending user confirmation.
 
 ## Coverage and remaining integration
 
-| Feature | Local implementation | Still pending |
+| Feature | Implementation | Still pending |
 |---|---|---|
 | F3.04 | Authorized text, consent, Gemini draft with verbatim source excerpts, manual fallback | PDF/image input through TV2; Cloud rollout and real-data PoC |
 | F3.05 | Editable requirements/deliverables, bounded task/milestone batch, assignees/dates/checklists, atomic confirmation and deduplication | Device acceptance |
 | F3.06 | Declared skill/capacity suggestions minus open work and other draft assignments; explicit selection | Shared self-report convention review |
 | F3.10 | Opt-in free intervals, unknown handling, ranked slots/counts, manual poll/votes, confirmed project meeting and validated Meet link | TV1 availability/calendar and notification integration |
 | F3.11 | Task comments; AI or manual minutes; versioned Owner/Leader publication, member reads | Device acceptance; P2 Meet/audio import excluded |
-| F3.12 | Versioned HTTPS resources; project file panel with upload/progress/cancel/retry/private download/delete; additive ProjectFileRepository; Firebase-local and Supabase candidate adapters | Hosted Supabase and device acceptance; TV2/TV1 contract review; file selector in resources |
+| F3.12 | Versioned HTTPS resources; project file panel with upload/progress/cancel/retry/private download/delete; additive ProjectFileRepository; Firebase-local adapter and hosted Supabase file smoke verified | Google/phone acceptance; TV2/TV1 contract review; file selector in resources |
 | F3.13 | Link submission by assignee, another leader approves/requests changes; versions and history; server accepts authorized READY file references | File selection UI and device acceptance |
 | F3.15 | Open task/estimated-hour workload, declared capacity, no contribution ranking | Device acceptance |
 | F3.16 | Explainable overdue, blocked, unassigned, near-due milestone and capacity warnings | No AI prediction |

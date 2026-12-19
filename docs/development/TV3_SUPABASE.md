@@ -10,10 +10,11 @@ The preparation milestone used a placeholder Android URL. The user has since
 created **FinalTermUniFlow** (`qgliufjgjwnldktxftst`) and its real URL is saved in
 ignored `android/supabase.properties`. The private `project-files` bucket and
 **version 1** of `project-api` are deployed. Five endpoint authentication, method
-and route checks pass. Authenticated acceptance is blocked by Firestore
-`403 PERMISSION_DENIED / SERVICE_DISABLED` in `uniflow-test-c5cb2`, despite valid
-service-account OAuth. Keep the current phone installation until authenticated
-backend checks pass.
+and route checks and **49 authenticated hosted checks** pass. The private Firebase
+test project `uniflow-test-c5cb2` has a Standard/Native `(default)` Firestore database
+in `asia-southeast1`, the repository's Rules/indexes, and billing remains disabled.
+The real-URL Cloud/Supabase APK is installed and opened on Realme RMX5062; Google
+sign-in and file-picker acceptance on the phone still need user confirmation.
 
 ## Create the free project
 
@@ -87,6 +88,30 @@ The Android Functions SDK uses the existing callable JSON/error protocol and
 attaches the Firebase token. No separate Supabase login/anonymous key is needed
 for this server-mediated design.
 
+### Firebase private test project
+
+The user explicitly authorized this setup on **`uniflow-test-c5cb2` only**. It is
+separate from the team's Firebase project. The Owner CLI identity is used for
+bootstrap; the Edge runtime uses the Firebase service-account secret.
+
+If reproducing on an approved empty test project, enable `firestore.googleapis.com`
+in the Google Cloud API library first. List databases before creating `(default)`;
+its location cannot be changed after creation. For the approved Singapore setup:
+
+```sh
+npx --yes firebase-tools@16.0.1 login
+npx --yes firebase-tools@16.0.1 firestore:databases:list --project uniflow-test-c5cb2
+# Only if (default) does not exist:
+npx --yes firebase-tools@16.0.1 firestore:databases:create '(default)' \
+  --location asia-southeast1 --edition standard --project uniflow-test-c5cb2
+npx --yes firebase-tools@16.0.1 deploy --only firestore:rules,firestore:indexes \
+  --config firebase/firebase.json --project uniflow-test-c5cb2
+```
+
+This bootstrap created the database with `freeTier=true`, PITR disabled, and
+realtime updates enabled. The Rules compiler and Rules/index release passed.
+Cloud Billing was read before and after setup: `billingEnabled=false` both times.
+
 ## Android and physical phone
 
 Copy `android/supabase.properties.example` to ignored
@@ -96,7 +121,7 @@ settings only. Supabase mode requires Firebase **cloud**, not a local demo user.
 ```sh
 cd android
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug \
-  -PfirebaseEnvironment=cloud
+  -PfirebaseEnvironment=cloud -PprojectBackend=supabase
 adb -s 3B1F6EE9CEQTEDU1 install -r app/build/outputs/apk/debug/app-debug.apk
 adb -s 3B1F6EE9CEQTEDU1 shell am start -n vn.hcmus.uniflow/.MainActivity
 ```
@@ -150,7 +175,7 @@ deno test --allow-env --allow-net --allow-read --allow-sys \
 node --test supabase/tests/env-helper.test.mjs
 ```
 
-Tests use real local Firebase identity/transactions over REST and an **HTTP
+The local Deno tests use Firebase identity/transactions over REST and an **HTTP
 Storage fixture**, not hosted Supabase. They cover private file bytes/hash,
 canonical roles/removal/deleted projects, invalid tokens/input, immutable retry,
 upload leases, reference-protected deletion and existing P0/P1 commands. Hosted
@@ -177,14 +202,22 @@ checks pass (missing/invalid Firebase token, anonymous download, wrong method,
 unknown route). One initial download probe encountered a transport error; its
 individual retry passed.
 
-Authenticated hosted verification stopped at its read-only Firestore preflight:
-the API returns `SERVICE_DISABLED` for `uniflow-test-c5cb2`. No synthetic Auth user,
-project or Storage object was created by that attempt. The user has explicitly
-authorized enabling Firestore and creating the Standard/Native `(default)`
-database in `asia-southeast1` plus this checkout's Rules/indexes on this **private
-test project**. A Firebase Owner CLI login is still needed; the runtime service
-account has no API-enable/database-create permissions. No Firebase configuration,
-billing or phone installation has been changed during this deployment step.
+The approved private Firebase bootstrap above resolved the initial Firestore
+`SERVICE_DISABLED` preflight. The subsequent complete hosted run passed **49
+checks** against real Firebase Auth, Firestore and Supabase Storage. It covers
+project/invite/role commands; Owner/Member client reads and denied direct writes;
+Owner/Leader uploads, Member download and byte/checksum equality; private object
+access and no public download capability; READY retry discovery and recovery of
+an immutable object whose metadata is still PENDING; resource-protected deletion;
+idempotent deletion; live membership removal, revoked Firebase sessions and
+deleted-project rejection.
+
+The hosted fixture cleanup passed for its files, project, invitations, operation
+receipts and four synthetic accounts. A post-cleanup SQL query confirmed zero
+objects in `project-files`, `public=false` and zero Storage object policies. No
+live Gemini request was sent. The full run corrected an initial test assumption:
+Android skips byte upload when `prepare` returns READY; uploading bytes again
+requires PENDING metadata. The deployed Edge code remained at version 1.
 
 The secrets helper now has **4 passing fixture tests**, including refusal of an
 Android client JSON, private external output, preservation of existing settings,
@@ -192,7 +225,7 @@ and refusal before writing credentials when a filesystem ignores private modes.
 Actual permission refusal on F: and successful mode-0600 output in home were also
 checked. No secrets remain in `supabase/.env.local` on F:.
 
-To run the opt-in hosted acceptance after Firestore is configured:
+To repeat the opt-in hosted acceptance:
 
 ```sh
 node supabase/tests/hosted-project-api.mjs --run-hosted \
@@ -203,7 +236,22 @@ node supabase/tests/hosted-project-api.mjs --run-hosted \
 This runner creates isolated synthetic Firebase accounts and a project, then
 checks Owner/Leader/Member, private stored bytes/checksum, retry, resource-protected
 deletion, membership removal and revoked Firebase sessions. It cleans its fixture
-files/project/accounts in `finally`; no AI endpoint is called. These authenticated
-scenarios have **not passed yet** because the Firestore preflight is blocked.
-Even after they pass, Google sign-in and phone picker/cancel/recreation acceptance
-remain separate checks.
+files/project/accounts in `finally`; no AI endpoint is called. Google sign-in and
+phone picker/cancel/recreation acceptance remain separate checks.
+
+### Physical phone installation — 2026-12-19
+
+Android app source is unchanged from `da6a838`; public local configuration selects
+Firebase Cloud and `https://qgliufjgjwnldktxftst.supabase.co`. The final assembleDebug
+passed. Generated BuildConfig and APK contents were checked for the real URL and
+Cloud/Supabase selection; a scan for the configured service-account and Gemini
+secret values found no matches in the APK. APK SHA-256:
+`72875a7248106fb6689ad127b4611ecf986d3e46434f3582f176a1737dcca4a4`.
+
+`adb -s 3B1F6EE9CEQTEDU1 install -r` returned Success on RMX5062; package update time
+is `2026-12-19 21:04:08` (phone time), version 1.0 / code 1. One MainActivity start
+returned Status ok and the app process was present. No theme/locale automation,
+virtual device, instrumentation suite or live AI request was run for this install.
+User confirmation of Google login, project creation and phone upload/download is
+pending. Cancel/retry, pickers, recreation and multiple real accounts still need
+device acceptance; the remaining P1 integrations are listed in `TV3_P1.md`.

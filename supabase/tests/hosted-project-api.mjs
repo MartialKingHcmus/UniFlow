@@ -95,6 +95,13 @@ try {
     user.token = signedIn.idToken;
   }
   const [owner, leader, member, outsider] = users;
+  const clientDocument = (user, path, method = 'GET') => fetch(
+    `https://firestore.googleapis.com/v1/projects/${account.project_id}/databases/(default)/documents/${path}` +
+      (method === 'PATCH' ? '?updateMask.fieldPaths=title' : ''), {
+      method, redirect: 'error', signal: AbortSignal.timeout(30000),
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      ...(method === 'PATCH' ? { body: JSON.stringify({ fields: { title: { stringValue: 'Blocked fixture edit' } } }) } : {}),
+    });
   await command(owner, 'createProject', { title: '[TV3 smoke] Hosted acceptance' });
   const invite = await command(owner, 'createInvite', { hours: 1 });
   for (const user of [leader, member]) {
@@ -102,6 +109,13 @@ try {
     await command(owner, 'respondInvite', { uid: user.uid, accept: true });
   }
   await command(owner, 'changeRole', { uid: leader.uid, role: 'LEADER' });
+  for (const [user, expected, label] of [[owner, 200, 'Owner client reads project'],
+    [member, 200, 'Member client reads project'], [outsider, 403, 'Outsider client read denied']]) {
+    const res = await clientDocument(user, `projects/${pid}`);
+    await res.body?.cancel(); check(res.status === expected, label);
+  }
+  const directWrite = await clientDocument(owner, `projects/${pid}`, 'PATCH');
+  await directWrite.body?.cancel(); check(directWrite.status === 403, 'client project writes stay denied by deployed Rules');
   await fileCommand(member, 'prepare', 'PERMISSION_DENIED');
   await fileCommand(outsider, 'prepare', 'PERMISSION_DENIED');
   await fileCommand(owner, 'prepare', 'INVALID_ARGUMENT', did, { ...file, fileName: '../hosted-test.txt' });
@@ -113,9 +127,15 @@ try {
   check(saved.res.ok && saved.body.result?.status === 'READY', 'owner upload to real Supabase Storage');
   const doc = db.doc(`projects/${pid}/documents/${did}`);
   check((await doc.get()).get('storageProvider') === 'supabase', 'Firestore records Supabase provider');
-  await fileCommand(owner, 'prepare');
+  const alreadySaved = await fileCommand(owner, 'prepare');
+  check(alreadySaved.status === 'READY', 'retry discovers READY and skips uploading bytes');
+  await fileCommand(owner, 'finalize');
+  const redundantUpload = await upload(owner);
+  check(redundantUpload.res.status === 400 && redundantUpload.body.error?.status === 'INVALID_ARGUMENT', 'READY file rejects another byte upload');
+  // Simulate an object stored before the metadata finalization reached Firestore.
+  await doc.update({ status: 'PENDING', uploadLease: null, uploadLeaseUntil: null });
   const retry = await upload(owner);
-  check(retry.res.ok && retry.body.result?.status === 'READY', 'same-document upload retry');
+  check(retry.res.ok && retry.body.result?.status === 'READY', 'pending retry recovers the same immutable Storage object');
   const download = await response(member, fileRoute('projectFileDownload'), undefined, 'GET');
   const downloaded = Buffer.from(await download.arrayBuffer());
   check(download.status === 200 && downloaded.equals(bytes), 'member downloads identical private bytes');
@@ -141,6 +161,8 @@ try {
   await command(owner, 'removeMember', { uid: member.uid });
   const removed = await response(member, fileRoute('projectFileDownload'), undefined, 'GET');
   await removed.body?.cancel(); check(removed.status === 403, 'removed member loses download access with existing token');
+  const removedRead = await clientDocument(member, `projects/${pid}/documents/${did}`);
+  await removedRead.body?.cancel(); check(removedRead.status === 403, 'removed member loses direct metadata access');
   await auth.revokeRefreshTokens(outsider.uid);
   await invoke(outsider, 'projectCommand', {}, 'UNAUTHENTICATED', 'revoked Firebase session denied');
   await fileCommand(owner, 'delete');
