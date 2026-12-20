@@ -3,6 +3,7 @@ import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp, DocumentData } from "firebase-admin/firestore";
 import { HttpsError, onCall, CallableRequest } from "firebase-functions/v2/https";
 import { check, text, id, date, checklist, statuses, priorities } from "./validation";
+import { initialSlots, readSlots, slotDetails, taskAssignee, taskAssignment } from "./memberSlots";
 
 if (!getApps().length) initializeApp();
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -46,7 +47,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     }
     const now = Timestamp.now();
     let projectId: string;
-    if (action === "requestJoin") {
+    if (action === "requestJoin" || action === "previewInvite") {
       const inviteCode = text(payload.code, "Invite code", 16).toUpperCase();
       check(/^[A-F0-9]{16}$/.test(inviteCode), "Invalid invite code");
       const invite = await tx.get(db.collection("projectInviteCodes").doc(hash(inviteCode)));
@@ -61,12 +62,18 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     const project = projectSnap.data();
     const members = await tx.get(projectRef.collection("members"));
     const me = members.docs.find((doc) => doc.id === uid)?.data();
+    const slots = readSlots(project?.slots);
     const manager = me?.role === "OWNER" || me?.role === "LEADER";
     let result: Record<string, unknown> = { projectId };
     const userRef = (memberUid: string) => db.collection("users").doc(memberUid).collection("projectRefs").doc(projectId);
     const memberRef = (memberUid: string) => projectRef.collection("members").doc(memberUid);
     const summary = (p: DocumentData, role: string) => ({ title: p.title, deadlineAt: p.deadlineAt, role, ownerUid: p.ownerUid,
       icon: p.icon ?? "folder", iconColor: p.iconColor ?? "theme" });
+    const saveSlots = (updated: typeof slots) => tx.update(projectRef, { slots: updated, version: project!.version + 1, updatedAt: now });
+    const setRole = (target: string, role: string) => {
+      tx.update(memberRef(target), { role });
+      tx.set(userRef(target), summary(project!, role));
+    };
     const finish = () => { tx.create(receipt, { uid, fingerprint, result, createdAt: now, expiresAt: Timestamp.fromMillis(now.toMillis() + 30 * 86400000) }); return result; };
 
     if (action === "createProject") {
@@ -74,19 +81,27 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
       if (courseId && !(await tx.get(db.doc(`users/${uid}/courses/${courseId}`))).exists) denied("Choose one of your courses");
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-        courseId, ...projectAppearance(payload), deadlineAt: stamp(payload.deadlineAt), createdAt: now, updatedAt: now, version: 1, deleted: false };
+        courseId, ...projectAppearance(payload), slots: initialSlots(payload.slots), deadlineAt: stamp(payload.deadlineAt), createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
       tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
       tx.create(userRef(uid), summary(p, "OWNER"));
       return finish();
     }
     if (!project || project.deleted) missing();
-    if (action === "requestJoin") {
+    if (action === "previewInvite" || action === "requestJoin") {
       if (me) throw new HttpsError("already-exists", "You are already a member");
+      const availableSlots = slots.flatMap((slot, index) => slot.memberUid == null
+        ? [{ id: slot.id, name: slot.name, role: slot.role, number: index + 1 }] : []);
+      if (action === "previewInvite") return { projectId, requiresSlot: slots.length > 0, slots: availableSlots };
+      const slotId = payload.slotId == null ? null : id(payload.slotId, "slotId");
+      check(!slots.length || availableSlots.some(slot => slot.id === slotId), "Choose an available placeholder");
+      check(slotId == null || availableSlots.some(slot => slot.id === slotId), "Placeholder is unavailable");
       const joinRef = projectRef.collection("joinRequests").doc(uid);
       const previous = await tx.get(joinRef);
-      if (previous.get("status") === "PENDING") throw new HttpsError("already-exists", "Your request is awaiting approval");
-      tx.set(joinRef, { uid, email: request.auth?.token.email ?? "", status: "PENDING", createdAt: now });
+      if (previous.get("status") === "PENDING" && (previous.get("slotId") ?? null) === slotId) {
+        throw new HttpsError("already-exists", "Your request is awaiting approval");
+      }
+      tx.set(joinRef, { uid, email: request.auth?.token.email ?? "", slotId, status: "PENDING", createdAt: now });
       result = { projectId, message: "Request sent. A project leader must approve it." };
       return finish();
     }
@@ -134,10 +149,47 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         if (payload.accept) {
           check(members.size < 30, "Project supports up to 30 members");
           if (members.docs.some((m) => m.id === target)) throw new HttpsError("already-exists", "Already a member");
-          tx.create(memberRef(target), { role: "MEMBER", email: join.get("email"), joinedAt: now, projectActive: true });
-          tx.create(userRef(target), summary(project!, "MEMBER"));
+          const slotId = join.get("slotId") ?? null;
+          const slot = slots.find(item => item.id === slotId);
+          if (slotId != null && (!slot || slot.memberUid != null)) {
+            throw new HttpsError("failed-precondition", "The requested placeholder is already taken");
+          }
+          const role = slot?.role ?? "MEMBER";
+          if (role === "LEADER" && me.role !== "OWNER") denied("Only the owner may approve a leader placeholder");
+          if (slot) saveSlots(slots.map(item => item.id === slot.id ? { ...item, memberUid: target } : item));
+          tx.create(memberRef(target), { role, email: join.get("email"), joinedAt: now, projectActive: true });
+          tx.create(userRef(target), summary(project!, role));
         }
         tx.update(joinRef, { status: payload.accept ? "APPROVED" : "REJECTED", respondedAt: now, respondedBy: uid });
+        break;
+      }
+      case "saveMemberSlot": {
+        if (!manager) denied();
+        revision(payload, project!);
+        const existing = payload.slotId == null ? undefined : slots.find(slot => slot.id === id(payload.slotId, "slotId"));
+        check(payload.slotId == null || existing, "Placeholder is unavailable");
+        const details = slotDetails(payload);
+        if (me.role !== "OWNER" && (details.role === "LEADER" || existing?.role === "LEADER")) denied();
+        if (!existing) {
+          check(slots.length < 29, "Use up to 29 member placeholders");
+          saveSlots([...slots, { id: generatedId, ...details, memberUid: null }]);
+        } else {
+          saveSlots(slots.map(slot => slot.id === existing.id ? { ...slot, ...details } : slot));
+          if (existing.memberUid && existing.role !== details.role) setRole(existing.memberUid, details.role);
+        }
+        break;
+      }
+      case "swapMemberSlots": {
+        if (!manager) denied();
+        revision(payload, project!);
+        const first = slots.find(slot => slot.id === id(payload.firstSlotId, "firstSlotId"));
+        const second = slots.find(slot => slot.id === id(payload.secondSlotId, "secondSlotId"));
+        check(first && second && first.id !== second.id && first.memberUid && second.memberUid, "Choose two occupied placeholders");
+        if (me.role !== "OWNER" && (first.role === "LEADER" || second.role === "LEADER")) denied();
+        saveSlots(slots.map(slot => slot.id === first.id ? { ...slot, memberUid: second.memberUid }
+          : slot.id === second.id ? { ...slot, memberUid: first.memberUid } : slot));
+        setRole(first.memberUid, second.role);
+        setRole(second.memberUid, first.role);
         break;
       }
       case "changeRole": case "removeMember": {
@@ -145,13 +197,15 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         const target = id(payload.uid, "uid");
         check(target !== project!.ownerUid, "The owner cannot be removed or demoted");
         check(members.docs.some((m) => m.id === target), "Member not found");
+        const slot = slots.find(item => item.memberUid === target);
         if (action === "changeRole") {
-          check(["LEADER", "MEMBER"].includes(payload.role), "Invalid role");
-          tx.update(memberRef(target), { role: payload.role });
-          tx.set(userRef(target), summary(project!, payload.role));
+          check(payload.role === "LEADER" || payload.role === "MEMBER", "Invalid role");
+          setRole(target, payload.role);
+          if (slot) saveSlots(slots.map(item => item.id === slot.id ? { ...item, role: payload.role } : item));
         } else {
           const assigned = await tx.get(projectRef.collection("tasks").where("assigneeUid", "==", target).limit(1));
           if (!assigned.empty) throw new HttpsError("failed-precondition", "Reassign this member's tasks before removing them");
+          if (slot) saveSlots(slots.map(item => item.id === slot.id ? { ...item, memberUid: null } : item));
           tx.delete(memberRef(target)); tx.delete(userRef(target));
           tx.delete(projectRef.collection("availability").doc(target));
           tx.delete(projectRef.collection("capacity").doc(target));
@@ -166,7 +220,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         if (!old && payload.version != null && payload.version !== 0) missing();
         if (old) revision(payload, old);
         if (old?.reviewRequired && old.status === "REVIEW") throw new HttpsError("failed-precondition", "Review the pending submission before editing or deleting this task");
-        if (!manager && (!old || old.assigneeUid !== uid || action === "deleteTask")) denied();
+        if (!manager && (!old || taskAssignee(old, slots) !== uid || action === "deleteTask")) denied();
         if (action === "deleteTask") {
           if (!old) missing();
           const resources = await tx.get(projectRef.collection("resources").where("taskId", "==", taskId).limit(1));
@@ -180,15 +234,18 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
             next = { ...old, status: payload.status, checklist: checklist(payload.checklist) };
             check(next.checklist.length === old!.checklist.length && next.checklist.every((item: any, index: number) => item.title === old!.checklist[index].title), "Members may check items but cannot replace the checklist");
           } else {
-            const assigneeUid = payload.assigneeUid == null ? null : id(payload.assigneeUid, "assigneeUid");
-            check(assigneeUid == null || members.docs.some((m) => m.id === assigneeUid), "Assignee must be a project member");
+            const assignment = taskAssignment(
+              !("assigneeSlotId" in payload) && old?.assigneeSlotId
+                ? { assigneeSlotId: old.assigneeSlotId }
+                : payload,
+              slots, members.docs.map(member => member.id));
             const milestoneId = payload.milestoneId == null ? null : id(payload.milestoneId, "milestoneId");
             if (milestoneId && !(await tx.get(projectRef.collection("milestones").doc(milestoneId))).exists) check(false, "Milestone not found");
             check(priorities.includes(payload.priority), "Invalid priority");
             check(typeof payload.estimatedHours === "number" && Number.isFinite(payload.estimatedHours) && payload.estimatedHours >= 0 && payload.estimatedHours <= 1000, "Estimated hours must be 0–1000");
             const dueAt = stamp(payload.dueAt);
             next = { title: text(payload.title, "Task title"), description: text(payload.description ?? "", "Description", 4000, true),
-              assigneeUid, milestoneId, dueAt, originalDueAt: old ? (old.originalDueAt ?? null) : dueAt,
+              ...assignment, milestoneId, dueAt, originalDueAt: old ? (old.originalDueAt ?? null) : dueAt,
               priority: payload.priority, estimatedHours: payload.estimatedHours, checklist: checklist(payload.checklist), status: payload.status };
           }
           check(statuses.includes(next.status), "Invalid task status");

@@ -1,3 +1,4 @@
+import { readSlots, taskAssignee } from "./memberSlots";
 import { createHash } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp, DocumentData } from "firebase-admin/firestore";
@@ -86,7 +87,7 @@ export async function runP1Command(request: Request) {
     switch (action) {
       case "commitPlan": {
         manage(); check(p.confirmed === true, "Review the plan before creating tasks");
-        const plan = batch(p, memberIds);
+        const plan = batch(p, memberIds, readSlots(root.get("slots")));
         const taskIds = plan.tasks.map((_, i) => `${generatedId}_t${i}`), milestoneIds = plan.milestones.map((_, i) => `${generatedId}_m${i}`);
         plan.milestones.forEach((m, i) => tx.create(project.collection("milestones").doc(milestoneIds[i]),
           { ...m, dueAt: stamp(m.dueAt), createdAt: now, updatedAt: now, version: 1 }));
@@ -179,7 +180,7 @@ export async function runP1Command(request: Request) {
       }
       case "submitTask": {
         const taskId = id(p.taskId), ref = project.collection("tasks").doc(taskId), task = await tx.get(ref); if (!task.exists) absent(); stale(p, task.data());
-        if (task.get("assigneeUid") !== uid) denied();
+        if (taskAssignee(task.data()!, readSlots(root.get("slots"))) !== uid) denied();
         check(task.get("status") !== "DONE" && task.get("status") !== "REVIEW", "Reopen or wait for the current review");
         const attached = await attachment();
         const submission = { taskId, authorUid: uid, ...attached, note: text(p.note ?? "", "Submission note", 2000, true),

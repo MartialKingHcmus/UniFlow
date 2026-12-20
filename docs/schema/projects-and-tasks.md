@@ -35,6 +35,14 @@ All mutations use authenticated TypeScript callable `projectCommand`. Clients re
 
 `joinRequests/{uid}` under a project: `uid`, authenticated `email`, `status:PENDING|APPROVED|REJECTED`, `createdAt`, optional `respondedAt/respondedBy`. Pending requests grant no access. Owner/leader approves or rejects.
 
+Projects can include an ordered `slots` array (up to 29) of
+`{id, name, role, memberUid}`. A blank name displays as the localized
+member number. Roles are MEMBER or LEADER. Join requests may carry `slotId`;
+approval atomically claims a vacancy and updates both member and user summary.
+Owner approval is required for Leader slots. Tasks with `assigneeSlotId`
+derive their effective assignee from the current occupant. Legacy direct
+assignments use `assigneeUid` and do not change when occupants swap.
+
 `projectInviteCodes/{sha256(code)}` is server-private: `projectId`, `createdBy`, `createdAt`, `expiresAt`. Mirrored in project-local `invites/{hash}`. Codes contain 64 random bits (16 hex characters), default 24-hour expiry, maximum seven days.
 
 `projectOperations/{uid_requestId}` is a server-private receipt with request fingerprint/result for idempotent retries. Its `expiresAt` is a retention hint only; no TTL policy has been deployed.

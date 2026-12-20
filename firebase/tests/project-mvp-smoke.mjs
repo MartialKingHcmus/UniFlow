@@ -112,4 +112,38 @@ await command(owner, 'deleteProject', { version: 3 });
 ok((await doc(p, owner)).status === 403, 'deleted project is inaccessible');
 ok((await doc(`users/${owner.localId}/projectRefs/${pid}`, owner)).status === 404, 'deleted project is absent from owner index');
 await command(owner, 'createInvite', {}, 'NOT_FOUND');
+const slotProject = randomUUID();
+const slotPath = `projects/${slotProject}`;
+const competing = await account('slot-competitor');
+await command(owner, 'createProject', { title: 'Preassigned team', slots: [{}, { name: 'Reviewer', role: 'LEADER' }, {}] }, null, slotProject);
+const slotInvite = await command(owner, 'createInvite', {}, null, slotProject);
+const preview = await command(member, 'previewInvite', { code: slotInvite.code }, null, '');
+ok(preview.requiresSlot && preview.slots.length === 3 && preview.slots[1].role === 'LEADER', 'invite previews numbered available placeholders');
+ok((await doc(slotPath, member)).status === 403, 'preview does not grant project access');
+await command(member, 'requestJoin', { code: slotInvite.code }, 'INVALID_ARGUMENT', '');
+const slotTask = await command(owner, 'saveTask', {
+  ...taskPayload, assigneeUid: null, assigneeSlotId: 'slot-1', milestoneId: null, checklist: []
+}, null, slotProject);
+await command(member, 'requestJoin', { code: slotInvite.code, slotId: 'slot-1' }, null, '');
+await command(competing, 'requestJoin', { code: slotInvite.code, slotId: 'slot-1' }, null, '');
+await command(owner, 'respondInvite', { uid: member.localId, accept: true }, null, slotProject);
+await command(owner, 'respondInvite', { uid: competing.localId, accept: true }, 'FAILED_PRECONDITION', slotProject);
+const updatedPreview = await command(competing, 'previewInvite', { code: slotInvite.code }, null, '');
+ok(updatedPreview.slots.every(slot => slot.id !== 'slot-1'), 'occupied slot disappears from subsequent previews');
+await command(competing, 'requestJoin', { code: slotInvite.code, slotId: 'slot-2' }, null, '');
+await command(owner, 'respondInvite', { uid: competing.localId, accept: true }, null, slotProject);
+const slotRole = async person => (await doc(`${slotPath}/members/${person.localId}`, owner)).body.fields.role.stringValue;
+ok(await slotRole(competing) === 'LEADER', 'participant receives approved placeholder role');
+await command(member, 'saveTask', { id: slotTask.id, version: 1, status: 'IN_PROGRESS', checklist: [] }, null, slotProject);
+await command(competing, 'swapMemberSlots', { firstSlotId: 'slot-1', secondSlotId: 'slot-2', version: 3 }, 'PERMISSION_DENIED', slotProject);
+await command(owner, 'swapMemberSlots', { firstSlotId: 'slot-1', secondSlotId: 'slot-2', version: 3 }, null, slotProject);
+ok(await slotRole(member) === 'LEADER' && await slotRole(competing) === 'MEMBER', 'slot role follows the slot after swap');
+ok((await doc(`users/${competing.localId}/projectRefs/${slotProject}`, competing)).body.fields.role.stringValue === 'MEMBER',
+  'swapping updates the member index atomically');
+const submit = { taskId: slotTask.id, version: 2, url: 'https://example.com/slot-work', note: 'Slot assignment' };
+await command(member, 'submitTask', submit, 'PERMISSION_DENIED', slotProject, randomUUID(), 'projectP1Command');
+await command(competing, 'submitTask', submit, null, slotProject, randomUUID(), 'projectP1Command');
+await command(owner, 'saveMemberSlot', { version: 3, slotId: 'slot-1', name: 'Stale', role: 'MEMBER' }, 'ABORTED', slotProject);
+await command(owner, 'saveMemberSlot', { version: 4, slotId: 'slot-1', name: 'Designer', role: 'LEADER' }, null, slotProject);
+ok(await slotRole(competing) === 'LEADER', 'editing occupied slot updates occupant permissions');
 console.log(`Project MVP: ${checks} Emulator checks passed (auth, CRUD, membership, roles, idempotency, deadlines, history, privacy).`);

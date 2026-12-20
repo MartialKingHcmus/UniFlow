@@ -1,3 +1,4 @@
+import { MemberSlot, taskAssignment } from "./memberSlots";
 import { check, text, id, date, checklist, priorities } from "./validation";
 
 export function object(value: any): Record<string, any> {
@@ -35,20 +36,19 @@ export function minutes(value: any, memberIds: string[]) {
       return { title: text(item.title, "Action", 500), assigneeUid, dueAt: date(item.dueAt) };
     }) };
 }
-export function batch(value: any, memberIds: string[]) {
+export function batch(value: any, memberIds: string[], slots: MemberSlot[] = []) {
   const v = object(value);
   const milestones = list(v.milestones, 10).map(raw => {
     const m = object(raw); return { title: text(m.title, "Milestone"), dueAt: date(m.dueAt) };
   });
   const tasks = list(v.tasks, 20).map(raw => {
-    const t = object(raw), assigneeUid = t.assigneeUid == null ? null : id(t.assigneeUid);
-    check(assigneeUid == null || memberIds.includes(assigneeUid), "Assignee is no longer a member");
+    const t = object(raw), assignment = taskAssignment(t, slots, memberIds);
     check(typeof t.estimatedHours === "number" && Number.isFinite(t.estimatedHours) && t.estimatedHours >= 0 && t.estimatedHours <= 1000, "Invalid hours");
     const milestoneIndex = t.milestoneIndex ?? null;
     check(milestoneIndex == null || (Number.isInteger(milestoneIndex) && milestoneIndex >= 0 && milestoneIndex < milestones.length), "Invalid milestone index");
     check(priorities.includes(t.priority), "Invalid priority");
     return { title: text(t.title, "Task"), description: text(t.description ?? "", "Description", 4000, true),
-      estimatedHours: t.estimatedHours, assigneeUid, dueAt: date(t.dueAt), priority: t.priority,
+      estimatedHours: t.estimatedHours, ...assignment, dueAt: date(t.dueAt), priority: t.priority,
       checklist: checklist(t.checklist ?? []), milestoneIndex };
   });
   check(tasks.length > 0, "Add at least one task");

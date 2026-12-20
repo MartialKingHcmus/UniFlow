@@ -146,18 +146,20 @@ const [owner, leader, member, teammate, outsider] = await Promise.all(
     ['owner', 'leader', 'member', 'teammate', 'outsider'].map(role => account(role, cloud))
 );
 const title = `[P1 demo] Sprint nhóm · ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(now)}`;
-await command(owner, 'createProject', { title, description: 'Dữ liệu thử vai trò, review, tiến độ và lịch họp.', deadlineAt: now + 168 * hour });
+await command(owner, 'createProject', {
+    title, description: 'Dữ liệu thử vai trò, review, tiến độ và lịch họp.', deadlineAt: now + 168 * hour,
+    slots: [{ name: 'Điều phối', role: 'LEADER' }, { name: 'Tài liệu' }, { name: 'Kiểm thử' }, {}]
+});
 await command(outsider, 'createProject', {
     title: '[P1 demo] Dự án riêng của tài khoản ngoài nhóm',
     description: 'Kiểm tra tài khoản ngoài nhóm vẫn có workspace riêng.',
     icon: 'book', deadlineAt: now + 72 * hour
 }, { target: randomUUID() });
 const invite = await command(owner, 'createInvite', { hours: 24 });
-for (const person of [leader, member, teammate]) {
-    await command(person, 'requestJoin', { code: invite.code }, { target: '' });
+for (const [i, person] of [leader, member, teammate].entries()) {
+    await command(person, 'requestJoin', { code: invite.code, slotId: `slot-${i + 1}` }, { target: '' });
     await command(owner, 'respondInvite', { uid: person.localId, accept: true });
 }
-await command(owner, 'changeRole', { uid: leader.localId, role: 'LEADER' });
 
 const plan = await p1(owner, 'commitPlan', {
     confirmed: true,
@@ -165,10 +167,10 @@ const plan = await p1(owner, 'commitPlan', {
     deliverables: ['README và báo cáo', 'Bản demo Android'],
     milestones: [{ title: 'Chuẩn bị buổi demo', dueAt: now + 48 * hour }],
     tasks: [
-        { title: 'Viết README', assigneeUid: member.localId, dueAt: thisWeek(6), estimatedHours: 3 },
+        { title: 'Viết README', assigneeSlotId: 'slot-2', dueAt: thisWeek(6), estimatedHours: 3 },
         { title: 'Chạy test phân quyền', assigneeUid: teammate.localId, dueAt: thisWeek(12), estimatedHours: 5 },
         { title: 'Kiểm tra quy trình nộp bài', assigneeUid: member.localId, dueAt: thisWeek(-4), estimatedHours: 4 },
-        { title: 'Chuẩn bị slide demo', assigneeUid: null, dueAt: thisWeek(36), estimatedHours: 2 },
+        { title: 'Chuẩn bị slide demo', assigneeSlotId: 'slot-4', dueAt: thisWeek(36), estimatedHours: 2 },
         { title: 'Duyệt checklist báo cáo', assigneeUid: leader.localId, dueAt: thisWeek(18), estimatedHours: 4 },
         { title: 'Tổng hợp phản hồi của nhóm', assigneeUid: owner.localId, dueAt: thisWeek(28), estimatedHours: 2.5 },
         { title: 'Lên kế hoạch cho sprint sau', assigneeUid: leader.localId, dueAt: weekEnd + 24 * hour, estimatedHours: 3 }
