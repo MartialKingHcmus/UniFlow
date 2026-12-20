@@ -19,7 +19,7 @@ data class P1Workspace(val capacity: List<P1Record> = emptyList(), val availabil
     val resources: List<P1Record> = emptyList(), val submissions: List<P1Record> = emptyList(), val deliverables: List<P1Record> = emptyList(),
     val votes: List<P1Record> = emptyList())
 data class DraftTask(val title: String = "", val description: String = "", val hours: String = "0", val assigneeUid: String? = null,
-    val due: String = "", val checklist: String = "", val milestoneIndex: Int? = null) : Serializable
+    val due: String = "", val checklist: String = "", val milestoneIndex: Int? = null, val assigneeSlotId: String? = null) : Serializable
 data class PlanDraft(val requirements: String = "", val deliverables: String = "", val milestones: String = "",
     val tasks: List<DraftTask> = emptyList()) : Serializable
 data class AiDraft(val kind: String, val fields: Map<String, List<Pair<String, String>>>, val model: String, val contextId: String)
@@ -95,7 +95,7 @@ fun projectRisks(workspace: Workspace, data: P1Workspace, now: Long): List<Proje
     workspace.tasks.filter { it.status != TaskStatus.DONE }.forEach { task ->
         if (task.isOverdue(now)) add(ProjectRisk(RiskKind.OVERDUE, task.title))
         if (task.status == TaskStatus.BLOCKED) add(ProjectRisk(RiskKind.BLOCKED, task.title))
-        if (task.assigneeUid == null) add(ProjectRisk(RiskKind.UNASSIGNED, task.title))
+        if (task.assigneeUid == null && task.assigneeSlotId == null) add(ProjectRisk(RiskKind.UNASSIGNED, task.title))
     }
     workspace.milestones.filter { it.dueAt != null && it.dueAt <= now + 3 * 86400000L }.forEach { milestone ->
         val left = workspace.tasks.count { it.milestoneId == milestone.id && it.status != TaskStatus.DONE }

@@ -40,7 +40,7 @@ class ProjectFormsTest {
     }
     @Test fun joinNormalizesPastedCodeAndSubmitsOnlyValidCode() {
         var sent: String? = null
-        compose.setContent { UniFlowTheme { JoinEditor(ready, {}) { sent = it } } }
+        compose.setContent { UniFlowTheme { JoinEditor(ready, {}, preview = { _, result -> result(mapOf("requiresSlot" to false)) }) { code, _ -> sent = code } } }
         compose.onNodeWithTag("invite-code").performTextInput("XYZ")
         compose.onNodeWithTag("form-save").assertIsNotEnabled()
         compose.onNodeWithTag("invite-code").performTextReplacement("abcd-ef01 2345 6789")

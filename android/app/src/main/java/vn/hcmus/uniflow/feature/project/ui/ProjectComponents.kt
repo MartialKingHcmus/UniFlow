@@ -135,33 +135,33 @@ internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
 
 @Composable
 internal fun ProjectTaskBoard(tasks: List<ProjectTask>, members: List<Member>, now: Long,
-    dateText: (Long?) -> String, showMatchingStatuses: Boolean = false, openTask: (ProjectTask) -> Unit) {
+    dateText: (Long?) -> String, slots: List<MemberSlot> = emptyList(), showMatchingStatuses: Boolean = false, openTask: (ProjectTask) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(TaskStatus.TODO.name) }
     val gap = LocalUserSettings.current.gap
     if (showMatchingStatuses) {
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             TaskStatus.entries.filter { status -> tasks.any { it.status == status } }.forEach { status ->
-                TaskColumn(status, tasks, members, now, dateText, Modifier.fillMaxWidth(), openTask)
+                TaskColumn(status, tasks, members, slots, now, dateText, Modifier.fillMaxWidth(), openTask)
             }
         }
         return
     }
     BoxWithConstraints {
         if (maxWidth < 600.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TaskStatus.entries.forEach { status ->
                         ProjectFilter("${status.uiLabel()} ${tasks.count { it.status == status }}",
                             selected == status.name, { selected = status.name })
                     }
                 }
-                TaskColumn(TaskStatus.valueOf(selected), tasks, members, now, dateText, Modifier.fillMaxWidth(), openTask)
+                TaskColumn(TaskStatus.valueOf(selected), tasks, members, slots, now, dateText, Modifier.fillMaxWidth(), openTask)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 TaskStatus.entries.chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        pair.forEach { status -> TaskColumn(status, tasks, members, now, dateText, Modifier.weight(1f), openTask) }
+                        pair.forEach { status -> TaskColumn(status, tasks, members, slots, now, dateText, Modifier.weight(1f), openTask) }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
@@ -171,7 +171,7 @@ internal fun ProjectTaskBoard(tasks: List<ProjectTask>, members: List<Member>, n
 }
 
 @Composable
-private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: List<Member>, now: Long,
+private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: List<Member>, slots: List<MemberSlot>, now: Long,
     dateText: (Long?) -> String, modifier: Modifier, openTask: (ProjectTask) -> Unit) {
     val items = tasks.filter { it.status == status }.sortedBy { it.dueAt ?: Long.MAX_VALUE }
     val settings = LocalUserSettings.current
@@ -194,7 +194,7 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
                 Column(Modifier.padding(settings.inset + 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val assignee = members.firstOrNull { it.uid == task.assigneeUid }?.email ?: stringResource(R.string.project_unassigned)
+                        val assignee = members.firstOrNull { it.uid == task.assigneeUid }?.email ?: slots.firstOrNull { it.id == task.assigneeSlotId }?.slotLabel() ?: stringResource(R.string.project_unassigned)
                         PersonMark(assignee, Modifier.size(28.dp))
                         Text(assignee, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

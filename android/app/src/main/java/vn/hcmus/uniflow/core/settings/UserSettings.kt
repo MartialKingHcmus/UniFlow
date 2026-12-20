@@ -23,7 +23,8 @@ data class UserSettings(
     val reduceMotion: Boolean = false,
     val biometricConfirmation: Boolean = false,
     val notifyTaskAssignments: Boolean = false,
-    val notifyTaskDue: Boolean = false
+    val notifyTaskDue: Boolean = false,
+    val projectWidgetDays: Int = 7
 )
 
 val LocalUserSettings = staticCompositionLocalOf { UserSettings() }

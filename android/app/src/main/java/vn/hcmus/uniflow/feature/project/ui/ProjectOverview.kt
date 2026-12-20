@@ -2,6 +2,11 @@ package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -32,40 +37,25 @@ internal fun ProjectOverview(
     val startsAt = next?.number("startAt")?.toLong()
     val weeklyTasks = remember(workspace.tasks, now) { tasksDueThisWeek(workspace.tasks, now) }
 
-    GlassCard(Modifier.fillMaxWidth()) {
-        val meetingTitle = if (startsAt == null) stringResource(R.string.project_next_meeting)
-            else stringResource(R.string.project_next_meeting_in, meetingCountdown(startsAt - now))
-        val meetingDetail = when {
-            state.p1Loading -> stringResource(R.string.project_loading)
-            state.p1Error != null -> stringResource(R.string.project_overview_unavailable)
-            next != null -> listOf(next.text("title"), dateText(startsAt)).filter(String::isNotBlank).joinToString(" · ")
-            else -> stringResource(R.string.project_no_next_meeting)
-        }
-        Row(Modifier.fillMaxWidth().clickable { openSection("meetings") }.heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(UniFlowIcons.Calendar, null, Modifier.size(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(meetingTitle, style = MaterialTheme.typography.titleSmall)
-                Text(meetingDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(UniFlowIcons.Arrow, null, Modifier.size(16.dp))
-        }
-        HorizontalDivider()
-        val readyFiles = fileState.documents.count { it.status == "READY" }
-        val links = state.p1.resources.count { it.text("documentId").isBlank() }
-        val assetCount = when {
-            state.p1Loading || fileState.loading -> stringResource(R.string.project_loading)
-            state.p1Error != null || fileState.readFailed -> stringResource(R.string.project_overview_unavailable)
-            else -> pluralStringResource(R.plurals.project_asset_total, readyFiles + links, readyFiles + links)
-        }
-        Row(Modifier.fillMaxWidth().clickable { openSection("delivery") }.heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(UniFlowIcons.File, null, Modifier.size(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.p1_delivery), style = MaterialTheme.typography.titleSmall)
-                Text(assetCount, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(UniFlowIcons.Arrow, null, Modifier.size(16.dp))
+    val meetingTitle = if (startsAt == null) stringResource(R.string.project_next_meeting)
+        else stringResource(R.string.project_next_meeting_in, meetingCountdown(startsAt - now))
+    val meetingDetail = when {
+        state.p1Loading -> stringResource(R.string.project_loading)
+        state.p1Error != null -> stringResource(R.string.project_overview_unavailable)
+        next != null -> listOf(next.text("title"), dateText(startsAt)).filter(String::isNotBlank).joinToString(" · ")
+        else -> stringResource(R.string.project_no_next_meeting)
+    }
+    val readyFiles = fileState.documents.count { it.status == "READY" }
+    val links = state.p1.resources.count { it.text("documentId").isBlank() }
+    val assetCount = when {
+        state.p1Loading || fileState.loading -> stringResource(R.string.project_loading)
+        state.p1Error != null || fileState.readFailed -> stringResource(R.string.project_overview_unavailable)
+        else -> pluralStringResource(R.plurals.project_asset_total, readyFiles + links, readyFiles + links)
+    }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OverviewTile(meetingTitle, meetingDetail, UniFlowIcons.Calendar, Modifier.weight(1f).fillMaxHeight()) { openSection("meetings") }
+        OverviewTile(stringResource(R.string.p1_delivery), assetCount, UniFlowIcons.File, Modifier.weight(1f).fillMaxHeight()) {
+            openSection("delivery")
         }
     }
     GlassCard(Modifier.fillMaxWidth()) {
@@ -90,21 +80,53 @@ internal fun ProjectOverview(
         Text(stringResource(R.string.project_weekly_hours_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         val hoursByMember = weeklyTasks.groupingBy { it.assigneeUid }.fold(0.0) { total, task -> total + task.estimatedHours }
-        val scale = (workspace.members.maxOfOrNull { hoursByMember[it.uid] ?: 0.0 } ?: 0.0).coerceAtLeast(1.0)
+        val maxHours = workspace.members.maxOfOrNull { hoursByMember[it.uid] ?: 0.0 } ?: 0.0
+        val scale = (kotlin.math.ceil(maxHours / 4.0) * 4).coerceAtLeast(4.0)
         val locale = LocalConfiguration.current.locales[0]
         val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
-        workspace.members.forEach { member ->
-            val hours = hoursByMember[member.uid] ?: 0.0
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(member.email.ifBlank { member.uid }, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.project_hours_value, format.format(hours)), style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.height(118.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                for (level in 4 downTo 0) Text(format.format(scale * level / 4), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box(Modifier.fillMaxWidth().height(7.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)) {
-                if (hours > 0) Box(Modifier.fillMaxWidth((hours / scale).toFloat().coerceIn(0f, 1f)).fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.secondary, CircleShape))
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val columnWidth = (maxWidth / workspace.members.size.coerceAtLeast(1)).coerceIn(64.dp, 110.dp)
+                Column(Modifier.fillMaxWidth().height(118.dp).padding(vertical = 7.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    repeat(5) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 7.dp)) {
+                    workspace.members.forEachIndexed { index, member ->
+                        val hours = hoursByMember[member.uid] ?: 0.0
+                        val colors = MaterialTheme.colorScheme
+                        val bar = listOf(colors.primary, colors.secondary, colors.tertiary)[index % 3]
+                        Column(Modifier.width(columnWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.height(104.dp), contentAlignment = Alignment.BottomCenter) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(stringResource(R.string.project_hours_value, format.format(hours)), style = MaterialTheme.typography.labelSmall)
+                                    if (hours > 0) Box(Modifier.width(23.dp).height((82 * (hours / scale)).toFloat().coerceAtLeast(2f).dp)
+                                        .background(bar, RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)))
+                                }
+                            }
+                            Text(member.email.substringBefore('@').ifBlank { member.uid }, Modifier.padding(horizontal = 2.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun OverviewTile(title: String, detail: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    GlassCard(modifier.clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(icon, null, Modifier.size(17.dp))
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(UniFlowIcons.Arrow, null, Modifier.size(14.dp))
+        }
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -183,9 +205,12 @@ internal fun ProjectOverviewMembers(
             Text(stringResource(R.string.project_join_requests), style = MaterialTheme.typography.titleSmall)
             if (workspace.requests.isEmpty()) Text(stringResource(R.string.project_no_requests), style = MaterialTheme.typography.bodySmall)
             workspace.requests.forEach { request ->
-                Text(request.email.ifBlank { request.uid }, style = MaterialTheme.typography.bodyMedium)
+                val slot = workspace.project.slots.firstOrNull { it.id == request.slotId }
+                val name = request.email.ifBlank { request.uid }
+                Text(if (slot == null) name else "$name · ${slot.slotLabel()}", style = MaterialTheme.typography.bodyMedium)
                 Row {
-                    TextButton(onClick = { respond(request, true) }, enabled = !busy) { Text(stringResource(R.string.project_approve)) }
+                    TextButton(onClick = { respond(request, true) }, enabled = !busy &&
+                        (request.slotId == null || (slot != null && slot.memberUid == null && (slot.role != "LEADER" || role == "OWNER")))) { Text(stringResource(R.string.project_approve)) }
                     TextButton(onClick = { respond(request, false) }, enabled = !busy) { Text(stringResource(R.string.project_reject)) }
                 }
             }

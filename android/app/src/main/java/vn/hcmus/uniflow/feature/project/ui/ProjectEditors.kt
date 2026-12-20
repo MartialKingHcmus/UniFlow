@@ -188,6 +188,7 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     var course by rememberSaveable { mutableStateOf(project?.courseId) }
     var icon by rememberSaveable { mutableStateOf(project?.icon ?: "folder") }
     var iconColor by rememberSaveable { mutableStateOf(project?.iconColor ?: "theme") }
+    var slots by rememberSaveable { mutableStateOf(arrayListOf<MemberSlot>()) }
     var details by rememberSaveable { mutableStateOf(project != null && (project.description.isNotBlank() || project.courseId != null)) }
     val role = state.workspace?.members?.firstOrNull { it.uid == uid }?.role
     val stale = project != null && state.workspace?.project?.version != originalVersion
@@ -196,11 +197,15 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     val titleError = ProjectInput.titleError(title).localized(title)
     val descriptionError = ProjectInput.descriptionError(description).localized(description)
     val dirty = title != project?.title.orEmpty() || description != project?.description.orEmpty() || due != ProjectInput.deadlineText(project?.deadlineAt) || course != project?.courseId ||
-        icon != (project?.icon ?: "folder") || iconColor != (project?.iconColor ?: "theme")
+        icon != (project?.icon ?: "folder") || iconColor != (project?.iconColor ?: "theme") || slots.isNotEmpty()
     val valid = permission && !stale && titleError == null && descriptionError == null && courseError == null && ProjectInput.deadlineError(due) == null && (project == null || dirty)
     Editor(if (project == null) strings.getString(R.string.project_create) else strings.getString(R.string.project_edit), state, valid, dirty, dismiss, if (project == null) strings.getString(R.string.project_create) else strings.getString(R.string.editor_save), {
-        if (valid) save(id, mapOf("title" to ProjectInput.clean(title), "description" to ProjectInput.clean(description), "courseId" to course,
-            "deadlineAt" to retainedDate(due, project?.deadlineAt), "version" to originalVersion, "icon" to icon, "iconColor" to iconColor))
+        if (valid) {
+            val payload = mutableMapOf<String, Any?>("title" to ProjectInput.clean(title), "description" to ProjectInput.clean(description), "courseId" to course,
+                "deadlineAt" to retainedDate(due, project?.deadlineAt), "version" to originalVersion, "icon" to icon, "iconColor" to iconColor)
+            if (project == null && slots.isNotEmpty()) payload["slots"] = slots.map { mapOf("name" to it.name.trim(), "role" to it.role) }
+            save(id, payload)
+        }
     }) {
         if (stale) Text(strings.getString(R.string.editor_project_stale), color = MaterialTheme.colorScheme.error)
         if (!permission) Text(strings.getString(R.string.editor_project_denied), color = MaterialTheme.colorScheme.error)
@@ -209,6 +214,24 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         DeadlineField(due, { due = it }, !state.busy)
         ProjectAppearancePicker(icon, iconColor, !state.busy && permission && !stale, { icon = it }, { iconColor = it })
+        if (project == null) {
+            slots.forEachIndexed { index, slot ->
+                key(index) {
+                    SlotFields(slot, !state.busy, true) { updated ->
+                        slots = ArrayList(slots.toMutableList().apply { set(index, updated) })
+                    }
+                    TextButton(onClick = {
+                        slots = ArrayList(slots.filterIndexed { position, _ -> index != position }
+                            .mapIndexed { position, item -> item.copy(number = position + 1) })
+                    }, enabled = !state.busy) { Text(strings.getString(R.string.common_delete)) }
+                }
+            }
+            FilledTonalButton(onClick = {
+                slots = ArrayList(slots + MemberSlot(UUID.randomUUID().toString(), "", "MEMBER", number = slots.size + 1))
+            }, enabled = !state.busy && slots.size < 29, contentPadding = ProjectButtonPadding) {
+                Text(strings.getString(R.string.project_slot_add))
+            }
+        }
         TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
             Text(strings.getString(if (details) R.string.project_less_details else R.string.project_more_details))
         }
@@ -227,17 +250,45 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
 }
 
 @Composable
-internal fun JoinEditor(state: ProjectState, dismiss: () -> Unit, save: (String) -> Unit) {
+internal fun JoinEditor(
+    state: ProjectState, dismiss: () -> Unit,
+    preview: (String, (Map<String, Any?>) -> Unit) -> Unit, save: (String, String?) -> Unit
+) {
     val strings = LocalResources.current
     var code by rememberSaveable { mutableStateOf("") }
+    var checkedCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var requiresSlot by rememberSaveable { mutableStateOf(false) }
+    var slots by rememberSaveable { mutableStateOf(arrayListOf<MemberSlot>()) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val validation = ProjectInput.inviteError(code).localized(code)
-    Editor(strings.getString(R.string.editor_join_title), state, validation == null, code.isNotEmpty(), dismiss, strings.getString(R.string.editor_request_join), {
-        if (validation == null) save(ProjectInput.inviteCode(code))
-    }) {
+    val canSubmit = validation == null && (code != checkedCode || !requiresSlot || selected != null)
+    Editor(strings.getString(R.string.editor_join_title), state, canSubmit, code.isNotEmpty(), dismiss,
+        strings.getString(if (checkedCode == code) R.string.editor_request_join else R.string.project_preview_invite), {
+            if (checkedCode == code) save(code, selected)
+            else preview(code) { result ->
+                if (!result.containsKey("requiresSlot")) save(code, null)
+                else {
+                    checkedCode = code
+                    requiresSlot = result["requiresSlot"] == true
+                    slots = ArrayList(vn.hcmus.uniflow.feature.project.data.readMemberSlots(result["slots"]))
+                    selected = null
+                    if (!requiresSlot) save(code, null)
+                }
+            }
+        }) {
         Text(strings.getString(R.string.editor_join_hint),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Field(strings.getString(R.string.editor_invite_code), code, { code = ProjectInput.inviteCode(it) }, "invite-code", validation, enabled = !state.busy,
+        Field(strings.getString(R.string.editor_invite_code), code, {
+            code = ProjectInput.inviteCode(it)
+            checkedCode = null
+            selected = null
+        }, "invite-code", validation, enabled = !state.busy,
             required = true, maxLength = 16, keyboard = KeyboardType.Ascii, hint = strings.getString(R.string.editor_invite_hint), inputBudget = 256)
+        if (checkedCode == code && requiresSlot) {
+            if (slots.isEmpty()) Text(strings.getString(R.string.project_slots_taken))
+            else Choice(strings.getString(R.string.project_slot_choose), selected, slots.map { it.id to it.slotLabel() },
+                { selected = it }, enabled = !state.busy)
+        }
     }
 }
 
@@ -249,7 +300,8 @@ internal fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Works
     var description by rememberSaveable { mutableStateOf(task.description) }
     var status by rememberSaveable { mutableStateOf(task.status.name) }
     var priority by rememberSaveable { mutableStateOf(task.priority) }
-    var assignee by rememberSaveable { mutableStateOf(task.assigneeUid) }
+    var assignee by rememberSaveable { mutableStateOf(task.assigneeSlotId?.let { "slot:$it" } ?: task.assigneeUid) }
+    val targetSlot = assignee?.takeIf { it.startsWith("slot:") }?.removePrefix("slot:")
     var milestone by rememberSaveable { mutableStateOf(task.milestoneId) }
     var due by rememberSaveable { mutableStateOf(ProjectInput.deadlineText(task.dueAt)) }
     val originalHours = rememberSaveable { BigDecimal.valueOf(task.estimatedHours).stripTrailingZeros().toPlainString() }
@@ -264,13 +316,13 @@ internal fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Works
     val titleError = ProjectInput.titleError(title).localized(title)
     val descriptionError = ProjectInput.descriptionError(description).localized(description)
     val hoursError = ProjectInput.hoursError(hours).localized(hours)
-    val assigneeError = if (assignee != null && workspace.members.none { it.uid == assignee }) strings.getString(R.string.editor_assignee_gone) else null
+    val assigneeError = if (assignee != null && (if (targetSlot != null) workspace.project.slots.none { it.id == targetSlot } else workspace.members.none { it.uid == assignee })) strings.getString(R.string.editor_assignee_gone) else null
     val milestoneError = if (milestone != null && workspace.milestones.none { it.id == milestone }) strings.getString(R.string.editor_milestone_gone) else null
     val hasNew = ProjectInput.clean(newItem).isNotEmpty()
     val newItemError = if (hasNew) ProjectInput.checklistItemError(newItem, items).localized(newItem) else null
     val effectiveItems = if (manager && hasNew && newItemError == null) items + ChecklistItem(ProjectInput.clean(newItem)) else items
     val dirty = title != task.title || description != task.description || status != task.status.name || priority != task.priority ||
-        assignee != task.assigneeUid || milestone != task.milestoneId || due != ProjectInput.deadlineText(task.dueAt) || hours != originalHours || items != task.checklist || hasNew
+        assignee != (task.assigneeSlotId?.let { "slot:$it" } ?: task.assigneeUid) || milestone != task.milestoneId || due != ProjectInput.deadlineText(task.dueAt) || hours != originalHours || items != task.checklist || hasNew
     val valid = permitted && !stale && effectiveItems.size <= ProjectInput.CHECKLIST_LIMIT &&
         (task.version == 0 || dirty) && (!manager || (titleError == null && descriptionError == null && hoursError == null &&
         assigneeError == null && milestoneError == null && newItemError == null && effectiveItems.all { ProjectInput.titleError(it.title) == null } && ProjectInput.deadlineError(due) == null))
@@ -280,7 +332,7 @@ internal fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Works
             val payload = mutableMapOf<String, Any?>("id" to task.id, "version" to task.version, "status" to status,
                 "checklist" to effectiveItems.map { mapOf("title" to if (manager) ProjectInput.clean(it.title) else it.title, "done" to it.done) })
             if (manager) payload.putAll(mapOf("title" to ProjectInput.clean(title), "description" to ProjectInput.clean(description), "priority" to priority,
-                "assigneeUid" to assignee, "milestoneId" to milestone, "dueAt" to retainedDate(due, task.dueAt), "estimatedHours" to ProjectInput.hours(hours)))
+                "assigneeUid" to assignee.takeIf { targetSlot == null }, "assigneeSlotId" to targetSlot, "milestoneId" to milestone, "dueAt" to retainedDate(due, task.dueAt), "estimatedHours" to ProjectInput.hours(hours)))
             save(payload)
         }
     }) {
@@ -296,7 +348,7 @@ internal fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Works
         Choice(strings.getString(R.string.project_status_choose), status, statuses.map { it.name to it.uiLabel() }, { status = it!! }, enabled = !state.busy && permitted)
         if (manager) {
             Choice(strings.getString(R.string.editor_priority), priority, listOf("LOW" to strings.getString(R.string.editor_low), "MEDIUM" to strings.getString(R.string.editor_medium), "HIGH" to strings.getString(R.string.editor_high)), { priority = it!! }, enabled = !state.busy)
-            Choice(strings.getString(R.string.editor_assign), assignee, listOf(null to strings.getString(R.string.project_unassigned)) + workspace.members.map { it.uid to it.email.ifBlank { it.uid } }, { assignee = it }, !state.busy, assigneeError)
+            Choice(strings.getString(R.string.editor_assign), assignee, listOf(null to strings.getString(R.string.project_unassigned)) + workspace.assignmentChoices(), { assignee = it }, !state.busy, assigneeError)
             Choice(strings.getString(R.string.project_milestones), milestone, listOf(null to strings.getString(R.string.editor_milestone_none)) + workspace.milestones.map { it.id to it.title }, { milestone = it }, !state.busy, milestoneError)
             DeadlineField(due, { due = it }, !state.busy, workspace.project.deadlineAt)
             Field(strings.getString(R.string.editor_hours), hours, { hours = it }, "task-hours", hoursError, enabled = !state.busy, required = true, keyboard = KeyboardType.Decimal,

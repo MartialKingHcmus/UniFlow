@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 import vn.hcmus.uniflow.core.firebase.projectCallable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -48,24 +49,35 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
             val items = (d.get("checklist") as? List<Map<String, Any?>>).orEmpty().map { ChecklistItem(it["title"] as String, it["done"] == true) }
             ProjectTask(d.id, d.getString("title").orEmpty(), d.getString("description").orEmpty(),
                 TaskStatus.valueOf(d.getString("status") ?: "TODO"), d.getString("priority") ?: "MEDIUM", d.getString("assigneeUid"),
-                d.getString("milestoneId"), d.time("dueAt"), d.getDouble("estimatedHours") ?: 0.0, items, d.time("completedAt"), d.version(), d.getBoolean("reviewRequired") == true, d.getString("latestSubmissionId"))
+                d.getString("milestoneId"), d.time("dueAt"), d.getDouble("estimatedHours") ?: 0.0, items, d.time("completedAt"), d.version(), d.getBoolean("reviewRequired") == true, d.getString("latestSubmissionId"), d.getString("assigneeSlotId"))
         }
         val members = ref.collection("members").observe { Member(it.id, it.getString("email").orEmpty(), it.getString("role").orEmpty()) }
-        val requests = ref.collection("joinRequests").whereEqualTo("status", "PENDING").observe { JoinRequest(it.id, it.getString("email").orEmpty()) }
+        val requests = ref.collection("joinRequests").whereEqualTo("status", "PENDING").observe { JoinRequest(it.id, it.getString("email").orEmpty(), it.getString("slotId")) }
         val milestones = ref.collection("milestones").observe { Milestone(it.id, it.getString("title").orEmpty(), it.time("dueAt"), it.version()) }
         val history = ref.collection("activityLogs").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).observe {
             Activity(it.id, it.getString("taskId").orEmpty(), it.getString("actorUid").orEmpty(), it.getString("action").orEmpty(),
                 it.time("createdAt") ?: 0, it.getString("previous.status"), it.getString("next.status"))
         }
-        val base = combine(project, tasks, members, requests, milestones) { p, t, m, r, ms -> Workspace(p, t, m, r, ms) }
+        val base = combine(project, tasks, members, requests, milestones) { p, t, m, r, ms -> Workspace(p, t.map { task ->
+            if (task.assigneeSlotId == null) task else task.copy(
+                assigneeUid = p.slots.firstOrNull { it.id == task.assigneeSlotId }?.memberUid
+            )
+        }, m, r, ms) }
         return combine(base, history) { workspace, logs -> workspace.copy(history = logs) }
     }
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String): Map<String, Any?> {
         val callable = if (action in p1Actions) "projectP1Command" else "projectCommand"
-        val result = functions.projectCallable(callable).apply { setTimeout(30, TimeUnit.SECONDS) }
-            .call(mapOf("action" to action, "projectId" to projectId, "payload" to payload, "requestId" to requestId)).await()
+        val result = try {
+            functions.projectCallable(callable).apply { setTimeout(30, TimeUnit.SECONDS) }
+                .call(mapOf("action" to action, "projectId" to projectId, "payload" to payload, "requestId" to requestId)).await()
+        } catch (error: FirebaseFunctionsException) {
+            // Older team backends can still accept their original invite requests.
+            if (action == "previewInvite" && error.code == FirebaseFunctionsException.Code.INVALID_ARGUMENT &&
+                error.message == "Unknown project action") return mapOf("requiresSlot" to false)
+            throw error
+        }
         return result.data as? Map<String, Any?> ?: error("Invalid project response")
     }
 
@@ -112,8 +124,14 @@ private fun DocumentSnapshot.time(key: String) = getTimestamp(key)?.toDate()?.ti
 private fun DocumentSnapshot.version() = (getLong("version") ?: 1).toInt()
 private fun DocumentSnapshot.toProject() = Project(
     id, getString("title").orEmpty(), getString("description").orEmpty(), getString("ownerUid").orEmpty(),
-    getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme"
+    getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme", readMemberSlots(get("slots"))
 )
+internal fun readMemberSlots(raw: Any?): List<MemberSlot> =
+    (raw as? List<*>).orEmpty().mapIndexedNotNull { index, value ->
+        val slot = value as? Map<*, *> ?: return@mapIndexedNotNull null
+        MemberSlot(slot["id"] as? String ?: return@mapIndexedNotNull null, (slot["name"] as? String).orEmpty(),
+            slot["role"] as? String ?: "MEMBER", slot["memberUid"] as? String, (slot["number"] as? Number)?.toInt() ?: (index + 1))
+    }
 private fun <T> Query.observe(map: (DocumentSnapshot) -> T): Flow<List<T>> = callbackFlow {
     val listener = addSnapshotListener { snapshot, error ->
         if (error != null) close(error)

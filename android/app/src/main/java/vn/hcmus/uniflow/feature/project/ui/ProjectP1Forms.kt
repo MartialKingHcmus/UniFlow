@@ -108,13 +108,21 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
             P1Field(s(R.string.editor_task_name), task.title, { update(task.copy(title = it)) }, enabled, ProjectInput.titleError(task.title) == null)
             P1Field(s(R.string.editor_task_description), task.description, { update(task.copy(description = it)) }, enabled, ProjectInput.descriptionError(task.description) == null, 4000, true)
             P1Field(s(R.string.editor_hours), task.hours, { update(task.copy(hours = it)) }, enabled, ProjectInput.hoursError(task.hours) == null, 32)
-            P1Choice(s(R.string.editor_assign), task.assigneeUid, listOf(null to s(R.string.project_unassigned)) + w.members.map { it.uid to it.email.ifBlank { it.uid } }, enabled) { update(task.copy(assigneeUid = it)) }
+            P1Choice(s(R.string.editor_assign), task.assigneeSlotId?.let { "slot:$it" } ?: task.assigneeUid,
+                listOf(null to s(R.string.project_unassigned)) + w.assignmentChoices(), enabled) { target ->
+                val slotId = target?.takeIf { it.startsWith("slot:") }?.removePrefix("slot:")
+                update(task.copy(assigneeUid = target.takeIf { slotId == null }, assigneeSlotId = slotId))
+            }
             if (skill.isNotBlank() && ProjectInput.hoursError(task.hours) == null) {
-                val reserved = draft.tasks.filterIndexed { i, _ -> i != index }.filter { it.assigneeUid != null && ProjectInput.hoursError(it.hours) == null }
-                    .groupBy { it.assigneeUid!! }.mapValues { (_, tasks) -> tasks.sumOf { ProjectInput.hours(it.hours) } }
+                val reserved = draft.tasks.filterIndexed { i, _ -> i != index }
+                    .filter { ProjectInput.hoursError(it.hours) == null }
+                    .mapNotNull { draft ->
+                        val uid = draft.assigneeUid ?: w.project.slots.firstOrNull { it.id == draft.assigneeSlotId }?.memberUid
+                        uid?.let { it to ProjectInput.hours(draft.hours) }
+                    }.groupBy({ it.first }, { it.second }).mapValues { (_, hours) -> hours.sum() }
                 val candidates = allocationCandidates(w, state.p1, skill, ProjectInput.hours(task.hours), reserved)
                 if (candidates.isEmpty()) Text(s(R.string.p1_no_candidate), style = MaterialTheme.typography.bodySmall)
-                candidates.forEach { candidate -> TextButton(enabled = enabled, onClick = { update(task.copy(assigneeUid = candidate.uid)) }) {
+                candidates.forEach { candidate -> TextButton(enabled = enabled, onClick = { update(task.copy(assigneeUid = candidate.uid, assigneeSlotId = null)) }) {
                     Text(s(R.string.p1_suggest_assignee, w.members.first { it.uid == candidate.uid }.email.ifBlank { candidate.uid }))
                 } }
             }
@@ -128,6 +136,7 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
             draft.tasks.map { ProjectInput.searchKey(it.title) }.distinct().size == draft.tasks.size && draft.tasks.all {
                 ProjectInput.titleError(it.title) == null && ProjectInput.descriptionError(it.description) == null && ProjectInput.hoursError(it.hours) == null && validLines(it.checklist) &&
                     ProjectInput.deadlineError(it.due) == null && (it.assigneeUid == null || w.members.any { m -> m.uid == it.assigneeUid }) &&
+                    (it.assigneeSlotId == null || w.project.slots.any { slot -> slot.id == it.assigneeSlotId }) &&
                     (it.milestoneIndex == null || it.milestoneIndex in inputLines(draft.milestones).indices)
             }
         Button(onClick = { confirm = true }, enabled = enabled && valid) { Text(s(R.string.p1_commit_plan)) }
@@ -140,7 +149,7 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
             vm.submit("commitPlan", w.project.id, mapOf("confirmed" to true, "requirements" to inputLines(draft.requirements), "deliverables" to inputLines(draft.deliverables),
                 "milestones" to inputLines(draft.milestones).map { mapOf("title" to it, "dueAt" to null) }, "tasks" to draft.tasks.map { task ->
                     mapOf("title" to ProjectInput.clean(task.title), "description" to ProjectInput.clean(task.description), "estimatedHours" to ProjectInput.hours(task.hours), "priority" to "MEDIUM",
-                        "assigneeUid" to task.assigneeUid, "dueAt" to parsedDate(task.due), "milestoneIndex" to task.milestoneIndex,
+                        "assigneeUid" to task.assigneeUid, "assigneeSlotId" to task.assigneeSlotId, "dueAt" to parsedDate(task.due), "milestoneIndex" to task.milestoneIndex,
                         "checklist" to inputLines(task.checklist).map { mapOf("title" to it, "done" to false) })
                 })) { draft = PlanDraft(); confirm = false }
         }) { Text(s(R.string.common_confirm)) } }, dismissButton = { TextButton(enabled = !state.busy, onClick = { confirm = false }) { Text(s(R.string.common_cancel)) } })

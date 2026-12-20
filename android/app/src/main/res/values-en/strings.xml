@@ -529,4 +529,39 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <string name="project_settings">Project settings</string>
+    <string name="project_danger_zone">Delete project</string>
+    <string name="project_delete_hint">Deleting the project removes it from every member’s list.</string>
+    <string name="project_members_open">View members and slots</string>
+    <string name="project_slot_add">Add placeholder</string>
+    <string name="project_slot_default">Member %1$d</string>
+    <string name="project_slot_role">Role</string>
+    <string name="project_slot_choose">Choose a placeholder to join</string>
+    <string name="project_preview_invite">Check invitation</string>
+    <string name="project_slots_taken">All placeholders are occupied. Ask the project owner for another one.</string>
+    <string name="project_slots_heading">Member placeholders</string>
+    <string name="project_slots_empty">No placeholders for advance assignment.</string>
+    <string name="project_slot_vacant">Open</string>
+    <string name="project_slot_swap">Swap members</string>
+    <string name="project_slot_swap_hint">The two people exchange slots, roles and slot-assigned tasks. Direct assignments stay with their accounts.</string>
+    <string name="project_slot_first">First placeholder</string>
+    <string name="project_slot_second">Second placeholder</string>
+    <string name="project_assets_search">Search assets</string>
+    <string name="project_assets_no_matches">No matching assets.</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_task_title">Upcoming project tasks</string>
+    <string name="widget_settings_summary">Project tasks on the home screen</string>
+    <string name="widget_settings_help">Shows open tasks from your projects. Task titles and project names appear on your home screen.</string>
+    <string name="widget_add">Add widget to home screen</string>
+    <string name="widget_refresh">Refresh widget</string>
+    <string name="widget_add_manual">Touch and hold the home screen, open Widgets, and select UniFlow.</string>
+    <string name="widget_lookahead">Show tasks due within</string>
+    <string name="widget_no_tasks">No upcoming tasks.</string>
+    <string name="widget_sign_in">Open UniFlow and sign in.</string>
+    <string name="widget_loading">Updating project tasks…</string>
+    <string name="widget_failed">Unable to refresh. Open UniFlow to try again.</string>
+    <plurals name="widget_day_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>

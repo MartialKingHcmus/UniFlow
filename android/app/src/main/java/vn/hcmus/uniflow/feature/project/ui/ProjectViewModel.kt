@@ -100,7 +100,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
             }
         }
     }
-    fun submit(action: String, projectId: String, payload: Map<String, Any?>, success: () -> Unit = {}) {
+    fun submit(action: String, projectId: String, payload: Map<String, Any?>, success: (Map<String, Any?>) -> Unit = {}) {
         if (state.value.busy) return
         val previous = failed
         val command = if (previous?.action == action && previous.projectId == projectId && previous.payload == payload) previous else Command(action, projectId, payload)
@@ -112,8 +112,8 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
                 if (action == "deleteProject") select(null)
                 if (action == "createProject") select(projectId)
                 mutable.update { it.copy(busy = false, inviteCode = response["code"] as? String,
-                    notice = if (action == "requestJoin") R.string.message_join_sent else R.string.message_saved) }
-                success()
+                    notice = when (action) { "previewInvite" -> null; "requestJoin" -> R.string.message_join_sent; else -> R.string.message_saved }) }
+                success(response)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 failed = command
@@ -134,8 +134,8 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
             FirebaseFunctionsException.Code.UNAUTHENTICATED -> R.string.message_auth_expired
             FirebaseFunctionsException.Code.PERMISSION_DENIED -> R.string.message_write_denied
             FirebaseFunctionsException.Code.ABORTED -> R.string.message_write_stale
-            FirebaseFunctionsException.Code.NOT_FOUND -> if (action == "requestJoin") R.string.message_invite_missing else R.string.message_item_missing
-            FirebaseFunctionsException.Code.ALREADY_EXISTS -> if (action == "requestJoin") R.string.message_already_joined else R.string.message_item_exists
+            FirebaseFunctionsException.Code.NOT_FOUND -> if (action in setOf("requestJoin", "previewInvite")) R.string.message_invite_missing else R.string.message_item_missing
+            FirebaseFunctionsException.Code.ALREADY_EXISTS -> if (action in setOf("requestJoin", "previewInvite")) R.string.message_already_joined else R.string.message_item_exists
             FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when (action) {
                 "removeMember" -> R.string.message_reassign_first
                 "deleteMilestone" -> R.string.message_unlink_first

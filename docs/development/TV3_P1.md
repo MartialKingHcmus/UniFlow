@@ -22,7 +22,7 @@ layout are documented in [the deployment/acceptance record](TV3_SUPABASE.md).
 |---|---|---|
 | F3.04 | Authorized text, consent, Gemini draft with verbatim source excerpts, manual fallback | PDF/image input through TV2; Cloud rollout and real-data PoC |
 | F3.05 | Editable requirements/deliverables, bounded task/milestone batch, assignees/dates/checklists, atomic confirmation and deduplication | Device acceptance |
-| F3.06 | Declared skill/capacity suggestions minus open work and other draft assignments; explicit selection | Shared self-report convention review |
+| F3.06 | Declared skill/capacity suggestions minus open work and other draft assignments; explicit selection and advance assignment to team placeholders | Verify the shared self-report convention and whether the rule should also rank by the member's project role |
 | F3.10 | Opt-in free intervals, unknown handling, ranked slots/counts, manual poll/votes, confirmed project meeting and validated Meet link | TV1 availability/calendar and notification integration |
 | F3.11 | Task comments; AI or manual minutes; versioned Owner/Leader publication, member reads | Device acceptance; P2 Meet/audio import excluded |
 | F3.12 | Versioned HTTPS resources; project file panel with upload/progress/cancel/retry/private download/delete; additive ProjectFileRepository; Firebase-local adapter and hosted Supabase file smoke verified | File selector in resources; TV2/TV1 contract review; full device permission and retry coverage |
@@ -34,6 +34,18 @@ layout are documented in [the deployment/acceptance record](TV3_SUPABASE.md).
 
 Do not mark all P1 DONE/Cloud verified. In particular, files and shared
 calendar/notifications are integration work, not hidden mock implementations.
+
+The current Project UI includes a team-hours graph based on estimated effort
+for tasks due this week. A configurable Android home-screen widget shows open
+tasks due over the next 1–30 days in projects visible to the signed-in user.
+Add it through **Settings → Widget** or use the launcher's widget picker.
+Android schedules background refreshes, so updates can lag behind Firestore.
+
+Project owners can create named Member or Leader placeholders before inviting
+anyone. An invite preview lists vacant placeholders. The existing approval
+step binds the person to the slot. Owners control Leader permissions and
+can swap people between occupied slots without rewriting task history.
+Slot assignments follow the occupant. Direct account assignments stay put.
 
 ## Local environment
 

@@ -48,6 +48,7 @@ import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
 import vn.hcmus.uniflow.core.designsystem.ProfileAvatar
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.designsystem.motionMillis
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -73,7 +74,8 @@ fun SettingsScreen(
     biometricConfirmation: (Boolean) -> Unit = {},
     taskAssignments: (Boolean) -> Unit = {},
     taskDue: (Boolean) -> Unit = {},
-    avatarStatus: Int? = null
+    avatarStatus: Int? = null,
+    projectWidgetDays: (Int) -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -221,6 +223,32 @@ fun SettingsScreen(
                                     TextButton(onClick = openNotifications, modifier = Modifier.padding(horizontal = AppSpacing.medium)) {
                                         Text(stringResource(R.string.settings_manage_device_notifications))
                                     }
+                                }
+                                "widget" -> PreferenceGroup(stringResource(R.string.widget_task_title)) {
+                                    var showManual by rememberSaveable { mutableStateOf(false) }
+                                    Text(stringResource(R.string.widget_settings_help), Modifier.padding(AppSpacing.medium),
+                                        style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.widget_lookahead), Modifier.padding(horizontal = AppSpacing.medium),
+                                        style = MaterialTheme.typography.labelLarge)
+                                    var widgetDays by remember(settings.projectWidgetDays) { mutableIntStateOf(settings.projectWidgetDays) }
+                                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.widget_day_count, widgetDays, widgetDays),
+                                        Modifier.padding(horizontal = AppSpacing.medium), style = MaterialTheme.typography.bodyMedium)
+                                    Slider(value = widgetDays.toFloat(), onValueChange = { widgetDays = it.roundToInt() },
+                                        valueRange = 1f..30f, steps = 28, enabled = !busy,
+                                        onValueChangeFinished = { projectWidgetDays(widgetDays) },
+                                        modifier = Modifier.padding(horizontal = AppSpacing.medium).testTag("project-widget-days"))
+                                    TextButton(onClick = { showManual = !vn.hcmus.uniflow.feature.project.widget.ProjectTasksWidget.add(context) },
+                                        modifier = Modifier.padding(horizontal = AppSpacing.small)) {
+                                        Text(stringResource(R.string.widget_add))
+                                    }
+                                    TextButton(onClick = {
+                                        vn.hcmus.uniflow.feature.project.widget.ProjectTasksWidget.update(context,
+                                            vn.hcmus.uniflow.core.firebase.FirebaseServices.auth.currentUser?.uid)
+                                    }, modifier = Modifier.padding(horizontal = AppSpacing.small)) {
+                                        Text(stringResource(R.string.widget_refresh))
+                                    }
+                                    if (showManual) Text(stringResource(R.string.widget_add_manual), Modifier.padding(AppSpacing.medium),
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
                                 "security" -> {
                                     PreferenceGroup(stringResource(R.string.settings_security_privacy)) {
@@ -426,6 +454,10 @@ private fun ProfileSettingsPage(
         PreferenceDivider()
         PreferenceRow(stringResource(R.string.settings_time), time, "time", !busy, UniFlowIcons.Clock) { select("time") }
     }
+    PreferenceGroup(stringResource(R.string.widget_settings)) {
+        PreferenceRow(stringResource(R.string.widget_task_title), stringResource(R.string.widget_settings_summary),
+            "widget", !busy, UniFlowIcons.Rows) { openPage("widget") }
+    }
     PreferenceGroup(stringResource(R.string.settings_security_privacy)) {
         PreferenceRow(stringResource(R.string.settings_security_privacy), stringResource(R.string.settings_security_summary),
             "security", !busy, UniFlowIcons.Shield) { openPage("security") }
@@ -608,6 +640,7 @@ private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, icon: I
 private fun pageTitle(page: String): Int = when (page) {
     "account" -> R.string.settings_account_details
     "notifications" -> R.string.settings_notifications
+    "widget" -> R.string.widget_settings
     "security" -> R.string.settings_security_privacy
     "help" -> R.string.settings_help_center
     "legal" -> R.string.settings_terms_privacy

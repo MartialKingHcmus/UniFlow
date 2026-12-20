@@ -79,7 +79,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             delay(3500); vm.clearNotice()
         }
     }
-    val activeTab = if (tab == "members") "overview" else tab
+    val activeTab = tab
     val workspace = state.workspace
     val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
     val manager = role in listOf("OWNER", "LEADER")
@@ -126,15 +126,18 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     }
                     Text(workspace?.project?.title ?: strings.getString(R.string.project_title), Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (workspace != null && manager) IconButton(onClick = { tab = "settings" }, modifier = Modifier.size(40.dp)) {
+                        Icon(UniFlowIcons.Settings, strings.getString(R.string.project_settings), Modifier.size(19.dp))
+                    }
                     if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
                 }
                 if (workspace != null && !state.loading) {
-                    ProjectWorkspaceTabs(activeTab) { tab = it; taskSearchRequest = 0 }
+                    ProjectWorkspaceTabs(activeTab, manager) { tab = it; taskSearchRequest = 0 }
                 }
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.notice?.takeUnless { activeTab == "overview" && state.inviteCode != null }?.let { message ->
+        state.notice?.takeUnless { activeTab == "members" && state.inviteCode != null }?.let { message ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -188,7 +191,8 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
         } else if (workspace != null) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 sectionState.SaveableStateProvider(activeTab) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(if (activeTab == "board") 3.dp else 10.dp)) {
                 when (activeTab) {
                     "delivery" -> DeliveryPanel(vm, state, workspace, manager)
                     "planning", "meetings", "insights" -> {
@@ -211,6 +215,37 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                             openSection = { tab = it },
                             openTask = { task = it; editor = "detail" }
                         )
+                        P1Section(strings.getString(R.string.project_members)) {
+                            Text(strings.getString(R.string.project_member_count, workspace.members.size), style = MaterialTheme.typography.bodySmall)
+                            workspace.members.forEach { member ->
+                                Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { tab = "members" }, contentPadding = ProjectButtonPadding) {
+                                Text(strings.getString(R.string.project_members_open))
+                            }
+                        }
+                        GlassCard(Modifier.fillMaxWidth()) {
+                            Text(strings.getString(R.string.project_details), style = MaterialTheme.typography.titleMedium)
+                            Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
+                        }
+                        if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        if (manager) {
+                            Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_assign)) }
+                        }
+                    }
+                    "members" -> {
+                        ProjectMemberSlots(workspace, role, state.busy,
+                            save = { slot ->
+                                vm.submit("saveMemberSlot", pid, mapOf("version" to workspace.project.version,
+                                    "slotId" to slot.id.ifBlank { null }, "name" to slot.name, "role" to slot.role))
+                            },
+                            swap = { first, second ->
+                                vm.submit("swapMemberSlots", pid, mapOf("version" to workspace.project.version,
+                                    "firstSlotId" to first, "secondSlotId" to second))
+                            }
+                        )
                         ProjectOverviewMembers(
                             workspace, role, state.busy,
                             inviteCode = state.inviteCode,
@@ -227,27 +262,33 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                             },
                             respond = { member, accept -> vm.submit("respondInvite", pid, mapOf("uid" to member.uid, "accept" to accept)) }
                         )
-                        GlassCard(Modifier.fillMaxWidth()) {
-                            Text(strings.getString(R.string.project_details), style = MaterialTheme.typography.titleMedium)
-                            Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
+                    }
+                    "settings" -> if (manager) {
+                        P1Section(strings.getString(R.string.project_settings)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ProjectBadge(workspace.project.icon, workspace.project.iconColor, Modifier.size(36.dp))
+                                Text(workspace.project.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            }
+                            FilledTonalButton(onClick = { editingProject = workspace.project; editor = "editProject" },
+                                enabled = !state.busy, contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.project_edit)) }
                         }
-                        if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                        if (manager) {
-                            Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_assign)) }
-                            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { editingProject = workspace.project; editor = "editProject" }, enabled = !state.busy) { Text(strings.getString(R.string.project_edit)) }
+                        if (role == "OWNER") P1Section(strings.getString(R.string.project_danger_zone)) {
+                            Text(strings.getString(R.string.project_delete_hint), style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_confirm),
+                                "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) {
+                                Text(strings.getString(R.string.project_delete), color = MaterialTheme.colorScheme.error)
+                            }
                         }
-                        if (role == "OWNER") TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_confirm), "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete), color = MaterialTheme.colorScheme.error) }
                     }
                     "board" -> {
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             ProjectFilter(strings.getString(R.string.project_filter_all), !onlyMine, { onlyMine = false })
                             ProjectFilter(strings.getString(R.string.project_filter_mine), onlyMine, { onlyMine = true })
-                            IconButton(onClick = { taskSearch = true; taskSearchRequest++ }) {
+                            IconButton(onClick = { taskSearch = true; taskSearchRequest++ }, modifier = Modifier.size(36.dp)) {
                                 Icon(UniFlowIcons.Search, strings.getString(R.string.project_search_tasks), Modifier.size(20.dp))
                             }
                             if (manager) FilledTonalButton(
+                                modifier = Modifier.heightIn(min = 34.dp),
                                 onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" },
                                 enabled = !state.busy, contentPadding = ProjectButtonPadding
                             ) {
@@ -270,24 +311,48 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         if (filteredTasks.isEmpty() && workspace.tasks.isNotEmpty()) {
                             Text(strings.getString(if (query.isNotEmpty()) R.string.project_search_tasks_empty else R.string.project_empty_mine))
                         }
-                        ProjectTaskBoard(filteredTasks, workspace.members, now, dateText, showMatchingStatuses = query.isNotEmpty()) { task = it; editor = "detail" }
+                        ProjectTaskBoard(filteredTasks, workspace.members, now, dateText, slots = workspace.project.slots, showMatchingStatuses = query.isNotEmpty()) { task = it; editor = "detail" }
                     }
                     "milestones" -> {
-                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }
+                        if (manager) FilledTonalButton(contentPadding = ProjectButtonPadding, onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }
                         if (workspace.milestones.isEmpty()) Text(strings.getString(R.string.project_milestones_empty))
                         workspace.milestones.sortedBy { it.dueAt ?: Long.MAX_VALUE }.forEach { item ->
                             val linked = workspace.tasks.filter { it.milestoneId == item.id }
                             val summary = progress(linked, now)
-                            Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(dateText(item.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (summary.total > 0) LinearProgressIndicator(progress = { summary.done.toFloat() / summary.total }, modifier = Modifier.fillMaxWidth())
-                                    Text(summary.percent?.let { strings.getString(R.string.project_milestone_progress, it, summary.done, summary.total) } ?: strings.getString(R.string.project_milestone_unlinked))
-                                    linked.forEach { Text("• ${it.title} — ${it.status.uiLabel()}") }
-                                    if (manager) Row {
-                                        TextButton(onClick = { milestone = item; editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.common_edit)) }
-                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_milestone_confirm), "deleteMilestone", mapOf("id" to item.id, "version" to item.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.common_delete)) }
+                            GlassCard(Modifier.fillMaxWidth()) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Icon(UniFlowIcons.Calendar, null, Modifier.size(18.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                        Text(dateText(item.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) },
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (manager) {
+                                        var expanded by remember(item.id) { mutableStateOf(false) }
+                                        Box {
+                                            IconButton(onClick = { expanded = true }, enabled = !state.busy, modifier = Modifier.size(36.dp)) {
+                                                Icon(UniFlowIcons.More, strings.getString(R.string.project_more))
+                                            }
+                                            ProjectMenu(expanded, { expanded = false }) {
+                                                ProjectMenuItem(strings.getString(R.string.common_edit), {
+                                                    expanded = false; milestone = item; editor = "milestone"
+                                                })
+                                                ProjectMenuItem(strings.getString(R.string.common_delete), {
+                                                    expanded = false
+                                                    confirmation = Confirmation(strings.getString(R.string.project_delete_milestone_confirm),
+                                                        "deleteMilestone", mapOf("id" to item.id, "version" to item.version))
+                                                }, destructive = true)
+                                            }
+                                        }
+                                    }
+                                }
+                                if (summary.total > 0) LinearProgressIndicator(progress = { summary.done.toFloat() / summary.total }, modifier = Modifier.fillMaxWidth())
+                                Text(summary.percent?.let { strings.getString(R.string.project_milestone_progress, it, summary.done, summary.total) }
+                                    ?: strings.getString(R.string.project_milestone_unlinked), style = MaterialTheme.typography.labelMedium)
+                                linked.forEach { linkedTask ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(linkedTask.title, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                        Text(linkedTask.status.uiLabel(), style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                             }
@@ -303,7 +368,9 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     }
     if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") editingProject else null,
         vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }
-    if (editor == "join") JoinEditor(state, { editor = null }) { code -> vm.submit("requestJoin", "", mapOf("code" to code)) { editor = null } }
+    if (editor == "join") JoinEditor(state, { editor = null },
+        preview = { code, result -> vm.submit("previewInvite", "", mapOf("code" to code), result) },
+        save = { code, slotId -> vm.submit("requestJoin", "", mapOf("code" to code, "slotId" to slotId)) { editor = null } })
     if (editor == "task" && task != null && workspace != null) TaskEditor(state, task!!, workspace, manager, vm.uid, { editor = null }) {
         vm.submit("saveTask", pid, it) { editor = null }
     }

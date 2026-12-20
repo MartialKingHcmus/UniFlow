@@ -20,6 +20,7 @@ import vn.hcmus.uniflow.MainActivity
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.UniFlowApplication
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
+import vn.hcmus.uniflow.feature.project.data.readMemberSlots
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -48,13 +49,18 @@ class TaskReminderWorker(context: Context, params: WorkerParameters) : Coroutine
             for (project in projects.documents) {
                 if (FirebaseServices.auth.currentUser?.uid != uid) return Result.success()
                 val tasks = try {
-                    db.collection("projects").document(project.id).collection("tasks")
-                        .whereEqualTo("assigneeUid", uid).get(Source.SERVER).awaitRead()
+                    val root = db.collection("projects").document(project.id)
+                    val tasks = root.collection("tasks")
+                    val direct = tasks.whereEqualTo("assigneeUid", uid).get(Source.SERVER).awaitRead().documents
+                    val slot = readMemberSlots(root.get(Source.SERVER).awaitRead().get("slots")).firstOrNull { it.memberUid == uid }
+                    direct + (slot?.let {
+                        tasks.whereEqualTo("assigneeSlotId", it.id).get(Source.SERVER).awaitRead().documents
+                    } ?: emptyList())
                 } catch (error: FirebaseFirestoreException) {
                     if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) continue
                     throw error
                 }
-                for (task in tasks.documents) {
+                for (task in tasks) {
                     if (task.getString("status") == "DONE") continue
                     val key = "${project.id}/${task.id}"
                     current.add(key)

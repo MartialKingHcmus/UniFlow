@@ -525,4 +525,38 @@
     <plurals name="project_countdown_minutes">
         <item quantity="other">%d phút</item>
     </plurals>
+    <string name="project_settings">Cài đặt dự án</string>
+    <string name="project_danger_zone">Xóa dự án</string>
+    <string name="project_delete_hint">Xóa dự án sẽ gỡ dự án khỏi danh sách của mọi thành viên.</string>
+    <string name="project_members_open">Xem thành viên và vị trí</string>
+    <string name="project_slot_add">Thêm vị trí</string>
+    <string name="project_slot_default">Thành viên %1$d</string>
+    <string name="project_slot_role">Vai trò</string>
+    <string name="project_slot_choose">Chọn vị trí để tham gia</string>
+    <string name="project_preview_invite">Kiểm tra lời mời</string>
+    <string name="project_slots_taken">Các vị trí đã có người. Liên hệ chủ dự án để được thêm vị trí.</string>
+    <string name="project_slots_heading">Vị trí thành viên</string>
+    <string name="project_slots_empty">Chưa có vị trí để phân công trước.</string>
+    <string name="project_slot_vacant">Chưa có người</string>
+    <string name="project_slot_swap">Hoán đổi</string>
+    <string name="project_slot_swap_hint">Hai thành viên đổi vị trí, vai trò và các task đã giao cho vị trí đó. Task giao trực tiếp theo tài khoản giữ nguyên.</string>
+    <string name="project_slot_first">Vị trí thứ nhất</string>
+    <string name="project_slot_second">Vị trí thứ hai</string>
+    <string name="project_assets_search">Tìm tài nguyên</string>
+    <string name="project_assets_no_matches">Không có tài nguyên phù hợp.</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_task_title">Việc dự án sắp đến hạn</string>
+    <string name="widget_settings_summary">Việc đến hạn trên màn hình chính</string>
+    <string name="widget_settings_help">Hiện việc chưa hoàn thành của các dự án bạn tham gia. Tiêu đề việc và tên dự án xuất hiện trên màn hình chính.</string>
+    <string name="widget_add">Thêm widget vào màn hình chính</string>
+    <string name="widget_refresh">Cập nhật widget</string>
+    <string name="widget_add_manual">Nhấn giữ màn hình chính, chọn Widget rồi tìm UniFlow.</string>
+    <string name="widget_lookahead">Khoảng thời gian</string>
+    <string name="widget_no_tasks">Không có việc sắp đến hạn.</string>
+    <string name="widget_sign_in">Mở UniFlow và đăng nhập.</string>
+    <string name="widget_loading">Đang cập nhật việc dự án…</string>
+    <string name="widget_failed">Chưa cập nhật được. Mở UniFlow để thử lại.</string>
+    <plurals name="widget_day_count">
+        <item quantity="other">%d ngày</item>
+    </plurals>
 </resources>

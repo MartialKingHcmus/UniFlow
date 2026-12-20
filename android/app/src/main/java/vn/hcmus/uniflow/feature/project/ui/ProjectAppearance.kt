@@ -1,6 +1,13 @@
 package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,11 +59,36 @@ internal fun ProjectAppearancePicker(icon: String, tone: String, enabled: Boolea
         Icon(UniFlowIcons.ChevronDown, null, Modifier.size(16.dp))
     }
     if (expanded) {
-        ProjectChoice(stringResource(R.string.project_icon_label), icon, icons.map { (key, option) ->
-            key to stringResource(option.first)
-        }, stringResource(R.string.project_icon_folder), enabled, fullWidth = true) { it?.let(selectIcon) }
-        ProjectChoice(stringResource(R.string.project_tone_label), tone, tones.map { (key, label) ->
-            key to stringResource(label)
-        }, stringResource(R.string.project_tone_theme), enabled, fullWidth = true) { it?.let(selectTone) }
+        Text(stringResource(R.string.project_icon_label), style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            icons.forEach { (key, option) ->
+                val label = stringResource(option.first)
+                AppearanceOption(key == icon, enabled, label, { selectIcon(key) }) {
+                    ProjectBadge(key, tone, Modifier.size(27.dp))
+                }
+            }
+        }
+        Text(stringResource(R.string.project_tone_label), style = MaterialTheme.typography.labelMedium)
+        val colors = MaterialTheme.colorScheme
+        val swatches = listOf(colors.primaryContainer, colors.secondaryContainer, colors.tertiaryContainer, colors.surfaceContainerHighest)
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            tones.entries.forEachIndexed { index, (key, label) ->
+                AppearanceOption(key == tone, enabled, stringResource(label), { selectTone(key) }) {
+                    Surface(Modifier.size(23.dp), shape = CircleShape, color = swatches[index],
+                        border = BorderStroke(1.dp, colors.outlineVariant)) {}
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceOption(selected: Boolean, enabled: Boolean, label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Surface(Modifier.size(44.dp).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        .semantics { contentDescription = label }, shape = RoundedCornerShape(11.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) {
+        Box(contentAlignment = Alignment.Center) { content() }
     }
 }

@@ -108,6 +108,11 @@ class MainActivity : AppCompatActivity() {
                     applicationContext, current?.uid?.takeIf { remindersEnabled }
                 )
             }
+            LaunchedEffect(sessionState, settings.projectWidgetDays, preferences != null) {
+                if (preferences != null && sessionState !is SessionState.Bootstrapping) {
+                    vn.hcmus.uniflow.feature.project.widget.ProjectTasksWidget.update(applicationContext, current?.uid)
+                }
+            }
             var avatarUrl by remember(current?.uid) {
                 mutableStateOf(current?.uid?.let { uid ->
                     if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND) DeviceAvatar.uri(applicationContext, uid) else null
@@ -273,6 +278,7 @@ class MainActivity : AppCompatActivity() {
                         reduceMotion = { save { repository.setReduceMotion(it) } },
                         taskAssignments = { save { repository.setTaskAssignments(it) } },
                         taskDue = { save { repository.setTaskDue(it) } },
+                        projectWidgetDays = { save { repository.setProjectWidgetDays(it) } },
                         biometricConfirmation = { enable ->
                             save {
                                 check(vn.hcmus.uniflow.core.settings.confirmSensitiveAction(this@MainActivity, allowDeviceCredential = !enable))

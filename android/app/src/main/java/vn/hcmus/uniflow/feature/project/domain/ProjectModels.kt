@@ -5,15 +5,16 @@ enum class TaskStatus(val label: String) {
 }
 data class Project(val id: String = "", val title: String = "", val description: String = "", val ownerUid: String = "",
     val courseId: String? = null, val deadlineAt: Long? = null, val version: Int = 1,
-    val icon: String = "folder", val iconColor: String = "theme") : java.io.Serializable
+    val icon: String = "folder", val iconColor: String = "theme", val slots: List<MemberSlot> = emptyList()) : java.io.Serializable
+data class MemberSlot(val id: String, val name: String, val role: String, val memberUid: String? = null, val number: Int) : java.io.Serializable
 data class Member(val uid: String, val email: String, val role: String)
-data class JoinRequest(val uid: String, val email: String)
+data class JoinRequest(val uid: String, val email: String, val slotId: String? = null)
 data class ChecklistItem(val title: String, val done: Boolean = false) : java.io.Serializable
 data class ProjectTask(val id: String = "", val title: String = "", val description: String = "",
     val status: TaskStatus = TaskStatus.TODO, val priority: String = "MEDIUM", val assigneeUid: String? = null,
     val milestoneId: String? = null, val dueAt: Long? = null, val estimatedHours: Double = 0.0,
     val checklist: List<ChecklistItem> = emptyList(), val completedAt: Long? = null, val version: Int = 1,
-    val reviewRequired: Boolean = false, val latestSubmissionId: String? = null) : java.io.Serializable {
+    val reviewRequired: Boolean = false, val latestSubmissionId: String? = null, val assigneeSlotId: String? = null) : java.io.Serializable {
     fun isOverdue(now: Long) = status != TaskStatus.DONE && dueAt != null && dueAt < now
 }
 data class Milestone(val id: String = "", val title: String = "", val dueAt: Long? = null, val version: Int = 1) : java.io.Serializable

@@ -33,7 +33,7 @@ internal fun projectFilesViewModel(uid: String, projectId: String): ProjectFiles
 }
 
 @Composable
-internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean) {
+internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean, query: String = "") {
     val vm = projectFilesViewModel(uid, projectId)
     val state by vm.state.collectAsState()
     var retryId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -78,9 +78,12 @@ internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean)
         if (manager) {
             if (state.canRetry) OutlinedButton(enabled = !state.busy, onClick = vm::retry) { Text(s(R.string.p1_file_retry)) }
         }
-        if (!state.loading && !state.readFailed && state.documents.isEmpty()) Text(s(R.string.p1_file_empty_list), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        state.documents.forEach { document -> key(document.id) {
+        val keyword = vn.hcmus.uniflow.feature.project.domain.ProjectInput.searchKey(query)
+        val documents = state.documents.filter { vn.hcmus.uniflow.feature.project.domain.ProjectInput.searchKey(it.fileName).contains(keyword) }
+        if (!state.loading && !state.readFailed && documents.isEmpty()) Text(
+            s(if (keyword.isEmpty()) R.string.p1_file_empty_list else R.string.project_assets_no_matches),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        documents.forEach { document -> key(document.id) {
             HorizontalDivider()
             ProjectFileRow(document, uid, manager, state.busy,
                 download = { saveId = document.id; destination.launch(document.fileName) },

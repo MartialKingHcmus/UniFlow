@@ -74,25 +74,35 @@ internal fun TaskCollaboration(vm: ProjectViewModel, state: ProjectState, w: Wor
 internal fun DeliveryPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean) {
     var section by rememberSaveable(w.project.id) { mutableStateOf("files") }
     val sections = rememberSaveableStateHolder()
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var searchRequest by remember { mutableIntStateOf(0) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf("files" to R.string.project_files_tab, "links" to R.string.project_links_tab,
             "checklist" to R.string.project_checklist_tab).forEach { (key, label) ->
             ProjectFilter(s(label), section == key, { section = key })
         }
+        }
+        IconButton(onClick = { searching = true; searchRequest++ }, modifier = Modifier.size(40.dp)) {
+            Icon(vn.hcmus.uniflow.core.designsystem.UniFlowIcons.Search, s(R.string.project_assets_search), Modifier.size(19.dp))
+        }
     }
+    if (searching) ProjectSearchField(query, { query = it }, R.string.project_assets_search, searchRequest,
+        close = { searching = false; query = ""; searchRequest = 0 }, modifier = Modifier.fillMaxWidth())
     sections.SaveableStateProvider(section) {
-        if (section == "files") ProjectFilesPanel(vm.uid, w.project.id, manager)
+        if (section == "files") ProjectFilesPanel(vm.uid, w.project.id, manager, query)
         else if (state.p1Loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         else if (state.p1Error != null) {
             state.p1Error?.let { Text(s(it), color = MaterialTheme.colorScheme.error) }
             TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(s(R.string.project_reload)) }
-        } else if (section == "links") ResourcesPanel(vm, state, w, manager)
-        else FinalChecklist(vm, state, w, manager)
+        } else if (section == "links") ResourcesPanel(vm, state, w, manager, query)
+        else FinalChecklist(vm, state, w, manager, query)
     }
 }
 
 @Composable
-private fun ResourcesPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean) {
+private fun ResourcesPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean, query: String) {
     val enabled = !state.busy
     val uri = LocalUriHandler.current
     var title by rememberSaveable(w.project.id) { mutableStateOf("") }
@@ -104,8 +114,9 @@ private fun ResourcesPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     var deleteResource by remember { mutableStateOf<P1Record?>(null) }
     var form by rememberSaveable(w.project.id) { mutableStateOf(false) }
     P1Section(s(R.string.p1_resources)) {
-        if (state.p1.resources.isEmpty()) Text(s(R.string.project_links_empty), style = MaterialTheme.typography.bodySmall)
-        state.p1.resources.forEach { resource ->
+        val resources = state.p1.resources.filter { it.matchesAsset(query, "title", "url", "fileName") }
+        if (resources.isEmpty()) Text(s(if (query.isBlank()) R.string.project_links_empty else R.string.project_assets_no_matches), style = MaterialTheme.typography.bodySmall)
+        resources.forEach { resource ->
             Row {
                 Column(Modifier.weight(1f)) {
                     Text(resource.text("title"), style = MaterialTheme.typography.titleSmall)
@@ -142,7 +153,7 @@ private fun ResourcesPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
 }
 
 @Composable
-private fun FinalChecklist(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean) {
+private fun FinalChecklist(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean, query: String) {
     var title by rememberSaveable(w.project.id) { mutableStateOf("") }
     var expected by rememberSaveable(w.project.id) { mutableStateOf("") }
     var actual by rememberSaveable(w.project.id) { mutableStateOf("") }
@@ -158,8 +169,9 @@ private fun FinalChecklist(vm: ProjectViewModel, state: ProjectState, w: Workspa
     fun reset() { title = ""; expected = ""; actual = ""; taskId = null; resourceId = null; checked = false; submitted = false; editing = null; version = 0; form = false }
     P1Section(s(R.string.p1_final_checklist)) {
         Text(s(R.string.p1_external_submission), style = MaterialTheme.typography.bodySmall)
-        if (state.p1.deliverables.isEmpty()) Text(s(R.string.p1_empty_requirements))
-        state.p1.deliverables.forEach { item ->
+        val items = state.p1.deliverables.filter { it.matchesAsset(query, "title", "expectedFileName", "actualFileName") }
+        if (items.isEmpty()) Text(s(if (query.isBlank()) R.string.p1_empty_requirements else R.string.project_assets_no_matches))
+        items.forEach { item ->
             Text("${if (item.flag("checked")) "✓" else "○"} ${item.text("title")}", style = MaterialTheme.typography.titleSmall)
             Text(s(if (item.flag("externallySubmitted")) R.string.p1_external_confirmed else R.string.p1_external_pending), style = MaterialTheme.typography.bodySmall)
             if (item.text("expectedFileName").isNotBlank()) Text("${item.text("expectedFileName")} / ${item.text("actualFileName")}", style = MaterialTheme.typography.bodySmall)
@@ -194,3 +206,6 @@ private fun FinalChecklist(vm: ProjectViewModel, state: ProjectState, w: Workspa
         confirmButton = { TextButton(enabled = enabled, onClick = { vm.submit("deleteDeliverable", w.project.id, mapOf("id" to item.id, "version" to item.version())) { deleting = null; if (editing == item.id) reset() } }) { Text(s(R.string.common_confirm)) } },
         dismissButton = { TextButton(enabled = enabled, onClick = { deleting = null }) { Text(s(R.string.common_cancel)) } }) }
 }
+
+private fun P1Record.matchesAsset(query: String, vararg fields: String) =
+    ProjectInput.searchKey(query).let { key -> key.isEmpty() || fields.any { ProjectInput.searchKey(text(it)).contains(key) } }
