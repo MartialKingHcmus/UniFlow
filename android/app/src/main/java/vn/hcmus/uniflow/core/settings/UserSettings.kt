@@ -8,6 +8,10 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+enum class WidgetTheme { LIGHT, DARK, GLASS }
+
+val meetingReminderOptions = listOf(5, 10, 15, 30, 60)
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class AppearanceStyle { CLASSIC, FROSTED }
 enum class DisplayDensity { COMPACT, STANDARD }
@@ -24,7 +28,10 @@ data class UserSettings(
     val biometricConfirmation: Boolean = false,
     val notifyTaskAssignments: Boolean = false,
     val notifyTaskDue: Boolean = false,
-    val projectWidgetDays: Int = 7
+    val projectWidgetDays: Int = 7,
+    val projectWidgetTheme: WidgetTheme = WidgetTheme.LIGHT,
+    val projectWidgetOnlyMine: Boolean = false,
+    val meetingReminderMinutes: Int? = null
 )
 
 val LocalUserSettings = staticCompositionLocalOf { UserSettings() }

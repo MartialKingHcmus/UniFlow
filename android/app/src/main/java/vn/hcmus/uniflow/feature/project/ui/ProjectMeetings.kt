@@ -9,6 +9,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import vn.hcmus.uniflow.core.settings.LocalUserSettings
+import vn.hcmus.uniflow.feature.project.notifications.MeetingReminders
 import androidx.compose.ui.res.stringResource as s
 import androidx.compose.ui.unit.dp
 import vn.hcmus.uniflow.R
@@ -33,6 +36,11 @@ internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     val start = parsedDate(from); val end = parsedDate(to)
     val validRange = start != null && end != null && start > System.currentTimeMillis() && end > start && end - start <= 12 * 3600000
     val own = state.p1.availability.firstOrNull { it.id == vm.uid }
+    val context = LocalContext.current
+    val reminderMinutes = LocalUserSettings.current.meetingReminderMinutes
+    LaunchedEffect(state.p1.meetings, reminderMinutes) {
+        if (reminderMinutes != null && !state.p1Loading) MeetingReminders.refresh(context)
+    }
     ProjectMeetingCalendar(state.p1.meetings)
     state.p1.meetings.sortedBy { it.number("startAt") }.forEach { meeting ->
         key(meeting.id) { MeetingCard(vm, state, w, manager, meeting) }

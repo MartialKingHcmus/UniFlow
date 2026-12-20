@@ -27,6 +27,9 @@ class UserSettingsRepository(context: Context) {
     private val biometric = booleanPreferencesKey("biometric_confirmation")
     private val taskAssignments = booleanPreferencesKey("notify_task_assignments")
     private val taskDue = booleanPreferencesKey("notify_task_due")
+    private val widgetOnlyMine = booleanPreferencesKey("project_widget_only_mine")
+    private val widgetTheme = stringPreferencesKey("project_widget_theme")
+    private val meetingReminder = intPreferencesKey("meeting_reminder_minutes")
     private val widgetDays = intPreferencesKey("project_widget_days")
     // Application lifetime: Activity recreation must not reset the current theme to SYSTEM.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -34,7 +37,8 @@ class UserSettingsRepository(context: Context) {
         if (error is IOException) emit(emptyPreferences()) else throw error
     }.map { p -> UserSettings(enumValue(p[theme], ThemeMode.SYSTEM), enumValue(p[density], DisplayDensity.COMPACT),
         enumValue(p[date], DateStyle.SYSTEM), enumValue(p[time], TimeStyle.SYSTEM),
-        enumValue(p[appearance], AppearanceStyle.FROSTED), p[reduceMotion] ?: false, p[biometric] ?: false, p[taskAssignments] ?: false, p[taskDue] ?: false, (p[widgetDays] ?: 7).coerceIn(1, 30)) }
+        enumValue(p[appearance], AppearanceStyle.FROSTED), p[reduceMotion] ?: false, p[biometric] ?: false, p[taskAssignments] ?: false, p[taskDue] ?: false, (p[widgetDays] ?: 7).coerceIn(1, 30),
+        enumValue(p[widgetTheme], WidgetTheme.LIGHT), p[widgetOnlyMine] ?: false, p[meetingReminder]?.takeIf { it in meetingReminderOptions }) }
         .stateIn(scope, SharingStarted.Eagerly, null)
     val settings = currentSettings.filterNotNull()
 
@@ -44,6 +48,12 @@ class UserSettingsRepository(context: Context) {
     suspend fun setTime(value: TimeStyle) { store.edit { it[time] = value.name } }
     suspend fun setAppearance(value: AppearanceStyle) { store.edit { it[appearance] = value.name } }
     suspend fun setTaskAssignments(value: Boolean) { store.edit { it[taskAssignments] = value } }
+    suspend fun setProjectWidgetOnlyMine(value: Boolean) { store.edit { it[widgetOnlyMine] = value } }
+    suspend fun setProjectWidgetTheme(value: WidgetTheme) { store.edit { it[widgetTheme] = value.name } }
+    suspend fun setMeetingReminder(value: Int?) {
+        require(value == null || value in meetingReminderOptions)
+        store.edit { if (value == null) it.remove(meetingReminder) else it[meetingReminder] = value }
+    }
     suspend fun setProjectWidgetDays(value: Int) { store.edit { it[widgetDays] = value.coerceIn(1, 30) } }
     suspend fun setTaskDue(value: Boolean) { store.edit { it[taskDue] = value } }
     suspend fun setBiometricConfirmation(value: Boolean) { store.edit { it[biometric] = value } }

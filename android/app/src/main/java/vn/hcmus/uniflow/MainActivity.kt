@@ -58,8 +58,22 @@ import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.settings.*
 import vn.hcmus.uniflow.navigation.RootNavGraph
 import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.feature.project.widget.WidgetTaskTarget
 
 class MainActivity : AppCompatActivity() {
+    private var widgetTask by mutableStateOf<WidgetTaskTarget?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        widgetTask = WidgetTaskTarget.fromIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle("pending-widget-task", widgetTask?.extras())
+    }
+
     override fun onPostResume() {
         super.onPostResume()
         // AppCompat reapplies its window theme during recreation. Restore edge-to-edge
@@ -80,6 +94,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        widgetTask = if (savedInstanceState == null) WidgetTaskTarget.fromIntent(intent)
+            else WidgetTaskTarget.fromExtras(savedInstanceState.getBundle("pending-widget-task"))
         enableEdgeToEdge()
         val repository = (application as UniFlowApplication).settings
         setContent {
@@ -108,10 +124,24 @@ class MainActivity : AppCompatActivity() {
                     applicationContext, current?.uid?.takeIf { remindersEnabled }
                 )
             }
-            LaunchedEffect(sessionState, settings.projectWidgetDays, preferences != null) {
+            LaunchedEffect(sessionState, settings.meetingReminderMinutes, preferences != null) {
+                if (preferences != null && sessionState !is SessionState.Bootstrapping) {
+                    vn.hcmus.uniflow.feature.project.notifications.MeetingReminders.configure(
+                        applicationContext, current?.uid, settings.meetingReminderMinutes
+                    )
+                }
+            }
+            LaunchedEffect(settings.projectWidgetTheme, preferences != null) {
+                if (preferences != null) vn.hcmus.uniflow.feature.project.widget.ProjectTasksWidget.restyle(applicationContext)
+            }
+            LaunchedEffect(sessionState, settings.projectWidgetDays, settings.projectWidgetOnlyMine, preferences != null) {
                 if (preferences != null && sessionState !is SessionState.Bootstrapping) {
                     vn.hcmus.uniflow.feature.project.widget.ProjectTasksWidget.update(applicationContext, current?.uid)
                 }
+            }
+            LaunchedEffect(sessionState, widgetTask) {
+                val uid = (sessionState as? SessionState.SignedIn)?.uid
+                if (uid != null && widgetTask?.uid != uid) widgetTask = null
             }
             var avatarUrl by remember(current?.uid) {
                 mutableStateOf(current?.uid?.let { uid ->
@@ -169,7 +199,10 @@ class MainActivity : AppCompatActivity() {
                                         googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
                                             ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
                                     is SessionState.SignedIn -> key(currentState.uid) {
-                                        RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true })
+                                        val target = widgetTask?.takeIf { it.uid == currentState.uid }
+                                        LaunchedEffect(target) { if (target != null) settingsOpen = false }
+                                        RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true },
+                                            widgetTask = target, widgetTaskHandled = { if (widgetTask == it) widgetTask = null })
                                     }
                                 }
                             }
@@ -278,6 +311,9 @@ class MainActivity : AppCompatActivity() {
                         reduceMotion = { save { repository.setReduceMotion(it) } },
                         taskAssignments = { save { repository.setTaskAssignments(it) } },
                         taskDue = { save { repository.setTaskDue(it) } },
+                        projectWidgetOnlyMine = { save { repository.setProjectWidgetOnlyMine(it) } },
+                        projectWidgetTheme = { save { repository.setProjectWidgetTheme(it) } },
+                        meetingReminder = { save { repository.setMeetingReminder(it) } },
                         projectWidgetDays = { save { repository.setProjectWidgetDays(it) } },
                         biometricConfirmation = { enable ->
                             save {

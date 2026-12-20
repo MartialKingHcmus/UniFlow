@@ -20,6 +20,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import vn.hcmus.uniflow.feature.project.widget.WidgetTaskTarget
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -54,9 +57,23 @@ import vn.hcmus.uniflow.feature.project.ui.navigation.PROJECT_ROUTE
 import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
 
 @Composable
-fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
+fun RootNavGraph(
+    modifier: Modifier = Modifier, openSettings: () -> Unit = {},
+    widgetTask: WidgetTaskTarget? = null, widgetTaskHandled: (WidgetTaskTarget) -> Unit = {}
+) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val targetState = rememberUpdatedState(widgetTask)
+    val handledState = rememberUpdatedState(widgetTaskHandled)
+    LaunchedEffect(widgetTask, currentRoute) {
+        if (widgetTask != null && currentRoute != null && currentRoute != PROJECT_ROUTE) {
+            navController.navigate(PROJECT_ROUTE) {
+                popUpTo(PROJECT_ROUTE) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     val tabs = listOf(
         Triple(ACADEMIC_ROUTE, stringResource(R.string.nav_academic), UniFlowIcons.Calendar), Triple(LEARNING_ROUTE, stringResource(R.string.nav_learning), UniFlowIcons.Book),
         Triple(PROJECT_ROUTE, stringResource(R.string.nav_project), UniFlowIcons.Project), Triple(PERFORMANCE_ROUTE, stringResource(R.string.nav_performance), UniFlowIcons.Chart),
@@ -104,7 +121,7 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
                     ) {
                         academicNavGraph(navController)
                         learningNavGraph(navController)
-                        projectNavGraph(navController, openSettings)
+                        projectNavGraph(navController, openSettings, targetState) { handledState.value(it) }
                         performanceNavGraph(navController)
                         careerNavGraph(navController)
                     }

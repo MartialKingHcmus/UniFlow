@@ -107,8 +107,6 @@
     <string name="project_milestones">Cột mốc</string>
     <string name="project_all">Tất cả dự án</string>
     <string name="project_reload">Tải lại</string>
-    <string name="project_invite_code">Mã mời (hết hạn sau 24 giờ): %1$s</string>
-    <string name="project_copy_code">Sao chép mã</string>
     <string name="project_loading">Đang tải dữ liệu dự án…</string>
     <string name="project_search">Tìm dự án</string>
     <string name="project_yours">Dự án của bạn</string>
@@ -547,7 +545,7 @@
     <string name="widget_settings">Widget</string>
     <string name="widget_task_title">Việc dự án sắp đến hạn</string>
     <string name="widget_settings_summary">Việc đến hạn trên màn hình chính</string>
-    <string name="widget_settings_help">Hiện việc chưa hoàn thành của các dự án bạn tham gia. Tiêu đề việc và tên dự án xuất hiện trên màn hình chính.</string>
+    <string name="widget_settings_help">Hiện việc sắp đến hạn ở trạng thái Cần làm. Chạm vào một việc để mở chi tiết trong UniFlow.</string>
     <string name="widget_add">Thêm widget vào màn hình chính</string>
     <string name="widget_refresh">Cập nhật widget</string>
     <string name="widget_add_manual">Nhấn giữ màn hình chính, chọn Widget rồi tìm UniFlow.</string>
@@ -559,4 +557,18 @@
     <plurals name="widget_day_count">
         <item quantity="other">%d ngày</item>
     </plurals>
+    <string name="widget_theme">Giao diện widget</string>
+    <string name="widget_glass">Glass</string>
+    <string name="meeting_reminder_setting">Nhắc cuộc họp đã chốt</string>
+    <string name="meeting_reminder_off">Tắt</string>
+    <string name="meeting_reminder_hour">Trước 1 giờ</string>
+    <string name="meeting_reminder_minutes">Trước %1$d phút</string>
+    <string name="meeting_reminder_timing_hint">Android có thể báo trễ nếu chưa cấp quyền báo thức chính xác.</string>
+    <string name="meeting_reminder_exact_access">Cài đặt báo thức chính xác</string>
+    <string name="meeting_reminder_channel">Lịch họp dự án</string>
+    <string name="meeting_reminder_notification">Cuộc họp sắp bắt đầu</string>
+    <string name="meeting_reminder_detail">%1$s · %2$s</string>
+    <string name="widget_only_mine">Chỉ việc của tôi</string>
+    <string name="project_invite_copied">Đã sao chép mã mời</string>
+    <string name="project_invite_copy_failed">Chưa sao chép được mã mời. Thử lại.</string>
 </resources>

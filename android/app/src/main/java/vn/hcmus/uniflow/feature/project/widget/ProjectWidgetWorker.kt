@@ -1,7 +1,6 @@
 package vn.hcmus.uniflow.feature.project.widget
 
 import android.content.Context
-import android.graphics.Color
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.google.android.gms.tasks.Task
@@ -14,6 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.UniFlowApplication
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
+import vn.hcmus.uniflow.feature.project.data.readMemberSlots
 import java.text.DateFormat
 import java.util.Calendar
 import kotlin.coroutines.resume
@@ -34,10 +34,14 @@ class ProjectWidgetWorker(context: Context, params: WorkerParameters) : Coroutin
             val projects = db.collection("users").document(uid).collection("projectRefs").get(Source.SERVER).awaitRead()
             val rows = mutableListOf<WidgetRow>()
             val projectsByTitle = projects.documents.sortedWith(compareBy({ it.getString("title").orEmpty() }, { it.id }))
-            for ((index, project) in projectsByTitle.withIndex()) {
+            val colorsByProject = projects.documents.sortedBy { it.id }.mapIndexed { index, project ->
+                project.id to projectWidgetColors[index % projectWidgetColors.size]
+            }.toMap()
+            for (project in projectsByTitle) {
                 if (FirebaseServices.auth.currentUser?.uid != uid) return Result.success()
+                val root = db.collection("projects").document(project.id)
                 val tasks = try {
-                    db.collection("projects").document(project.id).collection("tasks")
+                    root.collection("tasks")
                         .whereGreaterThanOrEqualTo("dueAt", Timestamp(now.time))
                         .whereLessThanOrEqualTo("dueAt", Timestamp(end.time))
                         .orderBy("dueAt").get(Source.SERVER).awaitRead()
@@ -45,25 +49,39 @@ class ProjectWidgetWorker(context: Context, params: WorkerParameters) : Coroutin
                     if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) continue
                     throw error
                 }
-                val open = tasks.documents.filter { it.getString("status") != "DONE" }
+                val todo = tasks.documents.filter { it.getString("status") == "TODO" }
+                if (todo.isEmpty()) continue
+                val ownSlots = if (settings.projectWidgetOnlyMine && todo.any { it.getString("assigneeSlotId") != null }) {
+                    try {
+                        readMemberSlots(root.get(Source.SERVER).awaitRead().get("slots"))
+                            .filter { it.memberUid == uid }.mapTo(mutableSetOf()) { it.id }
+                    } catch (error: FirebaseFirestoreException) {
+                        if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) continue
+                        throw error
+                    }
+                } else emptySet()
+                val open = todo.filter { task ->
+                    visibleWidgetTask(task.getString("status"), settings.projectWidgetOnlyMine, uid,
+                        task.getString("assigneeUid"), task.getString("assigneeSlotId"), ownSlots)
+                }
                 if (open.isEmpty()) continue
-                val hue = (index * 137.508f) % 360f
-                val tint = Color.HSVToColor(floatArrayOf(hue, 0.15f, 0.98f))
-                val heading = Color.HSVToColor(floatArrayOf(hue, 0.24f, 0.92f))
-                rows += WidgetRow(project.getString("title").orEmpty(), "", heading, heading = true)
+                val color = colorsByProject.getValue(project.id)
+                rows += WidgetRow(project.getString("title").orEmpty(), "", color, heading = true)
                 for (task in open) {
                     val dueAt = task.getTimestamp("dueAt")?.toDate() ?: continue
-                    rows += WidgetRow(task.getString("title").orEmpty(), date.format(dueAt), tint)
+                    rows += WidgetRow(task.getString("title").orEmpty(), date.format(dueAt), color, target = WidgetTaskTarget(uid, project.id, task.id))
                 }
             }
-            if (WidgetCache.write(context, uid, rows)) {
+            if (WidgetCache.write(context, uid, settings, rows)) {
                 ProjectTasksWidget.render(context, R.string.widget_no_tasks)
             }
             Result.success()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            if (FirebaseServices.auth.currentUser?.uid == uid) {
+            val latest = (context as UniFlowApplication).settings.currentSettings.value
+            if (FirebaseServices.auth.currentUser?.uid == uid && latest?.projectWidgetDays == settings.projectWidgetDays &&
+                latest.projectWidgetOnlyMine == settings.projectWidgetOnlyMine) {
                 WidgetCache.clear(context)
                 ProjectTasksWidget.render(context, R.string.widget_failed)
             }
@@ -71,6 +89,9 @@ class ProjectWidgetWorker(context: Context, params: WorkerParameters) : Coroutin
         }
     }
 }
+
+internal fun visibleWidgetTask(status: String?, onlyMine: Boolean, uid: String, assignee: String?, slot: String?,
+    ownSlots: Set<String>) = status == "TODO" && (!onlyMine || (slot?.let { it in ownSlots } ?: (assignee == uid)))
 
 private suspend fun <T> Task<T>.awaitRead(): T = suspendCancellableCoroutine { continuation ->
     addOnSuccessListener { if (continuation.isActive) continuation.resume(it) }

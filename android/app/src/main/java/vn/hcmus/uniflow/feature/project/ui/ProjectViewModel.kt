@@ -23,7 +23,7 @@ import androidx.annotation.StringRes
 data class ProjectState(val projects: List<Project> = emptyList(), val courses: List<CourseRef> = emptyList(),
     val coursesLoading: Boolean = true, @get:StringRes val coursesError: Int? = null,
     val selected: String? = null, val workspace: Workspace? = null, val loading: Boolean = true,
-    val busy: Boolean = false, @get:StringRes val error: Int? = null, @get:StringRes val notice: Int? = null, val inviteCode: String? = null,
+    val busy: Boolean = false, @get:StringRes val error: Int? = null, @get:StringRes val notice: Int? = null,
     val p1: P1Workspace = P1Workspace(), val p1Loading: Boolean = false, @get:StringRes val p1Error: Int? = null,
     val aiDraft: AiDraft? = null, val aiBusy: Boolean = false, @get:StringRes val aiError: Int? = null)
 private data class Command(val action: String, val projectId: String, val payload: Map<String, Any?>, val requestId: String = UUID.randomUUID().toString())
@@ -62,7 +62,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
         p1Job?.cancel()
         aiJob?.cancel()
         savedState["selectedProject"] = id
-        mutable.update { it.copy(selected = id, workspace = null, loading = id != null, error = null, inviteCode = null, notice = null,
+        mutable.update { it.copy(selected = id, workspace = null, loading = id != null, error = null, notice = null,
             p1 = P1Workspace(), p1Loading = id != null, p1Error = null, aiDraft = null, aiBusy = false, aiError = null) }
         if (id != null) p1Job = viewModelScope.launch {
             repository.observeP1(id).catch { error -> mutable.update { it.copy(p1Loading = false, p1Error = message(error)) } }
@@ -83,7 +83,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     }
     fun retryCourses() = refreshCourses()
     fun clearError() { mutable.update { it.copy(error = null) } }
-    fun clearNotice() { mutable.update { it.copy(notice = null, inviteCode = null) } }
+    fun clearNotice() { mutable.update { it.copy(notice = null) } }
     fun comments(taskId: String) = repository.observeComments(state.value.selected.orEmpty(), taskId)
     fun clearDraft() { mutable.update { it.copy(aiDraft = null, aiError = null) } }
     fun generateDraft(kind: String, source: String, consent: Boolean, meetingId: String? = null) {
@@ -111,8 +111,8 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
                 failed = null
                 if (action == "deleteProject") select(null)
                 if (action == "createProject") select(projectId)
-                mutable.update { it.copy(busy = false, inviteCode = response["code"] as? String,
-                    notice = when (action) { "previewInvite" -> null; "requestJoin" -> R.string.message_join_sent; else -> R.string.message_saved }) }
+                mutable.update { it.copy(busy = false,
+                    notice = when (action) { "previewInvite", "createInvite" -> null; "requestJoin" -> R.string.message_join_sent; else -> R.string.message_saved }) }
                 success(response)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error

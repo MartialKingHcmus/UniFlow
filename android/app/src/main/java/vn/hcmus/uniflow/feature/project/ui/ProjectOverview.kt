@@ -145,10 +145,7 @@ internal fun ProjectOverviewMembers(
     workspace: Workspace,
     role: String?,
     busy: Boolean,
-    inviteCode: String?,
     createInvite: () -> Unit,
-    copyInvite: (String) -> Unit,
-    dismissInvite: () -> Unit,
     changeRole: (Member) -> Unit,
     removeMember: (Member) -> Unit,
     respond: (JoinRequest, Boolean) -> Unit
@@ -161,15 +158,6 @@ internal fun ProjectOverviewMembers(
             if (canInvite) TextButton(onClick = createInvite, enabled = !busy) {
                 Text(stringResource(R.string.project_create_invite))
             }
-        }
-        if (canInvite && inviteCode != null) {
-            Text(stringResource(R.string.project_invite_code, inviteCode), style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { copyInvite(inviteCode) }) { Text(stringResource(R.string.project_copy_code)) }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = dismissInvite) { Icon(UniFlowIcons.Close, stringResource(R.string.common_close)) }
-            }
-            HorizontalDivider()
         }
         workspace.members.forEach { member ->
             val name = member.email.ifBlank { member.uid }

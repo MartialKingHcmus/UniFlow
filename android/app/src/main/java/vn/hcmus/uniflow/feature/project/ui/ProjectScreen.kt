@@ -1,6 +1,12 @@
 package vn.hcmus.uniflow.feature.project.ui
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.PersistableBundle
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalResources
+import vn.hcmus.uniflow.feature.project.widget.WidgetTaskTarget
 import androidx.activity.compose.BackHandler
 import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import androidx.activity.compose.LocalActivity
@@ -23,8 +29,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
@@ -45,13 +49,15 @@ import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
 private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
 
 @Composable
-fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {}) {
-    ProjectContent(vm, openSettings)
+fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {},
+    widgetTask: WidgetTaskTarget? = null, widgetTaskHandled: (WidgetTaskTarget) -> Unit = {}) {
+    ProjectContent(vm, openSettings, widgetTask, widgetTaskHandled)
 }
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
+private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
+    widgetTask: WidgetTaskTarget?, widgetTaskHandled: (WidgetTaskTarget) -> Unit) {
     val strings = LocalResources.current
     val layout = LocalUserSettings.current
     val dates = userDateFormatter()
@@ -74,17 +80,46 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     BackHandler(state.selected != null && !state.busy) { vm.select(null) }
     LaunchedEffect(editor) { if (editor != null) vm.clearError() }
-    LaunchedEffect(state.notice, state.inviteCode, state.busy) {
-        if (state.notice != null && state.inviteCode == null && !state.busy) {
+    LaunchedEffect(state.notice, state.busy) {
+        if (state.notice != null && !state.busy) {
             delay(3500); vm.clearNotice()
         }
     }
     val activeTab = tab
     val workspace = state.workspace
+    val context = LocalContext.current
+    val matchingTask = widgetTask?.takeIf { it.projectId == workspace?.project?.id }?.let { target ->
+        workspace?.tasks?.firstOrNull { it.id == target.taskId }
+    }
+    LaunchedEffect(widgetTask, state.selected, state.loading, state.error, state.busy, matchingTask?.id) {
+        val target = widgetTask ?: return@LaunchedEffect
+        when {
+            target.uid != vm.uid -> widgetTaskHandled(target)
+            state.busy -> Unit
+            state.selected != target.projectId -> {
+                editor = null
+                confirmation = null
+                vm.select(target.projectId)
+            }
+            matchingTask != null -> {
+                tab = "board"
+                task = matchingTask
+                confirmation = null
+                editor = "detail"
+                widgetTaskHandled(target)
+            }
+            !state.loading -> {
+                if (state.error == null) {
+                    delay(1500)
+                    Toast.makeText(context, R.string.message_item_missing, Toast.LENGTH_SHORT).show()
+                }
+                widgetTaskHandled(target)
+            }
+        }
+    }
     val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
     val manager = role in listOf("OWNER", "LEADER")
     val pid = state.selected.orEmpty()
-    val clipboard = LocalClipboardManager.current
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
@@ -137,16 +172,12 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.notice?.takeUnless { activeTab == "members" && state.inviteCode != null }?.let { message ->
+        state.notice?.let { message ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(strings.getString(message), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         IconButton(onClick = vm::clearNotice) { Icon(UniFlowIcons.Close, strings.getString(R.string.common_close), Modifier.size(18.dp)) }
-                    }
-                    state.inviteCode?.let { code ->
-                        Text(strings.getString(R.string.project_invite_code, code), style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) { Text(strings.getString(R.string.project_copy_code)) }
                     }
                 }
             }
@@ -248,10 +279,21 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         )
                         ProjectOverviewMembers(
                             workspace, role, state.busy,
-                            inviteCode = state.inviteCode,
-                            createInvite = { vm.submit("createInvite", pid, mapOf("hours" to 24)) },
-                            copyInvite = { clipboard.setText(AnnotatedString(it)) },
-                            dismissInvite = vm::clearNotice,
+                            createInvite = {
+                                vm.submit("createInvite", pid, mapOf("hours" to 24)) { response ->
+                                    val code = (response["code"] as? String)?.takeIf { it.isNotBlank() }
+                                    val copied = code != null && runCatching {
+                                        val clip = ClipData.newPlainText(strings.getString(R.string.project_create_invite), code)
+                                        clip.description.extras = PersistableBundle().apply {
+                                            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                                        }
+                                        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                                    }.isSuccess
+                                    Toast.makeText(context,
+                                        if (copied) R.string.project_invite_copied else R.string.project_invite_copy_failed,
+                                        Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             changeRole = { member ->
                                 confirmation = Confirmation(strings.getString(R.string.project_change_role, member.email), "changeRole",
                                     mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER"))

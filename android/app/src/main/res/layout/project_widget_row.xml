@@ -4,24 +4,28 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="29dp"
+    android:minHeight="31dp"
     android:orientation="horizontal"
-    android:paddingHorizontal="7dp"
-    android:paddingVertical="3dp">
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="4dp">
+    <TextView
+        android:id="@+id/widget_row_accent"
+        android:layout_width="4dp"
+        android:layout_height="15dp"
+        android:importantForAccessibility="no" />
     <TextView
         android:id="@+id/widget_row_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="7dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#21302A"
         android:textSize="12sp" />
     <TextView
         android:id="@+id/widget_row_detail"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:paddingStart="5dp"
-        android:textColor="#3D4E45"
         android:textSize="11sp" />
 </LinearLayout>

@@ -6,7 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.util.AtomicFile
@@ -18,11 +18,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import vn.hcmus.uniflow.MainActivity
 import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.UniFlowApplication
+import vn.hcmus.uniflow.core.settings.UserSettings
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-internal data class WidgetRow(val title: String, val detail: String, val color: Int, val heading: Boolean = false)
+internal data class WidgetRow(val title: String, val detail: String, val color: Int, val heading: Boolean = false,
+    val target: WidgetTaskTarget? = null)
 
 class ProjectTasksWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -37,6 +40,7 @@ class ProjectTasksWidget : AppWidgetProvider() {
     }
 
     companion object {
+        fun restyle(context: Context) = render(context)
         private const val REFRESH = "project-widget-refresh"
         private const val PERIODIC = "project-widget-periodic"
         private const val INLINE_ROWS = 100
@@ -74,15 +78,26 @@ class ProjectTasksWidget : AppWidgetProvider() {
         internal fun render(context: Context, empty: Int = R.string.widget_loading) {
             val manager = AppWidgetManager.getInstance(context)
             val data = WidgetCache.read(context)
+            val appearance = context.widgetAppearance()
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val itemClick = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java),
+            val itemClick = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java).setAction(WidgetTaskTarget.ACTION)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
             val message = if (FirebaseServices.auth.currentUser == null) R.string.widget_sign_in
                 else if (WidgetCache.isCurrent(context)) R.string.widget_no_tasks else empty
             val useInlineCollection = Build.VERSION.SDK_INT >= 31 && data.size <= INLINE_ROWS
             for (id in manager.getAppWidgetIds(component(context))) {
                 val view = RemoteViews(context.packageName, R.layout.project_tasks_widget)
+                view.setInt(R.id.widget_panel, "setBackgroundResource", appearance.panel)
+                view.setInt(R.id.widget_open, "setBackgroundResource", appearance.card)
+                view.setTextColor(R.id.widget_title, appearance.text)
+                view.setTextColor(R.id.widget_count, appearance.titleAccent)
+                view.setTextColor(R.id.widget_open, appearance.titleAccent)
+                view.setTextColor(R.id.widget_empty, appearance.secondary)
+                view.setTextViewText(R.id.widget_count, data.count { !it.heading }.toString())
+                view.setOnClickPendingIntent(R.id.widget_header, open)
+                view.setOnClickPendingIntent(R.id.widget_open, open)
                 view.setTextViewText(R.id.widget_empty, context.getString(message))
                 view.setViewVisibility(R.id.widget_list, if (data.isEmpty()) View.GONE else View.VISIBLE)
                 view.setViewVisibility(R.id.widget_empty, if (data.isEmpty()) View.VISIBLE else View.GONE)
@@ -91,7 +106,7 @@ class ProjectTasksWidget : AppWidgetProvider() {
                 view.setPendingIntentTemplate(R.id.widget_list, itemClick)
                 if (Build.VERSION.SDK_INT >= 31 && useInlineCollection) {
                     val collection = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
-                    data.forEachIndexed { index, row -> collection.addItem(index.toLong(), row.views(context)) }
+                    data.forEachIndexed { index, row -> collection.addItem(index.toLong(), row.views(context, appearance)) }
                     view.setRemoteAdapter(R.id.widget_list, collection.build())
                 } else {
                     val adapter = Intent(context, ProjectWidgetService::class.java)
@@ -109,11 +124,15 @@ class ProjectTasksWidget : AppWidgetProvider() {
 class ProjectWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = object : RemoteViewsFactory {
         private var rows: List<WidgetRow> = emptyList()
+        private var appearance = widgetAppearance()
         override fun onCreate() = Unit
-        override fun onDataSetChanged() { rows = WidgetCache.read(this@ProjectWidgetService) }
+        override fun onDataSetChanged() {
+            rows = WidgetCache.read(this@ProjectWidgetService)
+            appearance = widgetAppearance()
+        }
         override fun onDestroy() { rows = emptyList() }
         override fun getCount() = rows.size
-        override fun getViewAt(position: Int) = rows.getOrNull(position)?.views(this@ProjectWidgetService)
+        override fun getViewAt(position: Int) = rows.getOrNull(position)?.views(this@ProjectWidgetService, appearance)
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 1
         override fun getItemId(position: Int) = position.toLong()
@@ -121,35 +140,56 @@ class ProjectWidgetService : RemoteViewsService() {
     }
 }
 
-private fun WidgetRow.views(context: Context) = RemoteViews(context.packageName, R.layout.project_widget_row).apply {
-    setTextViewText(R.id.widget_row_title, title)
-    setTextViewText(R.id.widget_row_detail, detail)
-    setTextColor(R.id.widget_row_title, if (heading) Color.BLACK else Color.rgb(33, 48, 42))
-    setInt(R.id.widget_row, "setBackgroundColor", color)
-    setOnClickFillInIntent(R.id.widget_row, Intent())
-}
+internal fun WidgetRow.views(context: Context, appearance: WidgetAppearance) =
+    RemoteViews(context.packageName, R.layout.project_widget_row).apply {
+        setTextViewText(R.id.widget_row_title, title)
+        setTextViewText(R.id.widget_row_detail, detail)
+        setTextColor(R.id.widget_row_title, appearance.text)
+        setTextColor(R.id.widget_row_detail, appearance.secondary)
+        setViewVisibility(R.id.widget_row_detail, if (heading) View.GONE else View.VISIBLE)
+        setInt(R.id.widget_row_accent, "setBackgroundColor", color)
+        setInt(R.id.widget_row, "setBackgroundResource", if (heading) 0 else appearance.card)
+        if (!heading && Build.VERSION.SDK_INT >= 31) {
+            val tint = appearance.tint(color)
+            val tinted = if (appearance.panel == R.drawable.widget_panel_glass) (tint and 0x00FFFFFF) or 0xAE000000.toInt() else tint
+            setColorStateList(R.id.widget_row, "setBackgroundTintList", ColorStateList.valueOf(tinted))
+        }
+        target?.let { setOnClickFillInIntent(R.id.widget_row, Intent().putExtras(it.extras())) }
+    }
 
 internal object WidgetCache {
     private fun file(context: Context) = AtomicFile(File(context.noBackupFilesDir, "project-widget.json"))
-    private fun load(context: Context) = runCatching { JSONObject(String(file(context).readFully(), Charsets.UTF_8)) }.getOrNull()
-        ?.takeIf { it.optString("uid") == FirebaseServices.auth.currentUser?.uid &&
-            it.optLong("at") > System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1) }
+    private fun load(context: Context): JSONObject? {
+        val preferences = (context.applicationContext as UniFlowApplication).settings.currentSettings.value ?: return null
+        return runCatching { JSONObject(String(file(context).readFully(), Charsets.UTF_8)) }.getOrNull()
+            ?.takeIf { it.optInt("version") == 2 && it.optString("uid") == FirebaseServices.auth.currentUser?.uid &&
+                it.optInt("days") == preferences.projectWidgetDays && it.optBoolean("onlyMine") == preferences.projectWidgetOnlyMine &&
+                it.optLong("at") > System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1) }
+    }
     fun isCurrent(context: Context) = load(context) != null
     fun read(context: Context): List<WidgetRow> {
-        val items = load(context)?.optJSONArray("rows") ?: return emptyList()
+        val data = load(context) ?: return emptyList()
+        val items = data.optJSONArray("rows") ?: return emptyList()
         return List(items.length()) { index ->
             val item = items.getJSONObject(index)
-            WidgetRow(item.getString("title"), item.getString("detail"), item.getInt("color"), item.getBoolean("heading"))
+            val projectId = item.optString("projectId")
+            val taskId = item.optString("taskId")
+            val target = if (projectId.isBlank() || taskId.isBlank()) null else WidgetTaskTarget(data.getString("uid"), projectId, taskId)
+            WidgetRow(item.getString("title"), item.getString("detail"), item.getInt("color"), item.getBoolean("heading"), target)
         }
     }
     @Synchronized fun clear(context: Context) { file(context).delete() }
-    @Synchronized fun write(context: Context, uid: String, rows: List<WidgetRow>): Boolean {
+    @Synchronized fun write(context: Context, uid: String, settings: UserSettings, rows: List<WidgetRow>): Boolean {
         if (FirebaseServices.auth.currentUser?.uid != uid) return false
+        val preferences = (context.applicationContext as UniFlowApplication).settings.currentSettings.value ?: return false
+        if (preferences.projectWidgetDays != settings.projectWidgetDays || preferences.projectWidgetOnlyMine != settings.projectWidgetOnlyMine) return false
         val items = JSONArray()
         rows.forEach {
-            items.put(JSONObject().put("title", it.title).put("detail", it.detail).put("color", it.color).put("heading", it.heading))
+            items.put(JSONObject().put("title", it.title).put("detail", it.detail).put("color", it.color).put("heading", it.heading)
+                .put("projectId", it.target?.projectId).put("taskId", it.target?.taskId))
         }
-        val output = JSONObject().put("uid", uid).put("at", System.currentTimeMillis()).put("rows", items)
+        val output = JSONObject().put("version", 2).put("uid", uid).put("at", System.currentTimeMillis()).put("rows", items)
+            .put("days", settings.projectWidgetDays).put("onlyMine", settings.projectWidgetOnlyMine)
         val file = file(context)
         val stream = file.startWrite()
         try {

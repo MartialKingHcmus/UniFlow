@@ -36,10 +36,13 @@ Do not mark all P1 DONE/Cloud verified. In particular, files and shared
 calendar/notifications are integration work, not hidden mock implementations.
 
 The current Project UI includes a team-hours graph based on estimated effort
-for tasks due this week. A configurable Android home-screen widget shows open
-tasks due over the next 1–30 days in projects visible to the signed-in user.
-Add it through **Settings → Widget** or use the launcher's widget picker.
-Android schedules background refreshes, so updates can lag behind Firestore.
+for tasks due this week. The Android home-screen widget lists upcoming To Do tasks for the next 1–30
+days. **Settings → Widget** has an independent Light, Dark or Glass theme and
+a filter for direct and placeholder assignments. Tapping a task opens its
+regular Project details. Android schedules background refreshes, so updates
+can lag behind Firestore. **Settings → Notifications** can also schedule a
+local reminder for each confirmed Project meeting. Exact timing uses Android
+exact alarm access when available.
 
 Project owners can create named Member or Leader placeholders before inviting
 anyone. An invite preview lists vacant placeholders. The existing approval

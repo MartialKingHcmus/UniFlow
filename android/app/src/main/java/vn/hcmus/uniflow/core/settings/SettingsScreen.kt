@@ -49,6 +49,7 @@ import vn.hcmus.uniflow.core.designsystem.ProfileAvatar
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.designsystem.motionMillis
 import kotlin.math.roundToInt
+import vn.hcmus.uniflow.feature.project.notifications.MeetingReminders
 
 @Composable
 fun SettingsScreen(
@@ -75,7 +76,10 @@ fun SettingsScreen(
     taskAssignments: (Boolean) -> Unit = {},
     taskDue: (Boolean) -> Unit = {},
     avatarStatus: Int? = null,
-    projectWidgetDays: (Int) -> Unit = {}
+    projectWidgetDays: (Int) -> Unit = {},
+    projectWidgetTheme: (WidgetTheme) -> Unit = {},
+    projectWidgetOnlyMine: (Boolean) -> Unit = {},
+    meetingReminder: (Int?) -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -117,6 +121,7 @@ fun SettingsScreen(
         if (granted) when (pendingTaskSetting) {
             "assignment" -> taskAssignments(true)
             "due" -> taskDue(true)
+            else -> pendingTaskSetting?.removePrefix("meeting:")?.toIntOrNull()?.let { meetingReminder(it) }
         }
         pendingTaskSetting = null
     }
@@ -127,6 +132,10 @@ fun SettingsScreen(
             pendingTaskSetting = name
             notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         } else change(enabled)
+    }
+    var exactMeetingAlarms by remember { mutableStateOf(MeetingReminders.canScheduleExactly(context)) }
+    val exactAlarmPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        exactMeetingAlarms = MeetingReminders.canScheduleExactly(context)
     }
     val avatarPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -218,6 +227,33 @@ fun SettingsScreen(
                                         signedIn && !busy, UniFlowIcons.File, { changeTaskSetting("assignment", it, taskAssignments) }, tag = "setting-task-assignment")
                                     ToggleRow(stringResource(R.string.settings_task_due), settings.notifyTaskDue,
                                         signedIn && !busy, UniFlowIcons.Clock, { changeTaskSetting("due", it, taskDue) }, tag = "setting-task-due")
+                                    PreferenceDivider()
+                                    Box {
+                                        var choosingMeetingTime by remember { mutableStateOf(false) }
+                                        PreferenceRow(stringResource(R.string.meeting_reminder_setting),
+                                            meetingReminderLabel(settings.meetingReminderMinutes), "meeting-reminder", signedIn && !busy, UniFlowIcons.Calendar) {
+                                            choosingMeetingTime = true
+                                        }
+                                        DropdownMenu(choosingMeetingTime, { choosingMeetingTime = false },
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                            (listOf<Int?>(null) + meetingReminderOptions).forEach { minutes ->
+                                                DropdownMenuItem(text = { Text(meetingReminderLabel(minutes)) }, onClick = {
+                                                    choosingMeetingTime = false
+                                                    if (minutes == null) meetingReminder(null)
+                                                    else changeTaskSetting("meeting:$minutes", true) { meetingReminder(minutes) }
+                                                }, trailingIcon = if (settings.meetingReminderMinutes == minutes) {{ Text("✓") }} else null)
+                                            }
+                                        }
+                                    }
+                                    if (settings.meetingReminderMinutes != null && !exactMeetingAlarms) {
+                                        Text(stringResource(R.string.meeting_reminder_timing_hint), Modifier.padding(horizontal = AppSpacing.medium),
+                                            style = MaterialTheme.typography.bodySmall)
+                                        TextButton(onClick = {
+                                            MeetingReminders.exactAlarmSettings(context)?.let { exactAlarmPermission.launch(it) }
+                                        }, modifier = Modifier.padding(horizontal = AppSpacing.medium)) {
+                                            Text(stringResource(R.string.meeting_reminder_exact_access))
+                                        }
+                                    }
                                     Text(stringResource(R.string.settings_task_notification_hint), Modifier.padding(AppSpacing.medium),
                                         style = MaterialTheme.typography.bodySmall)
                                     TextButton(onClick = openNotifications, modifier = Modifier.padding(horizontal = AppSpacing.medium)) {
@@ -228,6 +264,23 @@ fun SettingsScreen(
                                     var showManual by rememberSaveable { mutableStateOf(false) }
                                     Text(stringResource(R.string.widget_settings_help), Modifier.padding(AppSpacing.medium),
                                         style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.widget_theme), Modifier.padding(horizontal = AppSpacing.medium),
+                                        style = MaterialTheme.typography.labelLarge)
+                                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.medium)) {
+                                        WidgetTheme.entries.forEachIndexed { index, theme ->
+                                            SegmentedButton(selected = settings.projectWidgetTheme == theme, enabled = !busy,
+                                                onClick = { projectWidgetTheme(theme) },
+                                                shape = SegmentedButtonDefaults.itemShape(index, WidgetTheme.entries.size)) {
+                                                Text(stringResource(when (theme) {
+                                                    WidgetTheme.LIGHT -> R.string.settings_light
+                                                    WidgetTheme.DARK -> R.string.settings_dark
+                                                    WidgetTheme.GLASS -> R.string.widget_glass
+                                                }))
+                                            }
+                                        }
+                                    }
+                                    ToggleRow(stringResource(R.string.widget_only_mine), settings.projectWidgetOnlyMine,
+                                        signedIn && !busy, UniFlowIcons.Person, projectWidgetOnlyMine, tag = "project-widget-only-mine")
                                     Text(stringResource(R.string.widget_lookahead), Modifier.padding(horizontal = AppSpacing.medium),
                                         style = MaterialTheme.typography.labelLarge)
                                     var widgetDays by remember(settings.projectWidgetDays) { mutableIntStateOf(settings.projectWidgetDays) }
@@ -635,6 +688,13 @@ private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, icon: I
         Text(title, Modifier.weight(1f).padding(horizontal = AppSpacing.medium), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
+}
+
+@Composable
+private fun meetingReminderLabel(minutes: Int?) = when (minutes) {
+    null -> stringResource(R.string.meeting_reminder_off)
+    60 -> stringResource(R.string.meeting_reminder_hour)
+    else -> stringResource(R.string.meeting_reminder_minutes, minutes)
 }
 
 private fun pageTitle(page: String): Int = when (page) {

@@ -11,6 +11,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import androidx.lifecycle.ViewModelStore
+import kotlinx.coroutines.flow.flowOf
+import vn.hcmus.uniflow.core.model.CourseRef
+import vn.hcmus.uniflow.core.model.CourseRepository
+import vn.hcmus.uniflow.feature.project.data.ProjectRepository
+import vn.hcmus.uniflow.feature.project.ui.ProjectScreen
+import vn.hcmus.uniflow.feature.project.ui.ProjectViewModel
+import vn.hcmus.uniflow.feature.project.widget.WidgetTaskTarget
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +67,35 @@ class ProjectOverviewTest {
         compose.onNodeWithText(resources.getQuantityString(R.plurals.project_asset_total, 2, 2)).assertExists()
         compose.onNodeWithText("Check fixture").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(task, selected) }
+    }
+
+    @Test fun widgetTaskOpensTheRegularProjectTaskDetails() {
+        val project = Project("project-1", title = "Fixture project")
+        val todo = ProjectTask("task-1", title = "Bring the sprint notes", description = "Notes for the meeting")
+        val workspace = Workspace(project, listOf(todo), listOf(Member("tester", "", "MEMBER")))
+        val repository = object : ProjectRepository {
+            override fun observeProjects(uid: String) = flowOf(listOf(project))
+            override fun observeWorkspace(id: String) = flowOf(workspace)
+            override suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String) =
+                emptyMap<String, Any?>()
+        }
+        val courses = object : CourseRepository {
+            override fun observeCourses(ownerUid: String) = flowOf(emptyList<CourseRef>())
+        }
+        val store = ViewModelStore()
+        val vm = ProjectViewModel("tester", repository, courses)
+        store.put("test", vm)
+        val target = WidgetTaskTarget("tester", project.id, todo.id)
+        val input = mutableStateOf<WidgetTaskTarget?>(target)
+        try {
+            compose.setContent {
+                UniFlowTheme { ProjectScreen(vm, widgetTask = input.value, widgetTaskHandled = { input.value = null }) }
+            }
+            compose.waitUntil(10_000) { input.value == null }
+            compose.onNodeWithText(todo.description).assertIsDisplayed()
+        } finally {
+            store.clear()
+        }
     }
 
     @Test fun searchRequestFocusesFieldAndAcceptsInputImmediately() {

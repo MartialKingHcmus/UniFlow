@@ -107,8 +107,6 @@
     <string name="project_milestones">Milestones</string>
     <string name="project_all">All projects</string>
     <string name="project_reload">Reload</string>
-    <string name="project_invite_code">Invite code (expires in 24 hours): %1$s</string>
-    <string name="project_copy_code">Copy code</string>
     <string name="project_loading">Loading projects…</string>
     <string name="project_search">Search projects</string>
     <string name="project_yours">Your projects</string>
@@ -551,7 +549,7 @@
     <string name="widget_settings">Widget</string>
     <string name="widget_task_title">Upcoming project tasks</string>
     <string name="widget_settings_summary">Project tasks on the home screen</string>
-    <string name="widget_settings_help">Shows open tasks from your projects. Task titles and project names appear on your home screen.</string>
+    <string name="widget_settings_help">Shows upcoming To Do tasks. Tap a task to open its details in UniFlow.</string>
     <string name="widget_add">Add widget to home screen</string>
     <string name="widget_refresh">Refresh widget</string>
     <string name="widget_add_manual">Touch and hold the home screen, open Widgets, and select UniFlow.</string>
@@ -564,4 +562,18 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <string name="widget_theme">Widget theme</string>
+    <string name="widget_glass">Glass</string>
+    <string name="meeting_reminder_setting">Confirmed meeting reminders</string>
+    <string name="meeting_reminder_off">Off</string>
+    <string name="meeting_reminder_hour">1 hour before</string>
+    <string name="meeting_reminder_minutes">%1$d minutes before</string>
+    <string name="meeting_reminder_timing_hint">Android may deliver reminders late without exact alarm access.</string>
+    <string name="meeting_reminder_exact_access">Exact alarm settings</string>
+    <string name="meeting_reminder_channel">Project meetings</string>
+    <string name="meeting_reminder_notification">Upcoming project meeting</string>
+    <string name="meeting_reminder_detail">%1$s · %2$s</string>
+    <string name="widget_only_mine">Only my tasks</string>
+    <string name="project_invite_copied">Invite code copied</string>
+    <string name="project_invite_copy_failed">Could not copy the invite code. Try again.</string>
 </resources>
