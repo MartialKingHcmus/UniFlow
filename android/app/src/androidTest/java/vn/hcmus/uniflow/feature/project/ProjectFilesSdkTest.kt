@@ -81,7 +81,7 @@ class ProjectFilesSdkTest {
         val invalid = file("empty-${UUID.randomUUID()}.pdf", byteArrayOf())
         instrumentation.runOnMainSync { vm.upload(invalid) }
         waitUntil { !vm.state.value.busy }
-        Assert.assertEquals(R.string.p1_file_invalid, vm.state.value.error)
+        Assert.assertEquals(R.string.p1_file_empty, vm.state.value.error)
         Assert.assertTrue(vm.state.value.documents.isEmpty())
     }
 }

@@ -29,12 +29,12 @@ import vn.hcmus.uniflow.feature.project.domain.TaskStatus
 @Composable
 internal fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    val shape = RoundedCornerShape(if (dark) 26.dp else 28.dp)
+    val shape = RoundedCornerShape(20.dp)
     val gradient = dark && frostedAppearance
     Surface(modifier = if (gradient) modifier.clip(shape).background(frostedSurfaceBrush()) else modifier, shape = shape,
         color = if (gradient) Color.Transparent else if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.93f) else if (frostedAppearance) Color.White.copy(alpha = 0.38f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.78f))) {
-        Column(Modifier.padding(LocalUserSettings.current.inset + 6.dp), verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap + 4.dp), content = content)
+        Column(Modifier.padding(LocalUserSettings.current.inset), verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap), content = content)
     }
 }
 
@@ -51,14 +51,14 @@ internal fun PersonMark(name: String, modifier: Modifier = Modifier) {
 internal fun ToolShortcut(label: String, icon: ImageVector, modifier: Modifier = Modifier, click: () -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     val gradient = dark && frostedAppearance
     Surface(onClick = click, interactionSource = interaction,
-        modifier = (if (gradient) modifier.clip(shape).background(frostedSurfaceBrush()) else modifier).pressFeedback(interaction).heightIn(min = 72.dp), shape = shape,
+        modifier = (if (gradient) modifier.clip(shape).background(frostedSurfaceBrush()) else modifier).pressFeedback(interaction).heightIn(min = 56.dp), shape = shape,
         color = if (gradient) Color.Transparent else if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.8f) else if (frostedAppearance) Color.White.copy(alpha = 0.34f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.75f))) {
-        Row(Modifier.padding(LocalUserSettings.current.inset + 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(22.dp)); Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+        Row(Modifier.padding(horizontal = LocalUserSettings.current.inset, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(20.dp)); Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 2)
         }
     }
 }

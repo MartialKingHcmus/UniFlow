@@ -443,4 +443,26 @@
     <string name="p1_file_status_failed">Incomplete</string>
     <string name="p1_file_status_pending">Awaiting upload</string>
     <string name="p1_file_in_use">This file is referenced. Unlink resources first; submitted files are retained for history.</string>
+    <string name="project_more">More</string>
+    <string name="project_more_details">Description and course</string>
+    <string name="project_less_details">Hide optional details</string>
+    <string name="editor_project_optional_hint">Only the project name is required. Deadline and course are optional.</string>
+    <string name="editor_course_optional">Course (optional)</string>
+    <string name="editor_no_courses_optional">No courses yet. You can still create a standalone project.</string>
+    <string name="project_files_tab">Files</string>
+    <string name="project_links_tab">Links</string>
+    <string name="project_checklist_tab">Checklist</string>
+    <string name="project_links_empty">No document or source-code links yet.</string>
+    <string name="project_add_link">Add link</string>
+    <string name="project_add_deliverable">Add checklist item</string>
+    <string name="p1_file_policy_short">PDF, Office, images, ZIP, TXT · under 20 MiB</string>
+    <string name="p1_file_empty_list">No files yet. Add documents to share with your team.</string>
+    <string name="p1_file_download_named">Save %1$s to device</string>
+    <string name="p1_file_actions">Actions for %1$s</string>
+    <string name="p1_file_invalid_name">Invalid filename. Use no more than 160 characters and select it again.</string>
+    <string name="p1_file_unsupported">Unsupported format. Choose PDF, images, TXT, ZIP or Office (DOCX, XLSX, PPTX).</string>
+    <string name="p1_file_empty">This file is empty. Select a file with content.</string>
+    <string name="p1_file_too_large">Files must be smaller than 20 MiB. Choose a smaller file.</string>
+    <string name="p1_file_permission">You do not have permission for this file. Check your project role.</string>
+    <string name="p1_file_unreadable">Could not read the file. Select it again and allow access.</string>
 </resources>

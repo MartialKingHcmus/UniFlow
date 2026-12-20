@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.feature.project.ui
 
 import android.app.Application
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -8,16 +9,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource as s
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.model.ProjectDocument
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 
 @Composable
 internal fun projectFilesViewModel(uid: String, projectId: String): ProjectFilesViewModel {
@@ -43,8 +48,17 @@ internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean)
         if (uri != null && documentId != null) vm.download(documentId, uri)
         saveId = null
     }
-    P1Section(s(R.string.p1_project_files)) {
-        Text(s(R.string.p1_file_policy), style = MaterialTheme.typography.bodySmall)
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(s(R.string.p1_project_files), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (manager) FilledTonalButton(enabled = !state.busy, onClick = { retryId = null; picker.launch(arrayOf("application/pdf", "text/plain", "image/png", "image/jpeg", "image/webp", "application/zip",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation")) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("project-file-upload"), contentPadding = PaddingValues(horizontal = 12.dp)) {
+                Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.p1_file_upload))
+            }
+        }
+        Text(s(R.string.p1_file_policy_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.loading) CircularProgressIndicator(Modifier.size(20.dp))
         state.error?.let { Text(s(it), color = MaterialTheme.colorScheme.error) }
         state.message?.let { Text(s(it), style = MaterialTheme.typography.bodySmall) }
@@ -52,34 +66,62 @@ internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean)
             if (state.total > 0 && !state.verifying) LinearProgressIndicator(
                 progress = { (state.bytes.toFloat() / state.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text(s(if (state.verifying) R.string.p1_file_verifying else R.string.p1_file_transferring), style = MaterialTheme.typography.bodySmall)
-            if (!state.verifying) TextButton(onClick = vm::cancel) { Text(s(R.string.common_cancel)) }
-        }
-        if (manager) {
-            Button(enabled = !state.busy, onClick = { retryId = null; picker.launch(arrayOf("application/pdf", "text/plain", "image/png", "image/jpeg", "image/webp", "application/zip",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "application/vnd.openxmlformats-officedocument.presentationml.presentation")) },
-                modifier = Modifier.testTag("project-file-upload")) { Text(s(R.string.p1_file_upload)) }
-            if (state.canRetry) OutlinedButton(enabled = !state.busy, onClick = vm::retry) { Text(s(R.string.p1_file_retry)) }
-        }
-        state.documents.forEach { document ->
-            HorizontalDivider()
-            Text(document.fileName, style = MaterialTheme.typography.titleSmall)
-            val size = if (document.sizeBytes < 1024) "${document.sizeBytes} B" else "${document.sizeBytes / 1024} KB"
-            val status = s(when (document.status) {
-                "READY" -> R.string.p1_file_status_ready; "DELETING" -> R.string.p1_file_status_deleting
-                "FAILED" -> R.string.p1_file_status_failed; else -> R.string.p1_file_status_pending
-            })
-            Text("$size · $status", style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (document.status == "READY") TextButton(enabled = !state.busy, onClick = { saveId = document.id; destination.launch(document.fileName) }) { Text(s(R.string.p1_file_download)) }
-                if (manager && document.uploadedByUid == uid && document.status in listOf("PENDING", "FAILED")) TextButton(enabled = !state.busy,
-                    onClick = { retryId = document.id; picker.launch(arrayOf("*/*")) }) { Text(s(R.string.p1_file_retry_select)) }
-                if (manager) TextButton(enabled = !state.busy, onClick = { deleting = document }) { Text(s(R.string.common_delete)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(s(if (state.verifying) R.string.p1_file_verifying else R.string.p1_file_transferring), style = MaterialTheme.typography.bodySmall)
+                    if (state.total > 0) Text("${Formatter.formatShortFileSize(LocalContext.current, state.bytes)} / ${Formatter.formatShortFileSize(LocalContext.current, state.total)}", style = MaterialTheme.typography.labelSmall)
+                }
+                if (!state.verifying) TextButton(onClick = vm::cancel) { Text(s(R.string.common_cancel)) }
             }
         }
+        if (manager) {
+            if (state.canRetry) OutlinedButton(enabled = !state.busy, onClick = vm::retry) { Text(s(R.string.p1_file_retry)) }
+        }
+        if (!state.loading && state.documents.isEmpty()) Text(s(R.string.p1_file_empty_list), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        state.documents.forEach { document -> key(document.id) {
+            HorizontalDivider()
+            ProjectFileRow(document, uid, manager, state.busy,
+                download = { saveId = document.id; destination.launch(document.fileName) },
+                retry = { retryId = document.id; picker.launch(arrayOf("*/*")) }, delete = { deleting = document })
+        } }
     }
     deleting?.let { document -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(s(R.string.common_delete)) }, text = { Text(document.fileName) },
         confirmButton = { TextButton(onClick = { vm.delete(document); deleting = null }) { Text(s(R.string.common_confirm)) } },
         dismissButton = { TextButton(onClick = { deleting = null }) { Text(s(R.string.common_cancel)) } }) }
+}
+
+@Composable
+private fun ProjectFileRow(document: ProjectDocument, uid: String, manager: Boolean, busy: Boolean,
+    download: () -> Unit, retry: () -> Unit, delete: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val status = s(when (document.status) {
+        "READY" -> R.string.p1_file_status_ready; "DELETING" -> R.string.p1_file_status_deleting
+        "FAILED" -> R.string.p1_file_status_failed; else -> R.string.p1_file_status_pending
+    })
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+            Icon(UniFlowIcons.File, null, Modifier.padding(8.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(document.fileName, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${Formatter.formatShortFileSize(LocalContext.current, document.sizeBytes)} · $status",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (document.status == "READY") IconButton(onClick = download, enabled = !busy) {
+            Icon(UniFlowIcons.Download, s(R.string.p1_file_download_named, document.fileName), Modifier.size(20.dp))
+        }
+        if (manager) Box {
+            IconButton(onClick = { expanded = true }, enabled = !busy) {
+                Icon(UniFlowIcons.More, s(R.string.p1_file_actions, document.fileName), Modifier.size(20.dp))
+            }
+            DropdownMenu(expanded, { expanded = false }) {
+                if (document.uploadedByUid == uid && document.status in listOf("PENDING", "FAILED"))
+                    DropdownMenuItem(text = { Text(s(R.string.p1_file_retry_select)) }, onClick = { expanded = false; retry() }, enabled = !busy)
+                DropdownMenuItem(text = { Text(s(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
+                    onClick = { expanded = false; delete() }, enabled = !busy)
+            }
+        }
+    }
 }

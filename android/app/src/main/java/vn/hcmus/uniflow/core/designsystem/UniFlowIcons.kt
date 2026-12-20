@@ -40,6 +40,21 @@ object UniFlowIcons {
         moveTo(16f, 8f); lineTo(14f, 14f); lineTo(8f, 16f); lineTo(10f, 10f); close()
     }
     val Plus = icon("Plus") { moveTo(12f, 5f); lineTo(12f, 19f); moveTo(5f, 12f); lineTo(19f, 12f) }
+    val File = icon("File") {
+        moveTo(14f, 3f); lineTo(6f, 3f); quadTo(4f, 3f, 4f, 5f); lineTo(4f, 19f)
+        quadTo(4f, 21f, 6f, 21f); lineTo(18f, 21f); quadTo(20f, 21f, 20f, 19f)
+        lineTo(20f, 9f); lineTo(14f, 3f); lineTo(14f, 9f); lineTo(20f, 9f)
+        moveTo(8f, 13f); lineTo(16f, 13f); moveTo(8f, 17f); lineTo(14f, 17f)
+    }
+    val Download = icon("Download") {
+        moveTo(12f, 3f); lineTo(12f, 15f); moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f)
+        moveTo(4f, 16f); lineTo(4f, 21f); lineTo(20f, 21f); lineTo(20f, 16f)
+    }
+    val More = icon("More") {
+        moveTo(12f, 5f); lineTo(12f, 5.1f); moveTo(12f, 12f); lineTo(12f, 12.1f); moveTo(12f, 19f); lineTo(12f, 19.1f)
+    }
+    val ChevronDown = icon("ChevronDown") { moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f) }
+    val Close = icon("Close") { moveTo(6f, 6f); lineTo(18f, 18f); moveTo(18f, 6f); lineTo(6f, 18f) }
     // Feather settings, MIT; see android/THIRD_PARTY_NOTICES.md.
     val Settings = ImageVector.Builder("Settings", 24.dp, 24.dp, 24f, 24f).apply {
         addPath(pathData = addPathNodes("M15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0 "+

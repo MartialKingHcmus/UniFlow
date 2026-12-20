@@ -32,7 +32,14 @@ class ProjectStyleEvidenceTest {
         compose.waitUntil(60_000) { runCatching { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false) }
     }
     private fun tab(id: Int) {
-        compose.onNode(hasText(label(id)) and hasClickAction()).performScrollTo().performClick()
+        val key = when (id) {
+            R.string.project_overview -> "overview"; R.string.project_board -> "board"; R.string.p1_delivery -> "delivery"
+            R.string.project_members -> "members"; R.string.project_milestones -> "milestones"; R.string.p1_planning -> "planning"
+            R.string.p1_meetings -> "meetings"; R.string.p1_insights -> "insights"; else -> error("Unknown Project tab")
+        }
+        if (compose.onAllNodesWithTag("project-tab-$key").fetchSemanticsNodes().isEmpty())
+            compose.onNodeWithTag("project-tools-menu").performClick()
+        compose.onNodeWithTag("project-tab-$key").performClick()
     }
     private fun screenshot(name: String) {
         compose.waitForIdle()

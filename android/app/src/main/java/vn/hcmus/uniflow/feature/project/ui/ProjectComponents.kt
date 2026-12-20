@@ -48,7 +48,7 @@ internal fun TaskStatus.uiLabel(): String = stringResource(when (this) {
 internal fun MetricTile(label: String, value: String, modifier: Modifier = Modifier, caption: String? = null) {
     Column(modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1).sp)
+        Text(value, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
         caption?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -58,7 +58,7 @@ internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String,
     val settings = LocalUserSettings.current
     val interaction = remember { MutableInteractionSource() }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    val shape = RoundedCornerShape(if (dark) 24.dp else 28.dp)
+    val shape = RoundedCornerShape(20.dp)
     val gradient = dark && frostedAppearance
     val cardModifier = Modifier.fillMaxWidth().then(
         if (gradient) Modifier.clip(shape).background(frostedSurfaceBrush()) else Modifier
@@ -66,9 +66,9 @@ internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String,
     Surface(onClick = onClick, interactionSource = interaction, modifier = cardModifier, shape = shape,
         color = if (gradient) Color.Transparent else if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else if (frostedAppearance) Color.White.copy(alpha = 0.38f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.8f))) {
-        Row(Modifier.padding(settings.inset + 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                Icon(UniFlowIcons.Project, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Row(Modifier.padding(settings.inset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                Icon(UniFlowIcons.Project, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(project.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -83,11 +83,13 @@ internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String,
 @Composable
 internal fun ProjectEmptyState() {
     GlassCard(Modifier.fillMaxWidth()) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-            Icon(UniFlowIcons.Project, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(UniFlowIcons.Project, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.project_empty_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.project_empty_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Text(stringResource(R.string.project_empty_title), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.project_empty_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -102,20 +104,19 @@ internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
     GlassCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.project_progress), style = MaterialTheme.typography.titleMedium)
-            Icon(UniFlowIcons.Chart, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.secondary)
+            Text(summary.percent?.let { "$it%" } ?: "—", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
         }
-        Text(summary.percent?.let { "$it%" } ?: "—", fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.Normal, letterSpacing = (-2).sp)
         if (summary.total > 0 && !dark) {
-            BoxWithConstraints(Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(50))
+            BoxWithConstraints(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50))
                 .background(Color.White.copy(alpha = 0.24f))
                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f) }) {
                 if (displayedFraction > 0f) Box(Modifier.fillMaxWidth(displayedFraction).fillMaxHeight().clip(RoundedCornerShape(50))
                     .background(Brush.horizontalGradient(listOf(Color(0xFFFFADAA), Color(0xFFF7C765), Color(0xFF87E663)))))
                 if (displayedFraction > 0f && displayedFraction < 1f) Box(Modifier.offset(x = (maxWidth * displayedFraction - 1.dp).coerceAtLeast(0.dp))
-                    .align(Alignment.CenterStart).width(2.dp).height(24.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)))
+                    .align(Alignment.CenterStart).width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)))
             }
         }
-        if (summary.total > 0 && dark) Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50))) {
+        if (summary.total > 0 && dark) Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50))) {
             TaskStatus.entries.forEach { status ->
                 val count = tasks.count { it.status == status }
                 if (count > 0) Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(statusTint(status)))
@@ -123,8 +124,8 @@ internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
         }
         Text(if (summary.total == 0) stringResource(R.string.project_no_tasks) else stringResource(R.string.project_tasks_completed, summary.done, summary.total),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TaskStatus.entries.forEach { status ->
+        if (summary.total > 0) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TaskStatus.entries.filter { status -> tasks.any { it.status == status } }.forEach { status ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(statusTint(status)))
                     Text("${status.uiLabel()} ${tasks.count { it.status == status }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

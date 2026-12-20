@@ -61,8 +61,6 @@ private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Bo
                 color = if (frosted) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(strings.getString(R.string.editor_required), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap), content = content)
                     state.error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -107,7 +105,8 @@ private fun Field(label: String, value: String, change: (String) -> Unit, tag: S
             capitalization = if (keyboard == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
             autoCorrectEnabled = keyboard == KeyboardType.Text, imeAction = if (lines == 1) ImeAction.Next else ImeAction.Default),
         colors = frostedOutlinedFieldColors(),
-        supportingText = if (displayError != null || hint.isNotBlank() || maxLength != null) { { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        supportingText = if (displayError != null || focused && (hint.isNotBlank() || maxLength != null) ||
+            maxLength != null && ProjectInput.clean(value).length > maxLength * 0.9) { { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(displayError ?: hint, Modifier.weight(1f), color = if (displayError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             maxLength?.let { Text("${ProjectInput.clean(value).length}/$it") }
         } } } else null)
@@ -161,7 +160,7 @@ internal fun DeadlineField(value: String, change: (String) -> Unit, enabled: Boo
             }
             if (value.isNotBlank()) TextButton(onClick = { change(""); pickerError = false }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(strings.getString(R.string.editor_clear_deadline)) }
         }
-        Text(strings.getString(R.string.editor_timezone, TimeZone.getDefault().getDisplayName(false, TimeZone.SHORT, LocalConfiguration.current.locales[0])),
+        if (existing != null) Text(strings.getString(R.string.editor_timezone, TimeZone.getDefault().getDisplayName(false, TimeZone.SHORT, LocalConfiguration.current.locales[0])),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         (validation ?: strings.getString(R.string.editor_invalid_time).takeIf { pickerError })?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         if (existing != null && existing < System.currentTimeMillis()) Text(strings.getString(R.string.editor_past_deadline),
@@ -202,6 +201,7 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     var description by rememberSaveable { mutableStateOf(project?.description.orEmpty()) }
     var due by rememberSaveable { mutableStateOf(ProjectInput.deadlineText(project?.deadlineAt)) }
     var course by rememberSaveable { mutableStateOf(project?.courseId) }
+    var details by rememberSaveable { mutableStateOf(project != null && (project.description.isNotBlank() || project.courseId != null)) }
     val role = state.workspace?.members?.firstOrNull { it.uid == uid }?.role
     val stale = project != null && state.workspace?.project?.version != originalVersion
     val permission = project == null || role in listOf("OWNER", "LEADER")
@@ -217,13 +217,23 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
         if (stale) Text(strings.getString(R.string.editor_project_stale), color = MaterialTheme.colorScheme.error)
         if (!permission) Text(strings.getString(R.string.editor_project_denied), color = MaterialTheme.colorScheme.error)
         Field(strings.getString(R.string.editor_project_name), title, { title = it }, "project-title", titleError, enabled = !state.busy, required = true, maxLength = ProjectInput.TITLE_LIMIT)
-        Field(strings.getString(R.string.editor_description), description, { description = it }, "project-description", descriptionError, enabled = !state.busy, maxLength = ProjectInput.DESCRIPTION_LIMIT, lines = 3, hint = strings.getString(R.string.editor_description_hint))
+        Text(strings.getString(R.string.editor_project_optional_hint), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        DeadlineField(due, { due = it }, !state.busy)
+        TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
+            Text(strings.getString(if (details) R.string.project_less_details else R.string.project_more_details))
+        }
+        if (!details) (descriptionError ?: courseError)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        if (details) {
+        Field(strings.getString(R.string.editor_description), description, { description = it }, "project-description", descriptionError, enabled = !state.busy, maxLength = ProjectInput.DESCRIPTION_LIMIT, lines = 2, hint = strings.getString(R.string.editor_description_hint))
         val options = listOf(null to strings.getString(R.string.editor_course_none)) + state.courses.map { it.courseId to it.name } +
             if (project?.courseId != null && project.ownerUid != uid) listOf(project.courseId to strings.getString(R.string.editor_course_linked)) else emptyList()
-        Choice(strings.getString(R.string.editor_course), course, options, { course = it }, enabled = !state.busy && !state.coursesLoading && (project == null || project.ownerUid == uid), validation = courseError)
+        if (state.courses.isNotEmpty() || course != null) Choice(strings.getString(R.string.editor_course_optional), course, options, { course = it }, enabled = !state.busy && !state.coursesLoading && (project == null || project.ownerUid == uid), validation = courseError)
+        else if (!state.coursesLoading && state.coursesError == null) Text(strings.getString(R.string.editor_no_courses_optional),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.coursesLoading) Text(strings.getString(R.string.editor_courses_loading), style = MaterialTheme.typography.bodySmall)
         state.coursesError?.let { Text(strings.getString(it), style = MaterialTheme.typography.bodySmall); TextButton(onClick = retryCourses, enabled = !state.busy) { Text(strings.getString(R.string.editor_courses_retry)) } }
-        DeadlineField(due, { due = it }, !state.busy)
+        }
     }
 }
 

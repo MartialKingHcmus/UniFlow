@@ -443,4 +443,26 @@
     <string name="p1_file_status_failed">Chưa hoàn tất</string>
     <string name="p1_file_status_pending">Đang chờ tải lên</string>
     <string name="p1_file_in_use">Tệp đang được tham chiếu. Gỡ liên kết tài nguyên trước; tệp đã nộp được giữ để bảo toàn lịch sử.</string>
+    <string name="project_more">Thêm</string>
+    <string name="project_more_details">Thêm mô tả, môn học</string>
+    <string name="project_less_details">Thu gọn tùy chọn</string>
+    <string name="editor_project_optional_hint">Chỉ cần tên dự án. Hạn nộp và môn học là tùy chọn.</string>
+    <string name="editor_course_optional">Môn học (tùy chọn)</string>
+    <string name="editor_no_courses_optional">Chưa có môn học. Bạn vẫn có thể tạo dự án độc lập.</string>
+    <string name="project_files_tab">Tệp</string>
+    <string name="project_links_tab">Liên kết</string>
+    <string name="project_checklist_tab">Checklist</string>
+    <string name="project_links_empty">Chưa có liên kết tài liệu hoặc mã nguồn.</string>
+    <string name="project_add_link">Thêm liên kết</string>
+    <string name="project_add_deliverable">Thêm mục bàn giao</string>
+    <string name="p1_file_policy_short">PDF, Office, ảnh, ZIP, TXT · nhỏ hơn 20 MiB</string>
+    <string name="p1_file_empty_list">Chưa có tệp. Thêm tài liệu để chia sẻ với nhóm.</string>
+    <string name="p1_file_download_named">Lưu %1$s về máy</string>
+    <string name="p1_file_actions">Thao tác với %1$s</string>
+    <string name="p1_file_invalid_name">Tên tệp không hợp lệ. Dùng tên không quá 160 ký tự và chọn lại.</string>
+    <string name="p1_file_unsupported">Định dạng chưa hỗ trợ. Chọn PDF, ảnh, TXT, ZIP hoặc Office (DOCX, XLSX, PPTX).</string>
+    <string name="p1_file_empty">Tệp rỗng. Chọn tệp có nội dung.</string>
+    <string name="p1_file_too_large">Tệp phải nhỏ hơn 20 MiB. Hãy chọn tệp nhỏ hơn.</string>
+    <string name="p1_file_permission">Bạn không có quyền thao tác với tệp này. Kiểm tra vai trò trong dự án.</string>
+    <string name="p1_file_unreadable">Không đọc được tệp. Chọn lại tệp và cho phép ứng dụng truy cập.</string>
 </resources>

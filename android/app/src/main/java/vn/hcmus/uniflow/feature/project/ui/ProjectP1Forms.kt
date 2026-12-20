@@ -30,7 +30,7 @@ internal fun P1Field(label: String, value: String, change: (String) -> Unit, ena
     OutlinedTextField(value, { if (it.length <= max) { rejected = false; change(it) } else rejected = true }, enabled = enabled,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = !multiline,
-        minLines = if (multiline) 3 else 1, maxLines = if (multiline) 6 else 1, isError = rejected || (!valid && value.isNotEmpty()),
+        minLines = if (multiline) 2 else 1, maxLines = if (multiline) 6 else 1, isError = rejected || (!valid && value.isNotEmpty()),
         colors = frostedOutlinedFieldColors(),
         supportingText = if (rejected || (!valid && value.isNotEmpty()) || value.length > max * 0.9) {
             { Text(if (rejected) s(R.string.editor_paste_rejected) else if (!valid && value.isNotEmpty()) s(R.string.p1_invalid) else "${value.length}/$max") }
@@ -52,7 +52,7 @@ internal fun P1Choice(label: String, value: String?, options: List<Pair<String?,
 @Composable
 internal fun P1Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     GlassCard(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(title, style = MaterialTheme.typography.titleMedium)
         content()
     }
 }

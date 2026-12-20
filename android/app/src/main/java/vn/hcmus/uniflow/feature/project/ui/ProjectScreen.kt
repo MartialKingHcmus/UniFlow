@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -72,6 +73,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     BackHandler(state.selected != null && !state.busy) { vm.select(null) }
     LaunchedEffect(editor) { if (editor != null) vm.clearError() }
+    LaunchedEffect(state.notice, state.inviteCode, state.busy) {
+        if (state.notice != null && state.inviteCode == null && !state.busy) {
+            delay(3500); vm.clearNotice()
+        }
+    }
     val workspace = state.workspace
     val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
     val manager = role in listOf("OWNER", "LEADER")
@@ -127,23 +133,36 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { vm.select(null) }, enabled = !state.busy, contentPadding = PaddingValues(vertical = 4.dp), modifier = Modifier.weight(1f)) {
-                    Icon(UniFlowIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_all))
-                    Spacer(Modifier.weight(1f))
+                IconButton(onClick = { vm.select(null) }, enabled = !state.busy) {
+                    Icon(UniFlowIcons.Back, strings.getString(R.string.project_all), Modifier.size(20.dp))
                 }
-                if (frostedAppearance) UserAvatarButton(openSettings)
+                Text(workspace?.project?.title ?: strings.getString(R.string.project_title), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(40.dp))
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.notice?.let { message ->
-            Card {
-                Column(Modifier.padding(12.dp)) {
-                    Text(strings.getString(message))
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(strings.getString(message), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        IconButton(onClick = vm::clearNotice) { Icon(UniFlowIcons.Close, strings.getString(R.string.common_close), Modifier.size(18.dp)) }
+                    }
                     state.inviteCode?.let { code ->
                         Text(strings.getString(R.string.project_invite_code, code), style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) { Text(strings.getString(R.string.project_copy_code)) }
                     }
-                    TextButton(onClick = vm::clearNotice) { Text(strings.getString(R.string.common_close)) }
+                }
+            }
+        }
+        if (editor == null && confirmation == null) state.error?.let { error ->
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(strings.getString(error), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer)
+                    if (state.workspace == null) TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) }
+                    IconButton(onClick = vm::clearError) { Icon(UniFlowIcons.Close, strings.getString(R.string.common_close), Modifier.size(18.dp)) }
                 }
             }
         }
@@ -175,18 +194,13 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 Spacer(Modifier.height(AppSpacing.medium))
             }
         } else if (workspace != null) {
-            AppPageTitle(workspace.project.title, maxLines = 2)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "members" to R.string.project_members, "milestones" to R.string.project_milestones,
-                    "planning" to R.string.p1_planning, "meetings" to R.string.p1_meetings, "delivery" to R.string.p1_delivery, "insights" to R.string.p1_insights).forEach { (key, label) ->
-                    AppTabItem(strings.getString(label), tab == key, { tab = key })
-                }
-            }
+            ProjectWorkspaceTabs(tab) { tab = it }
             AppTabContent(tab, Modifier.weight(1f)) { selectedTab ->
             Column(Modifier.fillMaxSize().verticalScroll(sectionScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 sectionState.SaveableStateProvider(selectedTab) {
                 when (selectedTab) {
-                    "planning", "meetings", "delivery", "insights" -> {
+                    "delivery" -> DeliveryPanel(vm, state, workspace, manager)
+                    "planning", "meetings", "insights" -> {
                         if (state.p1Loading) CircularProgressIndicator()
                         else if (state.p1Error != null) {
                             Text(strings.getString(state.p1Error!!), color = MaterialTheme.colorScheme.error)
@@ -194,14 +208,13 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         } else when (selectedTab) {
                             "planning" -> PlannerPanel(vm, state, workspace, manager)
                             "meetings" -> MeetingsPanel(vm, state, workspace, manager)
-                            "delivery" -> DeliveryPanel(vm, state, workspace, manager)
                             "insights" -> InsightsPanel(vm, state, workspace, now)
                         }
                     }
                     "overview" -> {
                         val summary = progress(workspace.tasks, now)
                         ProjectProgressCard(summary, workspace.tasks)
-                        Text(strings.getString(R.string.project_tools), style = MaterialTheme.typography.titleLarge)
+                        Text(strings.getString(R.string.project_tools), style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             ToolShortcut(strings.getString(if (manager) R.string.p1_planning else R.string.project_board), UniFlowIcons.Project, Modifier.weight(1f).testTag("project-tool-planning")) { tab = if (manager) "planning" else "board" }
                             ToolShortcut(strings.getString(R.string.p1_meetings), UniFlowIcons.Calendar, Modifier.weight(1f).testTag("project-tool-meetings")) { tab = "meetings" }

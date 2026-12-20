@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.*
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.model.*
+import vn.hcmus.uniflow.feature.project.domain.ProjectFileInputValidation
+import vn.hcmus.uniflow.feature.project.domain.ProjectFileInputException
+import vn.hcmus.uniflow.feature.project.domain.ProjectFileInputIssue
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -20,7 +23,8 @@ data class ProjectFilesState(val documents: List<ProjectDocument> = emptyList(),
     val error: Int? = null, val message: Int? = null, val canRetry: Boolean = false)
 
 class ProjectFilesViewModel(application: Application, private val uid: String,
-    private val repository: ProjectFileRepository) : AndroidViewModel(application) {
+    private val repository: ProjectFileRepository,
+    private val sessionUid: () -> String? = { FirebaseServices.authRepository.currentUid() }) : AndroidViewModel(application) {
     private val mutable = MutableStateFlow(ProjectFilesState())
     val state = mutable.asStateFlow()
     private var transfer: Job? = null
@@ -35,7 +39,7 @@ class ProjectFilesViewModel(application: Application, private val uid: String,
         mutable.update { it.copy(busy = true, error = null, message = null, bytes = 0, total = 0, canRetry = false) }
         transfer = viewModelScope.launch {
             try {
-                check(FirebaseServices.authRepository.currentUid() == uid)
+                check(sessionUid() == uid)
                 val input = capture(uri, documentId)
                 cached?.file?.delete(); cached = input
                 send(input)
@@ -92,15 +96,7 @@ class ProjectFilesViewModel(application: Application, private val uid: String,
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: error("Filename unavailable")
-        require(name.length in 1..160 && name.lastIndexOf('.') > 0 && name == name.trim() && !name.any { it == '/' || it == '\\' || it.code < 32 || it.code == 127 })
-        val mime = when (name.substringAfterLast('.', "").lowercase()) {
-            "pdf" -> "application/pdf"; "txt" -> "text/plain"; "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"
-            "webp" -> "image/webp"; "zip" -> "application/zip"
-            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-            else -> throw IllegalArgumentException("Unsupported file")
-        }
+        val mime = ProjectFileInputValidation.mimeType(name)
         val namespace = MessageDigest.getInstance("SHA-256").digest(uid.toByteArray()).joinToString("") { "%02x".format(it) }
         val directory = File(context.cacheDir, "project-upload-$namespace").apply { mkdirs() }
         directory.listFiles()?.filter { it.name.startsWith("upload-") && it.lastModified() < System.currentTimeMillis() - 86400000L }
@@ -113,16 +109,25 @@ class ProjectFilesViewModel(application: Application, private val uid: String,
                 while (true) {
                     currentCoroutineContext().ensureActive()
                     val count = input.read(buffer); if (count < 0) break
-                    size += count; require(size < MAX_PROJECT_FILE_BYTES)
+                    size += count; ProjectFileInputValidation.size(size, complete = false)
                     hash.update(buffer, 0, count); output.write(buffer, 0, count)
                 }
             } }
-            require(size > 0)
+            ProjectFileInputValidation.size(size)
             ProjectFileInput(documentId, file, name, mime, size, hash.digest().joinToString("") { "%02x".format(it) })
         } catch (error: Exception) { file.delete(); throw error }
     }
     private fun message(error: Exception): Int {
+        if (error is ProjectFileInputException) return when (error.issue) {
+            ProjectFileInputIssue.NAME -> R.string.p1_file_invalid_name
+            ProjectFileInputIssue.TYPE -> R.string.p1_file_unsupported
+            ProjectFileInputIssue.EMPTY -> R.string.p1_file_empty
+            ProjectFileInputIssue.TOO_LARGE -> R.string.p1_file_too_large
+        }
         val code = (error as? FirebaseFunctionsException)?.code ?: (error as? vn.hcmus.uniflow.core.firebase.ProjectTransferException)?.code
+        if (code == FirebaseFunctionsException.Code.PERMISSION_DENIED) return R.string.p1_file_permission
+        if (code == FirebaseFunctionsException.Code.UNAUTHENTICATED) return R.string.message_auth_expired
+        if (error is java.io.FileNotFoundException || error is SecurityException) return R.string.p1_file_unreadable
         return if (code == FirebaseFunctionsException.Code.FAILED_PRECONDITION) R.string.p1_file_in_use else if (error is IllegalArgumentException ||
         (code == FirebaseFunctionsException.Code.INVALID_ARGUMENT))
         R.string.p1_file_invalid else R.string.p1_file_failed
