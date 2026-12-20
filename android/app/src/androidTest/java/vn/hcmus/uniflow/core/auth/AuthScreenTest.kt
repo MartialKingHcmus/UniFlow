@@ -4,14 +4,19 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 
-/** Isolated UI contract tests: no Google account chooser or Firebase requests. */
+/** UI contracts plus an opt-in sandbox sign-in on the Cloud mock build. */
 @RunWith(AndroidJUnit4::class)
 class AuthScreenTest {
     @get:Rule val compose = createComposeRule()
@@ -31,7 +36,7 @@ class AuthScreenTest {
     }
     @Test fun missingOAuthConfigDisablesGoogleButAllowsEmail() {
         val auth = FakeAuth()
-        compose.setContent { UniFlowTheme { AuthScreen(auth, false) } }
+        compose.setContent { UniFlowTheme { AuthScreen(auth, false, demoPassword = "") } }
         compose.onNodeWithTag("auth-google").assertIsNotEnabled()
         compose.onNodeWithTag("auth-demo-owner").assertDoesNotExist()
         compose.onNodeWithTag("auth-email").performTextInput("nam@example.test")
@@ -64,5 +69,33 @@ class AuthScreenTest {
             compose.runOnIdle { assertEquals("p1-$role@example.test" to "12345678", auth.credentials) }
         }
         compose.runOnIdle { assertEquals(roles.size, auth.emailCalls) }
+    }
+    @Test fun cloudTestButtonUsesTheConfiguredSandboxAccount() {
+        val auth = FakeAuth()
+        compose.setContent { UniFlowTheme { AuthScreen(auth, false, demoPassword = "sandbox-fixture", googleSignIn = { "google" }) } }
+        compose.onNodeWithTag("auth-google").assertIsEnabled()
+        compose.onNodeWithTag("auth-demo-owner").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals("p1-owner@example.test" to "sandbox-fixture", auth.credentials)
+            assertNull(auth.token)
+        }
+    }
+    @Test fun sandboxOwnerButtonSignsInToFirebase() {
+        assumeTrue(BuildConfig.CLOUD_MOCK_PASSWORD.isNotEmpty())
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val options = FirebaseApp.getInstance().options
+        assertEquals("uniflow-test-c5cb2", options.projectId)
+        // Keep the tester's regular Firebase session separate from the instrumentation run.
+        val app = FirebaseApp.initializeApp(context, options, "sandbox-auth-test")
+        val firebase = FirebaseAuth.getInstance(app)
+        firebase.signOut()
+        try {
+            compose.setContent { UniFlowTheme { AuthScreen(FirebaseAuthRepository(firebase), false) } }
+            compose.onNodeWithTag("auth-demo-owner").performScrollTo().performClick()
+            compose.waitUntil(30_000) { firebase.currentUser?.uid == "tv3-p1-mock-owner" }
+        } finally {
+            firebase.signOut()
+            app.delete()
+        }
     }
 }

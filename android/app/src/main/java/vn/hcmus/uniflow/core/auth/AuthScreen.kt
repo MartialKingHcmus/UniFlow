@@ -38,7 +38,12 @@ private val demoAccounts = listOf(
 )
 
 @Composable
-fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: (suspend () -> String)? = null) {
+fun AuthScreen(
+    repository: AuthRepository,
+    usesEmulator: Boolean,
+    demoPassword: String = if (usesEmulator) "12345678" else BuildConfig.CLOUD_MOCK_PASSWORD,
+    googleSignIn: (suspend () -> String)? = null
+) {
     val strings = LocalResources.current
     var email by rememberSaveable { mutableStateOf("") }
     // Do not put passwords or Google tokens in saved instance state.
@@ -62,7 +67,7 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
         }
         if (google && googleSignIn == null) return
         val submittedEmail = if (demoRole == null) email.trim() else "p1-$demoRole@example.test"
-        val submittedPassword = if (demoRole == null) password else "12345678"
+        val submittedPassword = if (demoRole == null) password else demoPassword
         val register = creating && demoRole == null
         busy = true; message = null; focus.clearFocus(); keyboard?.hide()
         scope.launch {
@@ -88,7 +93,7 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
         Text(if (creating) strings.getString(R.string.auth_create) else strings.getString(R.string.auth_welcome), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         if (BuildConfig.DEBUG) Text(if (usesEmulator) strings.getString(R.string.auth_local) else strings.getString(R.string.auth_cloud),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (BuildConfig.DEBUG && usesEmulator && !creating) {
+        if (BuildConfig.DEBUG && demoPassword.isNotEmpty() && !creating) {
             Text(strings.getString(R.string.auth_test_accounts), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 demoAccounts.forEach { (role, label) ->

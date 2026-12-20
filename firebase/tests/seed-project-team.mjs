@@ -1,10 +1,21 @@
-// Synthetic fixture for the local Firebase demo project only.
-import { randomUUID } from 'node:crypto';
+// Synthetic fixture for local Firebase or the explicitly selected TV3 sandbox.
+import { randomBytes, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
-const project = 'demo-uniflow';
-const authBase = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-const functionsBase = 'http://127.0.0.1:5001/demo-uniflow/us-central1';
-const password = '12345678';
+const hostedProject = 'uniflow-test-c5cb2';
+const args = process.argv.slice(2);
+const hosted = args.length === 3 && args[0] === '--cloud' && args[1] === '--service-account';
+if (args.length > 0 && !hosted) {
+    throw new Error('Usage: node firebase/tests/seed-project-team.mjs [--cloud --service-account /private/admin.json]');
+}
+const project = hosted ? hostedProject : 'demo-uniflow';
+const authBase = hosted ? 'https://identitytoolkit.googleapis.com/v1' : 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
+const functionsBase = hosted
+    ? 'https://qgliufjgjwnldktxftst.supabase.co/functions/v1/project-api'
+    : 'http://127.0.0.1:5001/demo-uniflow/us-central1';
 const projectId = randomUUID();
 const hour = 60 * 60 * 1000;
 const now = Date.now();
@@ -21,9 +32,60 @@ async function call(url, data, token) {
     return { response, result };
 }
 
-async function account(role) {
+async function hostedAccounts() {
+    if (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST) {
+        throw new Error('Unset emulator host variables before seeding the Cloud sandbox.');
+    }
+    const credentials = JSON.parse(await readFile(args[2], 'utf8'));
+    const android = JSON.parse(await readFile(new URL('../../android/app/google-services.json', import.meta.url), 'utf8'));
+    if (credentials.type !== 'service_account' || credentials.project_id !== hostedProject ||
+        android.project_info?.project_id !== hostedProject) {
+        throw new Error('The Admin SDK and Android configuration must both match the TV3 sandbox.');
+    }
+    const client = android.client.find(c => c.client_info?.android_client_info?.package_name === 'vn.hcmus.uniflow');
+    const apiKey = client?.api_key?.[0]?.current_key;
+    if (!apiKey) throw new Error('Android Firebase API configuration missing.');
+
+    const directory = join(homedir(), '.config', 'uniflow');
+    const passwordFile = join(directory, 'p1-cloud-mock-password');
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    try {
+        await writeFile(passwordFile, randomBytes(24).toString('hex') + '\n', { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+    }
+    const password = (await readFile(passwordFile, 'utf8')).trim();
+    if (!/^[a-f0-9]{48}$/.test(password)) throw new Error('Invalid hosted mock account password file.');
+    const require = createRequire(new URL('../../functions/package.json', import.meta.url));
+    const { cert, initializeApp } = require('firebase-admin/app');
+    const { getAuth } = require('firebase-admin/auth');
+    const auth = getAuth(initializeApp({ projectId: hostedProject, credential: cert(credentials) }));
+    return { auth, apiKey, password };
+}
+
+async function account(role, cloud) {
     const email = `p1-${role}@example.test`;
-    const data = { email, password, returnSecureToken: true };
+    const data = { email, password: cloud?.password ?? '12345678', returnSecureToken: true };
+    if (cloud) {
+        const uid = `tv3-p1-mock-${role}`;
+        try {
+            try {
+                const existing = await cloud.auth.getUser(uid);
+                if (existing.email !== email || existing.disabled) throw new Error('account-mismatch');
+            } catch (error) {
+                if (error.code !== 'auth/user-not-found') throw error;
+                await cloud.auth.createUser({ uid, email, password: cloud.password });
+            }
+        } catch (error) {
+            throw new Error(`Unable to prepare Cloud mock account ${email} (${error.code ?? 'account-mismatch'})`);
+        }
+        const { response, result } = await call(`${authBase}/accounts:signInWithPassword?key=${encodeURIComponent(cloud.apiKey)}`, data);
+        if (!response.ok || !result.idToken || result.localId !== uid) {
+            throw new Error(`Cloud mock sign-in failed for ${email} (${result.error?.message ?? response.status})`);
+        }
+        console.log(`PASS Cloud Firebase sign-in for ${role}`);
+        return result;
+    }
     let { response, result } = await call(`${authBase}/accounts:signUp?key=demo-only`, data);
     if (!response.ok && result.error?.message === 'EMAIL_EXISTS') {
         ({ response, result } = await call(`${authBase}/accounts:signInWithPassword?key=demo-only`, data));
@@ -45,14 +107,17 @@ async function command(user, action, payload = {}, { p1 = false, target = projec
 }
 const p1 = (user, action, payload) => command(user, action, payload, { p1: true });
 
-const hub = await fetch('http://127.0.0.1:4400/emulators', { redirect: 'error', signal: AbortSignal.timeout(3000) });
-const services = await hub.json();
-if (!hub.ok || !['auth', 'firestore', 'functions'].every(name => services[name])) {
-    throw new Error('Start the local demo Auth, Firestore and Functions services first.');
+if (!hosted) {
+    const hub = await fetch('http://127.0.0.1:4400/emulators', { redirect: 'error', signal: AbortSignal.timeout(3000) });
+    const services = await hub.json();
+    if (!hub.ok || !['auth', 'firestore', 'functions'].every(name => services[name])) {
+        throw new Error('Start the local demo Auth, Firestore and Functions services first.');
+    }
 }
 
+const cloud = hosted ? await hostedAccounts() : null;
 const [owner, leader, member, teammate, outsider] = await Promise.all(
-    ['owner', 'leader', 'member', 'teammate', 'outsider'].map(account)
+    ['owner', 'leader', 'member', 'teammate', 'outsider'].map(role => account(role, cloud))
 );
 const title = `[P1 demo] Nhóm UniFlow · ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(now)}`;
 await command(owner, 'createProject', { title, description: 'Dữ liệu thử vai trò, review, tiến độ và lịch họp.', deadlineAt: now + 168 * hour });
@@ -104,5 +169,7 @@ await p1(leader, 'saveResource', { version: 0, title: 'Tài liệu demo', url: '
 await command(outsider, 'addComment', { taskId: reviewTask, body: 'Must be denied' }, { p1: true, expected: 'PERMISSION_DENIED' });
 
 console.log(`Created ${title} (${project}/${projectId})`);
-console.log('Use p1-owner, p1-leader, p1-member, p1-teammate and p1-outsider @example.test with the local demo password 12345678.');
+console.log(hosted
+    ? 'Build the Cloud sandbox debug app with -PenableCloudMockAccounts=true to expose the role buttons.'
+    : 'Use p1-owner, p1-leader, p1-member, p1-teammate and p1-outsider @example.test with the local demo password 12345678.');
 console.log('Try pending/approved reviews, missing role, blocked/overdue/unassigned work, workloads, meeting votes, CSV, and delivery checklist.');

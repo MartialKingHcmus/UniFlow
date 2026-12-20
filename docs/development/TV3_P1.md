@@ -289,6 +289,25 @@ members, and a fifth account that stays outside the room.
 | `p1-teammate@example.test` | Approved submission and unknown availability |
 | `p1-outsider@example.test` | Project access denied |
 
+### Cloud team scenarios
+
+The same five roles are available in the private Firebase test project
+`uniflow-test-c5cb2` with the FinalTermUniFlow Supabase Project backend. This
+fixture uses Firebase Email/Password accounts and creates a separate
+`[P1 demo]` project for each seed run. Mock accounts are reusable across runs.
+
+```sh
+node firebase/tests/seed-project-team.mjs --cloud --service-account /private/admin.json
+cd android
+bash ./gradlew :app:assembleDebug -PfirebaseEnvironment=cloud -PprojectBackend=supabase -PenableCloudMockAccounts=true
+```
+
+The seed stores a random sandbox-only password in
+`~/.config/uniflow/p1-cloud-mock-password`. The opt-in debug APK includes that
+password to support the five shortcuts, so share it only with sandbox testers.
+The standard Cloud build and release builds omit the shortcuts and credentials.
+The Cloud test app can sign in over Wi-Fi or mobile data. Google Sign-In remains available.
+
 The password for these local accounts is `12345678`. The fixture also populates a
 milestone, checklist and resource link. To exercise assignment alerts, enable
 them for a member, let the first background check record the current tasks, then

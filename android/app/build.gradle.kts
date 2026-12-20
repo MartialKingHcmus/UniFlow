@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesTask
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -34,6 +35,22 @@ val cloudServicesFile = layout.projectDirectory.file("google-services.json").asF
 if (firebaseEnvironment == "cloud") {
     require(cloudServicesFile.isFile) { "Cloud debug requires android/app/google-services.json from your Firebase project" }
 }
+val cloudMockPassword = if (providers.gradleProperty("enableCloudMockAccounts").orNull == "true") {
+    require(firebaseEnvironment == "cloud" && projectBackend == "supabase" &&
+        supabaseUrl == "https://qgliufjgjwnldktxftst.supabase.co") {
+        "Cloud mock accounts require the TV3 Firebase and Supabase sandbox"
+    }
+    val firebaseConfig = JsonSlurper().parse(cloudServicesFile) as Map<*, *>
+    val projectInfo = firebaseConfig["project_info"] as? Map<*, *>
+    require(projectInfo?.get("project_id") == "uniflow-test-c5cb2") {
+        "Cloud mock accounts require the TV3 Firebase sandbox"
+    }
+    val passwordFile = File(System.getProperty("user.home"), ".config/uniflow/p1-cloud-mock-password")
+    require(passwordFile.isFile) { "Seed the hosted P1 mock team before enabling cloud mock accounts" }
+    passwordFile.readText().trim().also { password ->
+        require(password.matches(Regex("[A-Fa-f0-9]{48}"))) { "Invalid P1 mock account password file" }
+    }
+} else ""
 
 android {
     namespace = "vn.hcmus.uniflow"
@@ -59,6 +76,7 @@ android {
         buildConfigField("boolean", "USE_SUPABASE_PROJECT_BACKEND", (projectBackend == "supabase").toString())
         buildConfigField("String", "SUPABASE_URL", "\"${if (projectBackend == "supabase") supabaseUrl else ""}\"")
         buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
+        buildConfigField("String", "CLOUD_MOCK_PASSWORD", "\"\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -70,6 +88,7 @@ android {
                 manifestPlaceholders["appLabel"] = "UniFlow Local"
             }
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", (firebaseEnvironment == "emulator").toString())
+            buildConfigField("String", "CLOUD_MOCK_PASSWORD", "\"$cloudMockPassword\"")
         }
         release {
             optimization {
