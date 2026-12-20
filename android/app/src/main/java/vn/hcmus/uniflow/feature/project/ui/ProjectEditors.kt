@@ -66,8 +66,8 @@ private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Bo
                     state.error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = tryDismiss, enabled = !state.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(strings.getString(R.string.common_cancel)) }
-                        Button(shape = RoundedCornerShape(8.dp), onClick = { focus.clearFocus(); keyboard?.hide(); save() }, enabled = valid && !state.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("form-save")) {
+                        OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = tryDismiss, enabled = !state.busy, contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f)) { Text(strings.getString(R.string.common_cancel)) }
+                        Button(shape = RoundedCornerShape(8.dp), onClick = { focus.clearFocus(); keyboard?.hide(); save() }, enabled = valid && !state.busy, contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f).testTag("form-save")) {
                             if (state.busy) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
                             Text(if (state.busy) strings.getString(R.string.editor_sending) else saveLabel)
                         }
@@ -115,24 +115,9 @@ private fun Field(label: String, value: String, change: (String) -> Unit, tag: S
 @Composable
 private fun Choice(label: String, value: String?, options: List<Pair<String?, String>>, change: (String?) -> Unit,
     enabled: Boolean = true, validation: String? = null) {
-    val strings = LocalResources.current
-    val darkFrosted = frostedAppearance && MaterialTheme.colorScheme.background.luminance() < 0.3f
-    var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Box {
-            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (darkFrosted) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)) {
-                Text(options.firstOrNull { it.first == value }?.second ?: strings.getString(R.string.editor_choice_gone))
-            }
-            DropdownMenu(
-                expanded = expanded && enabled,
-                onDismissRequest = { expanded = false },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                options.forEach { (id, name) -> DropdownMenuItem(text = { Text(name) }, onClick = { change(id); expanded = false }) }
-            }
-        }
+    Column {
+        ProjectChoice(label, value, options, LocalResources.current.getString(R.string.editor_choice_gone),
+            enabled, fullWidth = true, change = change)
         validation?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     }
 }
@@ -153,12 +138,12 @@ internal fun DeadlineField(value: String, change: (String) -> Unit, enabled: Boo
     val initial = Calendar.getInstance().apply { timeInMillis = existing ?: now.timeInMillis }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { showDate = true }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("deadline-picker"),
+            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { showDate = true }, enabled = enabled, contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f).testTag("deadline-picker"),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = if (darkFrosted) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)) {
                 Icon(UniFlowIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                 Text(if (existing == null) strings.getString(R.string.editor_choose_deadline) else dates.dateTime(existing))
             }
-            if (value.isNotBlank()) TextButton(onClick = { change(""); pickerError = false }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(strings.getString(R.string.editor_clear_deadline)) }
+            if (value.isNotBlank()) TextButton(onClick = { change(""); pickerError = false }, enabled = enabled, contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.editor_clear_deadline)) }
         }
         if (existing != null) Text(strings.getString(R.string.editor_timezone, TimeZone.getDefault().getDisplayName(false, TimeZone.SHORT, LocalConfiguration.current.locales[0])),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

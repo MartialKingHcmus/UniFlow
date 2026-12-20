@@ -77,8 +77,7 @@ internal fun DeliveryPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("files" to R.string.project_files_tab, "links" to R.string.project_links_tab,
             "checklist" to R.string.project_checklist_tab).forEach { (key, label) ->
-            FilterChip(selected = section == key, onClick = { section = key },
-                label = { Text(s(label)) }, modifier = Modifier.heightIn(min = 48.dp))
+            ProjectFilter(s(label), section == key, { section = key })
         }
     }
     sections.SaveableStateProvider(section) {
@@ -120,7 +119,11 @@ private fun ResourcesPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
                 TextButton(enabled = enabled, onClick = { deleteResource = resource }) { Text(s(R.string.common_delete)) }
             }
         }
-        if (manager && !form) FilledTonalButton(onClick = { form = true }, enabled = enabled) { Text(s(R.string.project_add_link)) }
+        if (manager && !form) FilledTonalButton(onClick = { form = true }, enabled = enabled, contentPadding = ProjectButtonPadding) {
+            Icon(vn.hcmus.uniflow.core.designsystem.UniFlowIcons.Plus, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(s(R.string.project_add_link))
+        }
         if (manager && form) {
             HorizontalDivider()
             P1Field(s(R.string.p1_resource_title), title, { title = it }, enabled, ProjectInput.titleError(title) == null)
@@ -166,7 +169,11 @@ private fun FinalChecklist(vm: ProjectViewModel, state: ProjectState, w: Workspa
                 TextButton(enabled = enabled, onClick = { deleting = item }) { Text(s(R.string.common_delete)) }
             }
         }
-        if (manager && !form) FilledTonalButton(onClick = { form = true }, enabled = enabled) { Text(s(R.string.project_add_deliverable)) }
+        if (manager && !form) FilledTonalButton(onClick = { form = true }, enabled = enabled, contentPadding = ProjectButtonPadding) {
+            Icon(vn.hcmus.uniflow.core.designsystem.UniFlowIcons.Plus, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(s(R.string.project_add_deliverable))
+        }
         if (manager && form) {
             HorizontalDivider()
             P1Field(s(R.string.p1_requirement), title, { title = it }, enabled, ProjectInput.titleError(title) == null)

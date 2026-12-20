@@ -54,7 +54,7 @@ internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean)
             if (manager) FilledTonalButton(enabled = !state.busy, onClick = { retryId = null; picker.launch(arrayOf("application/pdf", "text/plain", "image/png", "image/jpeg", "image/webp", "application/zip",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "application/vnd.openxmlformats-officedocument.presentationml.presentation")) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("project-file-upload"), contentPadding = PaddingValues(horizontal = 12.dp)) {
+                modifier = Modifier.testTag("project-file-upload"), contentPadding = ProjectButtonPadding) {
                 Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(s(R.string.p1_file_upload))
             }
         }
@@ -116,11 +116,10 @@ private fun ProjectFileRow(document: ProjectDocument, uid: String, manager: Bool
             IconButton(onClick = { expanded = true }, enabled = !busy) {
                 Icon(UniFlowIcons.More, s(R.string.p1_file_actions, document.fileName), Modifier.size(20.dp))
             }
-            DropdownMenu(expanded, { expanded = false }) {
+            ProjectMenu(expanded, { expanded = false }) {
                 if (document.uploadedByUid == uid && document.status in listOf("PENDING", "FAILED"))
-                    DropdownMenuItem(text = { Text(s(R.string.p1_file_retry_select)) }, onClick = { expanded = false; retry() }, enabled = !busy)
-                DropdownMenuItem(text = { Text(s(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
-                    onClick = { expanded = false; delete() }, enabled = !busy)
+                    ProjectMenuItem(s(R.string.p1_file_retry_select), { expanded = false; retry() }, enabled = !busy)
+                ProjectMenuItem(s(R.string.common_delete), { expanded = false; delete() }, enabled = !busy, destructive = true)
             }
         }
     }

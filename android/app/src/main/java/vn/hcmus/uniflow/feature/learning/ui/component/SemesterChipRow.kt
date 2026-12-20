@@ -1,11 +1,11 @@
 package vn.hcmus.uniflow.feature.learning.ui.component
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -31,7 +31,7 @@ fun SemesterChipRow(
             key = { it.semesterId },
         ) { semester ->
             val isSelected = semester.semesterId == selectedSemesterId
-            FilterChip(
+            CompactFilterChip(
                 selected = isSelected,
                 onClick = { onSelectSemester(semester.semesterId) },
                 label = { Text(text = semester.name) },

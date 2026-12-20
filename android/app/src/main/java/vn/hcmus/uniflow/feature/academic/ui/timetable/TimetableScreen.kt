@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.academic.ui.timetable
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +18,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -273,17 +273,17 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
+            CompactFilterChip(
                 selected = viewMode == TimetableViewMode.ALL,
                 onClick = { viewModeName = TimetableViewMode.ALL.name },
                 label = { Text("Tất cả") },
             )
-            FilterChip(
+            CompactFilterChip(
                 selected = viewMode == TimetableViewMode.WEEK,
                 onClick = { viewModeName = TimetableViewMode.WEEK.name },
                 label = { Text("Theo tuần") },
             )
-            FilterChip(
+            CompactFilterChip(
                 selected = viewMode == TimetableViewMode.DAY,
                 onClick = {
                     dateInput = anchorDate
@@ -372,7 +372,7 @@ private fun TimetableContent(state: TimetableUiState.Ready, viewModel: Timetable
                         weekDays.forEachIndexed { index, day ->
                             val count = display.dayScheduleCount(day)
                             val suffix = if (count > 0) " ($count)" else ""
-                            FilterChip(
+                            CompactFilterChip(
                                 selected = day == anchorDate,
                                 onClick = {
                                     anchorDate = day

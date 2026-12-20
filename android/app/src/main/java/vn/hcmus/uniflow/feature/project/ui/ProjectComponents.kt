@@ -145,10 +145,8 @@ internal fun ProjectTaskBoard(tasks: List<ProjectTask>, members: List<Member>, n
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TaskStatus.entries.forEach { status ->
-                        FilterChip(selected = selected == status.name, onClick = { selected = status.name }, shape = RoundedCornerShape(50),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
-                            label = { Text("${status.uiLabel()} ${tasks.count { it.status == status }}") }, modifier = Modifier.heightIn(min = 48.dp))
+                        ProjectFilter("${status.uiLabel()} ${tasks.count { it.status == status }}",
+                            selected == status.name, { selected = status.name })
                     }
                 }
                 TaskColumn(TaskStatus.valueOf(selected), tasks, members, now, dateText, Modifier.fillMaxWidth(), openTask)

@@ -11,8 +11,9 @@ shared. See [setup, deployment and limitations](TV3_SUPABASE.md). The private
 Supabase bucket and Edge function are deployed; **50 hosted checks** pass against
 real Firebase Auth/Firestore and Supabase Storage. The approved private Firebase
 test database is configured, billing remains disabled, and the real-URL APK is
-installed/opened on RMX5062. Google login and phone file-flow acceptance remain
-pending user confirmation. The Android callable Int64 fix and compact Project
+installed/opened on RMX5062. On 2026-12-21, Nam reported that the previously
+failing phone flow worked after the fix. Full multi-account, retry and picker
+acceptance remains pending. The Android callable Int64 fix and compact Project
 layout are documented in [the deployment/acceptance record](TV3_SUPABASE.md).
 
 ## Coverage and remaining integration
@@ -24,12 +25,12 @@ layout are documented in [the deployment/acceptance record](TV3_SUPABASE.md).
 | F3.06 | Declared skill/capacity suggestions minus open work and other draft assignments; explicit selection | Shared self-report convention review |
 | F3.10 | Opt-in free intervals, unknown handling, ranked slots/counts, manual poll/votes, confirmed project meeting and validated Meet link | TV1 availability/calendar and notification integration |
 | F3.11 | Task comments; AI or manual minutes; versioned Owner/Leader publication, member reads | Device acceptance; P2 Meet/audio import excluded |
-| F3.12 | Versioned HTTPS resources; project file panel with upload/progress/cancel/retry/private download/delete; additive ProjectFileRepository; Firebase-local adapter and hosted Supabase file smoke verified | Google/phone acceptance; TV2/TV1 contract review; file selector in resources |
+| F3.12 | Versioned HTTPS resources; project file panel with upload/progress/cancel/retry/private download/delete; additive ProjectFileRepository; Firebase-local adapter and hosted Supabase file smoke verified | File selector in resources; TV2/TV1 contract review; full device permission and retry coverage |
 | F3.13 | Link submission by assignee, another leader approves/requests changes; versions and history; server accepts authorized READY file references | File selection UI and device acceptance |
 | F3.15 | Open task/estimated-hour workload, declared capacity, no contribution ranking | Device acceptance |
 | F3.16 | Explainable overdue, blocked, unassigned, near-due milestone and capacity warnings | No AI prediction |
-| F3.17 | Snapshot CSV, UTC timestamps, quoting/formula neutralization, Android document picker | Device export acceptance; PDF remains P2 |
-| F3.18 | Requirements, task/resource links, exact required filename check, explicit external-submission confirmation | No portal submission or receipt verification |
+| F3.17 | Snapshot CSV, UTC timestamps, quoting/formula neutralization, Android document picker | Report date range specified in the TV3 feature list; device export acceptance. PDF is P2 |
+| F3.18 | Requirements, task/resource links, exact comparison of entered filenames, explicit external-submission confirmation | Verify workflow against actual file references and uploader filenames |
 
 Do not mark all P1 DONE/Cloud verified. In particular, files and shared
 calendar/notifications are integration work, not hidden mock implementations.

@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.opportunity
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import vn.hcmus.uniflow.core.designsystem.AppCard
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -92,14 +92,14 @@ fun OpportunityHubScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
-                            FilterChip(
+                            CompactFilterChip(
                                 selected = current.savedOnly,
                                 onClick = viewModel::toggleSavedOnly,
                                 label = { Text("Đã lưu (${current.savedIds.size})") }
                             )
                         }
                         items(OpportunityCategory.entries) { cat ->
-                            FilterChip(
+                            CompactFilterChip(
                                 selected = current.selectedCategory == cat,
                                 onClick = { viewModel.selectCategory(cat) },
                                 label = { Text(cat.name) }

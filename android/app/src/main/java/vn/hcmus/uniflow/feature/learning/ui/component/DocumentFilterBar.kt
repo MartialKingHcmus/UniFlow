@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.learning.ui.component
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -48,7 +48,7 @@ fun DocumentFilterBar(
                 items = DocumentFilter.entries,
                 key = { it.name },
             ) { filter ->
-                FilterChip(
+                CompactFilterChip(
                     selected = filter == selectedFilter,
                     onClick = { onSelectFilter(filter) },
                     label = { Text(text = filter.label) },

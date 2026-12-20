@@ -51,7 +51,6 @@ import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.designsystem.LocalUserEmail
 import vn.hcmus.uniflow.core.designsystem.LocalUserPhotoUrl
-import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
 import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.settings.*
@@ -136,9 +135,8 @@ class MainActivity : AppCompatActivity() {
                     Box(Modifier.fillMaxSize()) {
                         if (appReady && minimumSplashElapsed) {
                             Column(Modifier.fillMaxSize().then(if (current == null) Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing) else Modifier)) {
-                                if (current == null) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    UserAvatarButton(onClick = { settingsOpen = true })
+                                if (current == null) Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+                                    UniFlowWordmark(dark)
                                 }
                                 when (val currentState = sessionState) {
                                     SessionState.Bootstrapping -> Unit
@@ -252,7 +250,14 @@ private fun UniFlowLoadingSplash(dark: Boolean) {
             visible = true,
             enter = fadeIn(tween(420)) + scaleIn(initialScale = 0.9f, animationSpec = tween(520))
         ) {
-            Text(
+            UniFlowWordmark(dark)
+        }
+    }
+}
+
+@Composable
+private fun UniFlowWordmark(dark: Boolean) {
+    Text(
                 text = "UniFlow",
                 style = TextStyle(
                     fontFamily = FontFamily(Font(R.font.dancing_script, FontWeight.Normal)),
@@ -264,9 +269,7 @@ private fun UniFlowLoadingSplash(dark: Boolean) {
                         else listOf(Color(0xFFEC5790), Color(0xFF9758D3), Color(0xFF377DD7))
                     )
                 )
-            )
-        }
-    }
+    )
 }
 
 private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->

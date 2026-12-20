@@ -114,13 +114,13 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
             )
         )
         Surface(Modifier.fillMaxWidth()
-            .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small)
+            .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall)
             .then(if (darkFrosted) Modifier.background(dockGlow, dockShape) else Modifier),
             color = if (darkFrosted) Color.Transparent else if (referenceShell) Color(0xFF171E21) else Color(0xFF192020),
             shape = dockShape) {
             Row(Modifier.fillMaxWidth().selectableGroup()
                 .then(if (referenceShell) Modifier.windowInsetsPadding(AppWindowInsets.dock) else Modifier)
-                .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small), verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 tabs.forEach { (route, label, icon) ->
                     val selected = currentRoute == route || currentRoute?.startsWith("$route/") == true
@@ -140,9 +140,9 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
                                 launchSingleTop = true
                                 restoreState = true
                             }
-                        }).padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        }).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
-                            Icon(icon, contentDescription = if (showLabel) null else label, modifier = Modifier.size(23.dp),
+                            Icon(icon, contentDescription = if (showLabel) null else label, modifier = Modifier.size(20.dp),
                                 tint = if (selected) Color(0xFF21151D) else Color(0xFFF4F5F1))
                             if (showLabel) {
                                 Spacer(Modifier.width(6.dp))

@@ -41,7 +41,6 @@ import vn.hcmus.uniflow.core.settings.*
 import vn.hcmus.uniflow.core.designsystem.frostedAppearance
 import vn.hcmus.uniflow.core.designsystem.AppSpacing
 import vn.hcmus.uniflow.core.designsystem.AppTabContent
-import vn.hcmus.uniflow.core.designsystem.AppTabItem
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.motionMillis
 import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
@@ -54,6 +53,7 @@ fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {}) {
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     val strings = LocalResources.current
     val layout = LocalUserSettings.current
@@ -171,10 +171,10 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             Text(strings.getString(R.string.project_loading))
         } else if (state.selected == null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(shape = RoundedCornerShape(50), onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                Button(shape = RoundedCornerShape(50), onClick = { editor = "newProject" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = ProjectButtonPadding) {
                     Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_create))
                 }
-                OutlinedButton(shape = RoundedCornerShape(50), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text(strings.getString(R.string.project_join)) }
+                OutlinedButton(shape = RoundedCornerShape(50), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.project_join)) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
@@ -237,10 +237,17 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         if (role == "OWNER") TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_confirm), "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete), color = MaterialTheme.colorScheme.error) }
                     }
                     "board" -> {
-                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_task)) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = !onlyMine, onClick = { onlyMine = false }, label = { Text(strings.getString(R.string.project_filter_all)) }, modifier = Modifier.heightIn(min = 48.dp))
-                            FilterChip(selected = onlyMine, onClick = { onlyMine = true }, label = { Text(strings.getString(R.string.project_filter_mine)) }, modifier = Modifier.heightIn(min = 48.dp))
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ProjectFilter(strings.getString(R.string.project_filter_all), !onlyMine, { onlyMine = false })
+                            ProjectFilter(strings.getString(R.string.project_filter_mine), onlyMine, { onlyMine = true })
+                            if (manager) FilledTonalButton(
+                                onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" },
+                                enabled = !state.busy, contentPadding = ProjectButtonPadding
+                            ) {
+                                Icon(UniFlowIcons.Plus, null, Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(strings.getString(R.string.project_add_task))
+                            }
                         }
                         if (workspace.tasks.isEmpty()) Text(strings.getString(R.string.project_empty_tasks_hint))
                         val filteredTasks = workspace.tasks.filter { !onlyMine || it.assigneeUid == vm.uid }

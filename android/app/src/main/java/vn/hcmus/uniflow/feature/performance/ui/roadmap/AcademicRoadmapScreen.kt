@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.roadmap
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import vn.hcmus.uniflow.core.designsystem.AppTopBar
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.pageContainerColor
@@ -25,7 +26,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -229,7 +229,7 @@ fun AcademicRoadmapScreen(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         KnowledgeBlock.entries.forEach { block ->
-                                            FilterChip(
+                                            CompactFilterChip(
                                                 selected = blockInput == block,
                                                 onClick = { blockInput = block },
                                                 label = { Text(block.displayName) }
@@ -272,7 +272,7 @@ fun AcademicRoadmapScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             RequiredFilter.entries.forEach { filter ->
-                                FilterChip(
+                                CompactFilterChip(
                                     selected = data.requiredFilter == filter,
                                     onClick = { viewModel.selectRequiredFilter(filter) },
                                     label = { Text(filter.label) }
@@ -288,13 +288,13 @@ fun AcademicRoadmapScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            FilterChip(
+                            CompactFilterChip(
                                 selected = data.selectedBlock == null,
                                 onClick = { viewModel.selectBlock(null) },
                                 label = { Text("Mọi khối") }
                             )
                             KnowledgeBlock.entries.forEach { block ->
-                                FilterChip(
+                                CompactFilterChip(
                                     selected = data.selectedBlock == block,
                                     onClick = { viewModel.selectBlock(block) },
                                     label = { Text(block.displayName) }

@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.portfolio
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,7 +20,6 @@ import androidx.compose.material3.Button
 import vn.hcmus.uniflow.core.designsystem.AppCard
 import vn.hcmus.uniflow.core.designsystem.AppSpacing
 import vn.hcmus.uniflow.core.designsystem.AppTabItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -356,7 +356,7 @@ private fun AddCertificateDialog(
                 OutlinedTextField(value = issuer, onValueChange = { issuer = it }, label = { Text("Đơn vị cấp *") })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AchievementType.entries.forEach { t ->
-                        FilterChip(selected = type == t, onClick = { type = t }, label = { Text(t.name) })
+                        CompactFilterChip(selected = type == t, onClick = { type = t }, label = { Text(t.name) })
                     }
                 }
                 OutlinedTextField(value = issuedDate, onValueChange = { issuedDate = it }, label = { Text("Ngày cấp * (YYYY-MM-DD)") })

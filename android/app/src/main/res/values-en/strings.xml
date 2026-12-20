@@ -465,4 +465,6 @@
     <string name="p1_file_too_large">Files must be smaller than 20 MiB. Choose a smaller file.</string>
     <string name="p1_file_permission">You do not have permission for this file. Check your project role.</string>
     <string name="p1_file_unreadable">Could not read the file. Select it again and allow access.</string>
+    <string name="settings_help_summary">Using UniFlow</string>
+    <string name="settings_help_body">Projects: create a team, invite members with a code, assign tasks and set deadlines.\n\nDelivery: keep team files and links together and review the checklist before submitting.\n\nLearning: search courses or documents by name. If data has not updated, check the connection and refresh.\n\nWhen reporting a problem, include the screen, the action and the message you saw.</string>
 </resources>

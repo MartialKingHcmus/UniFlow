@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.opportunity
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -71,7 +71,7 @@ fun OpportunityImportDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OpportunityCategory.entries.forEach { cat ->
-                        FilterChip(
+                        CompactFilterChip(
                             selected = category == cat,
                             onClick = { category = cat },
                             label = { Text(cat.name) }

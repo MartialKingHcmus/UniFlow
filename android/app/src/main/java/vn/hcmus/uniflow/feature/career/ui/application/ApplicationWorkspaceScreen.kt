@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.application
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import vn.hcmus.uniflow.core.designsystem.AppCard
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -90,14 +90,14 @@ fun ApplicationWorkspaceScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
-                            FilterChip(
+                            CompactFilterChip(
                                 selected = current.selectedStatusFilter == null,
                                 onClick = { viewModel.selectStatusFilter(null) },
                                 label = { Text("Tất cả (${current.allCount})") }
                             )
                         }
                         items(ApplicationStatus.entries) { status ->
-                            FilterChip(
+                            CompactFilterChip(
                                 selected = current.selectedStatusFilter == status,
                                 onClick = { viewModel.selectStatusFilter(status) },
                                 label = { Text(status.name) }
@@ -165,7 +165,7 @@ fun ApplicationWorkspaceScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     ApplicationStatus.entries.forEach { st ->
-                                        FilterChip(
+                                        CompactFilterChip(
                                             selected = app.status == st,
                                             onClick = { viewModel.changeStatus(app, st) },
                                             label = { Text(st.name) }
@@ -180,7 +180,7 @@ fun ApplicationWorkspaceScreen(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     ApplicationStage.entries.forEach { stage ->
-                                        FilterChip(
+                                        CompactFilterChip(
                                             selected = app.stage == stage,
                                             onClick = { viewModel.changeStage(app, stage) },
                                             label = { Text(stage.name) }

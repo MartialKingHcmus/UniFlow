@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.profile
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,7 +20,6 @@ import androidx.compose.material3.Button
 import vn.hcmus.uniflow.core.designsystem.AppCard
 import vn.hcmus.uniflow.core.designsystem.AppSpacing
 import vn.hcmus.uniflow.core.designsystem.AppTabItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -228,7 +228,7 @@ fun CareerProfileScreen(
                                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 GoalStatus.entries.forEach { status ->
-                                                    FilterChip(
+                                                    CompactFilterChip(
                                                         selected = goal.status == status,
                                                         onClick = { viewModel.updateGoalStatus(goal, status) },
                                                         label = { Text(status.name) }
@@ -486,7 +486,7 @@ private fun AddGoalDialog(
                 OutlinedTextField(value = targetDate, onValueChange = { targetDate = it }, label = { Text("Hạn (YYYY-MM-DD, tùy chọn)") })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GoalStatus.entries.forEach { item ->
-                        FilterChip(selected = status == item, onClick = { status = item }, label = { Text(item.name) })
+                        CompactFilterChip(selected = status == item, onClick = { status = item }, label = { Text(item.name) })
                     }
                 }
                 OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Ghi chú") })
@@ -517,12 +517,12 @@ private fun AddSkillDialog(
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Tên kỹ năng *") })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SkillCategory.entries.forEach { cat ->
-                        FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat.name) })
+                        CompactFilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat.name) })
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SkillProficiency.entries.forEach { prof ->
-                        FilterChip(selected = proficiency == prof, onClick = { proficiency = prof }, label = { Text(prof.name) })
+                        CompactFilterChip(selected = proficiency == prof, onClick = { proficiency = prof }, label = { Text(prof.name) })
                     }
                 }
                 OutlinedTextField(value = evidenceUrl, onValueChange = { evidenceUrl = it }, label = { Text("Link minh chứng (tùy chọn)") })

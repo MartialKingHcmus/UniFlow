@@ -38,16 +38,7 @@ internal fun P1Field(label: String, value: String, change: (String) -> Unit, ena
 }
 @Composable
 internal fun P1Choice(label: String, value: String?, options: List<Pair<String?, String>>, enabled: Boolean, change: (String?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        Box {
-            OutlinedButton(onClick = { expanded = true }, enabled = enabled) { Text(options.firstOrNull { it.first == value }?.second ?: s(R.string.project_unassigned)) }
-            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { option -> DropdownMenuItem(text = { Text(option.second) }, onClick = { change(option.first); expanded = false }) }
-            }
-        }
-    }
+    ProjectChoice(label, value, options, s(R.string.project_unassigned), enabled, change = change)
 }
 @Composable
 internal fun P1Section(title: String, content: @Composable ColumnScope.() -> Unit) {

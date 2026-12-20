@@ -203,7 +203,7 @@ fun SettingsScreen(
                                 )
                                 "help" -> InfoSettingsPage(
                                     title = stringResource(R.string.settings_help_center),
-                                    body = stringResource(R.string.settings_contact_unconfigured)
+                                    body = stringResource(R.string.settings_help_body)
                                 )
                                 "legal" -> InfoSettingsPage(
                                     title = stringResource(R.string.settings_terms_privacy),
@@ -329,27 +329,23 @@ private fun ProfileSettingsPage(
     signOut: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(top = AppSpacing.xSmall, bottom = AppSpacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            onClick = pickAvatar,
-            enabled = signedIn && !busy,
-            modifier = Modifier.size(64.dp).testTag("change-avatar"),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
-        ) {
-            Box {
+        Box(Modifier.size(76.dp)) {
+            Surface(
+                onClick = pickAvatar, enabled = signedIn && !busy,
+                modifier = Modifier.align(Alignment.TopStart).size(64.dp).testTag("change-avatar"),
+                shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
                 ProfileAvatar(email, avatarUrl, Modifier.fillMaxSize(), stringResource(R.string.settings_change_avatar))
-                Surface(
-                    onClick = pickAvatar,
-                    enabled = signedIn && !busy,
-                    modifier = Modifier.align(Alignment.BottomEnd).size(26.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(UniFlowIcons.Pencil, stringResource(R.string.settings_change_avatar), Modifier.size(14.dp))
-                    }
+            }
+            Surface(
+                onClick = pickAvatar, enabled = signedIn && !busy,
+                modifier = Modifier.align(Alignment.BottomEnd).size(32.dp),
+                shape = CircleShape, color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(UniFlowIcons.Pencil, stringResource(R.string.settings_change_avatar), Modifier.size(16.dp))
                 }
             }
         }
@@ -390,7 +386,7 @@ private fun ProfileSettingsPage(
             "security", !busy, UniFlowIcons.Project) { openPage("security") }
     }
     PreferenceGroup(stringResource(R.string.settings_support)) {
-        PreferenceRow(stringResource(R.string.settings_help_center), stringResource(R.string.settings_not_configured),
+        PreferenceRow(stringResource(R.string.settings_help_center), stringResource(R.string.settings_help_summary),
             "help", !busy, UniFlowIcons.Book) { openPage("help") }
         PreferenceDivider()
         PreferenceRow(stringResource(R.string.settings_terms_privacy), stringResource(R.string.settings_not_configured),

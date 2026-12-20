@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.simulator
 
+import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import vn.hcmus.uniflow.core.designsystem.AppTopBar
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.pageContainerColor
@@ -20,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -143,7 +143,7 @@ fun GpaSimulatorScreen(
                                 GraduationClassification.GOOD,
                                 GraduationClassification.FAIR
                             ).forEach { cls ->
-                                FilterChip(
+                                CompactFilterChip(
                                     selected = data.goal.classification == cls,
                                     onClick = { viewModel.selectClassification(cls) },
                                     label = { Text("${cls.label} (${cls.minGpa})") }
@@ -161,7 +161,7 @@ fun GpaSimulatorScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(130, 138, 140).forEach { credits ->
-                                FilterChip(
+                                CompactFilterChip(
                                     selected = data.goal.totalRequiredCredits == credits,
                                     onClick = { viewModel.updateTotalRequiredCredits(credits) },
                                     label = { Text("$credits TC") }

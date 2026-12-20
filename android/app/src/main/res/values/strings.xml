@@ -465,4 +465,6 @@
     <string name="p1_file_too_large">Tệp phải nhỏ hơn 20 MiB. Hãy chọn tệp nhỏ hơn.</string>
     <string name="p1_file_permission">Bạn không có quyền thao tác với tệp này. Kiểm tra vai trò trong dự án.</string>
     <string name="p1_file_unreadable">Không đọc được tệp. Chọn lại tệp và cho phép ứng dụng truy cập.</string>
+    <string name="settings_help_summary">Cách dùng UniFlow</string>
+    <string name="settings_help_body">Dự án: tạo nhóm, dùng mã mời để thêm thành viên, rồi giao việc và đặt hạn nộp.\n\nBàn giao: lưu tệp nhóm và liên kết, theo dõi checklist trước khi nộp.\n\nHọc tập: tìm môn hoặc tài liệu theo tên. Nếu dữ liệu chưa cập nhật, kiểm tra kết nối và thử tải lại.\n\nKhi báo lỗi, ghi tên màn hình, thao tác và thông báo hiện trên máy.</string>
 </resources>

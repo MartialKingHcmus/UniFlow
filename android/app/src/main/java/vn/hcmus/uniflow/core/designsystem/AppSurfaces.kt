@@ -300,12 +300,12 @@ fun AppTabItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val container by androidx.compose.animation.animateColorAsState(
-        if (selected) colors.primaryContainer else colors.surface.copy(alpha = 0.38f),
+        if (selected) colors.primary else colors.surface.copy(alpha = 0.38f),
         tween(motionMillis(180)),
         label = "tab-container"
     )
     val contentColor by androidx.compose.animation.animateColorAsState(
-        if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        if (selected) colors.onPrimary else colors.onSurfaceVariant,
         tween(motionMillis(180)),
         label = "tab-content"
     )
@@ -316,7 +316,7 @@ fun AppTabItem(
     )
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = AppSpacing.tabHeight).semantics {
+        modifier = modifier.semantics {
             role = Role.Tab
             this.selected = selected
         },
@@ -326,12 +326,13 @@ fun AppTabItem(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Box(
-            Modifier.padding(horizontal = AppSpacing.content, vertical = AppSpacing.small),
+            Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.xSmall),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
                 maxLines = 1,
                 softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
