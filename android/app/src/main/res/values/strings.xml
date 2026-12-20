@@ -466,7 +466,7 @@
     <string name="p1_file_permission">Bạn không có quyền thao tác với tệp này. Kiểm tra vai trò trong dự án.</string>
     <string name="p1_file_unreadable">Không đọc được tệp. Chọn lại tệp và cho phép ứng dụng truy cập.</string>
     <string name="settings_help_summary">Cách dùng UniFlow</string>
-    <string name="settings_help_body">Dự án: tạo nhóm, dùng mã mời để thêm thành viên, rồi giao việc và đặt hạn nộp.\n\nBàn giao: lưu tệp nhóm và liên kết, theo dõi checklist trước khi nộp.\n\nHọc tập: tìm môn hoặc tài liệu theo tên. Nếu dữ liệu chưa cập nhật, kiểm tra kết nối và thử tải lại.\n\nKhi báo lỗi, ghi tên màn hình, thao tác và thông báo hiện trên máy.</string>
+    <string name="settings_help_body">Dự án: tạo nhóm, dùng mã mời để thêm thành viên, rồi giao việc và đặt hạn nộp.\n\nBàn giao: lưu tệp nhóm và liên kết, theo dõi checklist trước khi nộp.\n\nHọc tập: tìm môn hoặc tài liệu theo tên. Nếu dữ liệu chưa cập nhật, kiểm tra kết nối và thử tải lại.\n\nKhi báo lỗi, ghi tên màn hình, thao tác và thông báo hiện trên máy.\n\nCông việc: dùng bộ lọc Việc của tôi và tìm theo tên hoặc mô tả. Mở task để xem hạn nộp, bình luận và lịch sử. Người được giao có thể gửi bài để người phụ trách duyệt.\n\nLịch họp: khai báo giờ rảnh và bỏ phiếu cho giờ phù hợp. Owner hoặc Leader có thể chốt lịch, thêm link Meet và duyệt biên bản.\n\nThông báo: vào Cài đặt để bật nhắc việc sắp đến hạn hoặc task mới. Android cần cấp quyền thông báo.\n\nTài khoản: chạm ảnh đại diện để mở cài đặt. Bản Supabase lưu ảnh đại diện mới trên thiết bị này. Mục Bảo mật có xác nhận bằng sinh trắc học cho thao tác nhạy cảm.</string>
     <string name="settings_biometric">Xác nhận bằng sinh trắc học</string>
     <string name="settings_biometric_hint">Dùng vân tay hoặc sinh trắc học mạnh trên Android 11 trở lên để xác nhận xóa dự án, task, milestone hoặc thay đổi thành viên.</string>
     <string name="settings_biometric_prompt">Xác nhận thao tác trong UniFlow</string>
@@ -481,4 +481,20 @@
     <string name="project_search_tasks">Tìm công việc</string>
     <string name="project_search_tasks_empty">Không tìm thấy công việc phù hợp.</string>
     <string name="project_clear_search">Xóa từ khóa</string>
+    <string name="settings_avatar_saving">Đang cập nhật ảnh…</string>
+    <string name="settings_avatar_saved">Đã cập nhật ảnh đại diện.</string>
+    <string name="settings_avatar_saved_device">Đã lưu ảnh đại diện trên thiết bị này.</string>
+    <string name="settings_avatar_failed">Không đọc hoặc lưu được ảnh. Thử chọn ảnh JPG, PNG hoặc WebP khác.</string>
+    <string name="project_edit_icon">Biểu tượng và màu</string>
+    <string name="project_icon_label">Biểu tượng</string>
+    <string name="project_icon_folder">Thư mục</string>
+    <string name="project_icon_book">Sách</string>
+    <string name="project_icon_calendar">Lịch</string>
+    <string name="project_icon_chart">Biểu đồ</string>
+    <string name="project_icon_compass">La bàn</string>
+    <string name="project_tone_label">Màu biểu tượng</string>
+    <string name="project_tone_theme">Màu chủ đạo</string>
+    <string name="project_tone_secondary">Màu dịu</string>
+    <string name="project_tone_tertiary">Màu nhấn</string>
+    <string name="project_tone_neutral">Trung tính</string>
 </resources>

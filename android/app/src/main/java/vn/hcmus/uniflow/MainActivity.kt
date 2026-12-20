@@ -107,7 +107,9 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             var avatarUrl by remember(current?.uid) {
-                mutableStateOf(FirebaseServices.auth.currentUser?.photoUrl?.toString())
+                mutableStateOf(current?.uid?.let { uid ->
+                    if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND) DeviceAvatar.uri(applicationContext, uid) else null
+                } ?: FirebaseServices.auth.currentUser?.photoUrl?.toString())
             }
             var minimumSplashElapsed by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
@@ -124,6 +126,7 @@ class MainActivity : AppCompatActivity() {
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
                     var saving by remember { mutableStateOf(false) }
                     var saveError by remember { mutableStateOf(false) }
+                    var avatarStatus by remember(current?.uid) { mutableStateOf<Int?>(null) }
                     if (current == null) SideEffect {
                         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
                     }
@@ -209,20 +212,39 @@ class MainActivity : AppCompatActivity() {
                             }
                         },
                         pickAvatar = { uri ->
-                            save {
-                                val contentType = contentResolver.getType(uri)?.lowercase()
-                                require(contentType in setOf("image/jpeg", "image/png", "image/webp")) {
-                                    "Choose a JPEG, PNG or WebP image"
+                            val uid = current?.uid
+                            if (uid != null && !saving) {
+                                avatarStatus = R.string.settings_avatar_saving
+                                save {
+                                    try {
+                                        val user = checkNotNull(FirebaseServices.auth.currentUser)
+                                        check(user.uid == uid)
+                                        val newAvatar = if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND) {
+                                            DeviceAvatar.save(applicationContext, uid, uri)
+                                        } else {
+                                            val contentType = contentResolver.getType(uri)?.lowercase()
+                                            require(contentType in setOf("image/jpeg", "image/png", "image/webp"))
+                                            val reference = FirebaseServices.currentUserAvatarStorageReference()
+                                            reference.putFile(uri, StorageMetadata.Builder().setContentType(contentType).build()).awaitResult()
+                                            val photoUri = reference.downloadUrl.awaitResult()
+                                            check(FirebaseServices.auth.currentUser?.uid == uid)
+                                            user.updateProfile(UserProfileChangeRequest.Builder().setPhotoUri(photoUri).build()).awaitResult()
+                                            photoUri.buildUpon().fragment(System.currentTimeMillis().toString()).build().toString()
+                                        }
+                                        if (FirebaseServices.auth.currentUser?.uid == uid) {
+                                            avatarUrl = newAvatar
+                                            avatarStatus = if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND)
+                                                R.string.settings_avatar_saved_device else R.string.settings_avatar_saved
+                                        }
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (_: Exception) {
+                                        avatarStatus = R.string.settings_avatar_failed
+                                    }
                                 }
-                                val reference = FirebaseServices.currentUserAvatarStorageReference()
-                                reference.putFile(uri, StorageMetadata.Builder().setContentType(contentType).build()).awaitResult()
-                                val photoUri = reference.downloadUrl.awaitResult()
-                                checkNotNull(FirebaseServices.auth.currentUser).updateProfile(
-                                    UserProfileChangeRequest.Builder().setPhotoUri(photoUri).build()
-                                ).awaitResult()
-                                avatarUrl = photoUri.toString()
                             }
                         },
+                        avatarStatus = avatarStatus,
                         openNotifications = {
                             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

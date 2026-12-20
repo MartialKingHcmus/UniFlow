@@ -110,7 +110,10 @@ private fun normalized(value: Any?): Any? = when (value) {
 private fun DocumentSnapshot.record() = P1Record(id, normalized(data.orEmpty()) as Map<String, Any?>)
 private fun DocumentSnapshot.time(key: String) = getTimestamp(key)?.toDate()?.time
 private fun DocumentSnapshot.version() = (getLong("version") ?: 1).toInt()
-private fun DocumentSnapshot.toProject() = Project(id, getString("title").orEmpty(), getString("description").orEmpty(), getString("ownerUid").orEmpty(), getString("courseId"), time("deadlineAt"), version())
+private fun DocumentSnapshot.toProject() = Project(
+    id, getString("title").orEmpty(), getString("description").orEmpty(), getString("ownerUid").orEmpty(),
+    getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme"
+)
 private fun <T> Query.observe(map: (DocumentSnapshot) -> T): Flow<List<T>> = callbackFlow {
     val listener = addSnapshotListener { snapshot, error ->
         if (error != null) close(error)

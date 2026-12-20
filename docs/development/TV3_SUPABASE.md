@@ -323,3 +323,16 @@ virtual device, instrumentation suite or live AI request was run for this instal
 User confirmation of Google login, project creation and phone upload/download is
 pending. Cancel/retry, pickers, recreation and multiple real accounts still need
 device acceptance; the remaining P1 integrations are listed in `TV3_P1.md`.
+
+### Project appearance and device avatar
+
+Project create/update accepts optional `icon` and `iconColor` IDs. The gateway
+validates the preset values and stores them on the project and member discovery
+summaries. Older clients that omit the fields preserve an existing appearance.
+The hosted test gateway passed create, update, legacy edit and Firestore readback
+with a synthetic account. Firebase Functions and Storage deployment are separate.
+
+The private test Firebase Storage bucket returned HTTP 404. In the Supabase build,
+new profile photos are resized and saved in app-private device storage by Firebase
+account. The header and Settings use this local photo, with the existing account
+photo as the default. This avatar preference does not sync between devices.

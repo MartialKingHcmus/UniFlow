@@ -67,9 +67,7 @@ internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String,
         color = if (gradient) Color.Transparent else if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else if (frostedAppearance) Color.White.copy(alpha = 0.38f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.8f))) {
         Row(Modifier.padding(settings.inset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                Icon(UniFlowIcons.Project, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
+            ProjectBadge(project.icon, project.iconColor, Modifier.size(36.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(project.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(if (owner) R.string.project_owner else R.string.project_member) + " · " + deadline.ifBlank { stringResource(R.string.project_no_deadline) },

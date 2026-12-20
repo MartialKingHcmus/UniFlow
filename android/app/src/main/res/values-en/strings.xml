@@ -466,7 +466,7 @@
     <string name="p1_file_permission">You do not have permission for this file. Check your project role.</string>
     <string name="p1_file_unreadable">Could not read the file. Select it again and allow access.</string>
     <string name="settings_help_summary">Using UniFlow</string>
-    <string name="settings_help_body">Projects: create a team, invite members with a code, assign tasks and set deadlines.\n\nDelivery: keep team files and links together and review the checklist before submitting.\n\nLearning: search courses or documents by name. If data has not updated, check the connection and refresh.\n\nWhen reporting a problem, include the screen, the action and the message you saw.</string>
+    <string name="settings_help_body">Projects: create a team, invite members with a code, assign tasks and set deadlines.\n\nDelivery: keep team files and links together and review the checklist before submitting.\n\nLearning: search courses or documents by name. If data has not updated, check the connection and refresh.\n\nWhen reporting a problem, include the screen, the action and the message you saw.\n\nTasks: filter to your own work or search by title and description. Open a task to see its deadline, comments and history. The assignee can submit work for review.\n\nMeetings: share free time and vote on proposed slots. Owners and leaders can confirm a meeting, add a Meet link and publish minutes.\n\nNotifications: open Settings to enable reminders for deadlines or new assignments. Android notification permission is required.\n\nAccount: tap your profile photo to open Settings. The Supabase build saves new photos on this device. Security settings include biometric confirmation for sensitive actions.</string>
     <string name="settings_biometric">Biometric confirmation</string>
     <string name="settings_biometric_hint">Use fingerprint or strong biometrics on Android 11 or later to confirm project, task or milestone deletion and member changes.</string>
     <string name="settings_biometric_prompt">Confirm in UniFlow</string>
@@ -481,4 +481,20 @@
     <string name="project_search_tasks">Search tasks</string>
     <string name="project_search_tasks_empty">No matching tasks.</string>
     <string name="project_clear_search">Clear search</string>
+    <string name="settings_avatar_saving">Updating photo…</string>
+    <string name="settings_avatar_saved">Profile photo updated.</string>
+    <string name="settings_avatar_saved_device">Profile photo saved on this device.</string>
+    <string name="settings_avatar_failed">Could not read or save the photo. Try another JPG, PNG or WebP image.</string>
+    <string name="project_edit_icon">Icon and color</string>
+    <string name="project_icon_label">Icon</string>
+    <string name="project_icon_folder">Folder</string>
+    <string name="project_icon_book">Book</string>
+    <string name="project_icon_calendar">Calendar</string>
+    <string name="project_icon_chart">Chart</string>
+    <string name="project_icon_compass">Compass</string>
+    <string name="project_tone_label">Icon color</string>
+    <string name="project_tone_theme">Primary</string>
+    <string name="project_tone_secondary">Soft</string>
+    <string name="project_tone_tertiary">Accent</string>
+    <string name="project_tone_neutral">Neutral</string>
 </resources>

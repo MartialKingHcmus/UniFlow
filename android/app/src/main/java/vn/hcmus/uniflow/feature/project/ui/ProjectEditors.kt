@@ -186,6 +186,8 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     var description by rememberSaveable { mutableStateOf(project?.description.orEmpty()) }
     var due by rememberSaveable { mutableStateOf(ProjectInput.deadlineText(project?.deadlineAt)) }
     var course by rememberSaveable { mutableStateOf(project?.courseId) }
+    var icon by rememberSaveable { mutableStateOf(project?.icon ?: "folder") }
+    var iconColor by rememberSaveable { mutableStateOf(project?.iconColor ?: "theme") }
     var details by rememberSaveable { mutableStateOf(project != null && (project.description.isNotBlank() || project.courseId != null)) }
     val role = state.workspace?.members?.firstOrNull { it.uid == uid }?.role
     val stale = project != null && state.workspace?.project?.version != originalVersion
@@ -193,11 +195,12 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     val courseError = if (course != null && (project == null || project.ownerUid == uid) && !state.coursesLoading && state.coursesError == null && state.courses.none { it.courseId == course }) strings.getString(R.string.editor_course_gone) else null
     val titleError = ProjectInput.titleError(title).localized(title)
     val descriptionError = ProjectInput.descriptionError(description).localized(description)
-    val dirty = title != project?.title.orEmpty() || description != project?.description.orEmpty() || due != ProjectInput.deadlineText(project?.deadlineAt) || course != project?.courseId
+    val dirty = title != project?.title.orEmpty() || description != project?.description.orEmpty() || due != ProjectInput.deadlineText(project?.deadlineAt) || course != project?.courseId ||
+        icon != (project?.icon ?: "folder") || iconColor != (project?.iconColor ?: "theme")
     val valid = permission && !stale && titleError == null && descriptionError == null && courseError == null && ProjectInput.deadlineError(due) == null && (project == null || dirty)
     Editor(if (project == null) strings.getString(R.string.project_create) else strings.getString(R.string.project_edit), state, valid, dirty, dismiss, if (project == null) strings.getString(R.string.project_create) else strings.getString(R.string.editor_save), {
         if (valid) save(id, mapOf("title" to ProjectInput.clean(title), "description" to ProjectInput.clean(description), "courseId" to course,
-            "deadlineAt" to retainedDate(due, project?.deadlineAt), "version" to originalVersion))
+            "deadlineAt" to retainedDate(due, project?.deadlineAt), "version" to originalVersion, "icon" to icon, "iconColor" to iconColor))
     }) {
         if (stale) Text(strings.getString(R.string.editor_project_stale), color = MaterialTheme.colorScheme.error)
         if (!permission) Text(strings.getString(R.string.editor_project_denied), color = MaterialTheme.colorScheme.error)
@@ -205,6 +208,7 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
         Text(strings.getString(R.string.editor_project_optional_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         DeadlineField(due, { due = it }, !state.busy)
+        ProjectAppearancePicker(icon, iconColor, !state.busy && permission && !stale, { icon = it }, { iconColor = it })
         TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
             Text(strings.getString(if (details) R.string.project_less_details else R.string.project_more_details))
         }

@@ -71,7 +71,8 @@ fun SettingsScreen(
     reduceMotion: (Boolean) -> Unit,
     biometricConfirmation: (Boolean) -> Unit = {},
     taskAssignments: (Boolean) -> Unit = {},
-    taskDue: (Boolean) -> Unit = {}
+    taskDue: (Boolean) -> Unit = {},
+    avatarStatus: Int? = null
 ) {
     var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -173,6 +174,7 @@ fun SettingsScreen(
                             when (currentPage) {
                                 "profile" -> ProfileSettingsPage(
                                     email, displayName, avatarUrl, signedIn, busy,
+                                    avatarStatus = avatarStatus,
                                     openAccount = { page = "account" },
                                     pickAvatar = {
                                         avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -347,6 +349,7 @@ private fun ProfileSettingsPage(
     avatarUrl: String?,
     signedIn: Boolean,
     busy: Boolean,
+    avatarStatus: Int?,
     openAccount: () -> Unit,
     pickAvatar: () -> Unit,
     openPage: (String) -> Unit,
@@ -364,7 +367,7 @@ private fun ProfileSettingsPage(
     signOut: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(top = AppSpacing.xSmall, bottom = AppSpacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(76.dp)) {
+        Box(Modifier.size(66.dp)) {
             Surface(
                 onClick = pickAvatar, enabled = signedIn && !busy,
                 modifier = Modifier.align(Alignment.TopStart).size(64.dp).testTag("change-avatar"),
@@ -374,13 +377,13 @@ private fun ProfileSettingsPage(
             }
             Surface(
                 onClick = pickAvatar, enabled = signedIn && !busy,
-                modifier = Modifier.align(Alignment.BottomEnd).size(32.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).size(22.dp),
                 shape = CircleShape, color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(UniFlowIcons.Pencil, stringResource(R.string.settings_change_avatar), Modifier.size(16.dp))
+                    Icon(UniFlowIcons.Pencil, stringResource(R.string.settings_change_avatar), Modifier.size(12.dp))
                 }
             }
         }
@@ -389,6 +392,12 @@ private fun ProfileSettingsPage(
         Text(email ?: stringResource(R.string.settings_signed_out),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
+    }
+
+    avatarStatus?.let { status ->
+        Text(stringResource(status), Modifier.padding(horizontal = AppSpacing.medium),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (status == R.string.settings_avatar_failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     PreferenceGroup(stringResource(R.string.settings_account)) {

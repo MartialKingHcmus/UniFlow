@@ -10,7 +10,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -44,7 +43,6 @@ import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.settings.*
 import vn.hcmus.uniflow.core.designsystem.frostedAppearance
 import vn.hcmus.uniflow.core.designsystem.AppSpacing
-import vn.hcmus.uniflow.core.designsystem.AppTabContent
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.motionMillis
 import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
@@ -89,12 +87,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     val manager = role in listOf("OWNER", "LEADER")
     val pid = state.selected.orEmpty()
     val clipboard = LocalClipboardManager.current
-    val sectionScroll = rememberSaveable(state.selected, tab, saver = ScrollState.Saver) { ScrollState(0) }
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     AppRefresh(state.loading, vm::retryReads, enabled = editor == null && confirmation == null && !state.busy && !state.aiBusy) {
-    Column(Modifier.fillMaxSize().padding(horizontal = AppSpacing.content).padding(top = AppSpacing.small), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = AppSpacing.content), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.selected == null) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = AppSpacing.tabHeight)
@@ -111,7 +108,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         strings.getString(if (searchExpanded) R.string.common_close else R.string.project_search),
                         Modifier.size(20.dp))
                 }
-                UserAvatarButton(openSettings, modifier = Modifier.size(40.dp))
+                UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
             }
             AnimatedVisibility(
                 visible = searchExpanded || projectQuery.isNotEmpty(),
@@ -138,9 +135,13 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 IconButton(onClick = { vm.select(null) }, enabled = !state.busy) {
                     Icon(UniFlowIcons.Back, strings.getString(R.string.project_all), Modifier.size(20.dp))
                 }
+                workspace?.project?.let { project ->
+                    ProjectBadge(project.icon, project.iconColor, Modifier.size(30.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(workspace?.project?.title ?: strings.getString(R.string.project_title), Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(40.dp))
+                if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -194,17 +195,17 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             }
         } else if (workspace != null) {
             ProjectWorkspaceTabs(tab) { tab = it }
-            AppTabContent(tab, Modifier.weight(1f)) { selectedTab ->
-            Column(Modifier.fillMaxSize().verticalScroll(sectionScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                sectionState.SaveableStateProvider(selectedTab) {
-                when (selectedTab) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                sectionState.SaveableStateProvider(tab) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (tab) {
                     "delivery" -> DeliveryPanel(vm, state, workspace, manager)
                     "planning", "meetings", "insights" -> {
                         if (state.p1Loading) CircularProgressIndicator()
                         else if (state.p1Error != null) {
                             Text(strings.getString(state.p1Error!!), color = MaterialTheme.colorScheme.error)
                             TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) }
-                        } else when (selectedTab) {
+                        } else when (tab) {
                             "planning" -> PlannerPanel(vm, state, workspace, manager)
                             "meetings" -> MeetingsPanel(vm, state, workspace, manager)
                             "insights" -> InsightsPanel(vm, state, workspace, now)
@@ -324,9 +325,9 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         }
                     }
                 }
-                }
                 Spacer(Modifier.height(AppSpacing.content))
-            }
+                    }
+                }
             }
         }
     }

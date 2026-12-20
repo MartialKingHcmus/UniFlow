@@ -188,12 +188,12 @@ fun AppTopBar(title: @Composable () -> Unit, modifier: Modifier = Modifier,
         return
     }
     Column(modifier) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.content, vertical = AppSpacing.xSmall),
+    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.content),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         navigationIcon()
         Box(Modifier.weight(1f)) { ProvideTextStyle(MaterialTheme.typography.titleLarge, content = title) }
         actions()
-        LocalOpenAppSettings.current?.let { open -> UserAvatarButton(open, modifier = Modifier.size(40.dp)) }
+        LocalOpenAppSettings.current?.let { open -> UserAvatarButton(open, modifier = Modifier.size(36.dp)) }
     }
     LocalPageTabs.current?.invoke()
     }
@@ -283,11 +283,13 @@ private fun AvatarImage(photoUrl: String?, initials: String, modifier: Modifier,
 
 @Composable
 fun AppPillTabs(labels: List<String>, selected: Int, change: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = AppSpacing.wide),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
-        labels.forEachIndexed { index, label ->
-            AppTabItem(label, index == selected, { change(index) })
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = AppSpacing.medium)) {
+            labels.forEachIndexed { index, label ->
+                AppTabItem(label, index == selected, { change(index) })
+            }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -296,47 +298,29 @@ fun AppTabItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dropdown: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
-    val container by androidx.compose.animation.animateColorAsState(
-        if (selected) colors.primary else colors.surface.copy(alpha = 0.38f),
-        tween(motionMillis(180)),
-        label = "tab-container"
-    )
-    val contentColor by androidx.compose.animation.animateColorAsState(
-        if (selected) colors.onPrimary else colors.onSurfaceVariant,
-        tween(motionMillis(180)),
-        label = "tab-content"
-    )
-    val borderColor by androidx.compose.animation.animateColorAsState(
-        if (selected) colors.primary.copy(alpha = 0.72f) else colors.outlineVariant,
-        tween(motionMillis(180)),
-        label = "tab-border"
-    )
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics {
-            role = Role.Tab
-            this.selected = selected
-        },
-        shape = CircleShape,
-        color = container,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, borderColor)
+        modifier = modifier.semantics { role = Role.Tab; this.selected = selected },
+        color = Color.Transparent,
+        contentColor = if (selected) colors.primary else colors.onSurfaceVariant
     ) {
-        Box(
-            Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.xSmall),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                maxLines = 1,
-                softWrap = false,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
+        Box(contentAlignment = Alignment.BottomCenter) {
+            Row(
+                Modifier.heightIn(min = 36.dp).padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (dropdown) Icon(UniFlowIcons.ChevronDown, null, Modifier.size(14.dp))
+            }
+            if (selected) Box(Modifier.align(Alignment.BottomCenter).width(24.dp).height(3.dp)
+                .background(colors.primary, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
         }
     }
 }
