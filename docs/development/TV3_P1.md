@@ -8,11 +8,12 @@ No Express service, client-side AI key, or changes to another owner's feature pa
 2026-12-19: `tv3-p1-supabase` carries the remaining P1 work and an opt-in
 Supabase Free backend/storage candidate. Firebase Google Auth/Firestore remain
 shared. See [setup, deployment and limitations](TV3_SUPABASE.md). The private
-Supabase bucket and Edge function are deployed; **49 hosted checks** pass against
+Supabase bucket and Edge function are deployed; **50 hosted checks** pass against
 real Firebase Auth/Firestore and Supabase Storage. The approved private Firebase
 test database is configured, billing remains disabled, and the real-URL APK is
 installed/opened on RMX5062. Google login and phone file-flow acceptance remain
-pending user confirmation.
+pending user confirmation. The Android callable Int64 fix and compact Project
+layout are documented in [the deployment/acceptance record](TV3_SUPABASE.md).
 
 ## Coverage and remaining integration
 

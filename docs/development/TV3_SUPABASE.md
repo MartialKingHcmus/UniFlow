@@ -9,8 +9,9 @@ still use their existing providers; this does not migrate the whole app.
 The preparation milestone used a placeholder Android URL. The user has since
 created **FinalTermUniFlow** (`qgliufjgjwnldktxftst`) and its real URL is saved in
 ignored `android/supabase.properties`. The private `project-files` bucket and
-**version 1** of `project-api` are deployed. Five endpoint authentication, method
-and route checks and **49 authenticated hosted checks** pass. The private Firebase
+**version 2** of `project-api` are deployed. Five endpoint authentication, method
+and route checks and **50 authenticated hosted checks** pass, including callable
+Int64 payloads emitted by Android. The private Firebase
 test project `uniflow-test-c5cb2` has a Standard/Native `(default)` Firestore database
 in `asia-southeast1`, the repository's Rules/indexes, and billing remains disabled.
 The real-URL Cloud/Supabase APK is installed and opened on Realme RMX5062; Google
@@ -238,6 +239,73 @@ checks Owner/Leader/Member, private stored bytes/checksum, retry, resource-prote
 deletion, membership removal and revoked Firebase sessions. It cleans its fixture
 files/project/accounts in `finally`; no AI endpoint is called. Google sign-in and
 phone picker/cancel/recreation acceptance remain separate checks.
+
+### Android callable interoperability fix — 2026-12-19
+
+The user reported creation failing after selecting a deadline and a valid 5-MiB
+PDF named `2026.findings-acl.1147.pdf` being rejected. Course linkage is optional
+in the existing domain contract. Firebase Android Functions SDK 22.1.1 encodes
+Kotlin `Long` as callable `google.protobuf.Int64Value` objects; the initial Edge
+handler parsed plain JSON without decoding those values. Consequently deadline
+and byte-count validation received objects instead of numbers. The original 49
+hosted checks sent plain JSON numbers and did not establish Android SDK
+interoperability. See the [callable serialization specification](https://firebase.google.com/docs/functions/callable-reference#serialization).
+
+`callable.ts` now decodes signed/unsigned callable integers recursively before
+domain validation, preserving nulls and unknown types. Malformed or imprecise
+numbers and excessive nesting are rejected. Auth, membership/roles, versioning,
+file limits and the original Firebase callable implementations retain their
+existing validation. A typed-deadline hosted fixture reproduced the failure on
+version 1; the updated version 2 passes **50 hosted checks** with Android-shaped
+deadline/file-size values. The full run and fixture cleanup passed. An earlier
+run encountered a transport timeout; only idempotent project commands with the
+same requestId now allow one transport retry in the test runner.
+
+Verification: **6 callable decoder Deno tests**, Edge type check, Android
+Cloud/Supabase app and instrumentation APK builds, lint and **198 JVM tests**
+passed. Three JVM cases cover the reported filename/5-MiB size and separate
+name/type/empty/size errors.
+
+The opt-in `ProjectSupabaseSdkTest` exercises named Firebase Auth, project creation
+with/without a deadline and no course, actual Android URI capture, a synthetic
+5-MiB PDF with the reported filename, private download/byte equality and deletion.
+It does not sign out the default Google account or drive activities/theme/locale.
+`hosted-sdk-fixture.mjs` prepares an isolated account and private token file and
+cleans its cloud data. Pass only the file path to tools; do not paste tokens into
+instrumentation arguments or commit them.
+
+The first physical SDK attempt ended in `DEADLINE_EXCEEDED`. The next reached
+Supabase HTTPS and synthetic Firebase sign-in, then the ADB connection was lost
+before a result. Firestore confirms creation of the first course-less/deadline-less
+fixture project; full SDK upload/download acceptance is **not claimed**. The test
+now has bounded phase timeouts and a private completion marker for interrupted
+ADB sessions. Reconnect RMX5062 before completing this acceptance.
+
+### Compact Project workspace — 2026-12-19
+
+Project uses three visible destinations (Overview, Tasks, Delivery) and a More
+menu for members, milestones, planning, meetings and insights. The workspace
+title/back action share one header. Cards, metrics, progress and tool shortcuts
+use less vertical space while keeping touch targets and user theme/density/font
+preferences. Ordinary save notices dismiss automatically; read/command errors
+are visible on the workspace.
+
+Project creation requires only the name. Deadline is optional; description and
+course controls expand on demand. An empty course list explains that standalone
+projects are supported. Field counters/hints show when useful instead of adding
+a permanent row to every input.
+
+Delivery separates Files, Links and Checklist, preserving their drafts across
+section switches. Links/checklist creation forms open only on Add/Edit. The file
+list shows filename, readable size/status, a download action and a management
+menu; upload progress shows byte counts and cancel. File input errors distinguish
+empty, oversized, unsupported, unreadable, bad-name and permission cases. The
+personal Learning file implementation is untouched.
+
+The main compact APK was installed successfully before the SDK attempt. Final
+notice/error and large-font navigation refinements were built/linted after the
+USB disconnect; installing that final APK and visual phone acceptance are pending
+reconnection. No AVD, phone theme/locale automation or live Gemini request was run.
 
 ### Physical phone installation — 2026-12-19
 
