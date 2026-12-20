@@ -1,33 +1,144 @@
-# UniFlow — Group 08 TabToCode
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" alt="UniFlow app icon" width="96" height="96">
+</p>
 
-CSC13009 Mobile Application Development. The official business scope is [Baseline v3.1](UniFlow_Project_Scope_and_Development_Guide_v3.1.md). Start with the [developer guide](docs/development/START_HERE.md), [ownership matrix](docs/development/TEAM_OWNERSHIP.md) and [website handbook](index.html). Võ Minh Khoa is Tech Lead and Firebase Foundation owner.
+<h1 align="center">UniFlow</h1>
 
-## Documentation
+<p align="center">
+  <strong>An Android workspace for university life.</strong><br>
+  Plan classes, organize study materials, coordinate group projects, and track academic and career goals.
+</p>
 
-Start with the [Documentation Index](docs/README.md), then follow [Contributing](CONTRIBUTING.md) for branch, ownership and review guidance. The [consistency audit](docs/reports/REPOSITORY_CONSISTENCY_AUDIT.md) records code and verification by branch and SHA.
+<p align="center">
+  English · <a href="README.vi.md">Tiếng Việt</a>
+  &nbsp;·&nbsp; <a href="docs/development/START_HERE.md">Developer guide</a>
+  &nbsp;·&nbsp; <a href="docs/README.md">Documentation</a>
+</p>
 
-## Clone and view documentation
+<p align="center">
+  <a href="https://github.com/MartialKingHcmus/UniFlow/actions/workflows/android-build.yml"><img src="https://github.com/MartialKingHcmus/UniFlow/actions/workflows/android-build.yml/badge.svg?branch=develop" alt="Android Build on develop"></a>
+  <a href="https://github.com/MartialKingHcmus/UniFlow/actions/workflows/functions-ci.yml"><img src="https://github.com/MartialKingHcmus/UniFlow/actions/workflows/functions-ci.yml/badge.svg?branch=develop" alt="Functions CI on develop"></a>
+</p>
 
-```powershell
-git clone https://github.com/MartialKingHcmus/UniFlow.git
-cd UniFlow
-python -m http.server 8000
+<p align="center">
+  <a href="android/"><img src="https://img.shields.io/badge/Android-1B5E42?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android"></a>
+  <a href="android/"><img src="https://img.shields.io/badge/Kotlin-6946B8?style=flat-square&amp;logo=kotlin&amp;logoColor=white" alt="Kotlin"></a>
+  <a href="docs/architecture/ADR-001-android-ui.md"><img src="https://img.shields.io/badge/Jetpack%20Compose-285997?style=flat-square&amp;logo=jetpackcompose&amp;logoColor=white" alt="Jetpack Compose and Material 3"></a>
+  <a href="docs/development/FIREBASE_FOUNDATION.md"><img src="https://img.shields.io/badge/Firebase-9E3C28?style=flat-square&amp;logo=firebase&amp;logoColor=white" alt="Firebase"></a>
+  <a href="functions/"><img src="https://img.shields.io/badge/TypeScript-245B91?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
+  <a href="functions/package.json"><img src="https://img.shields.io/badge/Node.js%2022-315E33?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 22"></a>
+  <a href="docs/development/TV3_SUPABASE.md"><img src="https://img.shields.io/badge/Supabase%20Sandbox-245B48?style=flat-square&amp;logo=supabase&amp;logoColor=white" alt="Supabase Project sandbox"></a>
+  <a href="supabase/"><img src="https://img.shields.io/badge/Deno-2E3746?style=flat-square&amp;logo=deno&amp;logoColor=white" alt="Deno"></a>
+  <a href="docs/development/TV3_P1.md"><img src="https://img.shields.io/badge/Gemini-4554A5?style=flat-square&amp;logo=googlegemini&amp;logoColor=white" alt="Gemini AI"></a>
+</p>
+
+<p align="center">CSC13009 Mobile Application Development · Group 08, TabToCode</p>
+
+<p align="center">
+  <a href="#product">Product</a> · <a href="#architecture">Architecture</a> ·
+  <a href="#quick-start">Quick start</a> · <a href="#repository-map">Repository map</a>
+</p>
+
+---
+
+## Product
+
+| Area | What it covers |
+| --- | --- |
+| **Academic** | Class timetables, academic events, and deadlines. |
+| **Learning** | Courses, study materials, and document workflows. |
+| **Projects** | Team roles, task boards, milestones, meetings, and shared assets. |
+| **Performance** | Grades, GPA goals, curriculum planning, and graduation progress. |
+| **Career** | Opportunities, applications, career goals, and portfolio planning. |
+
+The [v3.1 baseline](UniFlow_Project_Scope_and_Development_Guide_v3.1.md) defines the product scope. See the [development guides](docs/development/README.md) and [verification reports](docs/reports/README.md) for implementation status and evidence.
+
+<!-- Add an approved app screenshot gallery here once new captures are ready. -->
+
+## Architecture
+
+```mermaid
+flowchart LR
+    App["Android app<br/>Kotlin · Compose · Material 3"]
+    Auth["Firebase Authentication"]
+    Data[("Firestore")]
+    Functions["Firebase Cloud Functions<br/>TypeScript · Node.js 22"]
+    Edge["Supabase Edge Function<br/>Optional Project sandbox"]
+    Storage[("Private project storage")]
+    Gemini["Gemini<br/>Optional AI drafts"]
+
+    App --> Auth
+    App --> Data
+    App --> Functions
+    App -. Project sandbox .-> Edge
+    Functions --> Data
+    Edge -->|verifies Firebase ID tokens| Auth
+    Edge --> Data
+    Edge --> Storage
+    Functions -. optional .-> Gemini
+    Edge -. optional .-> Gemini
 ```
 
-Open http://localhost:8000. The six-page handbook is static. The old Python generators are archived. Run `python scripts/verify_site.py` to check static references and IDs.
+One Android app module hosts the five feature packages and shares navigation, UI primitives, and repository contracts. Firebase provides identity and data access. The optional Supabase configuration handles Project commands and private files for the [TV3 sandbox](docs/development/TV3_SUPABASE.md). See the [Android architecture decision](docs/architecture/ADR-001-android-ui.md) for module and lifecycle conventions.
 
-## Android and Firebase local
+## Quick start
 
-UniFlow uses one Android app module with five feature packages, Kotlin, Compose/Material 3 and MVVM. See the [Android ADR](docs/architecture/ADR-001-android-ui.md) for the package and lifecycle rules. Cross-feature interfaces and fakes live in `core/model/`.
+**Requirements** · Android Studio, JDK 25, Android SDK Platform 37, and Node.js 22.
 
-Nam/TV3 Project MVP and run/test commands: [TV3 MVP guide](docs/development/TV3_MVP.md). Appearance/language preferences are described in [UI settings](docs/development/UI_SETTINGS.md).
+```sh
+git clone https://github.com/MartialKingHcmus/UniFlow.git
+cd UniFlow
+node firebase/tests/write-demo-google-services.mjs
+cd android
+bash ./gradlew assembleDebug testDebugUnitTest -PfirebaseEnvironment=emulator -PprojectBackend=firebase
+```
 
-Use the [Firebase foundation guide](docs/development/FIREBASE_FOUNDATION.md) for SDK and JDK setup. Generate the ignored debug fixture with `node firebase/tests/write-demo-google-services.mjs` from the repo root. Default debug connects to `demo-uniflow` on local Auth/Firestore/Functions emulators. The explicit private Cloud-test option is documented in [Cloud testing](docs/development/CLOUD_TESTING.md); it does not establish readiness of the shared integration environment. From `android/`, run `./gradlew.bat assembleDebug testDebugUnitTest` on Windows. Functions uses Node 22 and the `npm ci`, `npm run build`, and `npm test` commands under `functions/`.
+On Windows, use `.\gradlew.bat assembleDebug testDebugUnitTest -PfirebaseEnvironment=emulator -PprojectBackend=firebase` from the `android/` directory. The fixture uses the local `demo-uniflow` environment.
 
-## Feature branches
+<details>
+<summary><strong>Run the local Project demo on a USB phone</strong></summary>
 
-Start topic branches from `develop` and submit PRs back to it. Use the [Git workflow](docs/development/GIT_WORKFLOW.md) and [shared evidence report](docs/reports/pr-evidence/index.html). GitHub usernames and automated CODEOWNERS enforcement are pending. See the [Governance Index](docs/governance/README.md) for shared implementation assignments and adoption status.
+Keep the first terminal running. The second command seeds the demo team and installs **UniFlow Local** as a separate app on the connected phone.
 
-## Foundation status
+```sh
+# Terminal 1 · repository root
+bash scripts/project-dev.sh services
 
-Firebase SDKs support authorized client actions and Cloud Functions TypeScript handles privileged operations. The Express prototype is archived. See the [decision log](docs/architecture/DECISIONS.md) for current blockers and the [readiness report](REPOSITORY_READINESS_REPORT.md) for historical context.
+# Terminal 2 · repository root
+bash scripts/project-dev.sh mock-phone
+```
+
+See the [local team scenarios](docs/development/TV3_P1.md#local-team-scenarios) for the available test roles and the [Firebase handoff](docs/development/FIREBASE_TEAM_HANDOFF.md) for Emulator setup.
+
+</details>
+
+<details>
+<summary><strong>Run backend tests or preview the handbook</strong></summary>
+
+From the repository root, install the Functions dependencies, build the TypeScript sources, and run the tests.
+
+```sh
+npm ci --prefix functions
+npm run build --prefix functions
+npm test --prefix functions
+```
+
+To preview the static handbook, run `python -m http.server 8000` and open [localhost:8000](http://localhost:8000). Run `python scripts/verify_site.py` to check site links and IDs.
+
+</details>
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| [`android/`](android/) | Android app, shared UI and feature packages, unit tests, and device tests. |
+| [`firebase/`](firebase/) · [`functions/`](functions/) | Firebase Rules and indexes, Emulator fixtures, and TypeScript callables. |
+| [`supabase/`](supabase/) | Optional Project Edge Function and private Storage migration. |
+| [`web-upload/`](web-upload/) | Companion web upload interface. |
+| [`docs/`](docs/) · [`index.html`](index.html) | Architecture decisions, contracts, development guides, and the static handbook. |
+
+## Team and contributions
+
+**TabToCode · Group 08** — Võ Minh Khoa (Tech Lead and Academic), Huỳnh Vĩnh An (Learning), Nguyễn Quốc Nam (Projects), Trương Lê Vũ Hoàng (Performance), and Trần Tiến Đạt (Career).
+
+Branch from `develop` and open pull requests back to `develop`. Follow [Contributing](CONTRIBUTING.md), the [Git workflow](docs/development/GIT_WORKFLOW.md), and the [team ownership matrix](docs/development/TEAM_OWNERSHIP.md). Use the [repository consistency audit](docs/reports/REPOSITORY_CONSISTENCY_AUDIT.md) when you need verification tied to a branch and commit.
