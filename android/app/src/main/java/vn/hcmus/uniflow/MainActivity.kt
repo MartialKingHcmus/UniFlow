@@ -124,6 +124,13 @@ class MainActivity : AppCompatActivity() {
                     applicationContext, current?.uid?.takeIf { remindersEnabled }
                 )
             }
+            LaunchedEffect(sessionState, settings.notifyProjectJoinRequests, settings.notifyOwnedTaskChanges, preferences != null) {
+                if (preferences != null && sessionState !is SessionState.Bootstrapping) {
+                    vn.hcmus.uniflow.feature.project.notifications.OwnerProjectNotifications.configure(
+                        applicationContext, current?.uid, settings.notifyProjectJoinRequests, settings.notifyOwnedTaskChanges
+                    )
+                }
+            }
             LaunchedEffect(sessionState, settings.meetingReminderMinutes, preferences != null) {
                 if (preferences != null && sessionState !is SessionState.Bootstrapping) {
                     vn.hcmus.uniflow.feature.project.notifications.MeetingReminders.configure(
@@ -313,6 +320,8 @@ class MainActivity : AppCompatActivity() {
                         taskDue = { save { repository.setTaskDue(it) } },
                         projectWidgetOnlyMine = { save { repository.setProjectWidgetOnlyMine(it) } },
                         projectWidgetTheme = { save { repository.setProjectWidgetTheme(it) } },
+                        projectJoinRequests = { save { repository.setProjectJoinRequests(it) } },
+                        ownedTaskChanges = { save { repository.setOwnedTaskChanges(it) } },
                         meetingReminder = { save { repository.setMeetingReminder(it) } },
                         projectWidgetDays = { save { repository.setProjectWidgetDays(it) } },
                         biometricConfirmation = { enable ->

@@ -27,6 +27,7 @@ interface ProjectRepository {
     suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String): Map<String, Any?>
     fun observeP1(id: String): Flow<P1Workspace> = flowOf(P1Workspace())
     fun observeComments(id: String, taskId: String): Flow<List<P1Record>> = flowOf(emptyList())
+    suspend fun draftNewProject(payload: Map<String, Any?>): Map<String, Any?> = error("AI unavailable")
     suspend fun draft(kind: String, projectId: String, source: String, consent: Boolean, meetingId: String?): AiDraft = error("AI unavailable")
 }
 
@@ -59,7 +60,8 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
                 it.time("createdAt") ?: 0, it.getString("previous.status"), it.getString("next.status"))
         }
         val base = combine(project, tasks, members, requests, milestones) { p, t, m, r, ms -> Workspace(p, t.map { task ->
-            if (task.assigneeSlotId == null) task else task.copy(
+            if (task.assigneeSlotId == null) task.copy(assigneeUid = task.assigneeUid?.takeIf { uid -> m.any { it.uid == uid } })
+            else task.copy(
                 assigneeUid = p.slots.firstOrNull { it.id == task.assigneeSlotId }?.memberUid
             )
         }, m, r, ms) }
@@ -99,6 +101,12 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
     }
     override fun observeComments(id: String, taskId: String) = db.collection("projects").document(id).collection("tasks").document(taskId)
         .collection("comments").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).observe { it.record() }
+
+    @Suppress("UNCHECKED_CAST")
+    override suspend fun draftNewProject(payload: Map<String, Any?>): Map<String, Any?> {
+        val result = functions.projectCallable("draftNewProject").apply { setTimeout(60, TimeUnit.SECONDS) }.call(payload).await()
+        return result.data as? Map<String, Any?> ?: error("Invalid project draft")
+    }
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun draft(kind: String, projectId: String, source: String, consent: Boolean, meetingId: String?): AiDraft {

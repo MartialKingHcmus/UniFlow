@@ -50,6 +50,22 @@ step binds the person to the slot. Owners control Leader permissions and
 can swap people between occupied slots without rewriting task history.
 Slot assignments follow the occupant. Direct account assignments stay put.
 
+### New project planning and notifications
+
+The AI project editor sends only the explicitly approved idea and context, project
+name, team size and number of planning weeks to Gemini. The owner reviews the
+placeholders and plan before a single transaction creates the project. The plan
+covers up to 52 weeks. It creates proposed meeting polls with a purpose for each
+week, so the team can vote or confirm the time. It does not create calendar
+invitations. The owner can review and edit the resulting project in the usual views.
+
+Members can leave from Project settings by typing the confirmation or using
+enabled biometrics. The server revokes access and vacates their placeholder.
+Existing activity retains the former member's identity. Android sends owner
+notifications for pending join requests and can also notify the owner about
+member task changes. The app checks for changes in the background and when an
+owned project refreshes in the foreground.
+
 ## Local environment
 
 The supplied key is saved in ignored root `.env`, alongside `GEMINI_MODEL`.

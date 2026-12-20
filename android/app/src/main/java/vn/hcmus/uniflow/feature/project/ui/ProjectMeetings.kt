@@ -29,6 +29,7 @@ internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     var share by rememberSaveable(w.project.id) { mutableStateOf(false) }
     var free by rememberSaveable(w.project.id) { mutableStateOf(true) }
     var title by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var purpose by rememberSaveable(w.project.id) { mutableStateOf("") }
     var options by rememberSaveable(w.project.id) { mutableStateOf(arrayListOf<String>()) }
     var confirmPoll by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmOption by rememberSaveable { mutableIntStateOf(0) }
@@ -73,6 +74,7 @@ internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     }
     if (manager) MeetingOptions(s(R.string.p1_new_poll)) {
         P1Field(s(R.string.p1_poll_title), title, { title = it }, enabled, ProjectInput.titleError(title) == null)
+        P1Field(s(R.string.p1_meeting_purpose), purpose, { purpose = it }, enabled, true, 600, true)
         Text(s(R.string.p1_poll_hint), style = MaterialTheme.typography.bodySmall)
         OutlinedButton(enabled = enabled && validRange && options.size < 10 && "$start:$end" !in options, onClick = { options = ArrayList(options + "$start:$end") }) { Text(s(R.string.p1_add_range)) }
         options.forEachIndexed { index, key ->
@@ -83,13 +85,15 @@ internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
         val futureOptions = options.all { it.substringBefore(':').toLong() > System.currentTimeMillis() }
         if (!futureOptions) Text(s(R.string.p1_interval_invalid), color = MaterialTheme.colorScheme.error)
         FilledTonalButton(contentPadding = ProjectButtonPadding, enabled = enabled && ProjectInput.titleError(title) == null && options.isNotEmpty() && futureOptions, onClick = {
-            vm.submit("savePoll", w.project.id, mapOf("version" to 0, "title" to title, "options" to options.map { key ->
+            vm.submit("savePoll", w.project.id, mapOf("version" to 0, "title" to title, "purpose" to purpose, "options" to options.map { key ->
                 val parts = key.split(':'); mapOf("startAt" to parts[0].toLong(), "endAt" to parts[1].toLong())
-            })) { options = arrayListOf(); title = "" }
+            })) { options = arrayListOf(); title = ""; purpose = "" }
         }) { Text(s(R.string.p1_create_poll)) }
     }
     state.p1.polls.filter { it.text("status") == "OPEN" }.forEach { poll ->
         P1Section(poll.text("title")) {
+            if (poll.text("purpose").isNotBlank()) Text(poll.text("purpose"), style = MaterialTheme.typography.bodySmall)
+
             val votes = poll.rows("_votes").filter { v -> w.members.any { it.uid == v["uid"] } }
             val mine = (votes.firstOrNull { it["uid"] == vm.uid }?.get("choices") as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }.orEmpty()
             poll.rows("options").forEachIndexed { index, option ->
@@ -121,6 +125,7 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
     val published = state.p1.minutes.firstOrNull { it.id == meeting.id }
     var edit by rememberSaveable(meeting.id) { mutableStateOf(false) }
     var link by rememberSaveable(meeting.id) { mutableStateOf(meeting.text("meetUrl")) }
+    var purpose by rememberSaveable(meeting.id) { mutableStateOf(meeting.text("purpose")) }
     var source by rememberSaveable(meeting.id) { mutableStateOf("") }
     var consent by rememberSaveable(meeting.id) { mutableStateOf(false) }
     var confirm by rememberSaveable(meeting.id) { mutableStateOf(false) }
@@ -133,6 +138,10 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
             Icon(UniFlowIcons.Clock, null, Modifier.size(17.dp))
             Text("${dates.dateTime(meeting.number("startAt").toLong())} – ${dates.dateTime(meeting.number("endAt").toLong())}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (meeting.text("purpose").isNotBlank()) {
+            Text(s(R.string.p1_meeting_purpose), style = MaterialTheme.typography.labelLarge)
+            Text(meeting.text("purpose"), style = MaterialTheme.typography.bodyMedium)
         }
         if (validUrl(meeting.text("meetUrl"), true)) OutlinedButton(onClick = { openFailed = runCatching { uri.openUri(meeting.text("meetUrl")) }.isFailure }) { Text(s(R.string.p1_open_meet)) }
         if (openFailed) Text(s(R.string.p1_open_failed), color = MaterialTheme.colorScheme.error)
@@ -151,16 +160,17 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
             TextButton(enabled = enabled, onClick = {
                 edit = !edit
                 if (edit) {
-                    link = meeting.text("meetUrl"); linkVersion = meeting.version(); editVersion = published?.version() ?: 0
+                    link = meeting.text("meetUrl"); purpose = meeting.text("purpose"); linkVersion = meeting.version(); editVersion = published?.version() ?: 0
                     draft = MinutesDraft(published?.strings("topics").orEmpty().joinToString("\n"), published?.strings("openIssues").orEmpty().joinToString("\n"),
                         published?.strings("decisions").orEmpty().joinToString("\n"), published?.rows("actionItems").orEmpty().map { MinuteAction(it["title"] as? String ?: "", it["assigneeUid"] as? String, ProjectInput.deadlineText((it["dueAt"] as? Number)?.toLong())) })
                 }
             }) { Text(s(if (edit) R.string.common_close else R.string.p1_edit_minutes)) }
             if (edit) {
+                P1Field(s(R.string.p1_meeting_purpose), purpose, { purpose = it }, enabled, true, 600, true)
                 P1Field(s(R.string.p1_meet_link), link, { link = it }, enabled, link.isBlank() || validUrl(link, true), 2048)
                 OutlinedButton(enabled = enabled && linkVersion == meeting.version() && (link.isBlank() || validUrl(link, true)), onClick = {
-                    vm.submit("updateMeetLink", w.project.id, mapOf("meetingId" to meeting.id, "version" to linkVersion, "meetUrl" to link)) { linkVersion += 1 }
-                }) { Text(s(R.string.p1_save_link)) }
+                    vm.submit("updateMeetLink", w.project.id, mapOf("meetingId" to meeting.id, "version" to linkVersion, "meetUrl" to link, "purpose" to purpose)) { linkVersion += 1 }
+                }) { Text(s(R.string.p1_save_meeting_details)) }
                 if (linkVersion != meeting.version() || editVersion != (published?.version() ?: 0)) Text(s(R.string.message_write_stale), color = MaterialTheme.colorScheme.error)
                 P1Field(s(R.string.p1_transcript), source, { source = it }, enabled, hasContent(source), 30000, true)
                 P1Consent(consent, enabled) { consent = it }

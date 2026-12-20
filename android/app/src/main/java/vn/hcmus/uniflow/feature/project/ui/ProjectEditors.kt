@@ -1,6 +1,8 @@
 package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalResources
 import vn.hcmus.uniflow.R
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +44,37 @@ import vn.hcmus.uniflow.core.designsystem.AppSpacing
 import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 
 @Composable
+internal fun ProjectPopup(title: String, dismiss: () -> Unit, busy: Boolean = false,
+    footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val inset = if (LocalUserSettings.current.density == DisplayDensity.COMPACT) 11.dp else 15.dp
+    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false,
+        dismissOnBackPress = !busy, dismissOnClickOutside = !busy)) {
+        DialogSystemBars(dimAmount = 0.27f)
+        BoxWithConstraints(Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing).imePadding()
+            .widthIn(max = 500.dp).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Surface(Modifier.fillMaxWidth().heightIn(max = maxHeight),
+                shape = if (frostedAppearance) RoundedCornerShape(23.dp) else MaterialTheme.shapes.large,
+                color = colors.surfaceContainerHigh, border = BorderStroke(1.dp, colors.outlineVariant)) {
+                Column(Modifier.padding(inset), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        IconButton(onClick = dismiss, enabled = !busy, modifier = Modifier.size(36.dp)) {
+                            Icon(UniFlowIcons.Close, LocalResources.current.getString(R.string.common_close), Modifier.size(17.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(if (LocalUserSettings.current.density == DisplayDensity.COMPACT) 5.dp else 8.dp),
+                        content = content)
+                    HorizontalDivider(color = colors.outlineVariant)
+                    footer()
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Boolean,
     dismiss: () -> Unit, saveLabel: String, save: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val strings = LocalResources.current
@@ -49,33 +82,19 @@ private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Bo
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val tryDismiss = { if (!state.busy) { if (dirty) confirmDiscard = true else dismiss() } }
-    val frosted = LocalUserSettings.current.appearance == AppearanceStyle.FROSTED
-    Dialog(onDismissRequest = tryDismiss, properties = DialogProperties(usePlatformDefaultWidth = false,
-        dismissOnBackPress = !state.busy, dismissOnClickOutside = !state.busy)) {
-        DialogSystemBars(dimAmount = 0.24f)
-        BoxWithConstraints(
-            Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing).imePadding()
-                .widthIn(max = 560.dp).fillMaxWidth().padding(AppSpacing.medium)
-        ) {
-            Surface(Modifier.fillMaxWidth().heightIn(max = maxHeight), shape = MaterialTheme.shapes.large,
-                color = if (frosted) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(LocalUserSettings.current.gap), content = content)
-                    state.error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = tryDismiss, enabled = !state.busy, contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f)) { Text(strings.getString(R.string.common_cancel)) }
-                        Button(shape = RoundedCornerShape(8.dp), onClick = { focus.clearFocus(); keyboard?.hide(); save() }, enabled = valid && !state.busy, contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f).testTag("form-save")) {
-                            if (state.busy) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
-                            Text(if (state.busy) strings.getString(R.string.editor_sending) else saveLabel)
-                        }
-                    }
-                }
+    ProjectPopup(title, tryDismiss, state.busy, footer = {
+        state.error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = tryDismiss, enabled = !state.busy, contentPadding = ProjectButtonPadding) {
+                Text(strings.getString(R.string.common_cancel))
+            }
+            FilledTonalButton(onClick = { focus.clearFocus(); keyboard?.hide(); save() },
+                enabled = valid && !state.busy, contentPadding = ProjectButtonPadding, modifier = Modifier.testTag("form-save")) {
+                if (state.busy) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(6.dp)) }
+                Text(if (state.busy) strings.getString(R.string.editor_sending) else saveLabel)
             }
         }
-    }
+    }, content = content)
     if (confirmDiscard) AlertDialog(onDismissRequest = { confirmDiscard = false },
         title = { DialogSystemBars(); Text(strings.getString(R.string.editor_discard_title)) }, text = { Text(strings.getString(R.string.editor_discard_body)) },
         confirmButton = { TextButton(onClick = { confirmDiscard = false; dismiss() }) { Text(strings.getString(R.string.editor_discard)) } },

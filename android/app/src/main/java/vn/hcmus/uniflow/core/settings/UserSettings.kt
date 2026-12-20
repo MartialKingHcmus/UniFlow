@@ -31,7 +31,9 @@ data class UserSettings(
     val projectWidgetDays: Int = 7,
     val projectWidgetTheme: WidgetTheme = WidgetTheme.LIGHT,
     val projectWidgetOnlyMine: Boolean = false,
-    val meetingReminderMinutes: Int? = null
+    val meetingReminderMinutes: Int? = null,
+    val notifyProjectJoinRequests: Boolean = true,
+    val notifyOwnedTaskChanges: Boolean = false
 )
 
 val LocalUserSettings = staticCompositionLocalOf { UserSettings() }

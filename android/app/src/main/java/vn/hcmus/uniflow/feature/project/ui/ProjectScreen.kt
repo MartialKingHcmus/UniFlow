@@ -13,6 +13,7 @@ import androidx.activity.compose.LocalActivity
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -119,6 +120,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     }
     val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
     val manager = role in listOf("OWNER", "LEADER")
+    LaunchedEffect(role, workspace?.requests, workspace?.history?.firstOrNull()?.id, layout.notifyProjectJoinRequests, layout.notifyOwnedTaskChanges) {
+        if (role == "OWNER" && (layout.notifyProjectJoinRequests || layout.notifyOwnedTaskChanges)) {
+            vn.hcmus.uniflow.feature.project.notifications.OwnerProjectNotifications.refresh(context, vm.uid)
+        }
+    }
     val pid = state.selected.orEmpty()
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
@@ -161,13 +167,10 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                     }
                     Text(workspace?.project?.title ?: strings.getString(R.string.project_title), Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (workspace != null && manager) IconButton(onClick = { tab = "settings" }, modifier = Modifier.size(40.dp)) {
-                        Icon(UniFlowIcons.Settings, strings.getString(R.string.project_settings), Modifier.size(19.dp))
-                    }
                     if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
                 }
                 if (workspace != null && !state.loading) {
-                    ProjectWorkspaceTabs(activeTab, manager) { tab = it; taskSearchRequest = 0 }
+                    ProjectWorkspaceTabs(activeTab, role != null) { tab = it; taskSearchRequest = 0 }
                 }
             }
         }
@@ -201,6 +204,12 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                     Icon(UniFlowIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(strings.getString(R.string.project_create))
                 }
                 OutlinedButton(shape = RoundedCornerShape(50), onClick = { editor = "join" }, enabled = !state.busy, modifier = Modifier.weight(1f), contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.project_join)) }
+            }
+            FilledTonalButton(onClick = { editor = "newProjectAi" }, enabled = !state.busy,
+                contentPadding = ProjectButtonPadding, modifier = Modifier.fillMaxWidth()) {
+                Icon(UniFlowIcons.Motion, null, Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(strings.getString(R.string.project_create_ai))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
@@ -239,20 +248,23 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                     }
                     "overview" -> {
                         val summary = progress(workspace.tasks, now)
-                        ProjectProgressCard(summary, workspace.tasks)
+                        ProjectProgressCard(summary, workspace.tasks, Modifier.clickable { tab = "insights" })
                         val files by projectFilesViewModel(vm.uid, workspace.project.id).state.collectAsState()
                         ProjectOverview(
                             workspace, state, files, now, dateText,
                             openSection = { tab = it },
                             openTask = { task = it; editor = "detail" }
                         )
-                        P1Section(strings.getString(R.string.project_members)) {
-                            Text(strings.getString(R.string.project_member_count, workspace.members.size), style = MaterialTheme.typography.bodySmall)
-                            workspace.members.forEach { member ->
-                                Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.bodySmall)
+                        GlassCard(Modifier.fillMaxWidth().clickable { tab = "members" }) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(strings.getString(R.string.project_members), style = MaterialTheme.typography.titleMedium)
+                                    Text(strings.getString(R.string.project_member_count, workspace.members.size), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Icon(UniFlowIcons.Arrow, null, Modifier.size(18.dp))
                             }
-                            TextButton(onClick = { tab = "members" }, contentPadding = ProjectButtonPadding) {
-                                Text(strings.getString(R.string.project_members_open))
+                            workspace.members.take(4).forEach { member ->
+                                Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         GlassCard(Modifier.fillMaxWidth()) {
@@ -305,13 +317,13 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             respond = { member, accept -> vm.submit("respondInvite", pid, mapOf("uid" to member.uid, "accept" to accept)) }
                         )
                     }
-                    "settings" -> if (manager) {
+                    "settings" -> if (role != null) {
                         P1Section(strings.getString(R.string.project_settings)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ProjectBadge(workspace.project.icon, workspace.project.iconColor, Modifier.size(36.dp))
                                 Text(workspace.project.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             }
-                            FilledTonalButton(onClick = { editingProject = workspace.project; editor = "editProject" },
+                            if (manager) FilledTonalButton(onClick = { editingProject = workspace.project; editor = "editProject" },
                                 enabled = !state.busy, contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.project_edit)) }
                         }
                         if (role == "OWNER") P1Section(strings.getString(R.string.project_danger_zone)) {
@@ -320,6 +332,12 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                                 "deleteProject", mapOf("version" to workspace.project.version)) }, enabled = !state.busy) {
                                 Text(strings.getString(R.string.project_delete), color = MaterialTheme.colorScheme.error)
                             }
+                        }
+                        if (role != "OWNER") P1Section(strings.getString(R.string.project_leave)) {
+                            Text(strings.getString(R.string.project_leave_hint), style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(enabled = !state.busy, onClick = {
+                                confirmation = Confirmation(strings.getString(R.string.project_leave), "leaveProject", mapOf("confirmed" to true))
+                            }) { Text(strings.getString(R.string.project_leave), color = MaterialTheme.colorScheme.error) }
                         }
                     }
                     "board" -> {
@@ -408,6 +426,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
         }
     }
     }
+    if (editor == "newProjectAi") AiProjectEditor(vm, state) { editor = null }
     if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") editingProject else null,
         vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }
     if (editor == "join") JoinEditor(state, { editor = null },
@@ -422,10 +441,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     if (editor == "detail" && task != null && workspace != null) {
         val live = workspace.tasks.firstOrNull { it.id == task!!.id }
         if (live == null) LaunchedEffect(Unit) { editor = null }
-        else Dialog(onDismissRequest = { editor = null }) {
-            DialogSystemBars()
-            Card { Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(live.title, style = MaterialTheme.typography.titleLarge)
+        else ProjectPopup(live.title, dismiss = { editor = null }, footer = {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { editor = null }) { Text(strings.getString(R.string.common_close)) }
+            }
+        }) {
                 Text(live.description.ifBlank { strings.getString(R.string.project_no_description) }); Text(strings.getString(R.string.project_status_label, live.status.uiLabel()))
                 Text(strings.getString(R.string.project_assignee_label, workspace.members.firstOrNull { it.uid == live.assigneeUid }?.email ?: strings.getString(R.string.project_unassigned)))
                 Text(strings.getString(R.string.project_due_label, dateText(live.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
@@ -443,8 +463,6 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                         ?: strings.getString(R.string.project_former_member)
                     Text("${dateText(log.at)} · $actor\n$previous → $next")
                 }
-                TextButton(onClick = { editor = null }) { Text(strings.getString(R.string.common_close)) }
-            } }
         }
     }
     val activity = LocalActivity.current
@@ -452,13 +470,22 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     var authenticating by remember { mutableStateOf(false) }
     var biometricError by remember(confirmation) { mutableStateOf(false) }
     confirmation?.let { confirm ->
+        val typedRequired = confirm.action == "leaveProject" && !layout.biometricConfirmation
+        val token = strings.getString(R.string.project_leave_token)
+        var typed by remember(confirm) { mutableStateOf("") }
         AlertDialog(onDismissRequest = { if (!state.busy && !authenticating) confirmation = null }, title = { DialogSystemBars(); Text(confirm.title) },
             text = {
-                if (biometricError) Text(strings.getString(R.string.settings_biometric_failed))
-                else state.error?.let { Text(strings.getString(it)) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (confirm.action == "leaveProject") Text(strings.getString(R.string.project_leave_hint))
+                    if (typedRequired) OutlinedTextField(typed, { typed = it.take(20) }, singleLine = true,
+                        enabled = !state.busy, label = { Text(strings.getString(R.string.project_leave_type, token)) },
+                        modifier = Modifier.testTag("project-leave-typed"))
+                    if (biometricError) Text(strings.getString(R.string.settings_biometric_failed))
+                    else state.error?.let { Text(strings.getString(it)) }
+                }
             },
             confirmButton = {
-                TextButton(enabled = !state.busy && !authenticating, onClick = {
+                TextButton(enabled = !state.busy && !authenticating && (!typedRequired || typed.trim().equals(token, ignoreCase = true)), onClick = {
                     if (!layout.biometricConfirmation) {
                         vm.submit(confirm.action, pid, confirm.payload) { confirmation = null }
                     } else {

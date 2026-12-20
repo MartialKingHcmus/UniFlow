@@ -99,6 +99,33 @@ object UniFlowIcons {
         moveTo(21f, 12f); arcToRelative(9f, 9f, 0f, true, true, -18f, 0f); arcToRelative(9f, 9f, 0f, true, true, 18f, 0f)
         moveTo(12f, 8f); lineTo(12f, 8.1f); moveTo(12f, 11f); lineTo(12f, 16f)
     }
+    val Code = icon("Code") {
+        moveTo(8f, 6f); lineTo(2.5f, 12f); lineTo(8f, 18f)
+        moveTo(16f, 6f); lineTo(21.5f, 12f); lineTo(16f, 18f)
+        moveTo(13.5f, 4f); lineTo(10.5f, 20f)
+    }
+    val Target = icon("Target") {
+        moveTo(21f, 12f); arcToRelative(9f, 9f, 0f, true, true, -18f, 0f); arcToRelative(9f, 9f, 0f, true, true, 18f, 0f)
+        moveTo(17f, 12f); arcToRelative(5f, 5f, 0f, true, true, -10f, 0f); arcToRelative(5f, 5f, 0f, true, true, 10f, 0f)
+        moveTo(12f, 12f); lineTo(12.1f, 12f)
+    }
+    val Lab = icon("Lab") {
+        moveTo(8f, 3f); lineTo(16f, 3f); moveTo(10f, 3f); lineTo(10f, 10f); lineTo(4f, 19f)
+        quadTo(3f, 21f, 5f, 21f); lineTo(19f, 21f); quadTo(21f, 21f, 20f, 19f)
+        lineTo(14f, 10f); lineTo(14f, 3f); moveTo(8f, 15f); lineTo(16f, 15f)
+    }
+    val Team = icon("Team") {
+        moveTo(14f, 8f); arcToRelative(3.5f, 3.5f, 0f, true, true, -7f, 0f); arcToRelative(3.5f, 3.5f, 0f, true, true, 7f, 0f)
+        moveTo(3f, 20f); curveTo(3f, 13f, 18f, 13f, 18f, 20f)
+        moveTo(17f, 5f); curveTo(21f, 6f, 21f, 10f, 17f, 11f)
+        moveTo(19f, 14f); quadTo(22f, 16f, 22f, 20f)
+    }
+    val Rocket = icon("Rocket") {
+        moveTo(8f, 16f); curveTo(8f, 9f, 14f, 4f, 21f, 3f); curveTo(20f, 10f, 15f, 16f, 8f, 16f); close()
+        moveTo(8f, 12f); lineTo(4f, 12f); lineTo(2f, 17f); lineTo(8f, 16f)
+        moveTo(12f, 16f); lineTo(12f, 20f); lineTo(7f, 22f); lineTo(8f, 16f)
+        moveTo(4f, 20f); lineTo(2f, 22f); moveTo(15f, 9f); lineTo(15.1f, 9f)
+    }
     val Plus = icon("Plus") { moveTo(12f, 5f); lineTo(12f, 19f); moveTo(5f, 12f); lineTo(19f, 12f) }
     val File = icon("File") {
         moveTo(14f, 3f); lineTo(6f, 3f); quadTo(4f, 3f, 4f, 5f); lineTo(4f, 19f)

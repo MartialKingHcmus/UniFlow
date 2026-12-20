@@ -13,12 +13,12 @@ import vn.hcmus.uniflow.core.designsystem.AppTabItem
 
 /** Common destinations stay visible; less frequent tools fit in one menu. */
 @Composable
-internal fun ProjectWorkspaceTabs(selected: String, manager: Boolean, select: (String) -> Unit) {
+internal fun ProjectWorkspaceTabs(selected: String, showSettings: Boolean, select: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val primary = listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "delivery" to R.string.p1_delivery)
     val tools = listOf("members" to R.string.project_members, "milestones" to R.string.project_milestones,
         "planning" to R.string.p1_planning, "meetings" to R.string.p1_meetings, "insights" to R.string.p1_insights) +
-        if (manager) listOf("settings" to R.string.project_settings) else emptyList()
+        if (showSettings) listOf("settings" to R.string.project_settings) else emptyList()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         primary.forEach { (key, label) ->
             AppTabItem(stringResource(label), selected == key, { select(key) },

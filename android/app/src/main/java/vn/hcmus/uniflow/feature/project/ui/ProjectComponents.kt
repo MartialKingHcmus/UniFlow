@@ -92,14 +92,14 @@ internal fun ProjectEmptyState() {
 }
 
 @Composable
-internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
+internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     val fraction = if (summary.total > 0) summary.done.toFloat() / summary.total else 0f
     val reduced = LocalUserSettings.current.reduceMotion
     var appeared by remember { mutableStateOf(reduced) }
     LaunchedEffect(Unit) { appeared = true }
     val displayedFraction by animateFloatAsState(if (appeared) fraction else 0f, tween(motionMillis(420)), label = "task-completion")
-    GlassCard(Modifier.fillMaxWidth()) {
+    GlassCard(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.project_progress), style = MaterialTheme.typography.titleMedium)
             Text(summary.percent?.let { "$it%" } ?: "—", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
@@ -188,14 +188,14 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
         items.forEach { task ->
             val interaction = remember(task.id) { MutableInteractionSource() }
-            Surface(onClick = { openTask(task) }, interactionSource = interaction, modifier = Modifier.fillMaxWidth().pressFeedback(interaction).heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp),
+            Surface(onClick = { openTask(task) }, interactionSource = interaction, modifier = Modifier.fillMaxWidth().pressFeedback(interaction).heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.8f)),
                 color = if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.38f)) {
-                Column(Modifier.padding(settings.inset + 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(horizontal = settings.inset, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         val assignee = members.firstOrNull { it.uid == task.assigneeUid }?.email ?: slots.firstOrNull { it.id == task.assigneeSlotId }?.slotLabel() ?: stringResource(R.string.project_unassigned)
-                        PersonMark(assignee, Modifier.size(28.dp))
+                        PersonMark(assignee, Modifier.size(21.dp))
                         Text(assignee, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -204,7 +204,7 @@ private fun TaskColumn(status: TaskStatus, tasks: List<ProjectTask>, members: Li
                         if (task.checklist.isNotEmpty()) Text(stringResource(R.string.project_check_steps, task.checklist.count { it.done }, task.checklist.size), style = MaterialTheme.typography.labelSmall)
                         if (task.isOverdue(now)) Text(stringResource(R.string.project_overdue), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }
-                    task.dueAt?.let { Text(dateText(it), style = MaterialTheme.typography.bodySmall,
+                    task.dueAt?.let { Text(dateText(it), style = MaterialTheme.typography.labelSmall,
                         color = if (task.isOverdue(now)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }

@@ -85,6 +85,24 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     fun clearError() { mutable.update { it.copy(error = null) } }
     fun clearNotice() { mutable.update { it.copy(notice = null) } }
     fun comments(taskId: String) = repository.observeComments(state.value.selected.orEmpty(), taskId)
+    fun requestNewProjectDraft(payload: Map<String, Any?>, onDraft: (Map<String, Any?>) -> Unit) {
+        if (state.value.busy) return
+        mutable.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                onDraft(repository.draftNewProject(payload))
+                mutable.update { it.copy(busy = false) }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                val message = when ((error as? FirebaseFunctionsException)?.code) {
+                    FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> R.string.p1_ai_quota
+                    FirebaseFunctionsException.Code.INVALID_ARGUMENT -> R.string.project_ai_range
+                    else -> R.string.p1_ai_failed
+                }
+                mutable.update { it.copy(busy = false, error = message) }
+            }
+        }
+    }
     fun clearDraft() { mutable.update { it.copy(aiDraft = null, aiError = null) } }
     fun generateDraft(kind: String, source: String, consent: Boolean, meetingId: String? = null) {
         val projectId = state.value.selected ?: return
@@ -109,7 +127,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
             try {
                 val response = repository.command(command.action, command.projectId, command.payload, command.requestId)
                 failed = null
-                if (action == "deleteProject") select(null)
+                if (action == "deleteProject" || action == "leaveProject") select(null)
                 if (action == "createProject") select(projectId)
                 mutable.update { it.copy(busy = false,
                     notice = when (action) { "previewInvite", "createInvite" -> null; "requestJoin" -> R.string.message_join_sent; else -> R.string.message_saved }) }

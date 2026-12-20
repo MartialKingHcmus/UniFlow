@@ -79,7 +79,9 @@ fun SettingsScreen(
     projectWidgetDays: (Int) -> Unit = {},
     projectWidgetTheme: (WidgetTheme) -> Unit = {},
     projectWidgetOnlyMine: (Boolean) -> Unit = {},
-    meetingReminder: (Int?) -> Unit = {}
+    meetingReminder: (Int?) -> Unit = {},
+    projectJoinRequests: (Boolean) -> Unit = {},
+    ownedTaskChanges: (Boolean) -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -121,6 +123,8 @@ fun SettingsScreen(
         if (granted) when (pendingTaskSetting) {
             "assignment" -> taskAssignments(true)
             "due" -> taskDue(true)
+            "projectJoin" -> projectJoinRequests(true)
+            "ownedTask" -> ownedTaskChanges(true)
             else -> pendingTaskSetting?.removePrefix("meeting:")?.toIntOrNull()?.let { meetingReminder(it) }
         }
         pendingTaskSetting = null
@@ -227,6 +231,11 @@ fun SettingsScreen(
                                         signedIn && !busy, UniFlowIcons.File, { changeTaskSetting("assignment", it, taskAssignments) }, tag = "setting-task-assignment")
                                     ToggleRow(stringResource(R.string.settings_task_due), settings.notifyTaskDue,
                                         signedIn && !busy, UniFlowIcons.Clock, { changeTaskSetting("due", it, taskDue) }, tag = "setting-task-due")
+                                    PreferenceDivider()
+                                    ToggleRow(stringResource(R.string.settings_project_join_requests), settings.notifyProjectJoinRequests,
+                                        signedIn && !busy, UniFlowIcons.Team, { changeTaskSetting("projectJoin", it, projectJoinRequests) }, tag = "setting-project-join-requests")
+                                    ToggleRow(stringResource(R.string.settings_owned_task_changes), settings.notifyOwnedTaskChanges,
+                                        signedIn && !busy, UniFlowIcons.Project, { changeTaskSetting("ownedTask", it, ownedTaskChanges) }, tag = "setting-owned-task-changes")
                                     PreferenceDivider()
                                     Box {
                                         var choosingMeetingTime by remember { mutableStateOf(false) }
