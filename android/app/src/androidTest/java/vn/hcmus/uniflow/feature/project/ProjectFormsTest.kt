@@ -30,7 +30,7 @@ class ProjectFormsTest {
         compose.onNodeWithTag("form-save").assertIsNotEnabled()
         compose.onNodeWithTag("project-title").performTextReplacement("Dự án Android")
         compose.onNodeWithTag("form-save").assertIsEnabled()
-        compose.onNodeWithTag("project-details-toggle").performClick()
+        compose.onNodeWithTag("project-details-toggle").performScrollTo().performClick()
         compose.onNodeWithTag("project-description").performScrollTo().performTextInput("x".repeat(4001))
         compose.onNodeWithTag("form-save").assertIsNotEnabled()
         compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.input_description_limit, 4000)).assertExists()

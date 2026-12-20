@@ -214,6 +214,20 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         DeadlineField(due, { due = it }, !state.busy)
         ProjectAppearancePicker(icon, iconColor, !state.busy && permission && !stale, { icon = it }, { iconColor = it })
+        TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
+            Text(strings.getString(if (details) R.string.project_less_details else R.string.project_more_details))
+        }
+        if (!details) (descriptionError ?: courseError)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        if (details) {
+        Field(strings.getString(R.string.editor_description), description, { description = it }, "project-description", descriptionError, enabled = !state.busy, maxLength = ProjectInput.DESCRIPTION_LIMIT, lines = 2, hint = strings.getString(R.string.editor_description_hint))
+        val options = listOf(null to strings.getString(R.string.editor_course_none)) + state.courses.map { it.courseId to it.name } +
+            if (project?.courseId != null && project.ownerUid != uid) listOf(project.courseId to strings.getString(R.string.editor_course_linked)) else emptyList()
+        if (state.courses.isNotEmpty() || course != null) Choice(strings.getString(R.string.editor_course_optional), course, options, { course = it }, enabled = !state.busy && !state.coursesLoading && (project == null || project.ownerUid == uid), validation = courseError)
+        else if (!state.coursesLoading && state.coursesError == null) Text(strings.getString(R.string.editor_no_courses_optional),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.coursesLoading) Text(strings.getString(R.string.editor_courses_loading), style = MaterialTheme.typography.bodySmall)
+        state.coursesError?.let { Text(strings.getString(it), style = MaterialTheme.typography.bodySmall); TextButton(onClick = retryCourses, enabled = !state.busy) { Text(strings.getString(R.string.editor_courses_retry)) } }
+        }
         if (project == null) {
             slots.forEachIndexed { index, slot ->
                 key(index) {
@@ -231,20 +245,6 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
             }, enabled = !state.busy && slots.size < 29, contentPadding = ProjectButtonPadding) {
                 Text(strings.getString(R.string.project_slot_add))
             }
-        }
-        TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
-            Text(strings.getString(if (details) R.string.project_less_details else R.string.project_more_details))
-        }
-        if (!details) (descriptionError ?: courseError)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-        if (details) {
-        Field(strings.getString(R.string.editor_description), description, { description = it }, "project-description", descriptionError, enabled = !state.busy, maxLength = ProjectInput.DESCRIPTION_LIMIT, lines = 2, hint = strings.getString(R.string.editor_description_hint))
-        val options = listOf(null to strings.getString(R.string.editor_course_none)) + state.courses.map { it.courseId to it.name } +
-            if (project?.courseId != null && project.ownerUid != uid) listOf(project.courseId to strings.getString(R.string.editor_course_linked)) else emptyList()
-        if (state.courses.isNotEmpty() || course != null) Choice(strings.getString(R.string.editor_course_optional), course, options, { course = it }, enabled = !state.busy && !state.coursesLoading && (project == null || project.ownerUid == uid), validation = courseError)
-        else if (!state.coursesLoading && state.coursesError == null) Text(strings.getString(R.string.editor_no_courses_optional),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (state.coursesLoading) Text(strings.getString(R.string.editor_courses_loading), style = MaterialTheme.typography.bodySmall)
-        state.coursesError?.let { Text(strings.getString(it), style = MaterialTheme.typography.bodySmall); TextButton(onClick = retryCourses, enabled = !state.busy) { Text(strings.getString(R.string.editor_courses_retry)) } }
         }
     }
 }
