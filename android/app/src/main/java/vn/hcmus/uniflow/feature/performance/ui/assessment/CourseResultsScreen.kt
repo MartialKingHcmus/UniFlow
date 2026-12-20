@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.assessment
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.AppTopBar
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.pageContainerColor
@@ -63,91 +64,91 @@ fun CourseResultsScreen(
             )
         }
     ) { innerPadding ->
-        when (val currentState = state) {
-            is AssessmentUiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-            is AssessmentUiState.Empty -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            is AssessmentUiState.Error -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(onClick = { viewModel.retry() }) {
-                        Text("Thử lại")
+        AppRefresh(state is AssessmentUiState.Loading, viewModel::retry, Modifier.padding(innerPadding)) {
+            when (val currentState = state) {
+                is AssessmentUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            ,
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
                 }
-            }
-            is AssessmentUiState.Success -> {
-                val data = currentState.data
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    data.feedbackMessage?.let { msg ->
-                        item {
-                            AssistChip(
-                                onClick = { viewModel.clearFeedback() },
-                                label = { Text("$msg (Chạm để ẩn)") }
-                            )
-                        }
-                    }
-
-                    data.validationError?.let { err ->
-                        item {
-                            Text(
-                                text = err,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-
-                    items(data.rows, key = { it.attempt.id }) { row ->
-                        CourseResultCard(
-                            row = row,
-                            isExpanded = row.attempt.id == data.expandedAttemptId,
-                            onToggleExpand = { viewModel.toggleExpanded(row.attempt.id) },
-                            onInputChanged = { viewModel.clearValidationError() },
-                            onSave = { names, weights, scores ->
-                                viewModel.saveAssessmentDraft(row.attempt.id, names, weights, scores)
-                            },
-                            onAddRetake = { viewModel.addRetake(row.course.id) }
+                is AssessmentUiState.Empty -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+                is AssessmentUiState.Error -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = { viewModel.retry() }) {
+                            Text("Thử lại")
+                        }
+                    }
+                }
+                is AssessmentUiState.Success -> {
+                    val data = currentState.data
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            ,
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        data.feedbackMessage?.let { msg ->
+                            item {
+                                AssistChip(
+                                    onClick = { viewModel.clearFeedback() },
+                                    label = { Text("$msg (Chạm để ẩn)") }
+                                )
+                            }
+                        }
+
+                        data.validationError?.let { err ->
+                            item {
+                                Text(
+                                    text = err,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
+                        items(data.rows, key = { it.attempt.id }) { row ->
+                            CourseResultCard(
+                                row = row,
+                                isExpanded = row.attempt.id == data.expandedAttemptId,
+                                onToggleExpand = { viewModel.toggleExpanded(row.attempt.id) },
+                                onInputChanged = { viewModel.clearValidationError() },
+                                onSave = { names, weights, scores ->
+                                    viewModel.saveAssessmentDraft(row.attempt.id, names, weights, scores)
+                                },
+                                onAddRetake = { viewModel.addRetake(row.course.id) }
+                            )
+                        }
                     }
                 }
             }

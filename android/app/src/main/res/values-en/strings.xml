@@ -478,4 +478,7 @@
     <string name="task_notification_assignment">New task assigned to you</string>
     <string name="task_notification_due">Task due soon</string>
     <string name="task_notification_overdue">Task overdue</string>
+    <string name="project_search_tasks">Search tasks</string>
+    <string name="project_search_tasks_empty">No matching tasks.</string>
+    <string name="project_clear_search">Clear search</string>
 </resources>

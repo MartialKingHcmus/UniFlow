@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -105,23 +103,8 @@ fun CareerShellScreen(
                     AppPageTitle(if (frostedAppearance) currentDestination.label else currentDestination.topBarTitle)
                 }
             )
-            if (frostedAppearance) AppPillTabs(CareerDestination.entries.map { it.label }, currentDestination.ordinal,
+            AppPillTabs(CareerDestination.entries.map { it.label }, currentDestination.ordinal,
                 { currentDestination = CareerDestination.entries[it] })
-            }
-        },
-        bottomBar = {
-            if (!frostedAppearance) NavigationBar {
-                CareerDestination.entries.forEach { dest ->
-                    NavigationBarItem(
-                        selected = currentDestination == dest,
-                        onClick = { currentDestination = dest },
-                        icon = { Text(dest.shortCode, style = MaterialTheme.typography.labelMedium) },
-                        label = {
-                            Text(dest.label, style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                    )
-                }
             }
         }
     ) { innerPadding ->

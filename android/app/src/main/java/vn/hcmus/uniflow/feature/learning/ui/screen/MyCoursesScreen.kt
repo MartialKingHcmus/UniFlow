@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.learning.ui.screen
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.frostedAppearance
 import vn.hcmus.uniflow.core.designsystem.AppTopBar
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
@@ -109,96 +110,97 @@ fun MyCoursesScreen(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (uiState.showMockBanner) {
-                MockDataBanner()
-            }
-
-            if (uiState.semesters.isNotEmpty()) {
-                SemesterChipRow(
-                    semesters = uiState.semesters,
-                    selectedSemesterId = uiState.selectedSemesterId,
-                    onSelectSemester = { semesterId ->
-                        dismissKeyboard()
-                        onEvent(MyCoursesUiEvent.SelectSemester(semesterId))
-                    },
-                )
-            }
-
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = { query ->
-                    onEvent(MyCoursesUiEvent.SearchQueryChanged(query))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
-                placeholder = {
-                    Text(text = "Tìm theo tên môn hoặc mã học phần")
-                },
-                trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
-                    {
-                        TextButton(onClick = { onEvent(MyCoursesUiEvent.ClearSearch) }) {
-                            Text(text = "Xóa")
-                        }
-                    }
-                } else {
-                    null
-                },
-            )
-
-            Box(
+        AppRefresh(uiState is MyCoursesUiState.Loading, { onEvent(MyCoursesUiEvent.Retry) }, Modifier.padding(innerPadding)) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                when (uiState) {
-                    is MyCoursesUiState.Loading -> {
-                        LoadingCoursesGrid()
-                    }
+                if (uiState.showMockBanner) {
+                    MockDataBanner()
+                }
 
-                    is MyCoursesUiState.Success -> {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = if (frostedAppearance) 144.dp else 164.dp),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(
-                                items = uiState.courses,
-                                key = { it.course.courseId },
-                            ) { summary ->
-                                CourseCard(
-                                    summary = summary,
-                                    onClick = {
-                                        dismissKeyboard()
-                                        onEvent(MyCoursesUiEvent.CourseClicked(summary.course.courseId))
-                                    },
-                                )
+                if (uiState.semesters.isNotEmpty()) {
+                    SemesterChipRow(
+                        semesters = uiState.semesters,
+                        selectedSemesterId = uiState.selectedSemesterId,
+                        onSelectSemester = { semesterId ->
+                            dismissKeyboard()
+                            onEvent(MyCoursesUiEvent.SelectSemester(semesterId))
+                        },
+                    )
+                }
+
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = { query ->
+                        onEvent(MyCoursesUiEvent.SearchQueryChanged(query))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
+                    placeholder = {
+                        Text(text = "Tìm theo tên môn hoặc mã học phần")
+                    },
+                    trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
+                        {
+                            TextButton(onClick = { onEvent(MyCoursesUiEvent.ClearSearch) }) {
+                                Text(text = "Xóa")
                             }
                         }
-                    }
+                    } else {
+                        null
+                    },
+                )
 
-                    is MyCoursesUiState.Empty -> {
-                        EmptyCoursesContent(
-                            reason = uiState.reason,
-                            onClearSearch = { onEvent(MyCoursesUiEvent.ClearSearch) },
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    when (uiState) {
+                        is MyCoursesUiState.Loading -> {
+                            LoadingCoursesGrid()
+                        }
 
-                    is MyCoursesUiState.Error -> {
-                        ErrorCoursesContent(
-                            message = uiState.message,
-                            onRetry = { onEvent(MyCoursesUiEvent.Retry) },
-                        )
+                        is MyCoursesUiState.Success -> {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = if (frostedAppearance) 144.dp else 164.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                items(
+                                    items = uiState.courses,
+                                    key = { it.course.courseId },
+                                ) { summary ->
+                                    CourseCard(
+                                        summary = summary,
+                                        onClick = {
+                                            dismissKeyboard()
+                                            onEvent(MyCoursesUiEvent.CourseClicked(summary.course.courseId))
+                                        },
+                                    )
+                                }
+                            }
+                        }
+
+                        is MyCoursesUiState.Empty -> {
+                            EmptyCoursesContent(
+                                reason = uiState.reason,
+                                onClearSearch = { onEvent(MyCoursesUiEvent.ClearSearch) },
+                            )
+                        }
+
+                        is MyCoursesUiState.Error -> {
+                            ErrorCoursesContent(
+                                message = uiState.message,
+                                onRetry = { onEvent(MyCoursesUiEvent.Retry) },
+                            )
+                        }
                     }
                 }
             }

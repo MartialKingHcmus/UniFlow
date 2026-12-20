@@ -478,4 +478,7 @@
     <string name="task_notification_assignment">Bạn được giao task mới</string>
     <string name="task_notification_due">Task sắp đến hạn</string>
     <string name="task_notification_overdue">Task đã quá hạn</string>
+    <string name="project_search_tasks">Tìm công việc</string>
+    <string name="project_search_tasks_empty">Không tìm thấy công việc phù hợp.</string>
+    <string name="project_clear_search">Xóa từ khóa</string>
 </resources>

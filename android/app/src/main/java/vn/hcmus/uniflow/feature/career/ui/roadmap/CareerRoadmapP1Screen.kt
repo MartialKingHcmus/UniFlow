@@ -1,5 +1,9 @@
 package vn.hcmus.uniflow.feature.career.ui.roadmap
 
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.catch
+import androidx.compose.runtime.setValue
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,60 +38,67 @@ fun CareerRoadmapP1Screen(
     ownerUid: String = DevCareerFixtures.DEV_USER_UID,
     modifier: Modifier = Modifier
 ) {
-    val events by linkedEventRepository.observeEvents(ownerUid).collectAsState(initial = emptyList())
+    var reload by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var loading by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    val stream = androidx.compose.runtime.remember(linkedEventRepository, ownerUid, reload) {
+        linkedEventRepository.observeEvents(ownerUid).onEach { loading = false }.catch { loading = false }
+    }
+    val events by stream.collectAsState(initial = emptyList())
     val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply {
         timeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                text = "5.2. Lộ trình nghề nghiệp (Đợt P1)",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            CareerInfoBanner(
-                title = "Chờ triển khai ở đợt P1",
-                message = "Màn hình 5.2 – Personalized Career Roadmap (F5.06, F5.07) thuộc nhóm P1 và sẽ được triển khai ở đợt tiếp theo sau khi hoàn tất ổn định các chức năng P0."
-            )
-        }
-
-        item {
-            Text(
-                text = "Sự kiện đang đồng bộ sang Lịch TV1 (LinkedEventRepository)",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        if (events.isEmpty()) {
+    AppRefresh(loading, { loading = true; reload++ }, modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item {
+                Text(
+                    text = "5.2. Lộ trình nghề nghiệp (Đợt P1)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 CareerInfoBanner(
-                    title = "Chưa có sự kiện nào được bật đồng bộ",
-                    message = "Khi bạn bật công tắc 'Đồng bộ sang Lịch TV1' trong một hồ sơ ở màn 5.4, hạn nộp và lịch phỏng vấn sẽ xuất hiện tại đây."
+                    title = "Chờ triển khai ở đợt P1",
+                    message = "Màn hình 5.2 – Personalized Career Roadmap (F5.06, F5.07) thuộc nhóm P1 và sẽ được triển khai ở đợt tiếp theo sau khi hoàn tất ổn định các chức năng P0."
                 )
             }
-        } else {
-            items(events, key = { "${it.sourceType}_${it.sourceId}" }) { event ->
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        CareerTagChip(event.sourceType)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Mã hồ sơ: ${event.sourceId}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "Thời điểm (Asia/Ho_Chi_Minh): ${formatter.format(Date(event.atEpochMs))}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+
+            item {
+                Text(
+                    text = "Sự kiện đang đồng bộ sang Lịch TV1 (LinkedEventRepository)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (events.isEmpty()) {
+                item {
+                    CareerInfoBanner(
+                        title = "Chưa có sự kiện nào được bật đồng bộ",
+                        message = "Khi bạn bật công tắc 'Đồng bộ sang Lịch TV1' trong một hồ sơ ở màn 5.4, hạn nộp và lịch phỏng vấn sẽ xuất hiện tại đây."
+                    )
+                }
+            } else {
+                items(events, key = { "${it.sourceType}_${it.sourceId}" }) { event ->
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            CareerTagChip(event.sourceType)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Mã hồ sơ: ${event.sourceId}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Thời điểm (Asia/Ho_Chi_Minh): ${formatter.format(Date(event.atEpochMs))}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

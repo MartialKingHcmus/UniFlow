@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.learning.ui.screen
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -196,122 +197,123 @@ fun DocumentLibraryScreen(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (uiState.showMockBanner) {
-                MockDataBanner()
-            }
+        AppRefresh(uiState is DocumentLibraryUiState.Loading, { onEvent(DocumentLibraryUiEvent.RetryLoad) }, Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (uiState.showMockBanner) {
+                    MockDataBanner()
+                }
 
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = { onEvent(DocumentLibraryUiEvent.SearchQueryChanged(it)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
-                placeholder = { Text(text = "Tìm theo tên tài liệu") },
-                trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
-                    {
-                        TextButton(onClick = { onEvent(DocumentLibraryUiEvent.ClearSearchAndFilter) }) {
-                            Text(text = "Xóa")
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = { onEvent(DocumentLibraryUiEvent.SearchQueryChanged(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
+                    placeholder = { Text(text = "Tìm theo tên tài liệu") },
+                    trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
+                        {
+                            TextButton(onClick = { onEvent(DocumentLibraryUiEvent.ClearSearchAndFilter) }) {
+                                Text(text = "Xóa")
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-            )
+                    } else {
+                        null
+                    },
+                )
 
-            DocumentFilterBar(
-                selectedFilter = uiState.selectedFilter,
-                selectedSort = uiState.selectedSort,
-                onSelectFilter = { filter ->
-                    dismissKeyboard()
-                    onEvent(DocumentLibraryUiEvent.FilterSelected(filter))
-                },
-                onSelectSort = { sort ->
-                    dismissKeyboard()
-                    onEvent(DocumentLibraryUiEvent.SortSelected(sort))
-                },
-            )
+                DocumentFilterBar(
+                    selectedFilter = uiState.selectedFilter,
+                    selectedSort = uiState.selectedSort,
+                    onSelectFilter = { filter ->
+                        dismissKeyboard()
+                        onEvent(DocumentLibraryUiEvent.FilterSelected(filter))
+                    },
+                    onSelectSort = { sort ->
+                        dismissKeyboard()
+                        onEvent(DocumentLibraryUiEvent.SortSelected(sort))
+                    },
+                )
 
-            if (uiState.uploads.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    uiState.uploads.forEach { upload ->
-                        UploadProgressCard(
-                            item = upload,
-                            onCancel = { onEvent(DocumentLibraryUiEvent.CancelUpload(upload.documentId)) },
-                            onRetry = { onEvent(DocumentLibraryUiEvent.RetryUpload(upload.documentId)) },
-                            onDismiss = { onEvent(DocumentLibraryUiEvent.DismissFailedUpload(upload.documentId)) },
-                        )
+                if (uiState.uploads.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        uiState.uploads.forEach { upload ->
+                            UploadProgressCard(
+                                item = upload,
+                                onCancel = { onEvent(DocumentLibraryUiEvent.CancelUpload(upload.documentId)) },
+                                onRetry = { onEvent(DocumentLibraryUiEvent.RetryUpload(upload.documentId)) },
+                                onDismiss = { onEvent(DocumentLibraryUiEvent.DismissFailedUpload(upload.documentId)) },
+                            )
+                        }
                     }
                 }
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                when (uiState) {
-                    is DocumentLibraryUiState.Loading -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(count = 4) {
-                                DocumentShimmer()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    when (uiState) {
+                        is DocumentLibraryUiState.Loading -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                items(count = 4) {
+                                    DocumentShimmer()
+                                }
                             }
                         }
-                    }
 
-                    is DocumentLibraryUiState.Success -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(
-                                items = uiState.documents,
-                                key = { it.documentId },
-                            ) { document ->
-                                DocumentRow(
-                                    document = document,
-                                    onClick = {
-                                        dismissKeyboard()
-                                        onEvent(DocumentLibraryUiEvent.DocumentClicked(document.documentId))
-                                    },
-                                    onRenameClick = {
-                                        onEvent(DocumentLibraryUiEvent.RequestRename(document))
-                                    },
-                                    onDeleteClick = {
-                                        onEvent(DocumentLibraryUiEvent.RequestDelete(document))
-                                    },
-                                )
+                        is DocumentLibraryUiState.Success -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                items(
+                                    items = uiState.documents,
+                                    key = { it.documentId },
+                                ) { document ->
+                                    DocumentRow(
+                                        document = document,
+                                        onClick = {
+                                            dismissKeyboard()
+                                            onEvent(DocumentLibraryUiEvent.DocumentClicked(document.documentId))
+                                        },
+                                        onRenameClick = {
+                                            onEvent(DocumentLibraryUiEvent.RequestRename(document))
+                                        },
+                                        onDeleteClick = {
+                                            onEvent(DocumentLibraryUiEvent.RequestDelete(document))
+                                        },
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    is DocumentLibraryUiState.Empty -> {
-                        EmptyDocumentsContent(
-                            reason = uiState.reason,
-                            onUploadClick = onLaunchUploadPicker,
-                            onClearFilterClick = {
-                                onEvent(DocumentLibraryUiEvent.ClearSearchAndFilter)
-                            },
-                        )
-                    }
+                        is DocumentLibraryUiState.Empty -> {
+                            EmptyDocumentsContent(
+                                reason = uiState.reason,
+                                onUploadClick = onLaunchUploadPicker,
+                                onClearFilterClick = {
+                                    onEvent(DocumentLibraryUiEvent.ClearSearchAndFilter)
+                                },
+                            )
+                        }
 
-                    is DocumentLibraryUiState.Error -> {
-                        ErrorDocumentsContent(
-                            message = uiState.message,
-                            onRetry = { onEvent(DocumentLibraryUiEvent.RetryLoad) },
-                        )
+                        is DocumentLibraryUiState.Error -> {
+                            ErrorDocumentsContent(
+                                message = uiState.message,
+                                onRetry = { onEvent(DocumentLibraryUiEvent.RetryLoad) },
+                            )
+                        }
                     }
                 }
             }

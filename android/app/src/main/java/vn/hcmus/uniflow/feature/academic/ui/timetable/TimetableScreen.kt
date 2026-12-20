@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.academic.ui.timetable
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -179,31 +180,33 @@ internal fun buildTimetableDisplayState(
 @Composable
 fun TimetableScreen(viewModel: TimetableViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    AppRefresh(state is TimetableUiState.Loading, viewModel::retry, enabled = (state as? TimetableUiState.Ready)?.busy != true) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Thời khóa biểu", style = MaterialTheme.typography.headlineMedium)
-            val ready = state as? TimetableUiState.Ready
-            if (ready != null) {
-                TextButton(enabled = !ready.busy, onClick = viewModel::retry) { Text("Làm mới") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Thời khóa biểu", style = MaterialTheme.typography.headlineMedium)
+                val ready = state as? TimetableUiState.Ready
+                if (ready != null) {
+                    TextButton(enabled = !ready.busy, onClick = viewModel::retry) { Text("Làm mới") }
+                }
             }
-        }
-        when (val current = state) {
-            TimetableUiState.Loading -> {
-                CircularProgressIndicator()
-                Text("Đang tải thời khóa biểu…")
+            when (val current = state) {
+                TimetableUiState.Loading -> {
+                    CircularProgressIndicator()
+                    Text("Đang tải thời khóa biểu…")
+                }
+                is TimetableUiState.Error -> {
+                    Text(current.message, color = MaterialTheme.colorScheme.error)
+                    Button(onClick = viewModel::retry) { Text("Thử lại") }
+                }
+                is TimetableUiState.Ready -> TimetableContent(current, viewModel)
             }
-            is TimetableUiState.Error -> {
-                Text(current.message, color = MaterialTheme.colorScheme.error)
-                Button(onClick = viewModel::retry) { Text("Thử lại") }
-            }
-            is TimetableUiState.Ready -> TimetableContent(current, viewModel)
         }
     }
 }

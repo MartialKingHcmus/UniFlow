@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.roadmap
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import vn.hcmus.uniflow.core.designsystem.AppTopBar
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
@@ -75,254 +76,254 @@ fun AcademicRoadmapScreen(
             )
         }
     ) { innerPadding ->
-        when (val currentState = state) {
-            is RoadmapUiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-            is RoadmapUiState.Empty -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            is RoadmapUiState.Error -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(onClick = { viewModel.retry() }) {
-                        Text("Thử lại")
+        AppRefresh(state is RoadmapUiState.Loading, viewModel::retry, Modifier.padding(innerPadding)) {
+            when (val currentState = state) {
+                is RoadmapUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            ,
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
                 }
-            }
-            is RoadmapUiState.Success -> {
-                val data = currentState.data
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Đã qua ${data.passedCredits}/${data.totalCredits} TC trong khung",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            OutlinedButton(onClick = { showAddForm = !showAddForm }) {
-                                Text(if (showAddForm) "Đóng" else "+ Thêm môn")
+                is RoadmapUiState.Empty -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                is RoadmapUiState.Error -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = { viewModel.retry() }) {
+                            Text("Thử lại")
+                        }
+                    }
+                }
+                is RoadmapUiState.Success -> {
+                    val data = currentState.data
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            ,
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Đã qua ${data.passedCredits}/${data.totalCredits} TC trong khung",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                OutlinedButton(onClick = { showAddForm = !showAddForm }) {
+                                    Text(if (showAddForm) "Đóng" else "+ Thêm môn")
+                                }
                             }
                         }
-                    }
 
-                    data.feedbackMessage?.let { msg ->
-                        item {
-                            AssistChip(
-                                onClick = { viewModel.clearFeedback() },
-                                label = { Text("$msg (Chạm để ẩn)") }
-                            )
+                        data.feedbackMessage?.let { msg ->
+                            item {
+                                AssistChip(
+                                    onClick = { viewModel.clearFeedback() },
+                                    label = { Text("$msg (Chạm để ẩn)") }
+                                )
+                            }
                         }
-                    }
 
-                    if (showAddForm) {
-                        item {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                            ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
-                                    Text(
-                                        text = "Thêm môn học vào CTĐT",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    OutlinedTextField(
-                                        value = codeInput,
-                                        onValueChange = {
-                                            codeInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Mã môn (VD: CSC14005)") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedTextField(
-                                        value = nameInput,
-                                        onValueChange = {
-                                            nameInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Tên môn học") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
-                                            value = creditsInput,
-                                            onValueChange = {
-                                                creditsInput = it
-                                                viewModel.clearValidationError()
-                                            },
-                                            label = { Text("Tín chỉ") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        OutlinedTextField(
-                                            value = semesterInput,
-                                            onValueChange = {
-                                                semesterInput = it
-                                                viewModel.clearValidationError()
-                                            },
-                                            label = { Text("Kỳ (1-8)") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(
-                                            checked = isRequiredInput,
-                                            onCheckedChange = { isRequiredInput = it }
-                                        )
-                                        Text("Môn bắt buộc", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        KnowledgeBlock.entries.forEach { block ->
-                                            CompactFilterChip(
-                                                selected = blockInput == block,
-                                                onClick = { blockInput = block },
-                                                label = { Text(block.displayName) }
-                                            )
-                                        }
-                                    }
-                                    data.validationError?.let { err ->
-                                        Spacer(modifier = Modifier.height(6.dp))
+                        if (showAddForm) {
+                            item {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
                                         Text(
-                                            text = err,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error
+                                            text = "Thêm môn học vào CTĐT",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
                                         )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Button(
-                                        onClick = {
-                                            viewModel.addCourse(
-                                                codeText = codeInput,
-                                                nameText = nameInput,
-                                                creditsText = creditsInput,
-                                                semesterNumberText = semesterInput,
-                                                isRequired = isRequiredInput,
-                                                knowledgeBlock = blockInput
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        OutlinedTextField(
+                                            value = codeInput,
+                                            onValueChange = {
+                                                codeInput = it
+                                                viewModel.clearValidationError()
+                                            },
+                                            label = { Text("Mã môn (VD: CSC14005)") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        OutlinedTextField(
+                                            value = nameInput,
+                                            onValueChange = {
+                                                nameInput = it
+                                                viewModel.clearValidationError()
+                                            },
+                                            label = { Text("Tên môn học") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = creditsInput,
+                                                onValueChange = {
+                                                    creditsInput = it
+                                                    viewModel.clearValidationError()
+                                                },
+                                                label = { Text("Tín chỉ") },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            OutlinedTextField(
+                                                value = semesterInput,
+                                                onValueChange = {
+                                                    semesterInput = it
+                                                    viewModel.clearValidationError()
+                                                },
+                                                label = { Text("Kỳ (1-8)") },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f)
                                             )
                                         }
-                                    ) {
-                                        Text("Lưu môn học")
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(
+                                                checked = isRequiredInput,
+                                                onCheckedChange = { isRequiredInput = it }
+                                            )
+                                            Text("Môn bắt buộc", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            KnowledgeBlock.entries.forEach { block ->
+                                                CompactFilterChip(
+                                                    selected = blockInput == block,
+                                                    onClick = { blockInput = block },
+                                                    label = { Text(block.displayName) }
+                                                )
+                                            }
+                                        }
+                                        data.validationError?.let { err ->
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(
+                                                text = err,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Button(
+                                            onClick = {
+                                                viewModel.addCourse(
+                                                    codeText = codeInput,
+                                                    nameText = nameInput,
+                                                    creditsText = creditsInput,
+                                                    semesterNumberText = semesterInput,
+                                                    isRequired = isRequiredInput,
+                                                    knowledgeBlock = blockInput
+                                                )
+                                            }
+                                        ) {
+                                            Text("Lưu môn học")
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            RequiredFilter.entries.forEach { filter ->
-                                CompactFilterChip(
-                                    selected = data.requiredFilter == filter,
-                                    onClick = { viewModel.selectRequiredFilter(filter) },
-                                    label = { Text(filter.label) }
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CompactFilterChip(
-                                selected = data.selectedBlock == null,
-                                onClick = { viewModel.selectBlock(null) },
-                                label = { Text("Mọi khối") }
-                            )
-                            KnowledgeBlock.entries.forEach { block ->
-                                CompactFilterChip(
-                                    selected = data.selectedBlock == block,
-                                    onClick = { viewModel.selectBlock(block) },
-                                    label = { Text(block.displayName) }
-                                )
-                            }
-                        }
-                    }
-
-                    if (data.groupedBySemester.isEmpty()) {
                         item {
-                            Text(
-                                text = "Không có môn học khớp bộ lọc hiện tại.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                RequiredFilter.entries.forEach { filter ->
+                                    CompactFilterChip(
+                                        selected = data.requiredFilter == filter,
+                                        onClick = { viewModel.selectRequiredFilter(filter) },
+                                        label = { Text(filter.label) }
+                                    )
+                                }
+                            }
                         }
-                    } else {
-                        data.groupedBySemester.forEach { (semester, courses) ->
-                            item(key = "header_$semester") {
+
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CompactFilterChip(
+                                    selected = data.selectedBlock == null,
+                                    onClick = { viewModel.selectBlock(null) },
+                                    label = { Text("Mọi khối") }
+                                )
+                                KnowledgeBlock.entries.forEach { block ->
+                                    CompactFilterChip(
+                                        selected = data.selectedBlock == block,
+                                        onClick = { viewModel.selectBlock(block) },
+                                        label = { Text(block.displayName) }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (data.groupedBySemester.isEmpty()) {
+                            item {
                                 Text(
-                                    text = "Học kỳ $semester",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "Không có môn học khớp bộ lọc hiện tại.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            items(courses, key = { it.course.id }) { item ->
-                                RoadmapCourseCard(item = item)
+                        } else {
+                            data.groupedBySemester.forEach { (semester, courses) ->
+                                item(key = "header_$semester") {
+                                    Text(
+                                        text = "Học kỳ $semester",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                items(courses, key = { it.course.id }) { item ->
+                                    RoadmapCourseCard(item = item)
+                                }
                             }
                         }
                     }

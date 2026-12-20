@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.AppTopBar
 import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.pageContainerColor
@@ -65,191 +66,191 @@ fun ConductScoreScreen(
             )
         }
     ) { innerPadding ->
-        when (val currentState = state) {
-            is ConductUiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-            is ConductUiState.Empty -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            viewModel.saveSelfAssessment("HK1_2027_2028", "30", "26", "28")
-                        }
+        AppRefresh(state is ConductUiState.Loading, viewModel::retry, Modifier.padding(innerPadding)) {
+            when (val currentState = state) {
+                is ConductUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            ,
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("Tạo phiếu rèn luyện mẫu")
+                        CircularProgressIndicator()
                     }
                 }
-            }
-            is ConductUiState.Error -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(onClick = { viewModel.retry() }) {
-                        Text("Thử lại")
-                    }
-                }
-            }
-            is ConductUiState.Success -> {
-                val data = currentState.data
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    data.feedbackMessage?.let { msg ->
-                        item {
-                            AssistChip(
-                                onClick = { viewModel.clearFeedback() },
-                                label = { Text("$msg (Chạm để ẩn)") }
-                            )
+                is ConductUiState.Empty -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                viewModel.saveSelfAssessment("HK1_2027_2028", "30", "26", "28")
+                            }
+                        ) {
+                            Text("Tạo phiếu rèn luyện mẫu")
                         }
                     }
+                }
+                is ConductUiState.Error -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = { viewModel.retry() }) {
+                            Text("Thử lại")
+                        }
+                    }
+                }
+                is ConductUiState.Success -> {
+                    val data = currentState.data
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            ,
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        data.feedbackMessage?.let { msg ->
+                            item {
+                                AssistChip(
+                                    onClick = { viewModel.clearFeedback() },
+                                    label = { Text("$msg (Chạm để ẩn)") }
+                                )
+                            }
+                        }
 
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(
-                                    text = "Tự đánh giá điểm rèn luyện",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedTextField(
-                                    value = semesterInput,
-                                    onValueChange = {
-                                        semesterInput = it
-                                        viewModel.clearValidationError()
-                                    },
-                                    label = { Text("Học kỳ (VD: HK1_2027_2028)") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(
-                                        value = studyInput,
-                                        onValueChange = {
-                                            studyInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Học tập (0-35)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    OutlinedTextField(
-                                        value = communityInput,
-                                        onValueChange = {
-                                            communityInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Cộng đồng (0-30)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    OutlinedTextField(
-                                        value = movementInput,
-                                        onValueChange = {
-                                            movementInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Phong trào (0-35)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                data.validationError?.let { err ->
-                                    Spacer(modifier = Modifier.height(6.dp))
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        text = err,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
+                                        text = "Tự đánh giá điểm rèn luyện",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Button(
-                                    onClick = {
-                                        viewModel.saveSelfAssessment(
-                                            semesterCode = semesterInput,
-                                            studyText = studyInput,
-                                            communityText = communityInput,
-                                            movementText = movementInput
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = semesterInput,
+                                        onValueChange = {
+                                            semesterInput = it
+                                            viewModel.clearValidationError()
+                                        },
+                                        label = { Text("Học kỳ (VD: HK1_2027_2028)") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(
+                                            value = studyInput,
+                                            onValueChange = {
+                                                studyInput = it
+                                                viewModel.clearValidationError()
+                                            },
+                                            label = { Text("Học tập (0-35)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = communityInput,
+                                            onValueChange = {
+                                                communityInput = it
+                                                viewModel.clearValidationError()
+                                            },
+                                            label = { Text("Cộng đồng (0-30)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = movementInput,
+                                            onValueChange = {
+                                                movementInput = it
+                                                viewModel.clearValidationError()
+                                            },
+                                            label = { Text("Phong trào (0-35)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
-                                ) {
-                                    Text("Lưu điểm rèn luyện")
+                                    data.validationError?.let { err ->
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = err,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Button(
+                                        onClick = {
+                                            viewModel.saveSelfAssessment(
+                                                semesterCode = semesterInput,
+                                                studyText = studyInput,
+                                                communityText = communityInput,
+                                                movementText = movementInput
+                                            )
+                                        }
+                                    ) {
+                                        Text("Lưu điểm rèn luyện")
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    items(data.records, key = { it.id }) { record ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                        items(data.records, key = { it.id }) { record ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = record.semesterCode,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${record.totalScore}/100 · ${record.classification.label}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = record.semesterCode,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "${record.totalScore}/100 · ${record.classification.label}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        text = "Học tập: ${record.studyScore} · Cộng đồng: ${record.communityScore} · Phong trào: ${record.movementScore}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Học tập: ${record.studyScore} · Cộng đồng: ${record.communityScore} · Phong trào: ${record.movementScore}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }

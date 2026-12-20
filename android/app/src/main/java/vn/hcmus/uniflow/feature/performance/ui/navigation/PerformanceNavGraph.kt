@@ -3,9 +3,7 @@ package vn.hcmus.uniflow.feature.performance.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,17 +44,8 @@ fun PerformanceHubScreen() {
     val destinations = PerformanceDestination.entries
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (!frostedAppearance) PrimaryScrollableTabRow(selectedTabIndex = selectedIndex) {
-            destinations.forEachIndexed { index, dest ->
-                Tab(
-                    selected = selectedIndex == index,
-                    onClick = { selectedIndex = index },
-                    text = {
-                        Text(dest.label, style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                )
-            }
+        if (!frostedAppearance) {
+            AppPillTabs(destinations.map { it.label.substringAfter(' ') }, selectedIndex, { selectedIndex = it })
         }
         Box(modifier = Modifier.weight(1f)) {
             val pills: (@Composable () -> Unit)? = if (frostedAppearance) ({

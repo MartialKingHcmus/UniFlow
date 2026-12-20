@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.profile
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,326 +63,328 @@ fun CareerProfileScreen(
     var showAddSkillDialog by remember { mutableStateOf(false) }
     var showAddJdDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
-        ) {
-            items(ProfileSectionTab.entries) { tab ->
-                AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
+    AppRefresh(state is CareerProfileUiState.Loading, viewModel::load, modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+            ) {
+                items(ProfileSectionTab.entries) { tab ->
+                    AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
+                }
             }
-        }
 
-        when (val current = state) {
-            CareerProfileUiState.Loading -> CareerLoadingView("Đang tải hồ sơ nghề nghiệp...")
-            CareerProfileUiState.Empty -> CareerEmptyView(
-                title = "Chưa có dữ liệu nghề nghiệp",
-                description = "Hãy thêm vị trí nghề nghiệp, mục tiêu hoặc kỹ năng cá nhân để bắt đầu.",
-                actionLabel = "Thêm mục tiêu đầu tiên",
-                onAction = { showAddGoalDialog = true }
-            )
-            is CareerProfileUiState.Error -> CareerErrorView(
-                message = current.message,
-                onRetry = { viewModel.load() }
-            )
-            is CareerProfileUiState.Success -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(AppSpacing.content),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
-                ) {
-                    current.feedbackMessage?.let { msg ->
-                        item {
-                            CareerInfoBanner(
-                                title = "Thông báo",
-                                message = msg
-                            )
-                        }
-                    }
-
-                    when (selectedTab) {
-                        ProfileSectionTab.POSITIONS -> {
+            when (val current = state) {
+                CareerProfileUiState.Loading -> CareerLoadingView("Đang tải hồ sơ nghề nghiệp...")
+                CareerProfileUiState.Empty -> CareerEmptyView(
+                    title = "Chưa có dữ liệu nghề nghiệp",
+                    description = "Hãy thêm vị trí nghề nghiệp, mục tiêu hoặc kỹ năng cá nhân để bắt đầu.",
+                    actionLabel = "Thêm mục tiêu đầu tiên",
+                    onAction = { showAddGoalDialog = true }
+                )
+                is CareerProfileUiState.Error -> CareerErrorView(
+                    message = current.message,
+                    onRetry = { viewModel.load() }
+                )
+                is CareerProfileUiState.Success -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(AppSpacing.content),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
+                    ) {
+                        current.feedbackMessage?.let { msg ->
                             item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
-                                ) {
-                                    Text(
-                                        text = "Danh mục nghề nghiệp (F5.01)",
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Button(onClick = { showAddPositionDialog = true }) {
-                                        Text("+ Thêm vị trí")
-                                    }
-                                }
-                            }
-                            items(current.positions, key = { it.id }) { pos ->
-                                AppCard(modifier = Modifier.fillMaxWidth()) {
-                                    Column(modifier = Modifier.padding(14.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            CareerTagChip(pos.category)
-                                            if (pos.isCustom) {
-                                                CareerTagChip("Tự thêm", isWarning = true)
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = pos.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = pos.summary,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        if (pos.suggestedSkills.isNotEmpty()) {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            FlowRow(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                pos.suggestedSkills.forEach { skill ->
-                                                    CareerTagChip(skill)
-                                                }
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedButton(onClick = {
-                                                prefilledGoalTitle = pos.title
-                                                prefilledPositionId = pos.id
-                                                showAddGoalDialog = true
-                                            }) {
-                                                Text("Đặt làm mục tiêu")
-                                            }
-                                            pos.resourceUrl?.let { url ->
-                                                TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
-                                                    Text("Tham khảo")
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                CareerInfoBanner(
+                                    title = "Thông báo",
+                                    message = msg
+                                )
                             }
                         }
 
-                        ProfileSectionTab.GOALS -> {
-                            item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "Mục tiêu nghề nghiệp (F5.02)",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Button(onClick = {
-                                        prefilledGoalTitle = ""
-                                        prefilledPositionId = null
-                                        showAddGoalDialog = true
-                                    }) {
-                                        Text("+ Tạo mục tiêu")
-                                    }
-                                }
-                            }
-                            if (current.goals.isEmpty()) {
+                        when (selectedTab) {
+                            ProfileSectionTab.POSITIONS -> {
                                 item {
-                                    CareerInfoBanner(
-                                        title = "Chưa có mục tiêu",
-                                        message = "Chọn từ danh mục vị trí ở F5.01 hoặc bấm + Tạo mục tiêu."
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+                                    ) {
+                                        Text(
+                                            text = "Danh mục nghề nghiệp (F5.01)",
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Button(onClick = { showAddPositionDialog = true }) {
+                                            Text("+ Thêm vị trí")
+                                        }
+                                    }
                                 }
-                            } else {
-                                items(current.goals, key = { it.id }) { goal ->
+                                items(current.positions, key = { it.id }) { pos ->
                                     AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                CareerTagChip(pos.category)
+                                                if (pos.isCustom) {
+                                                    CareerTagChip("Tự thêm", isWarning = true)
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
                                             Text(
-                                                text = goal.targetTitle,
+                                                text = pos.title,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
-                                                text = "Hạn mục tiêu: ${goal.targetDate ?: "Chưa đặt"}",
-                                                style = MaterialTheme.typography.bodySmall
+                                                text = pos.summary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            if (goal.notes.isNotBlank()) {
-                                                Text(
-                                                    text = goal.notes,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            FlowRow(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                GoalStatus.entries.forEach { status ->
-                                                    CompactFilterChip(
-                                                        selected = goal.status == status,
-                                                        onClick = { viewModel.updateGoalStatus(goal, status) },
-                                                        label = { Text(status.name) }
-                                                    )
-                                                }
-                                            }
-                                            TextButton(onClick = { viewModel.deleteGoal(goal.id) }) {
-                                                Text("Xóa mục tiêu")
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        ProfileSectionTab.SKILLS -> {
-                            item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "Hồ sơ kỹ năng (F5.03)",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Button(onClick = { showAddSkillDialog = true }) {
-                                        Text("+ Thêm kỹ năng")
-                                    }
-                                }
-                            }
-                            if (current.skills.isEmpty()) {
-                                item {
-                                    CareerInfoBanner(
-                                        title = "Chưa khai báo kỹ năng",
-                                        message = "Tự khai báo kỹ năng, mức độ và gắn link/tài liệu minh chứng (không mặc định theo điểm môn học)."
-                                    )
-                                }
-                            } else {
-                                items(current.skills, key = { it.id }) { skill ->
-                                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                CareerTagChip(skill.category.name)
-                                                CareerTagChip(skill.proficiency.name)
-                                            }
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = skill.name,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            skill.linkedDocumentId?.let { docId ->
-                                                val doc = current.resolvedDocuments[docId]
-                                                Text(
-                                                    text = if (doc != null) {
-                                                        "Tài liệu TV2: ${doc.documentId} (${doc.scope.name})"
-                                                    } else {
-                                                        "Mã tài liệu TV2: $docId"
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                skill.evidenceUrl?.let { url ->
-                                                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
-                                                        Text("Mở minh chứng")
+                                            if (pos.suggestedSkills.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    pos.suggestedSkills.forEach { skill ->
+                                                        CareerTagChip(skill)
                                                     }
                                                 }
-                                                TextButton(onClick = { viewModel.deleteSkill(skill.id) }) {
-                                                    Text("Xóa")
+                                            }
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(onClick = {
+                                                    prefilledGoalTitle = pos.title
+                                                    prefilledPositionId = pos.id
+                                                    showAddGoalDialog = true
+                                                }) {
+                                                    Text("Đặt làm mục tiêu")
+                                                }
+                                                pos.resourceUrl?.let { url ->
+                                                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                                                        Text("Tham khảo")
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        ProfileSectionTab.JDS -> {
-                            item {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProfileSectionTab.GOALS -> {
+                                item {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "JD đã lưu (F5.04 – Thủ công)",
+                                            text = "Mục tiêu nghề nghiệp (F5.02)",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.SemiBold
                                         )
-                                        Button(onClick = { showAddJdDialog = true }) {
-                                            Text("+ Lưu JD")
+                                        Button(onClick = {
+                                            prefilledGoalTitle = ""
+                                            prefilledPositionId = null
+                                            showAddGoalDialog = true
+                                        }) {
+                                            Text("+ Tạo mục tiêu")
                                         }
                                     }
-                                    CareerInfoBanner(
-                                        title = "Lưu ý lộ trình P1",
-                                        message = "Đợt P0 hỗ trợ lưu JD và danh sách kỹ năng thủ công. Thuật toán đối chiếu Skill Gap tự động (F5.05) thuộc đợt P1 tiếp theo."
-                                    )
                                 }
-                            }
-                            if (current.jobDescriptions.isEmpty()) {
-                                item {
-                                    CareerInfoBanner(
-                                        title = "Chưa có JD nào được lưu",
-                                        message = "Bấm + Lưu JD để ghi lại mô tả công việc và các kỹ năng yêu cầu."
-                                    )
-                                }
-                            } else {
-                                items(current.jobDescriptions, key = { it.id }) { jd ->
-                                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
-                                            Text(
-                                                text = "${jd.positionTitle} — ${jd.company}",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            if (jd.rawContent.isNotBlank()) {
+                                if (current.goals.isEmpty()) {
+                                    item {
+                                        CareerInfoBanner(
+                                            title = "Chưa có mục tiêu",
+                                            message = "Chọn từ danh mục vị trí ở F5.01 hoặc bấm + Tạo mục tiêu."
+                                        )
+                                    }
+                                } else {
+                                    items(current.goals, key = { it.id }) { goal ->
+                                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Text(
+                                                    text = goal.targetTitle,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(
-                                                    text = jd.rawContent,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    maxLines = 3,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    text = "Hạn mục tiêu: ${goal.targetDate ?: "Chưa đặt"}",
+                                                    style = MaterialTheme.typography.bodySmall
                                                 )
-                                            }
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text("Yêu cầu:", style = MaterialTheme.typography.labelSmall)
-                                            FlowRow(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                jd.requiredSkills.forEach { CareerTagChip(it) }
-                                            }
-                                            if (jd.preferredSkills.isNotEmpty()) {
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text("Ưu tiên:", style = MaterialTheme.typography.labelSmall)
+                                                if (goal.notes.isNotBlank()) {
+                                                    Text(
+                                                        text = goal.notes,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(8.dp))
                                                 FlowRow(
                                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
-                                                    jd.preferredSkills.forEach { CareerTagChip(it, isWarning = true) }
-                                                }
-                                            }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                jd.sourceUrl?.let { url ->
-                                                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
-                                                        Text("Mở link JD")
+                                                    GoalStatus.entries.forEach { status ->
+                                                        CompactFilterChip(
+                                                            selected = goal.status == status,
+                                                            onClick = { viewModel.updateGoalStatus(goal, status) },
+                                                            label = { Text(status.name) }
+                                                        )
                                                     }
                                                 }
-                                                TextButton(onClick = { viewModel.deleteJobDescription(jd.id) }) {
-                                                    Text("Xóa")
+                                                TextButton(onClick = { viewModel.deleteGoal(goal.id) }) {
+                                                    Text("Xóa mục tiêu")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ProfileSectionTab.SKILLS -> {
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Hồ sơ kỹ năng (F5.03)",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Button(onClick = { showAddSkillDialog = true }) {
+                                            Text("+ Thêm kỹ năng")
+                                        }
+                                    }
+                                }
+                                if (current.skills.isEmpty()) {
+                                    item {
+                                        CareerInfoBanner(
+                                            title = "Chưa khai báo kỹ năng",
+                                            message = "Tự khai báo kỹ năng, mức độ và gắn link/tài liệu minh chứng (không mặc định theo điểm môn học)."
+                                        )
+                                    }
+                                } else {
+                                    items(current.skills, key = { it.id }) { skill ->
+                                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    CareerTagChip(skill.category.name)
+                                                    CareerTagChip(skill.proficiency.name)
+                                                }
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text(
+                                                    text = skill.name,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                skill.linkedDocumentId?.let { docId ->
+                                                    val doc = current.resolvedDocuments[docId]
+                                                    Text(
+                                                        text = if (doc != null) {
+                                                            "Tài liệu TV2: ${doc.documentId} (${doc.scope.name})"
+                                                        } else {
+                                                            "Mã tài liệu TV2: $docId"
+                                                        },
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    skill.evidenceUrl?.let { url ->
+                                                        TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                                                            Text("Mở minh chứng")
+                                                        }
+                                                    }
+                                                    TextButton(onClick = { viewModel.deleteSkill(skill.id) }) {
+                                                        Text("Xóa")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ProfileSectionTab.JDS -> {
+                                item {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "JD đã lưu (F5.04 – Thủ công)",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Button(onClick = { showAddJdDialog = true }) {
+                                                Text("+ Lưu JD")
+                                            }
+                                        }
+                                        CareerInfoBanner(
+                                            title = "Lưu ý lộ trình P1",
+                                            message = "Đợt P0 hỗ trợ lưu JD và danh sách kỹ năng thủ công. Thuật toán đối chiếu Skill Gap tự động (F5.05) thuộc đợt P1 tiếp theo."
+                                        )
+                                    }
+                                }
+                                if (current.jobDescriptions.isEmpty()) {
+                                    item {
+                                        CareerInfoBanner(
+                                            title = "Chưa có JD nào được lưu",
+                                            message = "Bấm + Lưu JD để ghi lại mô tả công việc và các kỹ năng yêu cầu."
+                                        )
+                                    }
+                                } else {
+                                    items(current.jobDescriptions, key = { it.id }) { jd ->
+                                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Text(
+                                                    text = "${jd.positionTitle} — ${jd.company}",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                if (jd.rawContent.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text(
+                                                        text = jd.rawContent,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        maxLines = 3,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text("Yêu cầu:", style = MaterialTheme.typography.labelSmall)
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    jd.requiredSkills.forEach { CareerTagChip(it) }
+                                                }
+                                                if (jd.preferredSkills.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text("Ưu tiên:", style = MaterialTheme.typography.labelSmall)
+                                                    FlowRow(
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        jd.preferredSkills.forEach { CareerTagChip(it, isWarning = true) }
+                                                    }
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    jd.sourceUrl?.let { url ->
+                                                        TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                                                            Text("Mở link JD")
+                                                        }
+                                                    }
+                                                    TextButton(onClick = { viewModel.deleteJobDescription(jd.id) }) {
+                                                        Text("Xóa")
+                                                    }
                                                 }
                                             }
                                         }

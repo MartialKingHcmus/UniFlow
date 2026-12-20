@@ -137,9 +137,17 @@ internal fun ProjectProgressCard(summary: Progress, tasks: List<ProjectTask>) {
 
 @Composable
 internal fun ProjectTaskBoard(tasks: List<ProjectTask>, members: List<Member>, now: Long,
-    dateText: (Long?) -> String, openTask: (ProjectTask) -> Unit) {
+    dateText: (Long?) -> String, showMatchingStatuses: Boolean = false, openTask: (ProjectTask) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(TaskStatus.TODO.name) }
     val gap = LocalUserSettings.current.gap
+    if (showMatchingStatuses) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            TaskStatus.entries.filter { status -> tasks.any { it.status == status } }.forEach { status ->
+                TaskColumn(status, tasks, members, now, dateText, Modifier.fillMaxWidth(), openTask)
+            }
+        }
+        return
+    }
     BoxWithConstraints {
         if (maxWidth < 600.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {

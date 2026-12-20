@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.compose.ui.platform.LocalResources
 import androidx.activity.compose.BackHandler
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import androidx.activity.compose.LocalActivity
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
@@ -71,6 +72,8 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     var tab by rememberSaveable(state.selected) { mutableStateOf("overview") }
     var projectQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var taskQuery by rememberSaveable(state.selected) { mutableStateOf("") }
+    var taskSearch by rememberSaveable(state.selected) { mutableStateOf(false) }
     var onlyMine by rememberSaveable(state.selected) { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
@@ -90,6 +93,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    AppRefresh(state.loading, vm::retryReads, enabled = editor == null && confirmation == null && !state.busy && !state.aiBusy) {
     Column(Modifier.fillMaxSize().padding(horizontal = AppSpacing.content).padding(top = AppSpacing.small), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
         if (state.selected == null) {
             Row(
@@ -99,24 +103,15 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AppPageTitle(strings.getString(R.string.project_title), Modifier.weight(1f))
-                UserAvatarButton(openSettings, modifier = Modifier.size(40.dp))
-            }
-            if (frostedAppearance) {
-                Surface(
-                    onClick = { searchExpanded = !searchExpanded },
-                    enabled = state.projects.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("project-search-toggle"),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Row(Modifier.padding(horizontal = AppSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(UniFlowIcons.Search, strings.getString(R.string.project_search), Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.getString(R.string.project_search), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                IconButton(onClick = {
+                    searchExpanded = !searchExpanded
+                    if (!searchExpanded) projectQuery = ""
+                }, modifier = Modifier.testTag("project-search-toggle")) {
+                    Icon(if (searchExpanded) UniFlowIcons.Close else UniFlowIcons.Search,
+                        strings.getString(if (searchExpanded) R.string.common_close else R.string.project_search),
+                        Modifier.size(20.dp))
                 }
+                UserAvatarButton(openSettings, modifier = Modifier.size(40.dp))
             }
             AnimatedVisibility(
                 visible = searchExpanded || projectQuery.isNotEmpty(),
@@ -129,7 +124,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     singleLine = true, shape = RoundedCornerShape(20.dp),
                     label = { Text(strings.getString(R.string.project_search)) },
                     leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(18.dp)) },
-                    trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } }
+                    trailingIcon = {
+                        if (projectQuery.isNotEmpty()) IconButton(onClick = { projectQuery = "" }) {
+                            Icon(UniFlowIcons.Close, strings.getString(R.string.project_clear_search), Modifier.size(18.dp))
+                        }
+                    }
                 )
             }
             if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
@@ -182,9 +181,6 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
                 else {
-                    if (!frostedAppearance) OutlinedTextField(projectQuery, { if (it.length <= 100) projectQuery = it }, modifier = Modifier.fillMaxWidth(),
-                        singleLine = true, shape = RoundedCornerShape(24.dp), label = { Text(strings.getString(R.string.project_search)) }, leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(20.dp)) },
-                        trailingIcon = { if (projectQuery.isNotEmpty()) TextButton(onClick = { projectQuery = "" }) { Text(strings.getString(R.string.common_delete)) } })
                     Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
                 val filtered = state.projects.filter { ProjectInput.searchKey(it.title).contains(ProjectInput.searchKey(projectQuery)) }
@@ -243,6 +239,14 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ProjectFilter(strings.getString(R.string.project_filter_all), !onlyMine, { onlyMine = false })
                             ProjectFilter(strings.getString(R.string.project_filter_mine), onlyMine, { onlyMine = true })
+                            IconButton(onClick = {
+                                taskSearch = !taskSearch
+                                if (!taskSearch) taskQuery = ""
+                            }) {
+                                Icon(if (taskSearch) UniFlowIcons.Close else UniFlowIcons.Search,
+                                    strings.getString(if (taskSearch) R.string.common_close else R.string.project_search_tasks),
+                                    Modifier.size(20.dp))
+                            }
                             if (manager) FilledTonalButton(
                                 onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" },
                                 enabled = !state.busy, contentPadding = ProjectButtonPadding
@@ -253,9 +257,18 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                             }
                         }
                         if (workspace.tasks.isEmpty()) Text(strings.getString(R.string.project_empty_tasks_hint))
-                        val filteredTasks = workspace.tasks.filter { !onlyMine || it.assigneeUid == vm.uid }
-                        if (onlyMine && workspace.tasks.isNotEmpty() && filteredTasks.isEmpty()) Text(strings.getString(R.string.project_empty_mine))
-                        ProjectTaskBoard(filteredTasks, workspace.members, now, dateText) { task = it; editor = "detail" }
+                        if (taskSearch) OutlinedTextField(taskQuery, { if (it.length <= 100) taskQuery = it },
+                            modifier = Modifier.fillMaxWidth().testTag("task-search-field"), singleLine = true,
+                            label = { Text(strings.getString(R.string.project_search_tasks)) })
+                        val query = ProjectInput.searchKey(taskQuery.trim())
+                        val filteredTasks = workspace.tasks.filter {
+                            (!onlyMine || it.assigneeUid == vm.uid) &&
+                                (ProjectInput.searchKey(it.title).contains(query) || ProjectInput.searchKey(it.description).contains(query))
+                        }
+                        if (filteredTasks.isEmpty() && workspace.tasks.isNotEmpty()) {
+                            Text(strings.getString(if (query.isNotEmpty()) R.string.project_search_tasks_empty else R.string.project_empty_mine))
+                        }
+                        ProjectTaskBoard(filteredTasks, workspace.members, now, dateText, showMatchingStatuses = query.isNotEmpty()) { task = it; editor = "detail" }
                     }
                     "members" -> {
                         if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_create_invite)) }
@@ -316,6 +329,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             }
             }
         }
+    }
     }
     if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") editingProject else null,
         vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }

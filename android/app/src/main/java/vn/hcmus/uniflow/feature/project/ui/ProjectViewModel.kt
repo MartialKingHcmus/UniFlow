@@ -73,7 +73,14 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
                 .collect { workspace -> mutable.update { it.copy(workspace = workspace, loading = false) } }
         }
     }
-    fun retryReads() { refreshProjects(); refreshCourses(); state.value.selected?.let(::select) }
+    fun retryReads() {
+        if (state.value.busy || state.value.aiBusy) return
+        val selected = state.value.selected
+        if (selected == null) mutable.update { it.copy(loading = true, error = null) }
+        refreshProjects()
+        refreshCourses()
+        if (selected != null) select(selected)
+    }
     fun retryCourses() = refreshCourses()
     fun clearError() { mutable.update { it.copy(error = null) } }
     fun clearNotice() { mutable.update { it.copy(notice = null, inviteCode = null) } }

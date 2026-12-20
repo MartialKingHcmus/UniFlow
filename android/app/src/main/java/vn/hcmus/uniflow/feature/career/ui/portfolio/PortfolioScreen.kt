@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.career.ui.portfolio
 
+import vn.hcmus.uniflow.core.designsystem.AppRefresh
 import vn.hcmus.uniflow.core.designsystem.CompactFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,217 +59,219 @@ fun PortfolioScreen(
     var showAddProjectDialog by remember { mutableStateOf(false) }
     var showAddCertDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
-        ) {
-            items(PortfolioTab.entries) { tab ->
-                AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
+    AppRefresh(state is PortfolioUiState.Loading, viewModel::load, modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+            ) {
+                items(PortfolioTab.entries) { tab ->
+                    AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
+                }
             }
-        }
 
-        when (val current = state) {
-            PortfolioUiState.Loading -> CareerLoadingView("Đang tải Portfolio & Thành tích...")
-            PortfolioUiState.Empty -> CareerEmptyView(
-                title = "Chưa có dự án hay chứng chỉ",
-                description = "Thêm dự án cá nhân, nhập từ dự án nhóm TV3 hoặc lưu các chứng chỉ & giải thưởng của bạn.",
-                actionLabel = "+ Thêm dự án",
-                onAction = { showAddProjectDialog = true },
-                secondaryActionLabel = "+ Thêm chứng chỉ",
-                onSecondaryAction = { showAddCertDialog = true }
-            )
-            is PortfolioUiState.Error -> CareerErrorView(
-                message = current.message,
-                onRetry = { viewModel.load() }
-            )
-            is PortfolioUiState.Success -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(AppSpacing.content),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
-                ) {
-                    current.feedbackMessage?.let { msg ->
-                        item { CareerInfoBanner(title = "Thông báo", message = msg) }
-                    }
-
-                    when (selectedTab) {
-                        PortfolioTab.PROJECTS -> {
-                            item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
-                                ) {
-                                    Text(
-                                        text = "Dự án Portfolio (F5.15)",
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Button(onClick = { showAddProjectDialog = true }) {
-                                        Text("+ Thêm dự án")
-                                    }
-                                }
-                            }
-
-                            if (current.availableTeamProjects.isNotEmpty()) {
-                                item {
-                                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.padding(12.dp)) {
-                                            Text(
-                                                text = "Dự án nhóm từ TV3 (ProjectSummaryRepository)",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            current.availableTeamProjects.forEach { proj ->
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Text(
-                                                        text = proj.title,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                    OutlinedButton(onClick = { viewModel.importProjectFromTv3(proj) }) {
-                                                        Text("Đưa vào")
-                                                    }
-                                                }
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (current.portfolioItems.isEmpty()) {
-                                item {
-                                    CareerInfoBanner(
-                                        title = "Chưa có mục Portfolio nào",
-                                        message = "Bấm + Thêm dự án hoặc đưa dự án nhóm từ TV3 vào showcase cá nhân."
-                                    )
-                                }
-                            } else {
-                                items(current.portfolioItems, key = { it.id }) { item ->
-                                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                CareerTagChip(if (item.isPublic) "Công khai" else "Riêng tư")
-                                                if (item.linkedProjectId != null) {
-                                                    CareerTagChip("Liên kết TV3")
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = item.title,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "Vai trò: ${item.role}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(text = item.summary, style = MaterialTheme.typography.bodySmall)
-                                            if (item.skillTags.isNotEmpty()) {
-                                                Spacer(modifier = Modifier.height(6.dp))
-                                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    item.skillTags.forEach { CareerTagChip(it) }
-                                                }
-                                            }
-                                            item.evidenceDocumentId?.let { docId ->
-                                                val doc = current.resolvedDocuments[docId]
-                                                Text(
-                                                    text = if (doc != null) "Minh chứng TV2: ${doc.documentId}" else "Mã minh chứng: $docId",
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                            }
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Text("Cho phép công khai", style = MaterialTheme.typography.bodySmall)
-                                                Switch(
-                                                    checked = item.isPublic,
-                                                    onCheckedChange = { viewModel.togglePortfolioVisibility(item) }
-                                                )
-                                            }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                item.githubUrl?.let { url ->
-                                                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
-                                                        Text("Mở GitHub")
-                                                    }
-                                                }
-                                                TextButton(onClick = { viewModel.deletePortfolioItem(item.id) }) {
-                                                    Text("Xóa")
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+            when (val current = state) {
+                PortfolioUiState.Loading -> CareerLoadingView("Đang tải Portfolio & Thành tích...")
+                PortfolioUiState.Empty -> CareerEmptyView(
+                    title = "Chưa có dự án hay chứng chỉ",
+                    description = "Thêm dự án cá nhân, nhập từ dự án nhóm TV3 hoặc lưu các chứng chỉ & giải thưởng của bạn.",
+                    actionLabel = "+ Thêm dự án",
+                    onAction = { showAddProjectDialog = true },
+                    secondaryActionLabel = "+ Thêm chứng chỉ",
+                    onSecondaryAction = { showAddCertDialog = true }
+                )
+                is PortfolioUiState.Error -> CareerErrorView(
+                    message = current.message,
+                    onRetry = { viewModel.load() }
+                )
+                is PortfolioUiState.Success -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(AppSpacing.content),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
+                    ) {
+                        current.feedbackMessage?.let { msg ->
+                            item { CareerInfoBanner(title = "Thông báo", message = msg) }
                         }
 
-                        PortfolioTab.CERTIFICATES -> {
-                            item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "Chứng chỉ & Thành tích (F5.16)",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Button(onClick = { showAddCertDialog = true }) {
-                                        Text("+ Thêm mới")
+                        when (selectedTab) {
+                            PortfolioTab.PROJECTS -> {
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+                                    ) {
+                                        Text(
+                                            text = "Dự án Portfolio (F5.15)",
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Button(onClick = { showAddProjectDialog = true }) {
+                                            Text("+ Thêm dự án")
+                                        }
+                                    }
+                                }
+
+                                if (current.availableTeamProjects.isNotEmpty()) {
+                                    item {
+                                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                                            Column(modifier = Modifier.padding(12.dp)) {
+                                                Text(
+                                                    text = "Dự án nhóm từ TV3 (ProjectSummaryRepository)",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                current.availableTeamProjects.forEach { proj ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = proj.title,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        OutlinedButton(onClick = { viewModel.importProjectFromTv3(proj) }) {
+                                                            Text("Đưa vào")
+                                                        }
+                                                    }
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (current.portfolioItems.isEmpty()) {
+                                    item {
+                                        CareerInfoBanner(
+                                            title = "Chưa có mục Portfolio nào",
+                                            message = "Bấm + Thêm dự án hoặc đưa dự án nhóm từ TV3 vào showcase cá nhân."
+                                        )
+                                    }
+                                } else {
+                                    items(current.portfolioItems, key = { it.id }) { item ->
+                                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    CareerTagChip(if (item.isPublic) "Công khai" else "Riêng tư")
+                                                    if (item.linkedProjectId != null) {
+                                                        CareerTagChip("Liên kết TV3")
+                                                    }
+                                                }
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text(
+                                                    text = item.title,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = "Vai trò: ${item.role}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(text = item.summary, style = MaterialTheme.typography.bodySmall)
+                                                if (item.skillTags.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                        item.skillTags.forEach { CareerTagChip(it) }
+                                                    }
+                                                }
+                                                item.evidenceDocumentId?.let { docId ->
+                                                    val doc = current.resolvedDocuments[docId]
+                                                    Text(
+                                                        text = if (doc != null) "Minh chứng TV2: ${doc.documentId}" else "Mã minh chứng: $docId",
+                                                        style = MaterialTheme.typography.bodySmall
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text("Cho phép công khai", style = MaterialTheme.typography.bodySmall)
+                                                    Switch(
+                                                        checked = item.isPublic,
+                                                        onCheckedChange = { viewModel.togglePortfolioVisibility(item) }
+                                                    )
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    item.githubUrl?.let { url ->
+                                                        TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                                                            Text("Mở GitHub")
+                                                        }
+                                                    }
+                                                    TextButton(onClick = { viewModel.deletePortfolioItem(item.id) }) {
+                                                        Text("Xóa")
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
-                            if (current.certificates.isEmpty()) {
+
+                            PortfolioTab.CERTIFICATES -> {
                                 item {
-                                    CareerInfoBanner(
-                                        title = "Chưa có chứng chỉ / giải thưởng",
-                                        message = "Lưu chứng chỉ ngoại ngữ, giải thưởng cuộc thi hoặc minh chứng hoạt động sinh viên."
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Chứng chỉ & Thành tích (F5.16)",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Button(onClick = { showAddCertDialog = true }) {
+                                            Text("+ Thêm mới")
+                                        }
+                                    }
                                 }
-                            } else {
-                                items(current.certificates, key = { it.id }) { cert ->
-                                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
-                                            CareerTagChip(cert.type.name)
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = cert.title,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = "Đơn vị cấp: ${cert.issuer}",
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                            Text(
-                                                text = "Ngày cấp: ${cert.issuedDate}" +
-                                                    (cert.expiresDate?.let { " · Hết hạn: $it" } ?: ""),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                cert.credentialUrl?.let { url ->
-                                                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
-                                                        Text("Xác thực")
+                                if (current.certificates.isEmpty()) {
+                                    item {
+                                        CareerInfoBanner(
+                                            title = "Chưa có chứng chỉ / giải thưởng",
+                                            message = "Lưu chứng chỉ ngoại ngữ, giải thưởng cuộc thi hoặc minh chứng hoạt động sinh viên."
+                                        )
+                                    }
+                                } else {
+                                    items(current.certificates, key = { it.id }) { cert ->
+                                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                CareerTagChip(cert.type.name)
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text(
+                                                    text = cert.title,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = "Đơn vị cấp: ${cert.issuer}",
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                                Text(
+                                                    text = "Ngày cấp: ${cert.issuedDate}" +
+                                                        (cert.expiresDate?.let { " · Hết hạn: $it" } ?: ""),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    cert.credentialUrl?.let { url ->
+                                                        TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                                                            Text("Xác thực")
+                                                        }
                                                     }
-                                                }
-                                                TextButton(onClick = { viewModel.deleteCertificate(cert.id) }) {
-                                                    Text("Xóa")
+                                                    TextButton(onClick = { viewModel.deleteCertificate(cert.id) }) {
+                                                        Text("Xóa")
+                                                    }
                                                 }
                                             }
                                         }
