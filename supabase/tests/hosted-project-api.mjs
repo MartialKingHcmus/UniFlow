@@ -57,16 +57,19 @@ const p1 = (user, action, payload) => invoke(user, 'projectP1Command', {
   projectId: pid, action, payload, requestId: randomUUID(),
 }, undefined, action);
 const did = randomUUID(), leaderDid = randomUUID();
-const bytes = Buffer.from('UniFlow hosted private-file acceptance fixture.\n');
+// The reported PDF size/name exercise real Storage bytes, not only metadata.
+const bytes = Buffer.alloc(5 * 1024 * 1024, 32);
+Buffer.from('%PDF-1.4\n% UniFlow synthetic transfer fixture\n').copy(bytes);
+Buffer.from('\n%%EOF\n').copy(bytes, bytes.length - 7);
 const callableLong = value => ({ '@type': 'type.googleapis.com/google.protobuf.Int64Value', value: String(value) });
-const file = { fileName: 'hosted-test.txt', mimeType: 'text/plain', sizeBytes: bytes.length,
+const file = { fileName: '2026.findings-acl.1147.pdf', mimeType: 'application/pdf', sizeBytes: bytes.length,
   sha256: createHash('sha256').update(bytes).digest('hex') };
 const fileCommand = (user, action, expected, documentId = did, details = file) => invoke(user, 'projectFileCommand', {
   projectId: pid, documentId, action, file: { ...details, sizeBytes: callableLong(details.sizeBytes) },
 }, expected, `file ${action}` + (expected ? ` rejects ${expected}` : ''));
 const fileRoute = (name, documentId = did) => `${name}?projectId=${encodeURIComponent(pid)}&documentId=${encodeURIComponent(documentId)}`;
-async function upload(user, documentId = did) {
-  const res = await response(user, fileRoute('projectFileUpload', documentId), bytes, 'POST', { 'Content-Type': file.mimeType });
+async function upload(user, documentId = did, data = bytes) {
+  const res = await response(user, fileRoute('projectFileUpload', documentId), data, 'POST', { 'Content-Type': file.mimeType });
   return { res, body: await res.json() };
 }
 try {
@@ -136,7 +139,7 @@ try {
   await fileCommand(owner, 'prepare', 'INVALID_ARGUMENT', did, { ...file, fileName: '../hosted-test.txt' });
   await fileCommand(owner, 'prepare');
   await fileCommand(owner, 'finalize', 'NOT_FOUND');
-  const denied = await upload(member);
+  const denied = await upload(member, did, bytes.subarray(0, 64));
   check(denied.res.status === 403 && denied.body.error?.status === 'PERMISSION_DENIED', 'member upload denied');
   const saved = await upload(owner);
   check(saved.res.ok && saved.body.result?.status === 'READY', 'owner upload to real Supabase Storage');
@@ -145,7 +148,7 @@ try {
   const alreadySaved = await fileCommand(owner, 'prepare');
   check(alreadySaved.status === 'READY', 'retry discovers READY and skips uploading bytes');
   await fileCommand(owner, 'finalize');
-  const redundantUpload = await upload(owner);
+  const redundantUpload = await upload(owner, did, bytes.subarray(0, 64));
   check(redundantUpload.res.status === 400 && redundantUpload.body.error?.status === 'INVALID_ARGUMENT', 'READY file rejects another byte upload');
   // Simulate an object stored before the metadata finalization reached Firestore.
   await doc.update({ status: 'PENDING', uploadLease: null, uploadLeaseUntil: null });
@@ -184,7 +187,7 @@ try {
   await fileCommand(owner, 'delete');
   await fileCommand(owner, 'prepare');
   await command(owner, 'deleteProject', { version: 1 });
-  const deletedUpload = await upload(owner);
+  const deletedUpload = await upload(owner, did, bytes.subarray(0, 64));
   check(deletedUpload.res.status === 404, 'deleted project rejects upload');
   console.log(`${checks} hosted checks passed; no live AI request.`);
 } catch (error) {
@@ -192,6 +195,8 @@ try {
   console.error(`Hosted verification failed at ${error instanceof CheckError ? error.message : step}; provider details hidden.`);
   const code = error?.code;
   console.error(`Error type: ${error?.name ?? 'unknown'}; code: ${typeof code === 'number' || (typeof code === 'string' && /^[a-z/_-]{1,80}$/i.test(code)) ? code : 'hidden'}`);
+  const cause = error?.cause?.code;
+  if (typeof cause === 'string' && /^[A-Z0-9_]{1,60}$/.test(cause)) console.error(`Transport cause: ${cause}`);
 } finally {
   let cleanupFailed = false;
   // Only touch this random fixture project and the users created by this process.
