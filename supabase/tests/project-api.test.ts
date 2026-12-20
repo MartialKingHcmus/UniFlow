@@ -127,11 +127,13 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
     const payload = JSON.parse(String(init?.body));
     const input = JSON.parse(payload.contents[0].parts[0].text);
     assert.equal(input.weekCount, 2);
+    assert.equal(input.placeholderCount, 1);
     const week = { milestone: "Prototype", meetingTitle: "Progress review", purpose: "Identify what blocks the next delivery",
       tasks: [{ title: "Draft a screen", description: "Prepare the sketch", assignee: 1, hours: 2 }] };
     const answer = input.clarify
       ? { questions: ["What are the required screens?"], slots: [], weeks: [] }
-      : { questions: [], slots: [{ name: "Designer", role: "MEMBER" }], weeks: [week, week] };
+      : { questions: [], slots: [{ name: "Designer", role: "MEMBER" }, { name: "Extra", role: "MEMBER" }],
+        weeks: [week, { ...week, tasks: [{ ...week.tasks[0], assignee: 2 }] }] };
     return Promise.resolve(Response.json({ candidates: [{ finishReason: "STOP",
       content: { parts: [{ text: JSON.stringify(answer) }] } }] }));
   };
@@ -143,5 +145,7 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
   assert.equal(complete.weeks?.length, 2);
   assert.equal(complete.weeks?.at(-1)?.dueAt, data.deadlineAt);
   assert.equal(complete.weeks?.at(0)?.tasks.at(0)?.assignee, 1);
+  assert.equal(complete.weeks?.at(1)?.tasks.at(0)?.assignee, 0);
+  assert.equal(complete.slots?.length, 1);
   assert.equal(calls, 2);
 });
