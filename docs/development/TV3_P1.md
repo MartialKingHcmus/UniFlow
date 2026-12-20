@@ -269,3 +269,26 @@ snapshot and USB forwarding on ports 9099/8080/5001/9199. Storage is available
 for the merged avatar/file paths; an actual avatar upload was not verified.
 Keep USB and the local services running. No Cloud deployment or credentials
 change was performed during this launch.
+
+### Local team scenarios
+
+Start the persistent `bash scripts/project-dev.sh services` workflow, then run
+`node firebase/tests/seed-project-team.mjs` from the repo root in another terminal.
+Use the Firebase local APK for this fixture (`bash scripts/project-dev.sh phone`
+installs and opens it on the USB phone). The script reuses its local accounts
+and creates a fresh `[P1 demo]` project on each run. The room has two managers,
+two members, and a fifth account that stays outside the room.
+
+| Account | Scenario |
+|---|---|
+| `p1-owner@example.test` | Project settings, invitations, assignment, deletion and permission changes |
+| `p1-leader@example.test` | Review a pending submission, manage poll and resources |
+| `p1-member@example.test` | Pending review, blocked overdue task, over-capacity, commenting and voting |
+| `p1-teammate@example.test` | Approved submission and unknown availability |
+| `p1-outsider@example.test` | Project access denied |
+
+The password for these local accounts is `12345678`. The fixture also populates a
+milestone, checklist and resource link. To exercise assignment alerts, enable
+them for a member, let the first background check record the current tasks, then
+assign a new task from the Owner/Leader account. Due reminders cover the 24 hours
+before a deadline and overdue work. Android schedules the checks opportunistically.

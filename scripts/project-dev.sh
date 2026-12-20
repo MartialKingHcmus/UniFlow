@@ -105,7 +105,7 @@ JS
     "${adb_cmd[@]}" get-state
     node firebase/tests/emulator-smoke.mjs --seed
     fixture
-    (cd android && bash ./gradlew assembleDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1)
+    (cd android && bash ./gradlew assembleDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1 -PprojectBackend=firebase)
     for port in 9099 8080 5001; do "${adb_cmd[@]}" reverse "tcp:$port" "tcp:$port"; done
     "${adb_cmd[@]}" install -r android/app/build/outputs/apk/debug/app-debug.apk
     "${adb_cmd[@]}" shell am force-stop vn.hcmus.uniflow
@@ -137,7 +137,7 @@ JS
     prepare_backend
     npm test --prefix functions
     fixture
-    (cd android && bash ./gradlew assembleDebug testDebugUnitTest lintDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1)
+    (cd android && bash ./gradlew assembleDebug testDebugUnitTest lintDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1 -PprojectBackend=firebase)
     exec "${firebase_cmd[@]}" emulators:exec --config firebase/firebase.json --only auth,firestore,functions --project demo-uniflow \
       'node firebase/tests/emulator-smoke.mjs && node firebase/tests/project-mvp-smoke.mjs && node firebase/tests/project-p1-smoke.mjs'
     ;;
