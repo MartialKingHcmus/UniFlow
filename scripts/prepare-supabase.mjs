@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 // Generate the Edge-compatible copy from the SAME tested handlers, never maintain two implementations.
 const root = new URL('../', import.meta.url);
-const files = ['project/commands.ts', 'project/memberSlots.ts', 'project/p1.ts', 'project/validation.ts', 'project/p1Validation.ts', 'project/fileValidation.ts',
-  'ai/projectGemini.ts', 'ai/geminiClient.ts'];
+const files = ['project/commands.ts', 'project/memberSlots.ts', 'project/projectBlueprint.ts', 'project/p1.ts', 'project/validation.ts', 'project/p1Validation.ts', 'project/fileValidation.ts',
+  'ai/projectGemini.ts', 'ai/draftNewProject.ts', 'ai/geminiClient.ts'];
 for (const name of files) {
   const target = new URL(`supabase/functions/project-api/_shared/${name}`, root);
   await mkdir(new URL('./', target), { recursive: true });

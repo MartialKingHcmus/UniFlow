@@ -146,4 +146,41 @@ await command(competing, 'submitTask', submit, null, slotProject, randomUUID(), 
 await command(owner, 'saveMemberSlot', { version: 3, slotId: 'slot-1', name: 'Stale', role: 'MEMBER' }, 'ABORTED', slotProject);
 await command(owner, 'saveMemberSlot', { version: 4, slotId: 'slot-1', name: 'Designer', role: 'LEADER' }, null, slotProject);
 ok(await slotRole(competing) === 'LEADER', 'editing occupied slot updates occupant permissions');
+await command(owner, 'leaveProject', { confirmed: true }, 'PERMISSION_DENIED', slotProject);
+await command(member, 'leaveProject', {}, 'INVALID_ARGUMENT', slotProject);
+await command(member, 'leaveProject', { confirmed: true }, null, slotProject);
+ok((await doc(slotPath, member)).status === 403, 'self-leave revokes access');
+ok((await doc(`users/${member.localId}/projectRefs/${slotProject}`, member)).status === 404, 'self-leave removes discovery reference');
+const leavePreview = await command(member, 'previewInvite', { code: slotInvite.code }, null, '');
+ok(leavePreview.slots.some(slot => slot.id === 'slot-2'), 'self-leave makes the former placeholder available');
+const planId = randomUUID(), startAt = Date.now(), end = startAt + 10 * 86400000;
+const weekly = {
+  milestone: 'Weekly result', meetingTitle: 'Plan review', purpose: 'Discuss blockers and set the next priorities',
+  tasks: [{ title: 'Write the report', description: 'Review the outline', assignee: 1, hours: 2 }]
+};
+const plan = {
+  title: 'Blueprint', deadlineAt: end, icon: 'rocket', iconColor: 'teal',
+  blueprint: { startAt, teamSize: 2, confirmed: true, slots: [{ name: 'Writer', role: 'MEMBER' }], weeks: [weekly, weekly] }
+};
+await command(owner, 'createProject', { ...plan, blueprint: { ...plan.blueprint, confirmed: false } }, 'INVALID_ARGUMENT', planId);
+await command(owner, 'createProject', { ...plan, blueprint: { ...plan.blueprint, weeks: [weekly] } }, 'INVALID_ARGUMENT', planId);
+const creationId = randomUUID();
+await command(owner, 'createProject', plan, null, planId, creationId);
+await command(owner, 'createProject', plan, null, planId, creationId);
+const drafts = (await doc(`projects/${planId}/meetingPolls`, owner)).body.documents;
+ok(drafts.length === 2 && drafts.every(row => row.fields.purpose.stringValue === weekly.purpose),
+  'every week gets a proposed meeting and purpose; retry does not duplicate');
+const tasks = (await doc(`projects/${planId}/tasks`, owner)).body.documents;
+ok(tasks.length === 2 && tasks.every(row => row.fields.assigneeSlotId.stringValue === 'slot-1'),
+  'blueprint tasks are linked to the preassigned placeholder');
+const milestones = (await doc(`projects/${planId}/milestones`, owner)).body.documents;
+ok(milestones.length === 2 && milestones.some(row => Date.parse(row.fields.dueAt.timestampValue) === end),
+  'milestones run through final project deadline');
+await command(owner, 'confirmMeeting', { pollId: 'plan-week-1', version: 1, optionIndex: 0 }, null, planId, randomUUID(), 'projectP1Command');
+const meeting = (await doc(`projects/${planId}/meetings/plan-week-1`, owner)).body.fields;
+ok(meeting.purpose.stringValue === weekly.purpose, 'meeting purpose survives poll confirmation');
+await command(owner, 'updateMeetLink', { meetingId: 'plan-week-1', version: 1, purpose: 'Updated planning purpose' },
+  null, planId, randomUUID(), 'projectP1Command');
+ok((await doc(`projects/${planId}/meetings/plan-week-1`, owner)).body.fields.purpose.stringValue === 'Updated planning purpose',
+  'purpose can be changed separately from the meeting link');
 console.log(`Project MVP: ${checks} Emulator checks passed (auth, CRUD, membership, roles, idempotency, deadlines, history, privacy).`);

@@ -3,6 +3,7 @@ import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, Timestamp, DocumentData } from "firebase-admin/firestore";
 import { HttpsError, onCall, CallableRequest } from "firebase-functions/v2/https";
 import { check, text, id, date, checklist, statuses, priorities } from "./validation";
+import { blueprintCommit } from "./projectBlueprint";
 import { initialSlots, readSlots, slotDetails, taskAssignee, taskAssignment } from "./memberSlots";
 
 if (!getApps().length) initializeApp();
@@ -17,8 +18,8 @@ function revision(payload: any, current: DocumentData) {
 function projectAppearance(payload: Record<string, unknown>, previous?: DocumentData) {
   const icon = payload.icon ?? previous?.icon ?? "folder";
   const iconColor = payload.iconColor ?? previous?.iconColor ?? "theme";
-  check(typeof icon === "string" && ["folder", "book", "calendar", "chart", "compass"].includes(icon), "Invalid project icon");
-  check(typeof iconColor === "string" && ["theme", "secondary", "tertiary", "neutral"].includes(iconColor), "Invalid project icon color");
+  check(typeof icon === "string" && ["folder", "book", "calendar", "chart", "compass", "code", "target", "lab", "design", "team", "rocket"].includes(icon), "Invalid project icon");
+  check(typeof iconColor === "string" && ["theme", "secondary", "tertiary", "neutral", "red", "orange", "gold", "green", "teal", "blue", "violet", "pink"].includes(iconColor), "Invalid project icon color");
   return { icon, iconColor };
 }
 
@@ -80,11 +81,34 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       if (projectSnap.exists) throw new HttpsError("already-exists", "Project already exists");
       const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
       if (courseId && !(await tx.get(db.doc(`users/${uid}/courses/${courseId}`))).exists) denied("Choose one of your courses");
+      const deadline = stamp(payload.deadlineAt);
+      check(payload.blueprint == null || deadline != null, "The AI plan needs a deadline");
+      const blueprint = payload.blueprint == null ? null : blueprintCommit(payload.blueprint, deadline!.toMillis(), now.toMillis());
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-        courseId, ...projectAppearance(payload), slots: initialSlots(payload.slots), deadlineAt: stamp(payload.deadlineAt), createdAt: now, updatedAt: now, version: 1, deleted: false };
+        courseId, ...projectAppearance(payload), slots: blueprint?.slots ?? initialSlots(payload.slots), deadlineAt: deadline, createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
       tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
       tx.create(userRef(uid), summary(p, "OWNER"));
+      blueprint?.weeks.forEach((week, index) => {
+        const milestoneId = `plan-week-${index + 1}`;
+        const dueAt = stamp(week.dueAt);
+        tx.create(projectRef.collection("milestones").doc(milestoneId), {
+          title: week.milestone, dueAt, createdAt: now, updatedAt: now, version: 1
+        });
+        week.tasks.forEach((task, offset) => {
+          const { assignee, ...work } = task;
+          tx.create(projectRef.collection("tasks").doc(`${milestoneId}-task-${offset + 1}`), {
+            ...work, milestoneId, assigneeUid: assignee === 0 ? uid : null,
+            ...(assignee === 0 ? {} : { assigneeSlotId: blueprint.slots[assignee - 1].id }),
+            dueAt, originalDueAt: dueAt, status: "TODO", priority: "MEDIUM", checklist: [], completedAt: null,
+            createdAt: now, updatedAt: now, version: 1
+          });
+        });
+        tx.create(projectRef.collection("meetingPolls").doc(milestoneId), {
+          title: week.meetingTitle, purpose: week.purpose, status: "OPEN", createdBy: uid, createdAt: now, version: 1,
+          options: [{ startAt: week.meetingStart, endAt: week.meetingEnd }]
+        });
+      });
       return finish();
     }
     if (!project || project.deleted) missing();
@@ -212,6 +236,18 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         }
         break;
       }
+      case "leaveProject": {
+        if (me.role === "OWNER") denied("The owner cannot leave the project");
+        check(payload.confirmed === true, "Confirm leaving the project");
+        if (slots.some(slot => slot.memberUid === uid)) {
+          saveSlots(slots.map(slot => slot.memberUid === uid ? { ...slot, memberUid: null } : slot));
+        }
+        tx.delete(memberRef(uid));
+        tx.delete(userRef(uid));
+        tx.delete(projectRef.collection("availability").doc(uid));
+        tx.delete(projectRef.collection("capacity").doc(uid));
+        break;
+      }
       case "saveTask": case "deleteTask": {
         const taskId = payload.id == null ? generatedId : id(payload.id, "taskId");
         const ref = projectRef.collection("tasks").doc(taskId);
@@ -263,7 +299,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
           tx.set(ref, next);
         }
         const logId = `${taskId}_${requestId}`;
-        tx.create(projectRef.collection("activityLogs").doc(logId), { taskId, actorUid: uid, action,
+        tx.create(projectRef.collection("activityLogs").doc(logId), { taskId, actorUid: uid, actorRole: me.role, taskTitle: payload.title ?? old?.title ?? "", action,
           previous: old ?? null, next: action === "deleteTask" ? null : { ...payload }, createdAt: now });
         result = { projectId, id: taskId };
         break;

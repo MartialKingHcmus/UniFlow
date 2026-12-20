@@ -35,3 +35,5 @@ export const sepayWebhook = onRequest((_request, response) => {
   // P2: signature, transaction type and idempotency checks are required first.
   response.status(501).json({ error: "Not implemented" });
 });
+
+export { draftNewProject } from "./ai/draftNewProject";

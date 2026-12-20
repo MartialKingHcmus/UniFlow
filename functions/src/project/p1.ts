@@ -83,7 +83,7 @@ export async function runP1Command(request: Request) {
     };
     let result: Record<string, unknown> = { projectId };
     const log = (taskId: string, before: DocumentData, after: DocumentData) => tx.create(project.collection("activityLogs").doc(`${taskId}_${requestId}`),
-      { taskId, actorUid: uid, action, previous: before, next: after, createdAt: now });
+      { taskId, actorUid: uid, actorRole: me.get("role"), taskTitle: before.title ?? "", action, previous: before, next: after, createdAt: now });
     switch (action) {
       case "commitPlan": {
         manage(); check(p.confirmed === true, "Review the plan before creating tasks");
@@ -123,7 +123,7 @@ export async function runP1Command(request: Request) {
         const options = list(p.options, 10).map(interval); check(options.length > 0, "Add poll options");
         check(options.every(o => o.startAt > now.toMillis()), "Choose future poll options");
         check(new Set(options.map(o => `${o.startAt}:${o.endAt}`)).size === options.length, "Duplicate poll options");
-        tx.create(ref, { title: text(p.title, "Poll title"), options, status: "OPEN", createdAt: now, createdBy: uid, version: 1 });
+        tx.create(ref, { title: text(p.title, "Poll title"), purpose: text(p.purpose ?? "", "Meeting purpose", 600, true), options, status: "OPEN", createdAt: now, createdBy: uid, version: 1 });
         result.id = pollId; break;
       }
       case "votePoll": {
@@ -140,7 +140,7 @@ export async function runP1Command(request: Request) {
         check(poll.get("status") === "OPEN", "Poll is closed");
         const options = poll.get("options"); check(Number.isInteger(p.optionIndex) && p.optionIndex >= 0 && p.optionIndex < options.length, "Invalid option");
         const selected = options[p.optionIndex]; check(selected.startAt > now.toMillis(), "Meeting time expired");
-        tx.create(project.collection("meetings").doc(pollId), { title: poll.get("title"), startAt: stamp(selected.startAt), endAt: stamp(selected.endAt),
+        tx.create(project.collection("meetings").doc(pollId), { title: poll.get("title"), purpose: poll.get("purpose") ?? "", startAt: stamp(selected.startAt), endAt: stamp(selected.endAt),
           meetUrl: url(p.meetUrl ?? "", true) || null, confirmedByUid: uid, createdAt: now, version: 1 });
         tx.update(ref, { status: "CONFIRMED", version: poll.get("version") + 1, selectedIndex: p.optionIndex });
         result.id = pollId; break;
@@ -148,7 +148,7 @@ export async function runP1Command(request: Request) {
       case "updateMeetLink": {
         manage(); const ref = project.collection("meetings").doc(id(p.meetingId)), old = await tx.get(ref);
         if (!old.exists) absent(); stale(p, old.data());
-        tx.update(ref, { meetUrl: url(p.meetUrl ?? "", true) || null, updatedAt: now, version: old.get("version") + 1 }); break;
+        tx.update(ref, { meetUrl: url(p.meetUrl ?? "", true) || null, purpose: text(p.purpose ?? old.get("purpose") ?? "", "Meeting purpose", 600, true), updatedAt: now, version: old.get("version") + 1 }); break;
       }
       case "publishMinutes": {
         manage(); check(p.confirmed === true, "Review before publishing");

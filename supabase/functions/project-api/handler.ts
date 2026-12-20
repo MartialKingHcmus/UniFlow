@@ -1,3 +1,4 @@
+import { runNewProjectDraft } from "./_shared/ai/draftNewProject.ts";
 import { getAuth } from "npm:firebase-admin@14.5.1/auth";
 import { HttpsError } from "npm:firebase-functions@7.4.0/v2/https";
 import { runProjectCommand } from "./_shared/project/commands.ts";
@@ -16,7 +17,7 @@ export function createHandler(store: PrivateStorage) {
       const name = new URL(request.url).pathname.split("/").filter(Boolean).at(-1);
       const downloads = name === "projectFileDownload", upload = name === "projectFileUpload";
       const allowed = ["projectCommand", "projectP1Command", "createInvite", "respondInvite", "publishMeetingMinutes",
-        "analyzeAssignment", "draftMeetingMinutes", "projectFileCommand", "projectFileUpload", "projectFileDownload"];
+        "analyzeAssignment", "draftMeetingMinutes", "draftNewProject", "projectFileCommand", "projectFileUpload", "projectFileDownload"];
       if (!name || !allowed.includes(name)) throw new HttpsError("not-found", "Endpoint unavailable");
       if (request.method !== (downloads ? "GET" : "POST")) return new Response(null, { status: 405, headers: { Allow: downloads ? "GET" : "POST" } });
       const header = request.headers.get("authorization") ?? "";
@@ -43,7 +44,7 @@ export function createHandler(store: PrivateStorage) {
         default: {
           const key = Deno.env.get("GEMINI_API_KEY");
           if (!key) throw new HttpsError("failed-precondition", "AI has not been configured. Use the manual editor");
-          result = await runProjectDraft(input, name === "analyzeAssignment" ? "assignment" : "minutes", key);
+          result = name === "draftNewProject" ? await runNewProjectDraft(input, key) : await runProjectDraft(input, name === "analyzeAssignment" ? "assignment" : "minutes", key);
         }
       }
       return Response.json({ result }, { headers: { "Cache-Control": "private, no-store" } });

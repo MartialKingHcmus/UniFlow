@@ -114,3 +114,34 @@ Deno.test("bounded file input rejects oversized streams without trusting content
   } }) });
   await assert.rejects(() => boundedBody(request, 6), /too large/);
 });
+
+Deno.test("AI project blueprint can ask a question, then validate a complete plan without calling Gemini", async () => {
+  assert.equal(Deno.env.get("UNIFLOW_LOCAL_TEST"), "true");
+  const { runNewProjectDraft } = await import("../functions/project-api/_shared/ai/draftNewProject.ts");
+  const data = { title: "Student app", idea: "Build a tool for organizing class projects", deadlineAt: Date.now() + 9 * 86400000,
+    teamSize: 2, consent: true, clarify: true };
+  const auth = { uid: randomUUID(), token: {} } as any;
+  let calls = 0;
+  const stub: typeof fetch = (_url, init) => {
+    calls++;
+    const payload = JSON.parse(String(init?.body));
+    const input = JSON.parse(payload.contents[0].parts[0].text);
+    assert.equal(input.weekCount, 2);
+    const week = { milestone: "Prototype", meetingTitle: "Progress review", purpose: "Identify what blocks the next delivery",
+      tasks: [{ title: "Draft a screen", description: "Prepare the sketch", assignee: 1, hours: 2 }] };
+    const answer = input.clarify
+      ? { questions: ["What are the required screens?"], slots: [], weeks: [] }
+      : { questions: [], slots: [{ name: "Designer", role: "MEMBER" }], weeks: [week, week] };
+    return Promise.resolve(Response.json({ candidates: [{ finishReason: "STOP",
+      content: { parts: [{ text: JSON.stringify(answer) }] } }] }));
+  };
+  await assert.rejects(runNewProjectDraft({ auth, data: { ...data, consent: false } }, "fixture", stub));
+  assert.equal(calls, 0);
+  const question = await runNewProjectDraft({ auth, data }, "fixture", stub);
+  assert.deepEqual(question.questions, ["What are the required screens?"]);
+  const complete = await runNewProjectDraft({ auth, data: { ...data, clarify: false, context: "Only a board is required" } }, "fixture", stub);
+  assert.equal(complete.weeks?.length, 2);
+  assert.equal(complete.weeks?.at(-1)?.dueAt, data.deadlineAt);
+  assert.equal(complete.weeks?.at(0)?.tasks.at(0)?.assignee, 1);
+  assert.equal(calls, 2);
+});
