@@ -15,7 +15,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -106,17 +105,13 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
         // Shared chrome only; feature routes and owner packages keep their contracts.
         val fontScale = LocalDensity.current.fontScale
         val dockShape = RoundedCornerShape(AppSpacing.page)
-        val dockGlow = Brush.verticalGradient(
-            listOf(
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                MaterialTheme.colorScheme.background
-            )
-        )
         Surface(Modifier.fillMaxWidth()
-            .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall)
-            .then(if (darkFrosted) Modifier.background(dockGlow, dockShape) else Modifier),
-            color = if (darkFrosted) Color.Transparent else if (referenceShell) Color(0xFF171E21) else Color(0xFF192020),
+            .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall),
+            color = when {
+                darkFrosted -> MaterialTheme.colorScheme.surfaceContainer
+                referenceShell -> Color(0xFF171E21)
+                else -> Color(0xFF192020)
+            },
             shape = dockShape) {
             Row(Modifier.fillMaxWidth().selectableGroup()
                 .then(if (referenceShell) Modifier.windowInsetsPadding(AppWindowInsets.dock) else Modifier)
