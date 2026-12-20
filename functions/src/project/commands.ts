@@ -13,6 +13,14 @@ function revision(payload: any, current: DocumentData) {
   if (payload.version !== current.version) throw new HttpsError("aborted", "This item changed. Close the editor and reopen it before saving.");
 }
 
+function projectAppearance(payload: Record<string, unknown>, previous?: DocumentData) {
+  const icon = payload.icon ?? previous?.icon ?? "folder";
+  const iconColor = payload.iconColor ?? previous?.iconColor ?? "theme";
+  check(typeof icon === "string" && ["folder", "book", "calendar", "chart", "compass"].includes(icon), "Invalid project icon");
+  check(typeof iconColor === "string" && ["theme", "secondary", "tertiary", "neutral"].includes(iconColor), "Invalid project icon color");
+  return { icon, iconColor };
+}
+
 // All writes use Admin transactions with explicit authorization. Client rules stay read-only.
 export async function runProjectCommand(request: Pick<CallableRequest, "auth" | "data">) {
   const uid = request.auth?.uid;
@@ -57,7 +65,8 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     let result: Record<string, unknown> = { projectId };
     const userRef = (memberUid: string) => db.collection("users").doc(memberUid).collection("projectRefs").doc(projectId);
     const memberRef = (memberUid: string) => projectRef.collection("members").doc(memberUid);
-    const summary = (p: DocumentData, role: string) => ({ title: p.title, deadlineAt: p.deadlineAt, role, ownerUid: p.ownerUid });
+    const summary = (p: DocumentData, role: string) => ({ title: p.title, deadlineAt: p.deadlineAt, role, ownerUid: p.ownerUid,
+      icon: p.icon ?? "folder", iconColor: p.iconColor ?? "theme" });
     const finish = () => { tx.create(receipt, { uid, fingerprint, result, createdAt: now, expiresAt: Timestamp.fromMillis(now.toMillis() + 30 * 86400000) }); return result; };
 
     if (action === "createProject") {
@@ -65,7 +74,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
       if (courseId && !(await tx.get(db.doc(`users/${uid}/courses/${courseId}`))).exists) denied("Choose one of your courses");
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-        courseId, deadlineAt: stamp(payload.deadlineAt), createdAt: now, updatedAt: now, version: 1, deleted: false };
+        courseId, ...projectAppearance(payload), deadlineAt: stamp(payload.deadlineAt), createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
       tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
       tx.create(userRef(uid), summary(p, "OWNER"));
@@ -90,7 +99,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
         if (courseId && !(await tx.get(db.doc(`users/${project!.ownerUid}/courses/${courseId}`))).exists) denied("Course must belong to the project owner");
         const changes = { title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-          courseId, deadlineAt: stamp(payload.deadlineAt), updatedAt: now, version: project!.version + 1 };
+          courseId, ...projectAppearance(payload, project), deadlineAt: stamp(payload.deadlineAt), updatedAt: now, version: project!.version + 1 };
         tx.update(projectRef, changes);
         members.docs.forEach((member) => tx.set(userRef(member.id), summary({ ...project, ...changes }, member.get("role"))));
         break;
