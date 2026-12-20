@@ -3,7 +3,6 @@ package vn.hcmus.uniflow.core.auth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalResources
 import vn.hcmus.uniflow.R
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,6 +17,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.credentials.exceptions.*
 import com.google.firebase.FirebaseNetworkException
@@ -26,7 +26,16 @@ import com.google.firebase.auth.FirebaseAuthException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.BuildConfig
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.settings.*
+
+private val demoAccounts = listOf(
+    "owner" to R.string.auth_test_owner,
+    "leader" to R.string.auth_test_leader,
+    "member" to R.string.auth_test_member,
+    "teammate" to R.string.auth_test_teammate,
+    "outsider" to R.string.auth_test_outsider
+)
 
 @Composable
 fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: (suspend () -> String)? = null) {
@@ -46,19 +55,22 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
     val layout = LocalUserSettings.current
     val emailError = AuthInput.emailError(email).localized()
     val passwordError = AuthInput.passwordError(password, creating).localized()
-    fun submit(google: Boolean = false) {
+    fun submit(google: Boolean = false, demoRole: String? = null) {
         if (busy) return
-        if (!google && (emailError != null || passwordError != null)) {
+        if (!google && demoRole == null && (emailError != null || passwordError != null)) {
             emailTouched = true; passwordTouched = true; return
         }
         if (google && googleSignIn == null) return
+        val submittedEmail = if (demoRole == null) email.trim() else "p1-$demoRole@example.test"
+        val submittedPassword = if (demoRole == null) password else "12345678"
+        val register = creating && demoRole == null
         busy = true; message = null; focus.clearFocus(); keyboard?.hide()
         scope.launch {
             try {
                 when {
                     google -> repository.signInWithGoogle(googleSignIn!!())
-                    creating -> repository.signUp(email.trim(), password)
-                    else -> repository.signIn(email.trim(), password)
+                    register -> repository.signUp(submittedEmail, submittedPassword)
+                    else -> repository.signIn(submittedEmail, submittedPassword)
                 }
             } catch (error: CancellationException) { throw error }
             catch (_: GetCredentialCancellationException) { /* User dismissed the Google account chooser. */ }
@@ -74,9 +86,22 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(layout.gap)) {
         Text(if (creating) strings.getString(R.string.auth_create) else strings.getString(R.string.auth_welcome), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(strings.getString(R.string.auth_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (BuildConfig.DEBUG) Text(if (usesEmulator) strings.getString(R.string.auth_local) else strings.getString(R.string.auth_cloud),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (BuildConfig.DEBUG && usesEmulator && !creating) {
+            Text(strings.getString(R.string.auth_test_accounts), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                demoAccounts.forEach { (role, label) ->
+                    AssistChip(
+                        onClick = { submit(demoRole = role) },
+                        label = { Text(strings.getString(label)) },
+                        enabled = !busy,
+                        modifier = Modifier.testTag("auth-demo-$role")
+                    )
+                }
+            }
+            HorizontalDivider()
+        }
         if (!usesEmulator) {
             OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { submit(google = true) }, enabled = !busy && googleSignIn != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-google")) { Text(strings.getString(R.string.auth_google)) }
@@ -95,7 +120,14 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
             singleLine = true, enabled = !busy, isError = passwordTouched && passwordError != null,
             supportingText = { Text(if (passwordTouched && passwordError != null) passwordError else if (creating) strings.getString(R.string.auth_password_hint) else "") },
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = { TextButton(onClick = { visible = !visible }, enabled = !busy) { Text(if (visible) strings.getString(R.string.auth_hide) else strings.getString(R.string.auth_show)) } },
+            trailingIcon = {
+                IconButton(onClick = { visible = !visible }, enabled = !busy) {
+                    Icon(
+                        if (visible) UniFlowIcons.EyeOff else UniFlowIcons.Eye,
+                        contentDescription = strings.getString(if (visible) R.string.auth_hide else R.string.auth_show)
+                    )
+                }
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().testTag("auth-password").onFocusChanged { if (it.isFocused) passwordTouched = true })
@@ -107,7 +139,10 @@ fun AuthScreen(repository: AuthRepository, usesEmulator: Boolean, googleSignIn: 
         }
         TextButton(onClick = { creating = !creating; message = null; passwordTouched = false }, enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(if (creating) strings.getString(R.string.auth_to_signin) else strings.getString(R.string.auth_to_signup))
+            Text(
+                if (creating) strings.getString(R.string.auth_to_signin) else strings.getString(R.string.auth_to_signup),
+                textDecoration = if (creating) TextDecoration.None else TextDecoration.Underline
+            )
         }
         Spacer(Modifier.height(12.dp))
     }

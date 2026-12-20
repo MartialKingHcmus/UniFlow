@@ -55,6 +55,24 @@ object UniFlowIcons {
     }
     val ChevronDown = icon("ChevronDown") { moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f) }
     val Close = icon("Close") { moveTo(6f, 6f); lineTo(18f, 18f); moveTo(18f, 6f); lineTo(6f, 18f) }
+    val Eye = icon("Eye") {
+        moveTo(2f, 12f)
+        curveTo(7f, 4f, 17f, 4f, 22f, 12f)
+        curveTo(17f, 20f, 7f, 20f, 2f, 12f)
+        moveTo(14.5f, 12f)
+        arcToRelative(2.5f, 2.5f, 0f, true, true, -5f, 0f)
+        arcToRelative(2.5f, 2.5f, 0f, true, true, 5f, 0f)
+    }
+    val EyeOff = icon("EyeOff") {
+        moveTo(10f, 6.6f)
+        quadTo(17f, 5.4f, 22f, 12f)
+        quadTo(20.7f, 14f, 18.7f, 15.4f)
+        moveTo(15.2f, 17.2f)
+        quadTo(7.4f, 19.2f, 2f, 12f)
+        quadTo(3.3f, 10f, 5.3f, 8.6f)
+        moveTo(3f, 3f)
+        lineTo(21f, 21f)
+    }
     // Feather settings, MIT; see android/THIRD_PARTY_NOTICES.md.
     val Settings = ImageVector.Builder("Settings", 24.dp, 24.dp, 24f, 24f).apply {
         addPath(pathData = addPathNodes("M15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0 "+

@@ -272,12 +272,14 @@ change was performed during this launch.
 
 ### Local team scenarios
 
-Start the persistent `bash scripts/project-dev.sh services` workflow, then run
-`node firebase/tests/seed-project-team.mjs` from the repo root in another terminal.
-Use the Firebase local APK for this fixture (`bash scripts/project-dev.sh phone`
-installs and opens it on the USB phone). The script reuses its local accounts
-and creates a fresh `[P1 demo]` project on each run. The room has two managers,
-two members, and a fifth account that stays outside the room.
+Start `bash scripts/project-dev.sh services`, then run
+`bash scripts/project-dev.sh mock-phone` from another terminal. This seeds the
+fixture and installs UniFlow Local alongside the Cloud app on the USB phone.
+Tap any role under the test accounts heading to sign in directly. Keep USB
+connected and the local services running while testing. To create a fresh
+`[P1 demo]` project with the same accounts, run
+`node firebase/tests/seed-project-team.mjs`. The room has two managers, two
+members, and a fifth account that stays outside the room.
 
 | Account | Scenario |
 |---|---|

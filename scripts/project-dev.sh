@@ -92,7 +92,7 @@ for (let attempt = 0; attempt < 40; attempt++) {
 console.log('Shutdown requested. Check the services log for export completion before restarting.');
 JS
     ;;
-  phone)
+  phone|mock-phone)
     node --input-type=module <<'JS'
 const response = await fetch('http://127.0.0.1:4400/emulators').catch(() => null);
 if (!response?.ok) { console.error('Start bash scripts/project-dev.sh services in another terminal first.'); process.exit(1); }
@@ -103,14 +103,26 @@ if (!['auth', 'firestore', 'functions'].every(name => emulators[name])) {
 JS
     if [[ -n "${ANDROID_SERIAL:-}" ]]; then adb_cmd=(adb -s "$ANDROID_SERIAL"); else adb_cmd=(adb -d); fi
     "${adb_cmd[@]}" get-state
-    node firebase/tests/emulator-smoke.mjs --seed
-    fixture
-    (cd android && bash ./gradlew assembleDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1 -PprojectBackend=firebase)
+    build_args=()
+    package=vn.hcmus.uniflow
+    if [[ "$1" == mock-phone ]]; then
+      node firebase/tests/seed-project-team.mjs
+      build_args+=(-PseparateLocalApp=true)
+      package=vn.hcmus.uniflow.local
+    else
+      node firebase/tests/emulator-smoke.mjs --seed
+      fixture
+    fi
+    (cd android && bash ./gradlew assembleDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1 -PprojectBackend=firebase "${build_args[@]}")
     for port in 9099 8080 5001; do "${adb_cmd[@]}" reverse "tcp:$port" "tcp:$port"; done
     "${adb_cmd[@]}" install -r android/app/build/outputs/apk/debug/app-debug.apk
-    "${adb_cmd[@]}" shell am force-stop vn.hcmus.uniflow
-    "${adb_cmd[@]}" shell am start -n vn.hcmus.uniflow/.MainActivity
-    printf '%s\n' 'Sign in: a@abc.cc / 12345678. Keep the USB cable connected and the services terminal running.'
+    "${adb_cmd[@]}" shell am force-stop "$package"
+    "${adb_cmd[@]}" shell am start -n "$package/vn.hcmus.uniflow.MainActivity"
+    if [[ "$1" == mock-phone ]]; then
+      printf '%s\n' 'Choose a test role in UniFlow Local. Keep USB connected and the local services running.'
+    else
+      printf '%s\n' 'Sign in: a@abc.cc / 12345678. Keep the USB cable connected and the services terminal running.'
+    fi
     ;;
   cloud-phone)
     node --input-type=module <<'JS'
@@ -141,5 +153,5 @@ JS
     exec "${firebase_cmd[@]}" emulators:exec --config firebase/firebase.json --only auth,firestore,functions --project demo-uniflow \
       'node firebase/tests/emulator-smoke.mjs && node firebase/tests/project-mvp-smoke.mjs && node firebase/tests/project-p1-smoke.mjs'
     ;;
-  *) printf '%s\n' 'Usage: bash scripts/project-dev.sh services|phone|cloud-phone|stop|test'; exit 2 ;;
+  *) printf '%s\n' 'Usage: bash scripts/project-dev.sh services|phone|mock-phone|cloud-phone|stop|test'; exit 2 ;;
 esac

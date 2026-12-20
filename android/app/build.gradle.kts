@@ -4,13 +4,17 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.google.services)
+    alias(libs.plugins.google.services) apply false
 }
 
 val firebaseEmulatorHost = providers.gradleProperty("firebaseEmulatorHost").getOrElse("10.0.2.2")
 require(firebaseEmulatorHost in setOf("10.0.2.2", "127.0.0.1")) { "Use 10.0.2.2 (AVD) or 127.0.0.1 (USB phone)" }
 val firebaseEnvironment = providers.gradleProperty("firebaseEnvironment").getOrElse("emulator")
 require(firebaseEnvironment in setOf("emulator", "cloud")) { "firebaseEnvironment must be emulator or cloud" }
+val separateLocalApp = providers.gradleProperty("separateLocalApp").orNull == "true"
+require(!separateLocalApp || firebaseEnvironment == "emulator") { "The separate local app requires Firebase emulators" }
+// The separate debug app initializes Firebase with explicit demo options.
+if (!separateLocalApp) apply(plugin = "com.google.gms.google-services")
 val supabaseProperties = Properties().apply {
     val file = rootProject.file("supabase.properties")
     if (file.isFile) file.inputStream().use { load(it) }
@@ -49,6 +53,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", "\"$firebaseFunctionsRegion\"")
         buildConfigField("boolean", "USE_SUPABASE_PROJECT_BACKEND", (projectBackend == "supabase").toString())
@@ -60,6 +65,10 @@ android {
 
     buildTypes {
         debug {
+            if (separateLocalApp) {
+                applicationIdSuffix = ".local"
+                manifestPlaceholders["appLabel"] = "UniFlow Local"
+            }
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", (firebaseEnvironment == "emulator").toString())
         }
         release {

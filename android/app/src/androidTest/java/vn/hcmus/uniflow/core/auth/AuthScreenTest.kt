@@ -18,9 +18,13 @@ class AuthScreenTest {
     private class FakeAuth : AuthRepository {
         override val state = MutableStateFlow<AuthState>(AuthState.SignedOut)
         var emailCalls = 0
+        var credentials: Pair<String, String>? = null
         var token: String? = null
         override fun currentUid(): String? = null
-        override suspend fun signIn(email: String, password: String) { emailCalls++ }
+        override suspend fun signIn(email: String, password: String) {
+            emailCalls++
+            credentials = email to password
+        }
         override suspend fun signUp(email: String, password: String) { emailCalls++ }
         override suspend fun signInWithGoogle(idToken: String) { token = idToken }
         override fun signOut() {}
@@ -29,6 +33,7 @@ class AuthScreenTest {
         val auth = FakeAuth()
         compose.setContent { UniFlowTheme { AuthScreen(auth, false) } }
         compose.onNodeWithTag("auth-google").assertIsNotEnabled()
+        compose.onNodeWithTag("auth-demo-owner").assertDoesNotExist()
         compose.onNodeWithTag("auth-email").performTextInput("nam@example.test")
         compose.onNodeWithTag("auth-password").performTextInput("12345678")
         compose.onNodeWithTag("auth-submit").performScrollTo().assertIsEnabled().performClick()
@@ -49,5 +54,15 @@ class AuthScreenTest {
     @Test fun emulatorDoesNotOfferRealGoogleAccounts() {
         compose.setContent { UniFlowTheme { AuthScreen(FakeAuth(), true, googleSignIn = { fail("Local mode must not request Google credentials"); "" }) } }
         compose.onNodeWithTag("auth-google").assertDoesNotExist()
+    }
+    @Test fun localTestButtonsSignInWithoutEnteringCredentials() {
+        val auth = FakeAuth()
+        compose.setContent { UniFlowTheme { AuthScreen(auth, true) } }
+        val roles = listOf("owner", "leader", "member", "teammate", "outsider")
+        roles.forEach { role ->
+            compose.onNodeWithTag("auth-demo-$role").performScrollTo().assertIsEnabled().performClick()
+            compose.runOnIdle { assertEquals("p1-$role@example.test" to "12345678", auth.credentials) }
+        }
+        compose.runOnIdle { assertEquals(roles.size, auth.emailCalls) }
     }
 }

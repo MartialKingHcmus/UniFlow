@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
@@ -144,8 +146,17 @@ class MainActivity : AppCompatActivity() {
                     Box(Modifier.fillMaxSize()) {
                         if (appReady && minimumSplashElapsed) {
                             Column(Modifier.fillMaxSize().then(if (current == null) Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing) else Modifier)) {
-                                if (current == null) Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+                                if (current == null) Column(
+                                    Modifier.fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
                                     UniFlowWordmark(dark)
+                                    Text(
+                                        stringResource(R.string.auth_subtitle),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                                 when (val currentState = sessionState) {
                                     SessionState.Bootstrapping -> Unit
