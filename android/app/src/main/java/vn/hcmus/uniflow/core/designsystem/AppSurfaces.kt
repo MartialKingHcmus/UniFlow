@@ -314,7 +314,8 @@ fun AppTabItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium,
+                Text(label, if (dropdown) Modifier.weight(1f, fill = false) else Modifier,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
                     maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (dropdown) Icon(UniFlowIcons.ChevronDown, null, Modifier.size(14.dp))
