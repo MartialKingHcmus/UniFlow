@@ -131,17 +131,22 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { vm.select(null) }, enabled = !state.busy) {
-                    Icon(UniFlowIcons.Back, strings.getString(R.string.project_all), Modifier.size(20.dp))
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { vm.select(null) }, enabled = !state.busy, modifier = Modifier.size(40.dp)) {
+                        Icon(UniFlowIcons.Back, strings.getString(R.string.project_all), Modifier.size(20.dp))
+                    }
+                    workspace?.project?.let { project ->
+                        ProjectBadge(project.icon, project.iconColor, Modifier.size(30.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(workspace?.project?.title ?: strings.getString(R.string.project_title), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
                 }
-                workspace?.project?.let { project ->
-                    ProjectBadge(project.icon, project.iconColor, Modifier.size(30.dp))
-                    Spacer(Modifier.width(6.dp))
+                if (workspace != null && !state.loading) {
+                    ProjectWorkspaceTabs(tab) { tab = it }
                 }
-                Text(workspace?.project?.title ?: strings.getString(R.string.project_title), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -194,7 +199,6 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 Spacer(Modifier.height(AppSpacing.medium))
             }
         } else if (workspace != null) {
-            ProjectWorkspaceTabs(tab) { tab = it }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 sectionState.SaveableStateProvider(tab) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

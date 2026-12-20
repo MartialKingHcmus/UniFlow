@@ -64,7 +64,16 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
     )
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
     val referenceShell = frostedAppearance
-    val darkFrosted = referenceShell && dark
+    val lightDock = !referenceShell && dark
+    val dockColor = when {
+        lightDock -> Color.White
+        referenceShell && dark -> Color(0xFF211B23)
+        referenceShell -> Color(0xFF171E21)
+        else -> Color(0xFF192020)
+    }
+    val selectedPillColor = if (lightDock) Color.Black else Color(0xFFFDFEFB)
+    val selectedInk = if (lightDock) Color.White else Color(0xFF21151D)
+    val idleInk = if (lightDock) Color(0xFF25242A) else Color(0xFFF4F5F1)
     val enterDuration = motionMillis(220)
     val exitDuration = motionMillis(140)
     val activity = LocalActivity.current
@@ -73,7 +82,7 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
         activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightNavigationBars = !dark && !referenceShell }
     }
     Column(modifier.fillMaxSize().then(if (referenceShell) {
-        Modifier.background(if (darkFrosted) MaterialTheme.colorScheme.background else Color(0xFF171E21))
+        Modifier.background(dockColor)
     } else Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing))) {
         // Frosted pages own their title/settings row. Classic retains shared chrome.
         if (!referenceShell) Row(Modifier.fillMaxWidth().heightIn(min = AppSpacing.tabHeight)
@@ -104,15 +113,10 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
         }
         // Shared chrome only; feature routes and owner packages keep their contracts.
         val fontScale = LocalDensity.current.fontScale
-        val dockShape = RoundedCornerShape(AppSpacing.page)
         Surface(Modifier.fillMaxWidth()
             .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall),
-            color = when {
-                darkFrosted -> MaterialTheme.colorScheme.surfaceContainer
-                referenceShell -> Color(0xFF171E21)
-                else -> Color(0xFF192020)
-            },
-            shape = dockShape) {
+            color = dockColor,
+            shape = RoundedCornerShape(AppSpacing.page)) {
             Row(Modifier.fillMaxWidth().selectableGroup()
                 .then(if (referenceShell) Modifier.windowInsetsPadding(AppWindowInsets.dock) else Modifier)
                 .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall), verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +125,6 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
                     val selected = currentRoute == route || currentRoute?.startsWith("$route/") == true
                     val showLabel = selected && fontScale < 1.5f
                     val weight by animateFloatAsState(if (showLabel) 1.9f else 1f, tween(motionMillis(180)), label = "dock-width")
-                    val selectedPillColor = if (darkFrosted) Color.White else Color(0xFFFDFEFB)
                     val pill by animateColorAsState(if (selected) selectedPillColor else Color.Transparent, tween(motionMillis(180)), label = "dock-color")
                     val pillShape = RoundedCornerShape(50)
                     Surface(
@@ -138,10 +141,10 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
                         }).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center) {
                             Icon(icon, contentDescription = if (showLabel) null else label, modifier = Modifier.size(20.dp),
-                                tint = if (selected) Color(0xFF21151D) else Color(0xFFF4F5F1))
+                                tint = if (selected) selectedInk else idleInk)
                             if (showLabel) {
                                 Spacer(Modifier.width(6.dp))
-                                Text(label, color = Color(0xFF21151D), style = MaterialTheme.typography.labelMedium,
+                                Text(label, color = selectedInk, style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                         }
