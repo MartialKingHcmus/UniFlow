@@ -23,14 +23,14 @@
     <string name="settings_help_center">Help center</string>
     <string name="settings_contact_unconfigured">Support contact is not configured. Contact the app administrator for help.</string>
     <string name="settings_terms_privacy">Terms &amp; policies</string>
-    <string name="settings_legal_unconfigured">Terms of service and privacy policy have not been configured in the app.</string>
+    <string name="settings_legal_summary">Test-build guidelines and data sharing</string>
+    <string name="settings_legal_body">Testing UniFlow\nThis preview is for coursework and testing team workflows. Use sample content when trying a new feature or signing in with a shared test account. Upload or share only material you have permission to use.\n\nSharing in projects\nProject members can see shared tasks, comments, meeting details, links, and files according to their roles. Check who is in the project before sharing coursework. Keep invite codes and private links within the intended group.\n\nAccount and device settings\nFirebase handles sign-in. The app saves display preferences and lets you manage reminders and biometric confirmation in Settings. If you use a shared device, sign out when finished.\n\nAI drafts\nCheck any generated plan or meeting notes against your source before saving or sharing. Leave passwords and sensitive personal information out of the text you submit.</string>
     <string name="settings_about">About us</string>
-    <string name="settings_about_body">UniFlow helps teams manage study projects and track work.</string>
+    <string name="settings_about_body">UniFlow is a student-built workspace for keeping coursework and group projects together. It brings classes, learning materials, project work, study progress and career planning into one app.\n\nIn Projects, teams can turn an assignment brief into tasks, assign work, track deadlines and review submissions. Members can also suggest meeting times and keep links, files and notes with the project.\n\nThe app supports English and Vietnamese, light and dark themes, and two appearance styles. If you find a problem, share the app version below, the screen you were using and the steps that led to it with the project team.</string>
     <string name="settings_app_version">Version %1$s</string>
     <string name="settings_change_avatar">Change profile photo</string>
     <string name="settings_language_region">Language &amp; formats</string>
     <string name="settings_support">Help &amp; information</string>
-    <string name="settings_not_configured">Not configured</string>
     <string name="settings_display_name">Display name</string>
     <string name="settings_email">Email</string>
     <string name="settings_email_verify_hint">The new email takes effect after you verify it from your inbox.</string>

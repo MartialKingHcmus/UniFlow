@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -212,9 +213,9 @@ fun SettingsScreen(
                                 )
                                 "notifications" -> PreferenceGroup(stringResource(R.string.settings_notifications)) {
                                     ToggleRow(stringResource(R.string.settings_task_assignment), settings.notifyTaskAssignments,
-                                        signedIn && !busy, { changeTaskSetting("assignment", it, taskAssignments) }, tag = "setting-task-assignment")
+                                        signedIn && !busy, UniFlowIcons.File, { changeTaskSetting("assignment", it, taskAssignments) }, tag = "setting-task-assignment")
                                     ToggleRow(stringResource(R.string.settings_task_due), settings.notifyTaskDue,
-                                        signedIn && !busy, { changeTaskSetting("due", it, taskDue) }, tag = "setting-task-due")
+                                        signedIn && !busy, UniFlowIcons.Clock, { changeTaskSetting("due", it, taskDue) }, tag = "setting-task-due")
                                     Text(stringResource(R.string.settings_task_notification_hint), Modifier.padding(AppSpacing.medium),
                                         style = MaterialTheme.typography.bodySmall)
                                     TextButton(onClick = openNotifications, modifier = Modifier.padding(horizontal = AppSpacing.medium)) {
@@ -224,7 +225,7 @@ fun SettingsScreen(
                                 "security" -> {
                                     PreferenceGroup(stringResource(R.string.settings_security_privacy)) {
                                         ToggleRow(stringResource(R.string.settings_biometric), settings.biometricConfirmation,
-                                            signedIn && !busy && android.os.Build.VERSION.SDK_INT >= 30, biometricConfirmation,
+                                            signedIn && !busy && android.os.Build.VERSION.SDK_INT >= 30, UniFlowIcons.Fingerprint, biometricConfirmation,
                                             tag = "setting-biometric")
                                         Text(stringResource(R.string.settings_biometric_hint), Modifier.padding(AppSpacing.medium),
                                             style = MaterialTheme.typography.bodySmall)
@@ -244,7 +245,7 @@ fun SettingsScreen(
                                 )
                                 "legal" -> InfoSettingsPage(
                                     title = stringResource(R.string.settings_terms_privacy),
-                                    body = stringResource(R.string.settings_legal_unconfigured)
+                                    body = stringResource(R.string.settings_legal_body)
                                 )
                                 "about" -> {
                                     val version = remember {
@@ -401,43 +402,43 @@ private fun ProfileSettingsPage(
     }
 
     PreferenceGroup(stringResource(R.string.settings_account)) {
-        PreferenceRow(stringResource(R.string.settings_account_details), email.orEmpty(), "account", !busy, UniFlowIcons.Project) { openAccount() }
+        PreferenceRow(stringResource(R.string.settings_account_details), email.orEmpty(), "account", !busy, UniFlowIcons.Person) { openAccount() }
     }
     PreferenceGroup(stringResource(R.string.settings_notifications)) {
         PreferenceRow(
             stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_device),
-            "notifications", !busy, UniFlowIcons.Calendar, openNotifications
+            "notifications", !busy, UniFlowIcons.Bell, openNotifications
         )
     }
     PreferenceGroup(stringResource(R.string.settings_appearance)) {
-        PreferenceRow(stringResource(R.string.settings_theme), theme, "theme", !busy, UniFlowIcons.Compass) { select("theme") }
+        PreferenceRow(stringResource(R.string.settings_theme), theme, "theme", !busy, UniFlowIcons.Sun) { select("theme") }
         PreferenceDivider()
-        PreferenceRow(stringResource(R.string.settings_style), appearance, "appearance", !busy, UniFlowIcons.Project) { select("appearance") }
+        PreferenceRow(stringResource(R.string.settings_style), appearance, "appearance", !busy, UniFlowIcons.Palette) { select("appearance") }
         PreferenceDivider()
-        PreferenceRow(stringResource(R.string.settings_density), density, "density", !busy, UniFlowIcons.Chart) { select("density") }
+        PreferenceRow(stringResource(R.string.settings_density), density, "density", !busy, UniFlowIcons.Rows) { select("density") }
         PreferenceDivider()
-        ToggleRow(stringResource(R.string.settings_reduce_motion), reduceMotion, !busy, toggleMotion)
+        ToggleRow(stringResource(R.string.settings_reduce_motion), reduceMotion, !busy, UniFlowIcons.Motion, toggleMotion)
     }
     PreferenceGroup(stringResource(R.string.settings_language_region)) {
-        PreferenceRow(stringResource(R.string.settings_language), language, "language", !busy, UniFlowIcons.Book) { select("language") }
+        PreferenceRow(stringResource(R.string.settings_language), language, "language", !busy, UniFlowIcons.Globe) { select("language") }
         PreferenceDivider()
         PreferenceRow(stringResource(R.string.settings_date), date, "date", !busy, UniFlowIcons.Calendar) { select("date") }
         PreferenceDivider()
-        PreferenceRow(stringResource(R.string.settings_time), time, "time", !busy, UniFlowIcons.Calendar) { select("time") }
+        PreferenceRow(stringResource(R.string.settings_time), time, "time", !busy, UniFlowIcons.Clock) { select("time") }
     }
     PreferenceGroup(stringResource(R.string.settings_security_privacy)) {
         PreferenceRow(stringResource(R.string.settings_security_privacy), stringResource(R.string.settings_security_summary),
-            "security", !busy, UniFlowIcons.Project) { openPage("security") }
+            "security", !busy, UniFlowIcons.Shield) { openPage("security") }
     }
     PreferenceGroup(stringResource(R.string.settings_support)) {
         PreferenceRow(stringResource(R.string.settings_help_center), stringResource(R.string.settings_help_summary),
-            "help", !busy, UniFlowIcons.Book) { openPage("help") }
+            "help", !busy, UniFlowIcons.Help) { openPage("help") }
         PreferenceDivider()
-        PreferenceRow(stringResource(R.string.settings_terms_privacy), stringResource(R.string.settings_not_configured),
-            "legal", !busy, UniFlowIcons.Project) { openPage("legal") }
+        PreferenceRow(stringResource(R.string.settings_terms_privacy), stringResource(R.string.settings_legal_summary),
+            "legal", !busy, UniFlowIcons.File) { openPage("legal") }
         PreferenceDivider()
         PreferenceRow(stringResource(R.string.settings_about), stringResource(R.string.app_name),
-            "about", !busy, UniFlowIcons.Compass) { openPage("about") }
+            "about", !busy, UniFlowIcons.Info) { openPage("about") }
     }
     if (error) {
         Text(stringResource(R.string.settings_save_error), Modifier.padding(12.dp),
@@ -452,6 +453,8 @@ private fun ProfileSettingsPage(
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
     ) {
+        Icon(UniFlowIcons.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(AppSpacing.small))
         Text(stringResource(R.string.settings_sign_out), style = MaterialTheme.typography.labelLarge)
     }
     Spacer(Modifier.height(AppSpacing.content))
@@ -564,7 +567,7 @@ private fun PreferenceRow(
     value: String,
     tag: String,
     enabled: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     click: () -> Unit
 ) {
     Row(
@@ -589,14 +592,14 @@ private fun PreferenceDivider() {
 }
 
 @Composable
-private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit, tag: String = "setting-reduce-motion") {
+private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit, tag: String = "setting-reduce-motion") {
     Row(
         Modifier.fillMaxWidth().testTag(tag)
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 48.dp).padding(horizontal = AppSpacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(UniFlowIcons.Compass, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(icon, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(title, Modifier.weight(1f).padding(horizontal = AppSpacing.medium), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }

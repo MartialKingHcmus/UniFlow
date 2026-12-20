@@ -23,14 +23,14 @@
     <string name="settings_help_center">Trung tâm trợ giúp</string>
     <string name="settings_contact_unconfigured">Kênh hỗ trợ chưa được cấu hình. Vui lòng liên hệ quản trị viên ứng dụng để được trợ giúp.</string>
     <string name="settings_terms_privacy">Điều khoản &amp; chính sách</string>
-    <string name="settings_legal_unconfigured">Điều khoản sử dụng và chính sách quyền riêng tư chưa được cấu hình trong ứng dụng.</string>
+    <string name="settings_legal_summary">Hướng dẫn bản thử nghiệm và chia sẻ dữ liệu</string>
+    <string name="settings_legal_body">Thử nghiệm UniFlow\nBản này phục vụ việc học và kiểm thử quy trình làm việc nhóm. Hãy dùng dữ liệu mẫu khi thử tính năng mới hoặc đăng nhập bằng tài khoản test dùng chung. Chỉ tải lên hoặc chia sẻ tài liệu mà bạn có quyền sử dụng.\n\nChia sẻ trong dự án\nThành viên dự án có thể xem công việc, bình luận, thông tin họp, liên kết và tệp được chia sẻ theo vai trò. Kiểm tra danh sách thành viên trước khi chia sẻ bài tập. Chỉ gửi mã mời và liên kết nội bộ cho đúng nhóm.\n\nTài khoản và thiết bị\nFirebase xử lý đăng nhập. Ứng dụng lưu tùy chọn giao diện và cho phép điều chỉnh nhắc việc, xác nhận bằng sinh trắc học trong Cài đặt. Nếu dùng chung thiết bị, hãy đăng xuất sau khi sử dụng.\n\nBản nháp từ AI\nĐối chiếu kế hoạch hoặc biên bản được tạo với nội dung nguồn trước khi lưu hoặc chia sẻ. Tránh đưa mật khẩu và thông tin cá nhân nhạy cảm vào văn bản gửi đi.</string>
     <string name="settings_about">Giới thiệu</string>
-    <string name="settings_about_body">UniFlow giúp nhóm quản lý dự án học tập và theo dõi công việc.</string>
+    <string name="settings_about_body">UniFlow là ứng dụng do sinh viên phát triển để quản lý việc học và các dự án nhóm. Ứng dụng tập hợp môn học, tài liệu, dự án, tiến độ học tập và kế hoạch nghề nghiệp.\n\nTrong mục Dự án, nhóm có thể chuyển đề bài thành danh sách công việc, phân công, theo dõi hạn nộp và duyệt bài nộp. Thành viên cũng có thể đề xuất giờ họp và lưu liên kết, tệp, ghi chú ngay trong dự án.\n\nUniFlow hỗ trợ tiếng Việt, tiếng Anh, chế độ sáng và tối cùng hai kiểu giao diện. Nếu gặp lỗi, hãy gửi cho nhóm phát triển phiên bản bên dưới, tên màn hình và các bước dẫn đến lỗi.</string>
     <string name="settings_app_version">Phiên bản %1$s</string>
     <string name="settings_change_avatar">Đổi ảnh đại diện</string>
     <string name="settings_language_region">Ngôn ngữ &amp; định dạng</string>
     <string name="settings_support">Trợ giúp &amp; thông tin</string>
-    <string name="settings_not_configured">Chưa cấu hình</string>
     <string name="settings_display_name">Tên hiển thị</string>
     <string name="settings_email">Email</string>
     <string name="settings_email_verify_hint">Email mới chỉ được áp dụng sau khi xác nhận qua email.</string>
