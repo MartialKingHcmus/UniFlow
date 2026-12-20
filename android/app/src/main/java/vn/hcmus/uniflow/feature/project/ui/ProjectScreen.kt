@@ -2,6 +2,9 @@ package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.compose.ui.platform.LocalResources
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import kotlinx.coroutines.launch
+import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
@@ -351,10 +354,36 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             } }
         }
     }
+    val activity = LocalActivity.current
+    val biometricScope = rememberCoroutineScope()
+    var authenticating by remember { mutableStateOf(false) }
+    var biometricError by remember(confirmation) { mutableStateOf(false) }
     confirmation?.let { confirm ->
-        AlertDialog(onDismissRequest = { if (!state.busy) confirmation = null }, title = { DialogSystemBars(); Text(confirm.title) },
-            text = { state.error?.let { Text(strings.getString(it)) } },
-            confirmButton = { TextButton(onClick = { vm.submit(confirm.action, pid, confirm.payload) { confirmation = null } }, enabled = !state.busy) { Text(strings.getString(R.string.common_confirm)) } },
-            dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !state.busy) { Text(strings.getString(R.string.common_cancel)) } })
+        AlertDialog(onDismissRequest = { if (!state.busy && !authenticating) confirmation = null }, title = { DialogSystemBars(); Text(confirm.title) },
+            text = {
+                if (biometricError) Text(strings.getString(R.string.settings_biometric_failed))
+                else state.error?.let { Text(strings.getString(it)) }
+            },
+            confirmButton = {
+                TextButton(enabled = !state.busy && !authenticating, onClick = {
+                    if (!layout.biometricConfirmation) {
+                        vm.submit(confirm.action, pid, confirm.payload) { confirmation = null }
+                    } else {
+                        authenticating = true
+                        biometricError = false
+                        biometricScope.launch {
+                            try {
+                                val approved = activity != null && confirmSensitiveAction(activity)
+                                if (!approved) biometricError = true
+                                else if (confirmation == confirm && vm.state.value.selected == pid &&
+                                    FirebaseServices.authRepository.currentUid() == vm.uid) {
+                                    vm.submit(confirm.action, pid, confirm.payload) { confirmation = null }
+                                }
+                            } finally { authenticating = false }
+                        }
+                    }
+                }) { Text(strings.getString(R.string.common_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmation = null }, enabled = !state.busy && !authenticating) { Text(strings.getString(R.string.common_cancel)) } })
     }
 }

@@ -20,7 +20,10 @@ data class UserSettings(
     val date: DateStyle = DateStyle.SYSTEM,
     val time: TimeStyle = TimeStyle.SYSTEM,
     val appearance: AppearanceStyle = AppearanceStyle.FROSTED,
-    val reduceMotion: Boolean = false
+    val reduceMotion: Boolean = false,
+    val biometricConfirmation: Boolean = false,
+    val notifyTaskAssignments: Boolean = false,
+    val notifyTaskDue: Boolean = false
 )
 
 val LocalUserSettings = staticCompositionLocalOf { UserSettings() }

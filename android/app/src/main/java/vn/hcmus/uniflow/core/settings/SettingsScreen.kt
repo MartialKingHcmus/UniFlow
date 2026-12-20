@@ -68,7 +68,10 @@ fun SettingsScreen(
     date: (DateStyle) -> Unit,
     time: (TimeStyle) -> Unit,
     appearance: (AppearanceStyle) -> Unit,
-    reduceMotion: (Boolean) -> Unit
+    reduceMotion: (Boolean) -> Unit,
+    biometricConfirmation: (Boolean) -> Unit = {},
+    taskAssignments: (Boolean) -> Unit = {},
+    taskDue: (Boolean) -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -105,6 +108,22 @@ fun SettingsScreen(
         AppearanceStyle.FROSTED to stringResource(R.string.settings_frosted),
         AppearanceStyle.CLASSIC to stringResource(R.string.settings_classic)
     )
+    var pendingTaskSetting by rememberSaveable { mutableStateOf<String?>(null) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) when (pendingTaskSetting) {
+            "assignment" -> taskAssignments(true)
+            "due" -> taskDue(true)
+        }
+        pendingTaskSetting = null
+    }
+    fun changeTaskSetting(name: String, enabled: Boolean, change: (Boolean) -> Unit) {
+        if (enabled && android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingTaskSetting = name
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else change(enabled)
+    }
     val avatarPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> uri?.let(pickAvatar) }
@@ -189,18 +208,34 @@ fun SettingsScreen(
                                         updateAccount(name.trim(), changedEmail.trim(), currentPassword, newPassword)
                                     }
                                 )
-                                "notifications" -> InfoSettingsPage(
-                                    title = stringResource(R.string.settings_notifications),
-                                    body = stringResource(R.string.settings_notifications_unconfigured),
-                                    action = stringResource(R.string.settings_manage_device_notifications),
-                                    onAction = openNotifications
-                                )
-                                "security" -> InfoSettingsPage(
-                                    title = stringResource(R.string.settings_security_privacy),
-                                    body = stringResource(R.string.settings_security_body),
-                                    action = stringResource(R.string.settings_manage_account),
-                                    onAction = { page = "account" }
-                                )
+                                "notifications" -> PreferenceGroup(stringResource(R.string.settings_notifications)) {
+                                    ToggleRow(stringResource(R.string.settings_task_assignment), settings.notifyTaskAssignments,
+                                        signedIn && !busy, { changeTaskSetting("assignment", it, taskAssignments) }, tag = "setting-task-assignment")
+                                    ToggleRow(stringResource(R.string.settings_task_due), settings.notifyTaskDue,
+                                        signedIn && !busy, { changeTaskSetting("due", it, taskDue) }, tag = "setting-task-due")
+                                    Text(stringResource(R.string.settings_task_notification_hint), Modifier.padding(AppSpacing.medium),
+                                        style = MaterialTheme.typography.bodySmall)
+                                    TextButton(onClick = openNotifications, modifier = Modifier.padding(horizontal = AppSpacing.medium)) {
+                                        Text(stringResource(R.string.settings_manage_device_notifications))
+                                    }
+                                }
+                                "security" -> {
+                                    PreferenceGroup(stringResource(R.string.settings_security_privacy)) {
+                                        ToggleRow(stringResource(R.string.settings_biometric), settings.biometricConfirmation,
+                                            signedIn && !busy && android.os.Build.VERSION.SDK_INT >= 30, biometricConfirmation,
+                                            tag = "setting-biometric")
+                                        Text(stringResource(R.string.settings_biometric_hint), Modifier.padding(AppSpacing.medium),
+                                            style = MaterialTheme.typography.bodySmall)
+                                        if (error) Text(stringResource(R.string.settings_biometric_failed), Modifier.padding(AppSpacing.medium),
+                                            color = MaterialTheme.colorScheme.error)
+                                    }
+                                    InfoSettingsPage(
+                                        title = stringResource(R.string.settings_manage_account),
+                                        body = stringResource(R.string.settings_security_body),
+                                        action = stringResource(R.string.settings_manage_account),
+                                        onAction = { page = "account" }
+                                    )
+                                }
                                 "help" -> InfoSettingsPage(
                                     title = stringResource(R.string.settings_help_center),
                                     body = stringResource(R.string.settings_help_body)
@@ -545,9 +580,9 @@ private fun PreferenceDivider() {
 }
 
 @Composable
-private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit, tag: String = "setting-reduce-motion") {
     Row(
-        Modifier.fillMaxWidth().testTag("setting-reduce-motion")
+        Modifier.fillMaxWidth().testTag(tag)
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 48.dp).padding(horizontal = AppSpacing.medium),
         verticalAlignment = Alignment.CenterVertically

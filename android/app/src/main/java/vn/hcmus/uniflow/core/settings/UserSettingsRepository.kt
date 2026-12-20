@@ -24,13 +24,16 @@ class UserSettingsRepository(context: Context) {
     private val time = stringPreferencesKey("time_style")
     private val appearance = stringPreferencesKey("appearance_style")
     private val reduceMotion = booleanPreferencesKey("reduce_motion")
+    private val biometric = booleanPreferencesKey("biometric_confirmation")
+    private val taskAssignments = booleanPreferencesKey("notify_task_assignments")
+    private val taskDue = booleanPreferencesKey("notify_task_due")
     // Application lifetime: Activity recreation must not reset the current theme to SYSTEM.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val currentSettings: StateFlow<UserSettings?> = store.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
     }.map { p -> UserSettings(enumValue(p[theme], ThemeMode.SYSTEM), enumValue(p[density], DisplayDensity.COMPACT),
         enumValue(p[date], DateStyle.SYSTEM), enumValue(p[time], TimeStyle.SYSTEM),
-        enumValue(p[appearance], AppearanceStyle.FROSTED), p[reduceMotion] ?: false) }
+        enumValue(p[appearance], AppearanceStyle.FROSTED), p[reduceMotion] ?: false, p[biometric] ?: false, p[taskAssignments] ?: false, p[taskDue] ?: false) }
         .stateIn(scope, SharingStarted.Eagerly, null)
     val settings = currentSettings.filterNotNull()
 
@@ -39,6 +42,9 @@ class UserSettingsRepository(context: Context) {
     suspend fun setDate(value: DateStyle) { store.edit { it[date] = value.name } }
     suspend fun setTime(value: TimeStyle) { store.edit { it[time] = value.name } }
     suspend fun setAppearance(value: AppearanceStyle) { store.edit { it[appearance] = value.name } }
+    suspend fun setTaskAssignments(value: Boolean) { store.edit { it[taskAssignments] = value } }
+    suspend fun setTaskDue(value: Boolean) { store.edit { it[taskDue] = value } }
+    suspend fun setBiometricConfirmation(value: Boolean) { store.edit { it[biometric] = value } }
     suspend fun setReduceMotion(value: Boolean) { store.edit { it[reduceMotion] = value } }
 }
 

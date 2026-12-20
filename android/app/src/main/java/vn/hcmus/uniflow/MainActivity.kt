@@ -100,6 +100,12 @@ class MainActivity : AppCompatActivity() {
                 initial = SessionState.Bootstrapping
             )
             val current = sessionState as? SessionState.SignedIn
+            val remindersEnabled = settings.notifyTaskAssignments || settings.notifyTaskDue
+            LaunchedEffect(sessionState, remindersEnabled, preferences != null) {
+                if (preferences != null && sessionState !is SessionState.Bootstrapping) vn.hcmus.uniflow.feature.project.notifications.TaskReminderWorker.configure(
+                    applicationContext, current?.uid?.takeIf { remindersEnabled }
+                )
+            }
             var avatarUrl by remember(current?.uid) {
                 mutableStateOf(FirebaseServices.auth.currentUser?.photoUrl?.toString())
             }
@@ -231,7 +237,15 @@ class MainActivity : AppCompatActivity() {
                         date = { save { repository.setDate(it) } },
                         time = { save { repository.setTime(it) } },
                         appearance = { save { repository.setAppearance(it) } },
-                        reduceMotion = { save { repository.setReduceMotion(it) } }
+                        reduceMotion = { save { repository.setReduceMotion(it) } },
+                        taskAssignments = { save { repository.setTaskAssignments(it) } },
+                        taskDue = { save { repository.setTaskDue(it) } },
+                        biometricConfirmation = { enable ->
+                            save {
+                                check(vn.hcmus.uniflow.core.settings.confirmSensitiveAction(this@MainActivity, allowDeviceCredential = !enable))
+                                repository.setBiometricConfirmation(enable)
+                            }
+                        }
                     )
                 }
             }

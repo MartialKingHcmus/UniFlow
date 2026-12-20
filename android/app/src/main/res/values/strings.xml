@@ -467,4 +467,15 @@
     <string name="p1_file_unreadable">Không đọc được tệp. Chọn lại tệp và cho phép ứng dụng truy cập.</string>
     <string name="settings_help_summary">Cách dùng UniFlow</string>
     <string name="settings_help_body">Dự án: tạo nhóm, dùng mã mời để thêm thành viên, rồi giao việc và đặt hạn nộp.\n\nBàn giao: lưu tệp nhóm và liên kết, theo dõi checklist trước khi nộp.\n\nHọc tập: tìm môn hoặc tài liệu theo tên. Nếu dữ liệu chưa cập nhật, kiểm tra kết nối và thử tải lại.\n\nKhi báo lỗi, ghi tên màn hình, thao tác và thông báo hiện trên máy.</string>
+    <string name="settings_biometric">Xác nhận bằng sinh trắc học</string>
+    <string name="settings_biometric_hint">Dùng vân tay hoặc sinh trắc học mạnh trên Android 11 trở lên để xác nhận xóa dự án, task, milestone hoặc thay đổi thành viên.</string>
+    <string name="settings_biometric_prompt">Xác nhận thao tác trong UniFlow</string>
+    <string name="settings_biometric_failed">Chưa xác thực được. Hãy kiểm tra sinh trắc học trên thiết bị rồi thử lại.</string>
+    <string name="settings_task_assignment">Task mới được giao cho tôi</string>
+    <string name="settings_task_due">Task sắp đến hạn hoặc quá hạn</string>
+    <string name="settings_task_notification_hint">UniFlow kiểm tra task theo định kỳ khi có mạng. Nhắc trước hạn trong vòng 24 giờ và khi quá hạn.</string>
+    <string name="task_notification_channel">Task của tôi</string>
+    <string name="task_notification_assignment">Bạn được giao task mới</string>
+    <string name="task_notification_due">Task sắp đến hạn</string>
+    <string name="task_notification_overdue">Task đã quá hạn</string>
 </resources>
