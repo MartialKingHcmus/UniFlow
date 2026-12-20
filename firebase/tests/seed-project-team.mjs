@@ -1,5 +1,5 @@
 // Synthetic fixture for local Firebase or the explicitly selected TV3 sandbox.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -19,6 +19,13 @@ const functionsBase = hosted
 const projectId = randomUUID();
 const hour = 60 * 60 * 1000;
 const now = Date.now();
+// Keep each fixture task inside the team's Monday–Sunday week, even on seed days near midnight.
+const vietnamOffset = 7 * hour;
+const vietnamToday = new Date(now + vietnamOffset);
+const vietnamMidnight = Date.UTC(vietnamToday.getUTCFullYear(), vietnamToday.getUTCMonth(), vietnamToday.getUTCDate()) - vietnamOffset;
+const weekStart = vietnamMidnight - ((vietnamToday.getUTCDay() + 6) % 7) * 24 * hour;
+const weekEnd = weekStart + 7 * 24 * hour;
+const thisWeek = offset => Math.min(weekEnd - 60_000, Math.max(weekStart, now + offset * hour));
 
 async function call(url, data, token) {
     const response = await fetch(url, {
@@ -94,18 +101,37 @@ async function account(role, cloud) {
     return result;
 }
 
-async function command(user, action, payload = {}, { p1 = false, target = projectId, expected } = {}) {
-    const endpoint = p1 ? 'projectP1Command' : 'projectCommand';
+async function invoke(user, endpoint, data, expected, label, target = projectId) {
     const { response, result } = await call(`${functionsBase}/${endpoint}`, {
-        data: { action, payload, projectId: target, requestId: randomUUID() }
+        data: { ...data, projectId: target, requestId: randomUUID() }
     }, user.idToken);
     if (expected && result.error?.status === expected) return;
     if (expected || !response.ok || result.error) {
-        throw new Error(`${action}: ${result.error?.status ?? response.status} ${result.error?.message ?? ''}`);
+        throw new Error(`${label}: ${result.error?.status ?? response.status} ${result.error?.message ?? ''}`);
     }
     return result.result;
 }
+const command = (user, action, payload = {}, { p1 = false, target, expected } = {}) =>
+    invoke(user, p1 ? 'projectP1Command' : 'projectCommand', { action, payload }, expected, action, target);
 const p1 = (user, action, payload) => command(user, action, payload, { p1: true });
+
+async function hostedFile(owner, fileName, content) {
+    const documentId = randomUUID();
+    const bytes = Buffer.from(content);
+    const mimeType = 'text/plain';
+    const file = { fileName, sizeBytes: bytes.length, mimeType, sha256: createHash('sha256').update(bytes).digest('hex') };
+    await invoke(owner, 'projectFileCommand', { action: 'prepare', documentId, file }, undefined, `prepare ${fileName}`);
+    const params = new URLSearchParams({ projectId, documentId });
+    const response = await fetch(`${functionsBase}/projectFileUpload?${params}`, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000),
+        headers: { Authorization: `Bearer ${owner.idToken}`, 'Content-Type': mimeType },
+        body: bytes,
+    });
+    if (!response.ok || (await response.json()).result?.status !== 'READY') {
+        throw new Error(`Private fixture upload failed for ${fileName} (${response.status})`);
+    }
+    return documentId;
+}
 
 if (!hosted) {
     const hub = await fetch('http://127.0.0.1:4400/emulators', { redirect: 'error', signal: AbortSignal.timeout(3000) });
@@ -119,8 +145,13 @@ const cloud = hosted ? await hostedAccounts() : null;
 const [owner, leader, member, teammate, outsider] = await Promise.all(
     ['owner', 'leader', 'member', 'teammate', 'outsider'].map(role => account(role, cloud))
 );
-const title = `[P1 demo] Nhóm UniFlow · ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(now)}`;
+const title = `[P1 demo] Sprint nhóm · ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(now)}`;
 await command(owner, 'createProject', { title, description: 'Dữ liệu thử vai trò, review, tiến độ và lịch họp.', deadlineAt: now + 168 * hour });
+await command(outsider, 'createProject', {
+    title: '[P1 demo] Dự án riêng của tài khoản ngoài nhóm',
+    description: 'Kiểm tra tài khoản ngoài nhóm vẫn có workspace riêng.',
+    icon: 'book', deadlineAt: now + 72 * hour
+}, { target: randomUUID() });
 const invite = await command(owner, 'createInvite', { hours: 24 });
 for (const person of [leader, member, teammate]) {
     await command(person, 'requestJoin', { code: invite.code }, { target: '' });
@@ -134,16 +165,24 @@ const plan = await p1(owner, 'commitPlan', {
     deliverables: ['README và báo cáo', 'Bản demo Android'],
     milestones: [{ title: 'Chuẩn bị buổi demo', dueAt: now + 48 * hour }],
     tasks: [
-        { title: 'Viết README', assigneeUid: member.localId, dueAt: now + 6 * hour, estimatedHours: 3 },
-        { title: 'Chạy test phân quyền', assigneeUid: teammate.localId, dueAt: now + 12 * hour, estimatedHours: 5 },
-        { title: 'Kiểm tra quy trình nộp bài', assigneeUid: member.localId, dueAt: now - 4 * hour, estimatedHours: 4 },
-        { title: 'Chuẩn bị slide demo', assigneeUid: null, dueAt: now + 36 * hour, estimatedHours: 2 }
+        { title: 'Viết README', assigneeUid: member.localId, dueAt: thisWeek(6), estimatedHours: 3 },
+        { title: 'Chạy test phân quyền', assigneeUid: teammate.localId, dueAt: thisWeek(12), estimatedHours: 5 },
+        { title: 'Kiểm tra quy trình nộp bài', assigneeUid: member.localId, dueAt: thisWeek(-4), estimatedHours: 4 },
+        { title: 'Chuẩn bị slide demo', assigneeUid: null, dueAt: thisWeek(36), estimatedHours: 2 },
+        { title: 'Duyệt checklist báo cáo', assigneeUid: leader.localId, dueAt: thisWeek(18), estimatedHours: 4 },
+        { title: 'Tổng hợp phản hồi của nhóm', assigneeUid: owner.localId, dueAt: thisWeek(28), estimatedHours: 2.5 },
+        { title: 'Lên kế hoạch cho sprint sau', assigneeUid: leader.localId, dueAt: weekEnd + 24 * hour, estimatedHours: 3 }
     ].map(task => ({ ...task, description: 'Task thử nghiệm nhóm', priority: 'MEDIUM', milestoneIndex: 0, checklist: [{ title: 'Kiểm tra kết quả', done: false }] }))
 });
-const [reviewTask, approvedTask, blockedTask] = plan.taskIds;
+const [reviewTask, approvedTask, blockedTask, , leaderTask] = plan.taskIds;
+await command(leader, 'saveTask', {
+    id: leaderTask, version: 1, title: 'Duyệt checklist báo cáo', description: 'Rà nội dung và bố cục báo cáo nhóm',
+    priority: 'MEDIUM', status: 'IN_PROGRESS', assigneeUid: leader.localId, dueAt: thisWeek(18), estimatedHours: 4,
+    checklist: [{ title: 'Xem mục lục báo cáo', done: true }, { title: 'Rà phần kết luận', done: false }]
+});
 await command(owner, 'saveTask', {
     id: blockedTask, version: 1, title: 'Kiểm tra quy trình nộp bài', description: 'Đang chờ dữ liệu đầu vào',
-    priority: 'HIGH', status: 'BLOCKED', assigneeUid: member.localId, dueAt: now - 4 * hour, estimatedHours: 4,
+    priority: 'HIGH', status: 'BLOCKED', assigneeUid: member.localId, dueAt: thisWeek(-4), estimatedHours: 4,
     checklist: [{ title: 'Kiểm tra kết quả', done: false }]
 });
 await p1(member, 'submitTask', { taskId: reviewTask, version: 1, url: 'https://example.com/readme', note: 'Bản chờ Leader duyệt' });
@@ -165,7 +204,22 @@ const poll = await p1(owner, 'savePoll', {
 });
 await p1(member, 'votePoll', { pollId: poll.id, choices: [0] });
 await p1(leader, 'votePoll', { pollId: poll.id, choices: [0, 1] });
-await p1(leader, 'saveResource', { version: 0, title: 'Tài liệu demo', url: 'https://example.com/docs', taskId: reviewTask });
+const confirmedPoll = await p1(owner, 'savePoll', {
+    version: 0, title: 'Họp nhanh kiểm tra sprint',
+    options: [{ startAt: now + 3 * hour, endAt: now + 3.5 * hour }]
+});
+await p1(owner, 'confirmMeeting', { pollId: confirmedPoll.id, version: 1, optionIndex: 0, meetUrl: '' });
+const guide = await p1(leader, 'saveResource', { version: 0, title: 'Tài liệu demo', url: 'https://example.com/docs', taskId: reviewTask });
+await p1(owner, 'saveResource', { version: 0, title: 'Kịch bản kiểm thử', url: 'https://example.com/test-plan', taskId: approvedTask });
+if (hosted) {
+    const documentId = await hostedFile(owner, 'p1-sprint-notes.txt', 'Ghi chú sprint mẫu\n- Rà README\n- Kiểm tra luồng duyệt\n');
+    await p1(owner, 'saveResource', { version: 0, title: 'Ghi chú sprint dạng tệp', documentId });
+    await hostedFile(leader, 'p1-test-checklist.txt', 'Checklist kiểm thử mẫu\n- Kiểm tra quyền theo vai trò\n- Kiểm tra lịch họp\n');
+}
+await p1(leader, 'saveDeliverable', {
+    version: 0, title: 'Rà tài liệu trước khi bàn giao', resourceId: guide.id, taskId: reviewTask,
+    expectedFileName: '', actualFileName: '', checked: false, externallySubmitted: false
+});
 await command(outsider, 'addComment', { taskId: reviewTask, body: 'Must be denied' }, { p1: true, expected: 'PERMISSION_DENIED' });
 
 console.log(`Created ${title} (${project}/${projectId})`);

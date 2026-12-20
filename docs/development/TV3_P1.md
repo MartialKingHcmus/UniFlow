@@ -277,9 +277,12 @@ Start `bash scripts/project-dev.sh services`, then run
 fixture and installs UniFlow Local alongside the Cloud app on the USB phone.
 Tap any role under the test accounts heading to sign in directly. Keep USB
 connected and the local services running while testing. To create a fresh
-`[P1 demo]` project with the same accounts, run
+`[P1 demo] Sprint nhóm` project with the same accounts, run
 `node firebase/tests/seed-project-team.mjs`. The room has two managers, two
-members, and a fifth account that stays outside the room.
+members, and a fifth account that stays outside the room and has its own project.
+The sprint includes tasks due this week in several states, a task due next
+week, a confirmed upcoming meeting, an open poll, resource links and a
+handover checklist.
 
 | Account | Scenario |
 |---|---|
@@ -294,7 +297,9 @@ members, and a fifth account that stays outside the room.
 The same five roles are available in the private Firebase test project
 `uniflow-test-c5cb2` with the FinalTermUniFlow Supabase Project backend. This
 fixture uses Firebase Email/Password accounts and creates a separate
-`[P1 demo]` project for each seed run. Mock accounts are reusable across runs.
+`[P1 demo] Sprint nhóm` project for each seed run. Mock accounts are reusable
+across runs. The hosted seed also uploads two private text files, one linked
+from a resource and one listed only under project files.
 
 ```sh
 node firebase/tests/seed-project-team.mjs --cloud --service-account /private/admin.json
