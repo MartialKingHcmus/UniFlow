@@ -11,11 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
@@ -69,9 +64,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
     var tab by rememberSaveable(state.selected) { mutableStateOf("overview") }
     var projectQuery by rememberSaveable { mutableStateOf("") }
-    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var searchingProjects by rememberSaveable { mutableStateOf(false) }
+    var projectSearchRequest by remember { mutableIntStateOf(0) }
     var taskQuery by rememberSaveable(state.selected) { mutableStateOf("") }
     var taskSearch by rememberSaveable(state.selected) { mutableStateOf(false) }
+    var taskSearchRequest by remember(state.selected) { mutableIntStateOf(0) }
     var onlyMine by rememberSaveable(state.selected) { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
@@ -82,6 +79,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
             delay(3500); vm.clearNotice()
         }
     }
+    val activeTab = if (tab == "members") "overview" else tab
     val workspace = state.workspace
     val role = workspace?.members?.firstOrNull { it.uid == vm.uid }?.role
     val manager = role in listOf("OWNER", "LEADER")
@@ -99,34 +97,20 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AppPageTitle(strings.getString(R.string.project_title), Modifier.weight(1f))
-                IconButton(onClick = {
-                    searchExpanded = !searchExpanded
-                    if (!searchExpanded) projectQuery = ""
-                }, modifier = Modifier.testTag("project-search-toggle")) {
-                    Icon(if (searchExpanded) UniFlowIcons.Close else UniFlowIcons.Search,
-                        strings.getString(if (searchExpanded) R.string.common_close else R.string.project_search),
-                        Modifier.size(20.dp))
+                if (searchingProjects) {
+                    ProjectSearchField(
+                        projectQuery, { projectQuery = it }, R.string.project_search, projectSearchRequest,
+                        close = { projectQuery = ""; searchingProjects = false; projectSearchRequest = 0 },
+                        modifier = Modifier.weight(1f).testTag("project-search-field")
+                    )
+                } else {
+                    AppPageTitle(strings.getString(R.string.project_title), Modifier.weight(1f))
+                    IconButton(onClick = { searchingProjects = true; projectSearchRequest++ },
+                        modifier = Modifier.testTag("project-search-toggle")) {
+                        Icon(UniFlowIcons.Search, strings.getString(R.string.project_search), Modifier.size(20.dp))
+                    }
                 }
                 UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
-            }
-            AnimatedVisibility(
-                visible = searchExpanded || projectQuery.isNotEmpty(),
-                enter = fadeIn(tween(motionMillis(180))) + expandVertically(tween(motionMillis(180))),
-                exit = fadeOut(tween(motionMillis(180))) + shrinkVertically(tween(motionMillis(180)))
-            ) {
-                OutlinedTextField(
-                    projectQuery, { if (it.length <= 100) projectQuery = it },
-                    modifier = Modifier.fillMaxWidth().testTag("project-search-field"),
-                    singleLine = true, shape = RoundedCornerShape(20.dp),
-                    label = { Text(strings.getString(R.string.project_search)) },
-                    leadingIcon = { Icon(UniFlowIcons.Search, null, Modifier.size(18.dp)) },
-                    trailingIcon = {
-                        if (projectQuery.isNotEmpty()) IconButton(onClick = { projectQuery = "" }) {
-                            Icon(UniFlowIcons.Close, strings.getString(R.string.project_clear_search), Modifier.size(18.dp))
-                        }
-                    }
-                )
             }
             if (state.projects.isNotEmpty()) Text(strings.getString(R.string.project_summary, state.projects.size, state.projects.count { it.ownerUid == vm.uid }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,12 +129,12 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     if (frostedAppearance) UserAvatarButton(openSettings, modifier = Modifier.size(36.dp))
                 }
                 if (workspace != null && !state.loading) {
-                    ProjectWorkspaceTabs(tab) { tab = it }
+                    ProjectWorkspaceTabs(activeTab) { tab = it; taskSearchRequest = 0 }
                 }
             }
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.notice?.let { message ->
+        state.notice?.takeUnless { activeTab == "overview" && state.inviteCode != null }?.let { message ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,23 +177,26 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                 if (state.projects.isNotEmpty() && filtered.isEmpty()) Text(strings.getString(R.string.project_search_empty),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 filtered.forEach { project ->
-                    ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) { vm.select(project.id) }
+                    ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) {
+                        projectSearchRequest = 0
+                        vm.select(project.id)
+                    }
                 }
                 Text(strings.getString(R.string.project_member_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(AppSpacing.medium))
             }
         } else if (workspace != null) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                sectionState.SaveableStateProvider(tab) {
+                sectionState.SaveableStateProvider(activeTab) {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (tab) {
+                when (activeTab) {
                     "delivery" -> DeliveryPanel(vm, state, workspace, manager)
                     "planning", "meetings", "insights" -> {
                         if (state.p1Loading) CircularProgressIndicator()
                         else if (state.p1Error != null) {
                             Text(strings.getString(state.p1Error!!), color = MaterialTheme.colorScheme.error)
                             TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) }
-                        } else when (tab) {
+                        } else when (activeTab) {
                             "planning" -> PlannerPanel(vm, state, workspace, manager)
                             "meetings" -> MeetingsPanel(vm, state, workspace, manager)
                             "insights" -> InsightsPanel(vm, state, workspace, now)
@@ -218,15 +205,28 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                     "overview" -> {
                         val summary = progress(workspace.tasks, now)
                         ProjectProgressCard(summary, workspace.tasks)
-                        Text(strings.getString(R.string.project_tools), style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ToolShortcut(strings.getString(if (manager) R.string.p1_planning else R.string.project_board), UniFlowIcons.Project, Modifier.weight(1f).testTag("project-tool-planning")) { tab = if (manager) "planning" else "board" }
-                            ToolShortcut(strings.getString(R.string.p1_meetings), UniFlowIcons.Calendar, Modifier.weight(1f).testTag("project-tool-meetings")) { tab = "meetings" }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ToolShortcut(strings.getString(R.string.p1_delivery), UniFlowIcons.Book, Modifier.weight(1f).testTag("project-tool-delivery")) { tab = "delivery" }
-                            ToolShortcut(strings.getString(R.string.p1_insights), UniFlowIcons.Chart, Modifier.weight(1f).testTag("project-tool-insights")) { tab = "insights" }
-                        }
+                        val files by projectFilesViewModel(vm.uid, workspace.project.id).state.collectAsState()
+                        ProjectOverview(
+                            workspace, state, files, now, dateText,
+                            openSection = { tab = it },
+                            openTask = { task = it; editor = "detail" }
+                        )
+                        ProjectOverviewMembers(
+                            workspace, role, state.busy,
+                            inviteCode = state.inviteCode,
+                            createInvite = { vm.submit("createInvite", pid, mapOf("hours" to 24)) },
+                            copyInvite = { clipboard.setText(AnnotatedString(it)) },
+                            dismissInvite = vm::clearNotice,
+                            changeRole = { member ->
+                                confirmation = Confirmation(strings.getString(R.string.project_change_role, member.email), "changeRole",
+                                    mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER"))
+                            },
+                            removeMember = { member ->
+                                confirmation = Confirmation(strings.getString(R.string.project_remove_member_confirm, member.email), "removeMember",
+                                    mapOf("uid" to member.uid))
+                            },
+                            respond = { member, accept -> vm.submit("respondInvite", pid, mapOf("uid" to member.uid, "accept" to accept)) }
+                        )
                         GlassCard(Modifier.fillMaxWidth()) {
                             Text(strings.getString(R.string.project_details), style = MaterialTheme.typography.titleMedium)
                             Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -244,13 +244,8 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ProjectFilter(strings.getString(R.string.project_filter_all), !onlyMine, { onlyMine = false })
                             ProjectFilter(strings.getString(R.string.project_filter_mine), onlyMine, { onlyMine = true })
-                            IconButton(onClick = {
-                                taskSearch = !taskSearch
-                                if (!taskSearch) taskQuery = ""
-                            }) {
-                                Icon(if (taskSearch) UniFlowIcons.Close else UniFlowIcons.Search,
-                                    strings.getString(if (taskSearch) R.string.common_close else R.string.project_search_tasks),
-                                    Modifier.size(20.dp))
+                            IconButton(onClick = { taskSearch = true; taskSearchRequest++ }) {
+                                Icon(UniFlowIcons.Search, strings.getString(R.string.project_search_tasks), Modifier.size(20.dp))
                             }
                             if (manager) FilledTonalButton(
                                 onClick = { task = ProjectTask(id = UUID.randomUUID().toString(), version = 0); editor = "task" },
@@ -262,9 +257,11 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                             }
                         }
                         if (workspace.tasks.isEmpty()) Text(strings.getString(R.string.project_empty_tasks_hint))
-                        if (taskSearch) OutlinedTextField(taskQuery, { if (it.length <= 100) taskQuery = it },
-                            modifier = Modifier.fillMaxWidth().testTag("task-search-field"), singleLine = true,
-                            label = { Text(strings.getString(R.string.project_search_tasks)) })
+                        if (taskSearch) ProjectSearchField(
+                            taskQuery, { taskQuery = it }, R.string.project_search_tasks, taskSearchRequest,
+                            close = { taskQuery = ""; taskSearch = false; taskSearchRequest = 0 },
+                            modifier = Modifier.fillMaxWidth().testTag("task-search-field")
+                        )
                         val query = ProjectInput.searchKey(taskQuery.trim())
                         val filteredTasks = workspace.tasks.filter {
                             (!onlyMine || it.assigneeUid == vm.uid) &&
@@ -274,38 +271,6 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit) {
                             Text(strings.getString(if (query.isNotEmpty()) R.string.project_search_tasks_empty else R.string.project_empty_mine))
                         }
                         ProjectTaskBoard(filteredTasks, workspace.members, now, dateText, showMatchingStatuses = query.isNotEmpty()) { task = it; editor = "detail" }
-                    }
-                    "members" -> {
-                        if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { vm.submit("createInvite", pid, mapOf("hours" to 24)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_create_invite)) }
-                        Text(strings.getString(R.string.project_member_count, workspace.members.size), style = MaterialTheme.typography.titleMedium)
-                        workspace.members.forEach { member ->
-                            Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(member.email.ifBlank { member.uid }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text(when (member.role) { "OWNER" -> strings.getString(R.string.project_owner); "LEADER" -> strings.getString(R.string.project_leader); else -> strings.getString(R.string.project_member) },
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (role == "OWNER" && member.role != "OWNER") {
-                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_change_role, member.email), "changeRole", mapOf("uid" to member.uid, "role" to if (member.role == "LEADER") "MEMBER" else "LEADER")) }, enabled = !state.busy) { Text(if (member.role == "LEADER") strings.getString(R.string.project_demote) else strings.getString(R.string.project_promote)) }
-                                        TextButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_remove_member_confirm, member.email), "removeMember", mapOf("uid" to member.uid)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_remove_member)) }
-                                    }
-                                }
-                            }
-                        }
-                        if (manager) {
-                            Text(strings.getString(R.string.project_join_requests), style = MaterialTheme.typography.titleMedium)
-                            if (workspace.requests.isEmpty()) Text(strings.getString(R.string.project_no_requests))
-                            workspace.requests.forEach { join ->
-                                Card(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Text(join.email)
-                                        Row {
-                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to true)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_approve)) }
-                                            TextButton(onClick = { vm.submit("respondInvite", pid, mapOf("uid" to join.uid, "accept" to false)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_reject)) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                     "milestones" -> {
                         if (manager) Button(shape = RoundedCornerShape(8.dp), onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }

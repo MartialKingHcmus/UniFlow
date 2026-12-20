@@ -328,7 +328,7 @@
     <string name="p1_create_poll">Tạo bình chọn</string>
     <string name="p1_decisions">Quyết định đã chốt — mỗi mục một dòng</string>
     <string name="p1_deliverables">Sản phẩm cần nộp — mỗi mục một dòng</string>
-    <string name="p1_delivery">Bàn giao</string>
+    <string name="p1_delivery">Tài nguyên</string>
     <string name="p1_duration">Thời lượng họp (15–240 phút)</string>
     <string name="p1_edit_minutes">Link họp và biên bản</string>
     <string name="p1_empty_requirements">Chưa có yêu cầu bàn giao. Thêm từ đề bài để kiểm tra trước khi nộp.</string>
@@ -503,4 +503,26 @@
     <string name="project_tone_secondary">Màu dịu</string>
     <string name="project_tone_tertiary">Màu nhấn</string>
     <string name="project_tone_neutral">Trung tính</string>
+    <string name="project_next_meeting">Cuộc họp tiếp theo</string>
+    <string name="project_next_meeting_in">Cuộc họp tiếp theo sau %1$s</string>
+    <string name="project_no_next_meeting">Chưa có cuộc họp sắp tới</string>
+    <string name="project_overview_unavailable">Chưa tải được thông tin tổng quan</string>
+    <string name="project_tasks_this_week">Việc đến hạn tuần này</string>
+    <string name="project_no_weekly_tasks">Tuần này chưa có việc đến hạn.</string>
+    <string name="project_weekly_hours">Giờ làm việc của nhóm tuần này</string>
+    <string name="project_weekly_hours_hint">Số giờ ước tính cho công việc đã giao và đến hạn trong tuần.</string>
+    <string name="project_hours_value">%1$s giờ</string>
+    <string name="project_member_actions">Thao tác với %1$s</string>
+    <plurals name="project_asset_total">
+        <item quantity="other">%d tài nguyên</item>
+    </plurals>
+    <plurals name="project_countdown_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <plurals name="project_countdown_hours">
+        <item quantity="other">%d giờ</item>
+    </plurals>
+    <plurals name="project_countdown_minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
 </resources>

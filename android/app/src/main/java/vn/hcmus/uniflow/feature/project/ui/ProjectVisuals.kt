@@ -21,9 +21,6 @@ import vn.hcmus.uniflow.core.settings.inset
 import vn.hcmus.uniflow.core.settings.gap
 import vn.hcmus.uniflow.core.designsystem.frostedAppearance
 import vn.hcmus.uniflow.core.designsystem.frostedSurfaceBrush
-import vn.hcmus.uniflow.core.designsystem.pressFeedback
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
 import vn.hcmus.uniflow.feature.project.domain.TaskStatus
 
 @Composable
@@ -44,22 +41,6 @@ internal fun PersonMark(name: String, modifier: Modifier = Modifier) {
         .take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }
     Box(modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         Text(initials, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-    }
-}
-
-@Composable
-internal fun ToolShortcut(label: String, icon: ImageVector, modifier: Modifier = Modifier, click: () -> Unit) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(16.dp)
-    val gradient = dark && frostedAppearance
-    Surface(onClick = click, interactionSource = interaction,
-        modifier = (if (gradient) modifier.clip(shape).background(frostedSurfaceBrush()) else modifier).pressFeedback(interaction).heightIn(min = 56.dp), shape = shape,
-        color = if (gradient) Color.Transparent else if (dark) MaterialTheme.colorScheme.surface.copy(alpha = 0.8f) else if (frostedAppearance) Color.White.copy(alpha = 0.34f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.75f))) {
-        Row(Modifier.padding(horizontal = LocalUserSettings.current.inset, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(20.dp)); Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 2)
-        }
     }
 }
 

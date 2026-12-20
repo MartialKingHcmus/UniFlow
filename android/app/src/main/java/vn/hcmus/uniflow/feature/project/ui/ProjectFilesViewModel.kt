@@ -20,7 +20,7 @@ import java.util.UUID
 
 data class ProjectFilesState(val documents: List<ProjectDocument> = emptyList(), val loading: Boolean = true,
     val busy: Boolean = false, val verifying: Boolean = false, val bytes: Long = 0, val total: Long = 0,
-    val error: Int? = null, val message: Int? = null, val canRetry: Boolean = false)
+    val error: Int? = null, val message: Int? = null, val canRetry: Boolean = false, val readFailed: Boolean = false)
 
 class ProjectFilesViewModel(application: Application, private val uid: String,
     private val repository: ProjectFileRepository,
@@ -30,8 +30,8 @@ class ProjectFilesViewModel(application: Application, private val uid: String,
     private var transfer: Job? = null
     private var cached: ProjectFileInput? = null
     init { viewModelScope.launch {
-        repository.observe().catch { mutable.update { it.copy(documents = emptyList(), loading = false, error = R.string.p1_file_failed) } }
-            .collect { rows -> mutable.update { it.copy(documents = rows, loading = false) } }
+        repository.observe().catch { mutable.update { it.copy(documents = emptyList(), loading = false, readFailed = true) } }
+            .collect { rows -> mutable.update { it.copy(documents = rows, loading = false, readFailed = false) } }
     } }
     fun upload(uri: Uri, documentId: String = UUID.randomUUID().toString()) {
         if (mutable.value.busy) return

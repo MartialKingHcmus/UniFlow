@@ -328,7 +328,7 @@
     <string name="p1_create_poll">Create poll</string>
     <string name="p1_decisions">Agreed decisions — one per line</string>
     <string name="p1_deliverables">Deliverables — one per line</string>
-    <string name="p1_delivery">Delivery</string>
+    <string name="p1_delivery">Assets</string>
     <string name="p1_duration">Meeting duration (15–240 minutes)</string>
     <string name="p1_edit_minutes">Meeting link and minutes</string>
     <string name="p1_empty_requirements">No delivery requirements yet. Add assignment requirements before submitting.</string>
@@ -503,4 +503,30 @@
     <string name="project_tone_secondary">Soft</string>
     <string name="project_tone_tertiary">Accent</string>
     <string name="project_tone_neutral">Neutral</string>
+    <string name="project_next_meeting">Next meeting</string>
+    <string name="project_next_meeting_in">Next meeting in %1$s</string>
+    <string name="project_no_next_meeting">No upcoming meeting</string>
+    <string name="project_overview_unavailable">Couldn’t load this summary</string>
+    <string name="project_tasks_this_week">Tasks due this week</string>
+    <string name="project_no_weekly_tasks">No tasks due this week.</string>
+    <string name="project_weekly_hours">Team hours this week</string>
+    <string name="project_weekly_hours_hint">Estimated hours for assigned tasks due this week.</string>
+    <string name="project_hours_value">%1$s h</string>
+    <string name="project_member_actions">Actions for %1$s</string>
+    <plurals name="project_asset_total">
+        <item quantity="one">%d asset</item>
+        <item quantity="other">%d assets</item>
+    </plurals>
+    <plurals name="project_countdown_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="project_countdown_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="project_countdown_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
 </resources>

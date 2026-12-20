@@ -16,7 +16,7 @@ import vn.hcmus.uniflow.core.designsystem.AppTabItem
 internal fun ProjectWorkspaceTabs(selected: String, select: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val primary = listOf("overview" to R.string.project_overview, "board" to R.string.project_board, "delivery" to R.string.p1_delivery)
-    val tools = listOf("members" to R.string.project_members, "milestones" to R.string.project_milestones,
+    val tools = listOf("milestones" to R.string.project_milestones,
         "planning" to R.string.p1_planning, "meetings" to R.string.p1_meetings, "insights" to R.string.p1_insights)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         primary.forEach { (key, label) ->

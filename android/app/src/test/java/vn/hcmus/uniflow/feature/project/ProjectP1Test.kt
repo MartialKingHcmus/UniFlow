@@ -3,8 +3,25 @@ package vn.hcmus.uniflow.feature.project
 import org.junit.Assert.*
 import org.junit.Test
 import vn.hcmus.uniflow.feature.project.domain.*
+import java.time.Instant
+import java.util.TimeZone
 
 class ProjectP1Test {
+    @Test fun projectWeekUsesLocalMondayBoundariesAcrossDaylightSaving() {
+        val zone = TimeZone.getTimeZone("America/New_York")
+        val start = Instant.parse("2026-03-02T05:00:00Z").toEpochMilli()
+        val end = Instant.parse("2026-03-09T04:00:00Z").toEpochMilli()
+        val tasks = listOf(
+            ProjectTask(id = "following", dueAt = end),
+            ProjectTask(id = "last", dueAt = end - 1, status = TaskStatus.DONE),
+            ProjectTask(id = "earlier", dueAt = start - 1),
+            ProjectTask(id = "first", dueAt = start),
+            ProjectTask(id = "unscheduled")
+        )
+        assertEquals(listOf("first", "last"), tasksDueThisWeek(tasks, end - 1, zone).map { it.id })
+        assertEquals(listOf("following"), tasksDueThisWeek(tasks, end, zone).map { it.id })
+    }
+
     private val members = listOf(Member("a", "a@example.test", "OWNER"), Member("b", "b@example.test", "MEMBER"))
     private fun w(tasks: List<ProjectTask> = emptyList()) = Workspace(Project(id = "p", title = "Project"), tasks, members)
     private fun capacity(id: String, hours: Double, skills: List<String> = listOf("Kotlin")) = P1Record(id, mapOf("availableHours" to hours, "skills" to skills))

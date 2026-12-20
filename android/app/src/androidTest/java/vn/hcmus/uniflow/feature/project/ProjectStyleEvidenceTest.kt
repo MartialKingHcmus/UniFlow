@@ -34,7 +34,7 @@ class ProjectStyleEvidenceTest {
     private fun tab(id: Int) {
         val key = when (id) {
             R.string.project_overview -> "overview"; R.string.project_board -> "board"; R.string.p1_delivery -> "delivery"
-            R.string.project_members -> "members"; R.string.project_milestones -> "milestones"; R.string.p1_planning -> "planning"
+            R.string.project_milestones -> "milestones"; R.string.p1_planning -> "planning"
             R.string.p1_meetings -> "meetings"; R.string.p1_insights -> "insights"; else -> error("Unknown Project tab")
         }
         if (compose.onAllNodesWithTag("project-tab-$key").fetchSemanticsNodes().isEmpty())
@@ -80,12 +80,12 @@ class ProjectStyleEvidenceTest {
         waitFor(hasText("Semester workspace")); screenshot("workspace-list-light")
         // The circular search action must expose a usable filter, not be decorative.
         compose.onNodeWithContentDescription(label(R.string.project_search)).performClick()
-        compose.onNode(hasSetTextAction() and hasText(label(R.string.project_search))).performTextInput("No matching workspace")
+        compose.onNode(hasSetTextAction() and hasText(label(R.string.project_search))).assertIsFocused().performTextInput("No matching workspace")
         compose.onNodeWithText(label(R.string.project_search_empty)).assertIsDisplayed()
         compose.onNode(hasSetTextAction() and hasText(label(R.string.project_search))).performTextClearance()
         compose.onNodeWithText("Semester workspace").performClick()
         waitFor(hasText("25%")); screenshot("workspace-overview-light")
-        compose.onNodeWithTag("project-tool-planning").performScrollTo().performClick()
+        tab(R.string.p1_planning)
         waitFor(hasText(label(R.string.p1_analyze)))
         compose.onNodeWithText(label(R.string.p1_analyze)).assertIsDisplayed(); screenshot("planning-light")
         compose.onNode(hasSetTextAction() and hasText(label(R.string.p1_source))).performTextInput("Assignment draft kept locally")
@@ -116,7 +116,7 @@ class ProjectStyleEvidenceTest {
         choose("language", "vi")
         waitFor(hasText("Ngôn ngữ"))
         compose.onNodeWithTag("settings-back").performClick()
-        compose.onNodeWithTag("project-tool-planning").performScrollTo().performClick()
+        tab(R.string.p1_planning)
         waitFor(hasText(label(R.string.p1_analyze))); screenshot("planning-vi-dark")
         // Leave the isolated AVD in a predictable state for existing regression classes.
         instrumentation.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) }

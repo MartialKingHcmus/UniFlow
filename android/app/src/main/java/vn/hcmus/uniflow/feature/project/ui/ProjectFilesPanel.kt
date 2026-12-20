@@ -60,6 +60,7 @@ internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean)
         }
         Text(s(R.string.p1_file_policy_short), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.loading) CircularProgressIndicator(Modifier.size(20.dp))
+        if (state.readFailed) Text(s(R.string.p1_file_failed), color = MaterialTheme.colorScheme.error)
         state.error?.let { Text(s(it), color = MaterialTheme.colorScheme.error) }
         state.message?.let { Text(s(it), style = MaterialTheme.typography.bodySmall) }
         if (state.busy) {
@@ -77,7 +78,7 @@ internal fun ProjectFilesPanel(uid: String, projectId: String, manager: Boolean)
         if (manager) {
             if (state.canRetry) OutlinedButton(enabled = !state.busy, onClick = vm::retry) { Text(s(R.string.p1_file_retry)) }
         }
-        if (!state.loading && state.documents.isEmpty()) Text(s(R.string.p1_file_empty_list), style = MaterialTheme.typography.bodySmall,
+        if (!state.loading && !state.readFailed && state.documents.isEmpty()) Text(s(R.string.p1_file_empty_list), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.documents.forEach { document -> key(document.id) {
             HorizontalDivider()

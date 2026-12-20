@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.feature.project.domain.P1Record
@@ -41,42 +40,44 @@ internal fun ProjectMeetingCalendar(meetings: List<P1Record>) {
         }
     }.eachCount()
     GlassCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(SimpleDateFormat("MMMM yyyy", locale).format(month.time), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = { offset-- }, enabled = offset > -120, modifier = Modifier.size(48.dp)) {
-                Icon(UniFlowIcons.Back, stringResource(R.string.project_previous_month), Modifier.size(18.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(SimpleDateFormat("MMMM yyyy", locale).format(month.time), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton(onClick = { offset-- }, enabled = offset > -120, modifier = Modifier.width(48.dp).height(36.dp)) {
+                    Icon(UniFlowIcons.Back, stringResource(R.string.project_previous_month), Modifier.size(18.dp))
+                }
+                IconButton(onClick = { offset++ }, enabled = offset < 120, modifier = Modifier.width(48.dp).height(36.dp)) {
+                    Icon(UniFlowIcons.Arrow, stringResource(R.string.project_next_month), Modifier.size(18.dp))
+                }
             }
-            IconButton(onClick = { offset++ }, enabled = offset < 120, modifier = Modifier.size(48.dp)) {
-                Icon(UniFlowIcons.Arrow, stringResource(R.string.project_next_month), Modifier.size(18.dp))
+            val weekdays = if (locale.language == "vi") listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN") else listOf("M", "T", "W", "T", "F", "S", "S")
+            Row(Modifier.fillMaxWidth()) {
+                weekdays.forEach { Text(it, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-        }
-        val weekdays = if (locale.language == "vi") listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN") else listOf("M", "T", "W", "T", "F", "S", "S")
-        Row(Modifier.fillMaxWidth()) {
-            weekdays.forEach { Text(it, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            repeat(weeks) { week ->
-                Row(Modifier.fillMaxWidth()) {
-                    repeat(7) { weekday ->
-                        val day = week * 7 + weekday - leading + 1
-                        val count = events[Triple(year, monthIndex, day)] ?: 0
-                        val isToday = year == today.get(Calendar.YEAR) && monthIndex == today.get(Calendar.MONTH) && day == today.get(Calendar.DAY_OF_MONTH)
-                        val description = if (day in 1..days) {
-                            val date = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
-                            SimpleDateFormat("EEE, d MMM yyyy", locale).format(date.time) + ", " + stringResource(R.string.project_meeting_count, count)
-                        } else ""
-                        Box(Modifier.weight(1f).height(43.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-                            if (day in 1..days) {
-                                Box(Modifier.size(34.dp).clip(CircleShape).background(if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) {
-                                    Text(day.toString(), fontSize = 14.sp, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+            Column {
+                repeat(weeks) { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        repeat(7) { weekday ->
+                            val day = week * 7 + weekday - leading + 1
+                            val count = events[Triple(year, monthIndex, day)] ?: 0
+                            val isToday = year == today.get(Calendar.YEAR) && monthIndex == today.get(Calendar.MONTH) && day == today.get(Calendar.DAY_OF_MONTH)
+                            val description = if (day in 1..days) {
+                                val date = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
+                                SimpleDateFormat("EEE, d MMM yyyy", locale).format(date.time) + ", " + stringResource(R.string.project_meeting_count, count)
+                            } else ""
+                            Box(Modifier.weight(1f).heightIn(min = 31.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+                                if (day in 1..days) {
+                                    Box(Modifier.sizeIn(minWidth = 25.dp, minHeight = 25.dp).clip(CircleShape).background(if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.65f)), contentAlignment = Alignment.Center) {
+                                        Text(day.toString(), style = MaterialTheme.typography.labelMedium, color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                    if (count > 0) Box(Modifier.align(Alignment.BottomCenter).size(4.dp).clip(CircleShape).background(if (dark) MaterialTheme.colorScheme.secondary else Color(0xFF58CD87)))
                                 }
-                                if (count > 0) Box(Modifier.align(Alignment.BottomCenter).size(5.dp).clip(CircleShape).background(if (dark) MaterialTheme.colorScheme.secondary else Color(0xFF58CD87)))
                             }
                         }
                     }
                 }
             }
+            Text(stringResource(R.string.project_confirmed_calendar), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(stringResource(R.string.project_confirmed_calendar), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
