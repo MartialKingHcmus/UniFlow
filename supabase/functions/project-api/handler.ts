@@ -6,18 +6,20 @@ import { runP1Command, runProjectDraft } from "./_shared/project/p1.ts";
 import { fileCommand, uploadFile, downloadFile } from "./files.ts";
 import { boundedBody, PrivateStorage } from "./storage.ts";
 import { decodeCallableData } from "./callable.ts";
+import { runProjectGithubCommand } from "./github.ts";
 
 // Compatible with the existing Firebase callable protocol; Android keeps its typed errors.
 const statusCodes: Record<string, number> = { "invalid-argument": 400, unauthenticated: 401, "permission-denied": 403,
   "not-found": 404, "already-exists": 409, aborted: 409, "failed-precondition": 400, "resource-exhausted": 429,
   unavailable: 503, "deadline-exceeded": 504, unimplemented: 501 };
-export function createHandler(store: PrivateStorage) {
+export function createHandler(store: PrivateStorage, githubFetch: typeof fetch = fetch) {
   return async (request: Request): Promise<Response> => {
     try {
       const name = new URL(request.url).pathname.split("/").filter(Boolean).at(-1);
       const downloads = name === "projectFileDownload", upload = name === "projectFileUpload";
       const allowed = ["projectCommand", "projectP1Command", "createInvite", "respondInvite", "publishMeetingMinutes",
-        "analyzeAssignment", "draftMeetingMinutes", "draftNewProject", "projectFileCommand", "projectFileUpload", "projectFileDownload"];
+        "analyzeAssignment", "draftMeetingMinutes", "draftNewProject", "projectFileCommand", "projectFileUpload", "projectFileDownload",
+        "projectGithubCommand"];
       if (!name || !allowed.includes(name)) throw new HttpsError("not-found", "Endpoint unavailable");
       if (request.method !== (downloads ? "GET" : "POST")) return new Response(null, { status: 405, headers: { Allow: downloads ? "GET" : "POST" } });
       const header = request.headers.get("authorization") ?? "";
@@ -39,6 +41,7 @@ export function createHandler(store: PrivateStorage) {
         case "projectCommand": result = await runProjectCommand(input); break;
         case "createInvite": case "respondInvite": result = await runProjectCommand({ ...input, data: { ...input.data, action: name } }); break;
         case "projectP1Command": result = await runP1Command(input); break;
+        case "projectGithubCommand": result = await runProjectGithubCommand(input, githubFetch); break;
         case "publishMeetingMinutes": result = await runP1Command({ ...input, data: { ...input.data, action: "publishMinutes" } }); break;
         case "projectFileCommand": result = await fileCommand(token.uid, input.data, store); break;
         default: {

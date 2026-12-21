@@ -11,7 +11,7 @@ class ProjectTransferException(val code: com.google.firebase.functions.FirebaseF
 /** Firebase Auth and callable errors stay consistent across the two server hosts. */
 fun FirebaseFunctions.projectCallable(name: String): HttpsCallableReference {
     require(name in setOf("projectCommand", "projectP1Command", "createInvite", "respondInvite",
-        "analyzeAssignment", "draftMeetingMinutes", "draftNewProject", "publishMeetingMinutes", "projectFileCommand"))
+        "analyzeAssignment", "draftMeetingMinutes", "draftNewProject", "publishMeetingMinutes", "projectFileCommand", "projectGithubCommand"))
     return if (BuildConfig.USE_SUPABASE_PROJECT_BACKEND)
         getHttpsCallableFromUrl(URL("${BuildConfig.SUPABASE_URL}/functions/v1/project-api/$name"))
     else getHttpsCallable(name)

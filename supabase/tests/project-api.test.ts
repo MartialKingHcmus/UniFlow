@@ -9,6 +9,8 @@ import { boundedBody, PrivateStorage } from "../functions/project-api/storage.ts
 Deno.test("Supabase gateway: Firebase identity, existing commands, private file lifecycle and revocation", async () => {
   assert.equal(Deno.env.get("UNIFLOW_LOCAL_TEST"), "true");
   const objects = new Map<string, Uint8Array>(); let calls = 0;
+  let privateRepo = false;
+  let githubRequests = 0;
   const storage = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} }, async request => {
     calls++;
     assert.equal(request.headers.get("authorization"), "Bearer local-storage-fixture");
@@ -27,7 +29,35 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     return bytes ? new Response(new Uint8Array(bytes)) : Response.json({ statusCode: "404" }, { status: 400 });
   });
   try {
-    const store = new PrivateStorage(`http://127.0.0.1:${storage.addr.port}`, "local-storage-fixture"), handler = createHandler(store);
+    const githubFetch: typeof fetch = async input => {
+      const url = new URL(String(input));
+      githubRequests++;
+      assert.equal(url.origin, "https://api.github.com");
+      if (url.pathname === "/repos/limited/repo") {
+        return new Response(null, { status: 429, headers: { "retry-after": "12" } });
+      }
+      if (url.pathname.startsWith("/repos/") && !url.pathname.endsWith("/issues") && !url.pathname.endsWith("/pulls")) {
+        const isPrivateFixture = url.pathname === "/repos/private/repo";
+        return Response.json({ id: isPrivateFixture ? 92 : 91, full_name: isPrivateFixture ? "private/repo" : "example/repo",
+          html_url: `https://github.com/${isPrivateFixture ? "private/repo" : "example/repo"}`, private: isPrivateFixture || privateRepo });
+      }
+      if (url.pathname === "/repos/example/repo/issues") {
+        const page = url.searchParams.get("page");
+        return Response.json([
+          { number: 7, title: `Issue page ${page}`, state: "open", html_url: "https://github.com/example/repo/issues/7", updated_at: "2026-12-21T00:00:00Z" },
+          { number: 8, title: "Pull request in issue endpoint", state: "open", html_url: "https://github.com/example/repo/pull/8",
+            updated_at: "2026-12-21T00:00:00Z", pull_request: { url: "https://api.github.com/repos/example/repo/pulls/8" } },
+        ], { headers: page === "1" ? { Link: '<https://api.github.com/repos/example/repo/issues?page=2>; rel="next"' } : {} });
+      }
+      if (url.pathname === "/repos/example/repo/pulls") {
+        const page = url.searchParams.get("page");
+        return Response.json([{ number: 9, title: `Pull request page ${page}`, state: "open", html_url: "https://github.com/example/repo/pull/9",
+          updated_at: "2026-12-21T00:00:00Z", merged_at: null }],
+        { headers: page === "1" ? { Link: '<https://api.github.com/repos/example/repo/pulls?page=2>; rel="next"' } : {} });
+      }
+      throw new Error(`Unexpected GitHub request: ${url.pathname}`);
+    };
+    const store = new PrivateStorage(`http://127.0.0.1:${storage.addr.port}`, "local-storage-fixture"), handler = createHandler(store, githubFetch);
     const account = async () => {
       const response = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-only", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: `edge-${randomUUID()}@example.test`, password: "Test-only-12345", returnSecureToken: true }),
@@ -80,6 +110,39 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     assert.equal(joinedSummary.get("memberCount"), 2);
     assert.equal(joinedSummary.get("courseName"), "Capstone");
     assert.equal(joinedSummary.get("linkedCourseName"), "Software Engineering");
+    const github = (user: any, action: string, payload: unknown = {}, expected?: string) =>
+      invoke(user, "projectGithubCommand", { projectId: pid, action, payload }, expected);
+    await github(null, "readActivity", {}, "UNAUTHENTICATED");
+    await github(outsider, "readActivity", {}, "PERMISSION_DENIED");
+    await github(member, "linkPublicRepo", { url: "https://github.com/example/repo" }, "PERMISSION_DENIED");
+    await github(owner, "linkPublicRepo", { url: "https://127.0.0.1/repo" }, "INVALID_ARGUMENT");
+    await github(owner, "linkPublicRepo", { url: "https://github.com.attacker.invalid/repo" }, "INVALID_ARGUMENT");
+    await github(owner, "linkPublicRepo", { url: "https://github.com/example/repo?redirect=https://attacker.invalid" }, "INVALID_ARGUMENT");
+    await github(owner, "linkPublicRepo", { url: "https://user@github.com/example/repo" }, "INVALID_ARGUMENT");
+    await github(owner, "linkPublicRepo", { url: "https://github.com/private/repo" }, "FAILED_PRECONDITION");
+    const linkedRepo = await github(owner, "linkPublicRepo", { url: "https://github.com/example/repo.git" });
+    assert.equal(linkedRepo.repository.fullName, "example/repo");
+    assert.equal((await project.get()).get("github.private"), false);
+    assert.equal((await github(member, "readLink")).repository.fullName, "example/repo");
+    const activity = await github(member, "readActivity");
+    assert.equal(activity.issues.length, 1);
+    assert.equal(activity.issues[0].number, 7);
+    assert.equal(activity.pullRequests.length, 1);
+    assert.equal(activity.hasMoreIssues, true);
+    assert.equal(activity.hasMorePullRequests, true);
+    assert.equal((await github(member, "readActivity", { page: 2 })).issues[0].title, "Issue page 2");
+    await project.collection("members").doc(member.localId).update({ role: "LEADER" });
+    await github(member, "unlinkRepo");
+    await github(member, "linkPublicRepo", { url: "https://github.com/example/repo" });
+    await project.collection("members").doc(member.localId).update({ role: "MEMBER" });
+    await github(member, "unlinkRepo", {}, "PERMISSION_DENIED");
+    privateRepo = true;
+    await github(member, "readActivity", {}, "FAILED_PRECONDITION");
+    privateRepo = false;
+    await github(owner, "linkPublicRepo", { url: "https://github.com/limited/repo" }, "RESOURCE_EXHAUSTED");
+    await github(owner, "unlinkRepo");
+    assert.equal((await project.get()).get("github"), undefined);
+    assert.ok(githubRequests >= 10);
     await project.update({ linkedCourseName: "", courseName: "" });
     assert.equal((await command(member, "readProjectCourse", {})).courseName, "Software Engineering");
     await command(outsider, "readProjectCourse", {}, "PERMISSION_DENIED");
@@ -159,6 +222,7 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     await cmd(owner, "delete", "FAILED_PRECONDITION");
     await p1("deleteResource", { id: resource.id, version: 1 });
     await command(owner, "removeMember", { uid: member.localId });
+    await github(member, "readActivity", {}, "PERMISSION_DENIED");
     assert.equal((await ownSummary.get()).get("memberCount"), 1);
     assert.equal((await memberSummary.get()).exists, false);
     await db.doc(`users/${owner.localId}/courses/course-1`).delete();
