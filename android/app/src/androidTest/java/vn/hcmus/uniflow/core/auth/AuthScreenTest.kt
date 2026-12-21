@@ -38,7 +38,7 @@ class AuthScreenTest {
         val auth = FakeAuth()
         compose.setContent { UniFlowTheme { AuthScreen(auth, false, demoPassword = "") } }
         compose.onNodeWithTag("auth-google").assertIsNotEnabled()
-        compose.onNodeWithTag("auth-demo-owner").assertDoesNotExist()
+        compose.onNodeWithTag("auth-demo-toggle").assertDoesNotExist()
         compose.onNodeWithTag("auth-email").performTextInput("nam@example.test")
         compose.onNodeWithTag("auth-password").performTextInput("12345678")
         compose.onNodeWithTag("auth-submit").performScrollTo().assertIsEnabled().performClick()
@@ -56,6 +56,21 @@ class AuthScreenTest {
         compose.onNodeWithTag("auth-google").performClick().assertIsEnabled()
         compose.runOnIdle { assertNull(auth.token); assertEquals(0, auth.emailCalls) }
     }
+    @Test fun githubSignInUsesItsProviderWithoutAnEmailPasswordForm() {
+        val auth = FakeAuth()
+        var githubCalls = 0
+        compose.setContent {
+            UniFlowTheme {
+                AuthScreen(auth, false, googleSignIn = { "google" }, githubSignIn = { githubCalls++ })
+            }
+        }
+        compose.onNodeWithTag("auth-github").performClick()
+        compose.runOnIdle {
+            assertEquals(1, githubCalls)
+            assertEquals(0, auth.emailCalls)
+            assertNull(auth.token)
+        }
+    }
     @Test fun emulatorDoesNotOfferRealGoogleAccounts() {
         compose.setContent { UniFlowTheme { AuthScreen(FakeAuth(), true, googleSignIn = { fail("Local mode must not request Google credentials"); "" }) } }
         compose.onNodeWithTag("auth-google").assertDoesNotExist()
@@ -63,6 +78,8 @@ class AuthScreenTest {
     @Test fun localTestButtonsSignInWithoutEnteringCredentials() {
         val auth = FakeAuth()
         compose.setContent { UniFlowTheme { AuthScreen(auth, true) } }
+        compose.onNodeWithTag("auth-demo-owner").assertDoesNotExist()
+        compose.onNodeWithTag("auth-demo-toggle").performClick()
         val roles = listOf("owner", "leader", "member", "teammate", "outsider")
         roles.forEach { role ->
             compose.onNodeWithTag("auth-demo-$role").performScrollTo().assertIsEnabled().performClick()
@@ -74,6 +91,7 @@ class AuthScreenTest {
         val auth = FakeAuth()
         compose.setContent { UniFlowTheme { AuthScreen(auth, false, demoPassword = "sandbox-fixture", googleSignIn = { "google" }) } }
         compose.onNodeWithTag("auth-google").assertIsEnabled()
+        compose.onNodeWithTag("auth-demo-toggle").performClick()
         compose.onNodeWithTag("auth-demo-owner").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("p1-owner@example.test" to "sandbox-fixture", auth.credentials)
@@ -91,6 +109,7 @@ class AuthScreenTest {
         firebase.signOut()
         try {
             compose.setContent { UniFlowTheme { AuthScreen(FirebaseAuthRepository(firebase), false) } }
+            compose.onNodeWithTag("auth-demo-toggle").performClick()
             compose.onNodeWithTag("auth-demo-owner").performScrollTo().performClick()
             compose.waitUntil(30_000) { firebase.currentUser?.uid == "tv3-p1-mock-owner" }
         } finally {

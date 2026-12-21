@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.core.auth
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalResources
 import vn.hcmus.uniflow.R
@@ -11,10 +14,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextDecoration
@@ -51,6 +58,7 @@ fun AuthScreen(
     var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    var showTestAccounts by rememberSaveable { mutableStateOf(false) }
     var emailTouched by remember { mutableStateOf(false) }
     var passwordTouched by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -95,27 +103,61 @@ fun AuthScreen(
         Text(if (creating) strings.getString(R.string.auth_create) else strings.getString(R.string.auth_welcome), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         if (BuildConfig.DEBUG) Text(if (usesEmulator) strings.getString(R.string.auth_local) else strings.getString(R.string.auth_cloud),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (BuildConfig.DEBUG && demoPassword.isNotEmpty() && !creating) {
-            Text(strings.getString(R.string.auth_test_accounts), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                demoAccounts.forEach { (role, label) ->
-                    AssistChip(
-                        onClick = { submit(demoRole = role) },
-                        label = { Text(strings.getString(label)) },
-                        enabled = !busy,
-                        modifier = Modifier.testTag("auth-demo-$role")
-                    )
-                }
-            }
-            HorizontalDivider()
-        }
         if (!usesEmulator) {
-            OutlinedButton(shape = RoundedCornerShape(8.dp), onClick = { submit(google = true) }, enabled = !busy && googleSignIn != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-google")) { Text(strings.getString(R.string.auth_google)) }
+            ProviderSignInButton(
+                label = strings.getString(R.string.auth_google),
+                logo = R.drawable.ic_auth_google,
+                background = Color.White,
+                foreground = Color(0xFF1F1F1F),
+                border = Color(0xFF747775),
+                enabled = !busy && googleSignIn != null,
+                onClick = { submit(google = true) },
+                modifier = Modifier.testTag("auth-google")
+            )
             if (googleSignIn == null) Text(strings.getString(R.string.auth_google_not_configured),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (githubSignIn != null) OutlinedButton(onClick = { submit(github = true) }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth()) { Text(strings.getString(R.string.auth_github)) }
+            if (githubSignIn != null) {
+                ProviderSignInButton(
+                    label = strings.getString(R.string.auth_github),
+                    logo = R.drawable.ic_auth_github,
+                    background = Color(0xFF24292F),
+                    foreground = Color.White,
+                    border = Color(0xFF747B84),
+                    enabled = !busy,
+                    onClick = { submit(github = true) },
+                    modifier = Modifier.testTag("auth-github")
+                )
+            }
+        }
+        if (BuildConfig.DEBUG && demoPassword.isNotEmpty() && !creating) {
+            OutlinedButton(
+                onClick = { showTestAccounts = !showTestAccounts },
+                enabled = !busy,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-demo-toggle")
+            ) {
+                Text(strings.getString(R.string.auth_test_accounts), Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    UniFlowIcons.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp).rotate(if (showTestAccounts) 180f else 0f)
+                )
+            }
+            if (showTestAccounts) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    demoAccounts.forEach { (role, label) ->
+                        AssistChip(
+                            onClick = { submit(demoRole = role) },
+                            label = { Text(strings.getString(label)) },
+                            enabled = !busy,
+                            modifier = Modifier.testTag("auth-demo-$role")
+                        )
+                    }
+                }
+            }
+        }
+        if (!usesEmulator) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp)); Text(strings.getString(R.string.auth_or), style = MaterialTheme.typography.bodySmall); HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp))
             }
@@ -154,5 +196,36 @@ fun AuthScreen(
             )
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ProviderSignInButton(
+    label: String,
+    @DrawableRes logo: Int,
+    background: Color,
+    foreground: Color,
+    border: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, if (enabled) border else MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = background, contentColor = foreground),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(20.dp),
+                alpha = if (enabled) 1f else 0.38f)
+            Text(label)
+        }
     }
 }
