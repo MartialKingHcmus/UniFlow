@@ -51,13 +51,25 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
       { name: "Implementation", role: "MEMBER" }, { name: "Testing", role: "MEMBER" }
     ] });
     const db = getFirestore(), project = db.doc(`projects/${pid}`), doc = project.collection("documents").doc(did);
+    const ownSummary = db.doc(`users/${owner.localId}/projectRefs/${pid}`);
+    const memberSummary = db.doc(`users/${member.localId}/projectRefs/${pid}`);
     assert.equal((await project.get()).get("ownerUid"), owner.localId);
+    assert.equal((await ownSummary.get()).get("memberCount"), 1);
+    await db.doc(`users/${owner.localId}/courses/course-1`).set({ courseName: "Software Engineering", semesterId: "semester-1" });
     await command(owner, "claimOwnerSlot", { slotId: "slot-1", version: 1 });
-    await command(owner, "updateProject", { title: "Supabase adapter test", courseName: "Software Engineering", version: 2 });
-    assert.equal((await project.get()).get("courseName"), "Software Engineering");
+    await command(owner, "updateProject", { title: "Supabase adapter test", courseId: "course-1", courseName: "Capstone", version: 2 });
+    assert.equal((await project.get()).get("courseName"), "Capstone");
     const invite = await command(owner, "createInvite", { hours: 1 });
     await invoke(member, "projectCommand", { projectId: "", action: "requestJoin", payload: { code: invite.code, slotId: "slot-2" }, requestId: randomUUID() });
     await command(owner, "respondInvite", { uid: member.localId, accept: true });
+    assert.equal((await ownSummary.get()).get("memberCount"), 2);
+    const joinedSummary = await memberSummary.get();
+    assert.equal(joinedSummary.get("memberCount"), 2);
+    assert.equal(joinedSummary.get("courseName"), "Capstone");
+    assert.equal(joinedSummary.get("linkedCourseName"), "Software Engineering");
+    await project.update({ linkedCourseName: "", courseName: "" });
+    assert.equal((await command(member, "readProjectCourse", {})).courseName, "Software Engineering");
+    await command(outsider, "readProjectCourse", {}, "PERMISSION_DENIED");
     await command(owner, "swapMemberSlots", { firstSlotId: "slot-1", secondSlotId: "slot-2", version: 4 });
     assert.equal((await project.collection("members").doc(owner.localId).get()).get("role"), "OWNER");
     assert.equal((await project.get()).get("slots")[1].memberUid, owner.localId);
@@ -134,6 +146,8 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     await cmd(owner, "delete", "FAILED_PRECONDITION");
     await p1("deleteResource", { id: resource.id, version: 1 });
     await command(owner, "removeMember", { uid: member.localId });
+    assert.equal((await ownSummary.get()).get("memberCount"), 1);
+    assert.equal((await memberSummary.get()).exists, false);
     assert.equal((await download(member)).status, 403);
     await cmd(owner, "delete"); await cmd(owner, "delete"); assert.equal(objects.size, 0);
     await cmd(owner, "prepare");

@@ -68,8 +68,22 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     let result: Record<string, unknown> = { projectId };
     const userRef = (memberUid: string) => db.collection("users").doc(memberUid).collection("projectRefs").doc(projectId);
     const memberRef = (memberUid: string) => projectRef.collection("members").doc(memberUid);
-    const summary = (p: DocumentData, role: string) => ({ title: p.title, deadlineAt: p.deadlineAt, role, ownerUid: p.ownerUid,
-      icon: p.icon ?? "folder", iconColor: p.iconColor ?? "theme" });
+    const summary = (p: DocumentData, role: string, memberCount = members.size) => ({
+      title: p.title, deadlineAt: p.deadlineAt ?? null, role, ownerUid: p.ownerUid,
+      icon: p.icon ?? "folder", iconColor: p.iconColor ?? "theme", memberCount,
+      courseId: p.courseId ?? null, courseName: p.courseName ?? "", linkedCourseName: p.linkedCourseName ?? ""
+    });
+    const updateRosterSummaries = (memberCount: number, departing?: string) => {
+      members.docs.filter(member => member.id !== departing).forEach(member =>
+        tx.set(userRef(member.id), summary(project!, member.get("role"), memberCount)));
+    };
+    const readCourseName = async (owner: string, courseId: string | null, mustExist = true) => {
+      if (courseId == null) return "";
+      const course = await tx.get(db.doc(`users/${owner}/courses/${courseId}`));
+      if (!course.exists && mustExist) denied("Course must belong to the project owner");
+      const name = course.get("courseName");
+      return typeof name === "string" ? name.trim() : "";
+    };
     const saveSlots = (updated: typeof slots) => tx.update(projectRef, { slots: updated, version: project!.version + 1, updatedAt: now });
     const setRole = (target: string, role: string) => {
       if (target === project!.ownerUid) return;
@@ -81,18 +95,18 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     if (action === "createProject") {
       if (projectSnap.exists) throw new HttpsError("already-exists", "Project already exists");
       const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
-      if (courseId && !(await tx.get(db.doc(`users/${uid}/courses/${courseId}`))).exists) denied("Choose one of your courses");
+      const linkedCourseName = await readCourseName(uid, courseId);
       const deadline = stamp(payload.deadlineAt);
       check(payload.blueprint == null || deadline != null, "The AI plan needs a deadline");
       const blueprint = payload.blueprint == null ? null : blueprintCommit(payload.blueprint, deadline!.toMillis(), now.toMillis());
       const placeholders = blueprint?.slots ?? initialSlots(payload.slots);
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-        courseId, courseName: text(payload.courseName ?? "", "Course name", 120, true), ...projectAppearance(payload),
+        courseId, linkedCourseName, courseName: text(payload.courseName ?? "", "Course name", 120, true), ...projectAppearance(payload),
         slots: placeholders.map(slot => slot.id === blueprint?.ownerSlotId ? { ...slot, memberUid: uid } : slot),
         deadlineAt: deadline, createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
       tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
-      tx.create(userRef(uid), summary(p, "OWNER"));
+      tx.create(userRef(uid), summary(p, "OWNER", 1));
       blueprint?.weeks.forEach((week, index) => {
         const milestoneId = `plan-week-${index + 1}`;
         const dueAt = stamp(week.dueAt);
@@ -137,13 +151,16 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     if (!me) denied();
 
     switch (action) {
+      case "readProjectCourse":
+        return { projectId, courseName: project.courseName || project.linkedCourseName ||
+          await readCourseName(project.ownerUid, project.courseId ?? null, false) };
       case "updateProject": {
         if (!manager) denied();
         revision(payload, project!);
         const courseId = !("courseId" in payload) ? project!.courseId ?? null : payload.courseId == null ? null : id(payload.courseId, "courseId");
-        if (courseId && !(await tx.get(db.doc(`users/${project!.ownerUid}/courses/${courseId}`))).exists) denied("Course must belong to the project owner");
+        const linkedCourseName = await readCourseName(project!.ownerUid, courseId);
         const changes = { title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-          courseId, courseName: text(payload.courseName ?? project!.courseName ?? "", "Course name", 120, true),
+          courseId, linkedCourseName, courseName: text(payload.courseName ?? project!.courseName ?? "", "Course name", 120, true),
           ...projectAppearance(payload, project), deadlineAt: stamp(payload.deadlineAt), updatedAt: now, version: project!.version + 1 };
         tx.update(projectRef, changes);
         members.docs.forEach((member) => tx.set(userRef(member.id), summary({ ...project, ...changes }, member.get("role"))));
@@ -188,7 +205,8 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
           if (role === "LEADER" && me.role !== "OWNER") denied("Only the owner may approve a leader placeholder");
           if (slot) saveSlots(slots.map(item => item.id === slot.id ? { ...item, memberUid: target } : item));
           tx.create(memberRef(target), { role, email: join.get("email"), joinedAt: now, projectActive: true });
-          tx.create(userRef(target), summary(project!, role));
+          tx.create(userRef(target), summary(project!, role, members.size + 1));
+          updateRosterSummaries(members.size + 1);
         }
         tx.update(joinRef, { status: payload.accept ? "APPROVED" : "REJECTED", respondedAt: now, respondedBy: uid });
         break;
@@ -249,6 +267,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
           if (!assigned.empty) throw new HttpsError("failed-precondition", "Reassign this member's tasks before removing them");
           if (slot) saveSlots(slots.map(item => item.id === slot.id ? { ...item, memberUid: null } : item));
           tx.delete(memberRef(target)); tx.delete(userRef(target));
+          updateRosterSummaries(members.size - 1, target);
           tx.delete(projectRef.collection("availability").doc(target));
           tx.delete(projectRef.collection("capacity").doc(target));
         }
@@ -262,6 +281,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         }
         tx.delete(memberRef(uid));
         tx.delete(userRef(uid));
+        updateRosterSummaries(members.size - 1, uid);
         tx.delete(projectRef.collection("availability").doc(uid));
         tx.delete(projectRef.collection("capacity").doc(uid));
         break;
