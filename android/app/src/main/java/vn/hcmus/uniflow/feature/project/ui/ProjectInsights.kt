@@ -2,10 +2,12 @@ package vn.hcmus.uniflow.feature.project.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -15,17 +17,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 import vn.hcmus.uniflow.core.settings.userDateFormatter
 import vn.hcmus.uniflow.feature.project.domain.*
 import java.text.NumberFormat
 
 @Composable
-internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, now: Long) {
+internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, now: Long,
+    openTask: (ProjectTask) -> Unit, openMilestone: (Milestone) -> Unit) {
     val context = LocalContext.current; val scope = rememberCoroutineScope(); val dates = userDateFormatter()
     val number = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 2 }
     var report by remember { mutableStateOf<String?>(null) }
     var exporting by remember { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<Int?>(null) }
+    var workloadUid by rememberSaveable(w.project.id) { mutableStateOf<String?>(null) }
+    val teamWorkloads = workloads(w, state.p1)
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         val text = report
         report = null
@@ -41,7 +47,7 @@ internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
     ProjectProgressCard(progress(w.tasks, now), w.tasks)
     P1Section(s(R.string.p1_workload)) {
         Text(s(R.string.p1_workload_hint), style = MaterialTheme.typography.bodySmall)
-        workloads(w, state.p1).forEach { load ->
+        teamWorkloads.forEach { load ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 val name = w.members.first { it.uid == load.uid }.email.ifBlank { load.uid }
                 PersonMark(name)
@@ -68,7 +74,16 @@ internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
                 RiskKind.OVERDUE -> R.string.p1_risk_overdue; RiskKind.BLOCKED -> R.string.p1_risk_blocked
                 RiskKind.UNASSIGNED -> R.string.p1_risk_unassigned; RiskKind.MILESTONE_DUE -> R.string.p1_risk_milestone; RiskKind.OVER_CAPACITY -> R.string.p1_risk_capacity
             }
-            Text(s(rule, w.members.firstOrNull { it.uid == risk.reference }?.email ?: risk.reference, risk.count), style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
+                when (risk.kind) {
+                    RiskKind.MILESTONE_DUE -> w.milestones.firstOrNull { it.id == risk.targetId }?.let(openMilestone)
+                    RiskKind.OVER_CAPACITY -> workloadUid = risk.targetId
+                    else -> w.tasks.firstOrNull { it.id == risk.targetId }?.let(openTask)
+                }
+            }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(s(rule, risk.reference, risk.count), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Icon(UniFlowIcons.Arrow, null, Modifier.size(16.dp))
+            }
         }
     }
     P1Section(s(R.string.p1_report)) {
@@ -79,6 +94,24 @@ internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
             exporter.launch("uniflow-project.csv")
         }) { Text(s(R.string.p1_export_csv)) }
         exportMessage?.let { Text(s(it), style = MaterialTheme.typography.bodySmall) }
+    }
+    val selectedMember = w.members.firstOrNull { it.uid == workloadUid }
+    val load = teamWorkloads.firstOrNull { it.uid == workloadUid }
+    if (selectedMember != null && load != null) {
+        val close = { workloadUid = null }
+        ProjectPopup(s(R.string.project_workload_member, selectedMember.email.ifBlank { selectedMember.uid }), close,
+            footer = { TextButton(onClick = close) { Text(s(R.string.common_close)) } }) {
+            Text(s(R.string.p1_load_counts, load.activeTasks, number.format(load.hours), load.capacity?.let(number::format) ?: s(R.string.p1_not_specified)))
+            w.tasks.filter { it.assigneeUid == load.uid && it.status != TaskStatus.DONE }.forEach { task ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { close(); openTask(task) },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(task.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(s(R.string.project_hours_value, number.format(task.estimatedHours)), style = MaterialTheme.typography.labelMedium)
+                    Icon(UniFlowIcons.Arrow, null, Modifier.size(16.dp))
+                }
+            }
+            if (selectedMember.uid == vm.uid) CapacityPanel(vm, state, w)
+        }
     }
 }
 

@@ -27,6 +27,7 @@ import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.model.ProjectDocument
 import vn.hcmus.uniflow.feature.project.domain.*
 import vn.hcmus.uniflow.feature.project.ui.ProjectFilesState
+import vn.hcmus.uniflow.feature.project.ui.InsightsPanel
 import vn.hcmus.uniflow.feature.project.ui.ProjectOverview
 import vn.hcmus.uniflow.feature.project.ui.ProjectSearchField
 import vn.hcmus.uniflow.feature.project.ui.ProjectState
@@ -35,6 +36,50 @@ import vn.hcmus.uniflow.feature.project.ui.ProjectState
 class ProjectOverviewTest {
     @get:Rule val compose = createComposeRule()
     private val resources get() = InstrumentationRegistry.getInstrumentation().targetContext.resources
+
+    @Test fun insightWarningsOpenTheReferencedTaskMilestoneAndMemberWorkload() {
+        val now = System.currentTimeMillis()
+        val person = Member("one", "one@example.test", "OWNER")
+        val project = Project("p")
+        val milestone = Milestone("m", "Release fixture", dueAt = now + 60_000)
+        val blocked = ProjectTask("blocked", "Review specimen", status = TaskStatus.BLOCKED,
+            milestoneId = milestone.id, assigneeUid = person.uid, estimatedHours = 8.0)
+        val identicalTitle = blocked.copy(id = "different", status = TaskStatus.TODO, estimatedHours = 0.0)
+        val workspace = Workspace(project, listOf(identicalTitle, blocked), listOf(person), milestones = listOf(milestone))
+        val p1 = P1Workspace(capacity = listOf(P1Record(person.uid, mapOf("availableHours" to 2))))
+        val repo = object : ProjectRepository {
+            override fun observeProjects(uid: String) = flowOf(listOf(project))
+            override fun observeWorkspace(id: String) = flowOf(workspace)
+            override suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String) =
+                emptyMap<String, Any?>()
+        }
+        val courses = object : CourseRepository {
+            override fun observeCourses(ownerUid: String) = flowOf(emptyList<CourseRef>())
+        }
+        val vm = ProjectViewModel(person.uid, repo, courses)
+        val store = ViewModelStore().apply { put("test", vm) }
+        var openedTask: ProjectTask? = null
+        var openedMilestone: Milestone? = null
+        try {
+            compose.setContent {
+                UniFlowTheme {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        InsightsPanel(vm, ProjectState(p1 = p1), workspace, now, { openedTask = it }, { openedMilestone = it })
+                    }
+                }
+            }
+            compose.onNodeWithText(resources.getString(R.string.p1_risk_blocked, blocked.title, 1)).performScrollTo().performClick()
+            compose.onNodeWithText(resources.getString(R.string.p1_risk_milestone, milestone.title, 2)).performScrollTo().performClick()
+            compose.runOnIdle {
+                assertEquals(blocked.id, openedTask?.id)
+                assertEquals(milestone.id, openedMilestone?.id)
+            }
+            compose.onNodeWithText(resources.getString(R.string.p1_risk_capacity, person.email, 1)).performScrollTo().performClick()
+            compose.onNodeWithText(resources.getString(R.string.project_workload_member, person.email)).assertIsDisplayed()
+        } finally {
+            store.clear()
+        }
+    }
 
     @Test fun overviewCountsLinkedFileOnlyOnceAndShowsUpcomingMeetingAndTask() {
         val now = 1_786_536_000_000L // Wednesday UTC

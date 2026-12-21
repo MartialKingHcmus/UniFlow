@@ -20,8 +20,6 @@ data class P1Workspace(val capacity: List<P1Record> = emptyList(), val availabil
     val votes: List<P1Record> = emptyList())
 data class DraftTask(val title: String = "", val description: String = "", val hours: String = "0", val assigneeUid: String? = null,
     val due: String = "", val checklist: String = "", val milestoneIndex: Int? = null, val assigneeSlotId: String? = null) : Serializable
-data class PlanDraft(val requirements: String = "", val deliverables: String = "", val milestones: String = "",
-    val tasks: List<DraftTask> = emptyList()) : Serializable
 data class AiDraft(val kind: String, val fields: Map<String, List<Pair<String, String>>>, val model: String, val contextId: String)
 
 data class Workload(val uid: String, val activeTasks: Int, val hours: Double, val capacity: Double?)
@@ -90,18 +88,21 @@ fun suggestMeetingSlots(memberIds: List<String>, availability: List<P1Record>, f
 }
 
 enum class RiskKind { OVERDUE, BLOCKED, UNASSIGNED, MILESTONE_DUE, OVER_CAPACITY }
-data class ProjectRisk(val kind: RiskKind, val reference: String, val count: Int = 1)
+data class ProjectRisk(val kind: RiskKind, val reference: String, val targetId: String, val count: Int = 1)
 fun projectRisks(workspace: Workspace, data: P1Workspace, now: Long): List<ProjectRisk> = buildList {
     workspace.tasks.filter { it.status != TaskStatus.DONE }.forEach { task ->
-        if (task.isOverdue(now)) add(ProjectRisk(RiskKind.OVERDUE, task.title))
-        if (task.status == TaskStatus.BLOCKED) add(ProjectRisk(RiskKind.BLOCKED, task.title))
-        if (task.assigneeUid == null && task.assigneeSlotId == null) add(ProjectRisk(RiskKind.UNASSIGNED, task.title))
+        if (task.isOverdue(now)) add(ProjectRisk(RiskKind.OVERDUE, task.title, task.id))
+        if (task.status == TaskStatus.BLOCKED) add(ProjectRisk(RiskKind.BLOCKED, task.title, task.id))
+        if (task.assigneeUid == null) add(ProjectRisk(RiskKind.UNASSIGNED, task.title, task.id))
     }
     workspace.milestones.filter { it.dueAt != null && it.dueAt <= now + 3 * 86400000L }.forEach { milestone ->
         val left = workspace.tasks.count { it.milestoneId == milestone.id && it.status != TaskStatus.DONE }
-        if (left > 0) add(ProjectRisk(RiskKind.MILESTONE_DUE, milestone.title, left))
+        if (left > 0) add(ProjectRisk(RiskKind.MILESTONE_DUE, milestone.title, milestone.id, left))
     }
-    workloads(workspace, data).filter { it.capacity != null && it.hours > it.capacity }.forEach { add(ProjectRisk(RiskKind.OVER_CAPACITY, it.uid)) }
+    workloads(workspace, data).filter { it.capacity != null && it.hours > it.capacity }.forEach {
+        val member = workspace.members.first { member -> member.uid == it.uid }
+        add(ProjectRisk(RiskKind.OVER_CAPACITY, member.email.ifBlank { member.uid }, member.uid))
+    }
 }
 fun csvCell(value: String): String {
     // Spreadsheet formula injection also accepts leading whitespace/control characters.

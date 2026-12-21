@@ -89,7 +89,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
             delay(3500); vm.clearNotice()
         }
     }
-    val activeTab = tab
+    val activeTab = if (tab == "planning") "milestones" else tab
     val workspace = state.workspace
     val context = LocalContext.current
     val matchingTask = widgetTask?.takeIf { it.projectId == workspace?.project?.id }?.let { target ->
@@ -129,6 +129,18 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
         }
     }
     val pid = state.selected.orEmpty()
+    fun showTask(item: ProjectTask) {
+        tab = "board"
+        taskQuery = ""
+        onlyMine = false
+        task = item
+        editor = "detail"
+    }
+    fun showMilestone(item: Milestone) {
+        tab = "milestones"
+        milestone = item
+        editor = "milestoneDetail"
+    }
     val sectionState = key(vm.uid, state.selected) { rememberSaveableStateHolder() }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
@@ -238,15 +250,14 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                         verticalArrangement = Arrangement.spacedBy(if (activeTab == "board") 3.dp else 10.dp)) {
                 when (activeTab) {
                     "delivery" -> DeliveryPanel(vm, state, workspace, manager)
-                    "planning", "meetings", "insights" -> {
+                    "meetings", "insights" -> {
                         if (state.p1Loading) CircularProgressIndicator()
                         else if (state.p1Error != null) {
                             Text(strings.getString(state.p1Error!!), color = MaterialTheme.colorScheme.error)
                             TextButton(onClick = vm::retryReads, enabled = !state.busy) { Text(strings.getString(R.string.project_reload)) }
                         } else when (activeTab) {
-                            "planning" -> PlannerPanel(vm, state, workspace, manager)
                             "meetings" -> MeetingsPanel(vm, state, workspace, manager)
-                            "insights" -> InsightsPanel(vm, state, workspace, now)
+                            "insights" -> InsightsPanel(vm, state, workspace, now, ::showTask, ::showMilestone)
                         }
                     }
                     "overview" -> {
@@ -385,7 +396,15 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                         ProjectTaskBoard(filteredTasks, workspace.members, now, dateText, slots = workspace.project.slots, showMatchingStatuses = query.isNotEmpty()) { task = it; editor = "detail" }
                     }
                     "milestones" -> {
-                        if (manager) FilledTonalButton(contentPadding = ProjectButtonPadding, onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" }, enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }
+                        if (manager) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f),
+                                onClick = { milestone = Milestone(id = UUID.randomUUID().toString(), version = 0); editor = "milestone" },
+                                enabled = !state.busy) { Text(strings.getString(R.string.project_add_milestone)) }
+                            OutlinedButton(contentPadding = ProjectButtonPadding, modifier = Modifier.weight(1f),
+                                onClick = { vm.clearDraft(); editor = "milestoneAi" }, enabled = !state.busy && !state.aiBusy) {
+                                Text(strings.getString(R.string.project_milestone_create_ai))
+                            }
+                        }
                         if (workspace.milestones.isEmpty()) Text(strings.getString(R.string.project_milestones_empty))
                         workspace.milestones.sortedBy { it.dueAt ?: Long.MAX_VALUE }.forEach { item ->
                             val linked = workspace.tasks.filter { it.milestoneId == item.id }
@@ -393,7 +412,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             GlassCard(Modifier.fillMaxWidth()) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Icon(UniFlowIcons.Calendar, null, Modifier.size(18.dp))
-                                    Column(Modifier.weight(1f)) {
+                                    Column(Modifier.weight(1f).clickable { showMilestone(item) }.heightIn(min = 40.dp)) {
                                         Text(item.title, style = MaterialTheme.typography.titleMedium)
                                         Text(dateText(item.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) },
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -424,7 +443,8 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                                 Text(summary.percent?.let { strings.getString(R.string.project_milestone_progress, it, summary.done, summary.total) }
                                     ?: strings.getString(R.string.project_milestone_unlinked), style = MaterialTheme.typography.labelMedium)
                                 linked.forEach { linkedTask ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth().clickable { showTask(linkedTask) }.heightIn(min = 40.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(linkedTask.title, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                                         Text(linkedTask.status.uiLabel(), style = MaterialTheme.typography.labelSmall)
                                     }
@@ -441,6 +461,16 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     }
     }
     if (editor == "newProjectAi") AiProjectEditor(vm, state) { editor = null }
+    if (editor == "milestoneAi" && workspace != null && manager) AiMilestoneEditor(vm, state, workspace) {
+        vm.clearDraft()
+        editor = null
+    }
+    if (editor == "milestoneDetail" && milestone != null && workspace != null) {
+        val live = workspace.milestones.firstOrNull { it.id == milestone?.id }
+        if (live == null) LaunchedEffect(Unit) { editor = null }
+        else MilestoneDetails(live, workspace.tasks.filter { it.milestoneId == live.id }, manager, { editor = null },
+            edit = { milestone = live; editor = "milestone" }, openTask = ::showTask)
+    }
     if (editor == "newProject") ProjectEditor(state, null,
         vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit("createProject", id, payload) { editor = null } }
     if (editor == "join") JoinEditor(state, { editor = null },

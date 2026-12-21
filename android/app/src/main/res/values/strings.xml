@@ -649,4 +649,11 @@
         <item quantity="one">Xóa mốc này cũng sẽ xóa %1$d công việc liên kết. Các tài nguyên và mục bàn giao liên kết vẫn được giữ.</item>
         <item quantity="other">Xóa mốc này cũng sẽ xóa %1$d công việc liên kết. Các tài nguyên và mục bàn giao liên kết vẫn được giữ.</item>
     </plurals>
+    <string name="project_milestone_create_ai">Tạo mốc bằng AI</string>
+    <string name="project_milestone_link_tasks">Liên kết công việc · %1$d</string>
+    <string name="project_milestone_search_tasks">Tìm công việc có sẵn</string>
+    <string name="project_milestone_task_current">Chuyển từ mốc %1$s nếu chọn</string>
+    <string name="project_milestone_no_tasks">Không tìm thấy công việc.</string>
+    <string name="project_milestone_ai_source">Yêu cầu hoặc mục tiêu của mốc</string>
+    <string name="project_workload_member">Khối lượng của %1$s</string>
 </resources>

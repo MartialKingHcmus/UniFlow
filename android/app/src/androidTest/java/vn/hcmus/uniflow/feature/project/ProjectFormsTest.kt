@@ -22,6 +22,27 @@ class ProjectFormsTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
     private val ready = ProjectState(loading = false, coursesLoading = false)
 
+    @Test fun milestoneEditorLinksAnExistingTaskWithItsVersion() {
+        val task = ProjectTask(id = "existing", title = "Test inventory search", version = 3)
+        val workspace = Workspace(Project(id = "project"), tasks = listOf(task))
+        var result: Map<String, Any?>? = null
+        compose.setContent {
+            UniFlowTheme {
+                MilestoneEditor(ready.copy(workspace = workspace), Milestone(id = "new", version = 0), true, {}) {
+                    result = it
+                }
+            }
+        }
+        compose.onNodeWithTag("milestone-title").performTextInput("Validate the inventory")
+        compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.project_milestone_link_tasks, 0)).performScrollTo().performClick()
+        compose.onNodeWithText(task.title).performScrollTo().performClick().assertIsOn()
+        compose.onNodeWithTag("form-save").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(mapOf("id" to task.id, "version" to task.version, "linked" to true)), result?.get("taskLinks"))
+        }
+    }
+
     @Test fun projectRequiresVisibleNameAndBlocksOversizedDescription() {
         var saves = 0
         compose.setContent { UniFlowTheme { ProjectEditor(ready, null, "owner", dismiss = {}) { _, _ -> saves++ } } }

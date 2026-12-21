@@ -19,7 +19,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -414,16 +416,55 @@ internal fun MilestoneEditor(state: ProjectState, milestone: Milestone, manager:
     var title by rememberSaveable { mutableStateOf(milestone.title) }
     var due by rememberSaveable { mutableStateOf(ProjectInput.deadlineText(milestone.dueAt)) }
     val workspace = state.workspace
+    var linkTasks by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var changes by rememberSaveable { mutableStateOf(arrayListOf<MilestoneTaskChange>()) }
+    val tasks = workspace?.tasks.orEmpty()
+    val staleLinks = changes.any { change -> tasks.none { it.id == change.id && it.version == change.version } }
     val stale = milestone.version > 0 && workspace?.milestones?.firstOrNull { it.id == milestone.id }?.version != milestone.version
     val titleError = ProjectInput.titleError(title).localized(title)
-    val dirty = title != milestone.title || due != ProjectInput.deadlineText(milestone.dueAt)
-    val valid = manager && !stale && titleError == null && ProjectInput.deadlineError(due) == null && (milestone.version == 0 || dirty)
+    val dirty = title != milestone.title || due != ProjectInput.deadlineText(milestone.dueAt) || changes.isNotEmpty()
+    val valid = manager && !stale && !staleLinks && titleError == null && ProjectInput.deadlineError(due) == null && (milestone.version == 0 || dirty)
     Editor(if (milestone.version == 0) strings.getString(R.string.project_add_milestone) else strings.getString(R.string.editor_milestone_edit), state, valid, dirty, dismiss, strings.getString(R.string.editor_milestone_save), {
-        if (valid) save(mapOf("id" to milestone.id, "version" to milestone.version, "title" to ProjectInput.clean(title), "dueAt" to retainedDate(due, milestone.dueAt)))
+        if (valid) save(mapOf("id" to milestone.id, "version" to milestone.version, "title" to ProjectInput.clean(title),
+            "dueAt" to retainedDate(due, milestone.dueAt), "taskLinks" to changes.takeIf { it.isNotEmpty() }?.map {
+                mapOf("id" to it.id, "version" to it.version, "linked" to it.linked)
+            }))
     }) {
-        if (stale) Text(strings.getString(R.string.editor_milestone_stale), color = MaterialTheme.colorScheme.error)
+        if (stale || staleLinks) Text(strings.getString(R.string.editor_milestone_stale), color = MaterialTheme.colorScheme.error)
         if (!manager) Text(strings.getString(R.string.editor_milestone_denied), color = MaterialTheme.colorScheme.error)
         Field(strings.getString(R.string.editor_milestone_name), title, { title = it }, "milestone-title", titleError, enabled = !state.busy, required = true, maxLength = ProjectInput.TITLE_LIMIT)
         DeadlineField(due, { due = it }, !state.busy, workspace?.project?.deadlineAt)
+        val selected = changes.associateBy { it.id }
+        val count = tasks.count { selected[it.id]?.linked ?: (it.milestoneId == milestone.id) }
+        OutlinedButton(onClick = { linkTasks = !linkTasks }, enabled = manager && !state.busy, contentPadding = ProjectButtonPadding) {
+            Text(strings.getString(R.string.project_milestone_link_tasks, count))
+        }
+        if (linkTasks) {
+            P1Field(strings.getString(R.string.project_milestone_search_tasks), query, { query = it }, !state.busy)
+            val search = ProjectInput.searchKey(query)
+            val candidates = tasks.filter { search in ProjectInput.searchKey(it.title) }
+                .sortedWith(compareByDescending<ProjectTask> { selected[it.id]?.linked ?: (it.milestoneId == milestone.id) }.thenBy { it.title })
+            if (candidates.isEmpty()) Text(strings.getString(R.string.project_milestone_no_tasks), style = MaterialTheme.typography.bodySmall)
+            candidates.forEach { task ->
+                val initial = task.milestoneId == milestone.id
+                val checked = selected[task.id]?.linked ?: initial
+                val previous = workspace?.milestones?.firstOrNull { it.id == task.milestoneId && it.id != milestone.id }
+                val canChange = manager && !state.busy && (selected.containsKey(task.id) || changes.size < 200)
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled = canChange,
+                    role = Role.Checkbox, onValueChange = { link ->
+                        val retained = changes.filterNot { it.id == task.id }
+                        changes = ArrayList(if (link == initial) retained else retained + MilestoneTaskChange(task.id, task.version, link))
+                    }), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Checkbox(checked, onCheckedChange = null, enabled = canChange)
+                    Column(Modifier.weight(1f)) {
+                        Text(task.title, style = MaterialTheme.typography.bodyMedium)
+                        if (previous != null) Text(strings.getString(R.string.project_milestone_task_current, previous.title), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
     }
 }
+
+private data class MilestoneTaskChange(val id: String, val version: Int, val linked: Boolean) : java.io.Serializable

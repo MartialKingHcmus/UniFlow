@@ -654,4 +654,11 @@
         <item quantity="one">Deleting this milestone also deletes %1$d linked task. Linked assets and handoff items are kept.</item>
         <item quantity="other">Deleting this milestone also deletes %1$d linked tasks. Linked assets and handoff items are kept.</item>
     </plurals>
+    <string name="project_milestone_create_ai">Create with AI</string>
+    <string name="project_milestone_link_tasks">Linked tasks · %1$d</string>
+    <string name="project_milestone_search_tasks">Search existing tasks</string>
+    <string name="project_milestone_task_current">Selecting moves this task from %1$s</string>
+    <string name="project_milestone_no_tasks">No matching tasks.</string>
+    <string name="project_milestone_ai_source">Milestone goal or assignment text</string>
+    <string name="project_workload_member">Workload for %1$s</string>
 </resources>
