@@ -64,13 +64,31 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     const p1 = (action: string, payload: unknown, expected?: string, user = owner) => invoke(user, "projectP1Command",
       { projectId: pid, action, payload, requestId: randomUUID() }, expected);
     const plan = await p1("commitPlan", { confirmed: true, milestones: [{ title: "Prototype" }], tasks: [
-      { title: "Build a screen", estimatedHours: 2, priority: "MEDIUM", milestoneIndex: 0, assigneeSlotId: "slot-2" }
+      { title: "Build a screen", estimatedHours: 2, priority: "MEDIUM", milestoneIndex: 0, assigneeSlotId: "slot-2" },
+      { title: "Test existing screen", estimatedHours: 3, priority: "HIGH", assigneeSlotId: "slot-2" }
     ] });
-    const milestone = { id: plan.milestoneIds[0], version: 1 };
+    const [prototypeTask, existingTask] = plan.taskIds;
+    const existing = project.collection("tasks").doc(existingTask);
+    const newMilestone = { id: "additional", title: "Existing tasks", version: 0 };
+    await command(member, "saveMilestone", { ...newMilestone, taskLinks: [{ id: existingTask, version: 1, linked: true }] }, "PERMISSION_DENIED");
+    await command(owner, "saveMilestone", { ...newMilestone,
+      taskLinks: [{ id: existingTask, version: 1, linked: true }, { id: prototypeTask, version: 0, linked: true }] }, "ABORTED");
+    assert.equal((await existing.get()).get("milestoneId"), null);
+    assert.equal((await project.collection("milestones").doc(newMilestone.id).get()).exists, false);
+    await command(owner, "saveMilestone", { ...newMilestone,
+      taskLinks: [{ id: existingTask, version: 1, linked: true }, { id: prototypeTask, version: 1, linked: true }] });
+    assert.equal((await existing.get()).get("milestoneId"), newMilestone.id);
+    assert.equal((await existing.get()).get("assigneeSlotId"), "slot-2");
+    assert.equal((await existing.get()).get("estimatedHours"), 3);
+    await command(owner, "saveMilestone", { ...newMilestone, version: 1, taskLinks: [{ id: existingTask, version: 2, linked: false }] });
+    assert.equal((await existing.get()).get("milestoneId"), null);
+    await command(owner, "saveMilestone", { id: plan.milestoneIds[0], version: 1, title: "Prototype",
+      taskLinks: [{ id: prototypeTask, version: 2, linked: true }] });
+    const milestone = { id: plan.milestoneIds[0], version: 2 };
     await command(owner, "deleteMilestone", milestone, "FAILED_PRECONDITION");
     await command(owner, "deleteMilestone", { ...milestone, confirmed: true, taskIds: [] }, "ABORTED");
     const link = await p1("saveResource", { title: "Reference", url: "https://example.com/spec", taskId: plan.taskIds[0], version: 0 });
-    await command(owner, "deleteMilestone", { ...milestone, confirmed: true, taskIds: plan.taskIds });
+    await command(owner, "deleteMilestone", { ...milestone, confirmed: true, taskIds: [prototypeTask] });
     assert.equal((await project.collection("tasks").doc(plan.taskIds[0]).get()).exists, false);
     assert.equal((await project.collection("milestones").doc(milestone.id).get()).exists, false);
     assert.equal((await project.collection("resources").doc(link.id).get()).get("taskId"), null);

@@ -362,7 +362,34 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
             throw new HttpsError("aborted", "Linked tasks changed. Review the milestone before confirming again.");
           }
           tx.delete(ref);
-        } else tx.set(ref, { title: text(payload.title, "Milestone title"), dueAt: stamp(payload.dueAt), createdAt: old.get("createdAt") ?? now, updatedAt: now, version: (old.get("version") ?? 0) + 1 });
+        } else {
+          const selection = payload.taskLinks;
+          if (selection != null) {
+            check(Array.isArray(selection) && selection.length <= 200, "Choose up to 200 task link changes");
+            const changes: { id: string; linked: boolean; version: unknown }[] = selection.map((entry: any) => {
+              check(entry && typeof entry.linked === "boolean", "Choose whether to link each task");
+              return { id: id(entry.id, "taskId"), linked: entry.linked as boolean, version: entry.version };
+            });
+            check(new Set(changes.map(change => change.id)).size === changes.length, "Duplicate task link");
+            const tasks = changes.length === 0 ? [] : await tx.getAll(...changes.map(change => projectRef.collection("tasks").doc(change.id)));
+            tasks.forEach((task, index) => {
+              const change = changes[index];
+              if (!task.exists) missing();
+              revision(change, task.data()!);
+              if (!change.linked && task.get("milestoneId") !== milestoneId) {
+                throw new HttpsError("aborted", "Task is no longer linked to this milestone");
+              }
+              const next = { milestoneId: change.linked ? milestoneId : null, updatedAt: now, version: task.get("version") + 1 };
+              tx.update(task.ref, next);
+              tx.create(projectRef.collection("activityLogs").doc(`${task.id}_${requestId}`), {
+                taskId: task.id, actorUid: uid, actorRole: me.role, taskTitle: task.get("title"), action: "saveTask",
+                previous: task.data(), next: { ...next, status: task.get("status") }, createdAt: now
+              });
+            });
+          }
+          tx.set(ref, { title: text(payload.title, "Milestone title"), dueAt: stamp(payload.dueAt),
+            createdAt: old.get("createdAt") ?? now, updatedAt: now, version: (old.get("version") ?? 0) + 1 });
+        }
         result = { projectId, id: milestoneId };
         break;
       }
