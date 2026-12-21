@@ -75,6 +75,7 @@ android {
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", "\"$firebaseFunctionsRegion\"")
         buildConfigField("boolean", "USE_SUPABASE_PROJECT_BACKEND", (projectBackend == "supabase").toString())
         buildConfigField("String", "SUPABASE_URL", "\"${if (projectBackend == "supabase") supabaseUrl else ""}\"")
+        buildConfigField("boolean", "ENABLE_LIVEKIT_MEETINGS", (projectBackend == "supabase" && providers.gradleProperty("enableLiveKitMeetings").orNull == "true").toString())
         buildConfigField("boolean", "ENABLE_GITHUB_AUTH", (providers.gradleProperty("enableGithubAuth").orNull == "true").toString())
         buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
         buildConfigField("String", "CLOUD_MOCK_PASSWORD", "\"\"")
@@ -115,6 +116,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 }
 
 dependencies {
+    implementation("io.livekit:livekit-android-compose-components:2.4.2")
     implementation("androidx.work:work-runtime:2.11.2")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

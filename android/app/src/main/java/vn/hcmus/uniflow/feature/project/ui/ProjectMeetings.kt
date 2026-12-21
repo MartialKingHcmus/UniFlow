@@ -14,6 +14,7 @@ import vn.hcmus.uniflow.core.settings.LocalUserSettings
 import vn.hcmus.uniflow.feature.project.notifications.MeetingReminders
 import androidx.compose.ui.res.stringResource as s
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.settings.userDateFormatter
 import vn.hcmus.uniflow.feature.project.domain.*
@@ -203,6 +204,12 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
     var editVersion by rememberSaveable(meeting.id) { mutableIntStateOf(0) }
     var linkVersion by rememberSaveable(meeting.id) { mutableIntStateOf(meeting.version()) }
     var openFailed by remember { mutableStateOf(false) }
+    var liveMeeting by remember(w.project.id, meeting.id) { mutableStateOf(false) }
+    if (liveMeeting) ProjectLiveMeeting(
+        title = meeting.text("title"),
+        load = { vm.meetingAccess(w.project.id, meeting.id) },
+        close = { liveMeeting = false }
+    )
     P1Section(meeting.text("title")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(UniFlowIcons.Clock, null, Modifier.size(17.dp))
@@ -226,6 +233,11 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
         if (meeting.text("purpose").isNotBlank()) {
             Text(s(R.string.p1_meeting_purpose), style = MaterialTheme.typography.labelLarge)
             Text(meeting.text("purpose"), style = MaterialTheme.typography.bodyMedium)
+        }
+        if (BuildConfig.ENABLE_LIVEKIT_MEETINGS && now >= start - 10 * 60_000L && now < end) {
+            FilledTonalButton(onClick = { liveMeeting = true }, enabled = enabled) {
+                Text(s(R.string.live_meeting_join))
+            }
         }
         if (validUrl(meeting.text("meetUrl"), true)) OutlinedButton(onClick = { openFailed = runCatching { uri.openUri(meeting.text("meetUrl")) }.isFailure }) { Text(s(R.string.p1_open_meet)) }
         if (openFailed) Text(s(R.string.p1_open_failed), color = MaterialTheme.colorScheme.error)

@@ -85,6 +85,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     fun clearError() { mutable.update { it.copy(error = null) } }
     fun clearNotice() { mutable.update { it.copy(notice = null) } }
     fun comments(taskId: String) = repository.observeComments(state.value.selected.orEmpty(), taskId)
+    internal suspend fun meetingAccess(projectId: String, meetingId: String) = repository.meetingAccess(projectId, meetingId)
     suspend fun githubCommand(action: String, projectId: String, payload: Map<String, Any?>) =
         repository.githubCommand(action, projectId, payload)
     suspend fun discordCommand(action: String, projectId: String, payload: Map<String, Any?>) =

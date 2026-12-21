@@ -768,4 +768,17 @@
     <string name="project_discord_apply_brand">Cập nhật tên và ảnh webhook</string>
     <string name="project_discord_brand_applied">Đã cập nhật tên và ảnh webhook.</string>
     <string name="project_invite_share">Mời bạn tham gia dự án %1$s trên UniFlow.\n%2$s\nMã mời: %3$s</string>
+    <string name="live_meeting_join">Tham gia cuộc họp trong app</string>
+    <string name="live_meeting_leave">Rời phòng</string>
+    <string name="live_meeting_members_only">Chỉ thành viên dự án mới được tham gia.</string>
+    <string name="live_meeting_join_window">Phòng mở từ 10 phút trước giờ họp.</string>
+    <string name="live_meeting_unavailable">Không thể kết nối phòng họp. Thử lại sau.</string>
+    <string name="live_meeting_participants">%1$d người trong phòng</string>
+    <string name="live_meeting_connecting">Đang kết nối…</string>
+    <string name="live_meeting_disconnected">Đã ngắt kết nối. Rời phòng rồi tham gia lại.</string>
+    <string name="live_meeting_mute">Tắt mic</string>
+    <string name="live_meeting_unmute">Bật mic</string>
+    <string name="live_meeting_camera_off">Tắt camera</string>
+    <string name="live_meeting_camera_on">Bật camera</string>
+    <string name="live_meeting_media_failed">Không bật được mic hoặc camera. Kiểm tra quyền của ứng dụng.</string>
 </resources>

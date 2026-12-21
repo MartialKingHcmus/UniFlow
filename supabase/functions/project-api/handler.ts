@@ -6,6 +6,7 @@ import { runP1Command, runProjectDraft } from "./_shared/project/p1.ts";
 import { fileCommand, uploadFile, downloadFile } from "./files.ts";
 import { boundedBody, PrivateStorage } from "./storage.ts";
 import { decodeCallableData } from "./callable.ts";
+import { issueMeetingToken } from "./livekit.ts";
 import { runProjectGithubCommand } from "./github.ts";
 import { dispatchDueDiscordEvents, runProjectDiscordCommand, runProjectDiscordDispatch, verifyDiscordDispatchToken } from "./discord.ts";
 
@@ -20,7 +21,7 @@ export function createHandler(store: PrivateStorage, providerFetch: typeof fetch
       const downloads = name === "projectFileDownload", upload = name === "projectFileUpload";
       const allowed = ["projectCommand", "projectP1Command", "createInvite", "respondInvite", "publishMeetingMinutes",
         "analyzeAssignment", "draftMeetingMinutes", "draftNewProject", "projectFileCommand", "projectFileUpload", "projectFileDownload",
-        "projectGithubCommand", "projectDiscordCommand", "projectDiscordDispatch"];
+        "projectGithubCommand", "projectDiscordCommand", "projectDiscordDispatch", "projectMeetingToken"];
       if (!name || !allowed.includes(name)) throw new HttpsError("not-found", "Endpoint unavailable");
       if (request.method !== (downloads ? "GET" : "POST")) return new Response(null, { status: 405, headers: { Allow: downloads ? "GET" : "POST" } });
       const header = request.headers.get("authorization") ?? "";
@@ -53,6 +54,7 @@ export function createHandler(store: PrivateStorage, providerFetch: typeof fetch
         case "projectCommand": result = await runProjectCommand(input); break;
         case "createInvite": case "respondInvite": result = await runProjectCommand({ ...input, data: { ...input.data, action: name } }); break;
         case "projectP1Command": result = await runP1Command(input); break;
+        case "projectMeetingToken": result = await issueMeetingToken(token.uid, data); break;
         case "projectGithubCommand": result = await runProjectGithubCommand(input, providerFetch); break;
         case "projectDiscordCommand": result = await runProjectDiscordCommand(input, providerFetch); break;
         case "publishMeetingMinutes": result = await runP1Command({ ...input, data: { ...input.data, action: "publishMinutes" } }); break;
