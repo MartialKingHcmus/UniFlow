@@ -59,14 +59,17 @@ import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
 @Composable
 fun RootNavGraph(
     modifier: Modifier = Modifier, openSettings: () -> Unit = {},
-    widgetTask: WidgetTaskTarget? = null, widgetTaskHandled: (WidgetTaskTarget) -> Unit = {}
+    widgetTask: WidgetTaskTarget? = null, widgetTaskHandled: (WidgetTaskTarget) -> Unit = {},
+    projectInvite: String? = null, projectInviteHandled: (String) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val targetState = rememberUpdatedState(widgetTask)
     val handledState = rememberUpdatedState(widgetTaskHandled)
-    LaunchedEffect(widgetTask, currentRoute) {
-        if (widgetTask != null && currentRoute != null && currentRoute != PROJECT_ROUTE) {
+    val inviteState = rememberUpdatedState(projectInvite)
+    val inviteHandledState = rememberUpdatedState(projectInviteHandled)
+    LaunchedEffect(widgetTask, projectInvite, currentRoute) {
+        if ((widgetTask != null || projectInvite != null) && currentRoute != null && currentRoute != PROJECT_ROUTE) {
             navController.navigate(PROJECT_ROUTE) {
                 popUpTo(PROJECT_ROUTE) { saveState = true }
                 launchSingleTop = true
@@ -121,7 +124,7 @@ fun RootNavGraph(
                     ) {
                         academicNavGraph(navController)
                         learningNavGraph(navController)
-                        projectNavGraph(navController, openSettings, targetState) { handledState.value(it) }
+                        projectNavGraph(navController, openSettings, targetState, { handledState.value(it) }, inviteState, { inviteHandledState.value(it) })
                         performanceNavGraph(navController)
                         careerNavGraph(navController)
                     }

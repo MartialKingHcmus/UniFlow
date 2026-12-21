@@ -130,7 +130,7 @@
     <string name="project_filter_mine">Việc của tôi</string>
     <string name="project_empty_tasks_hint">Chưa có công việc. Trưởng nhóm có thể thêm và phân công công việc.</string>
     <string name="project_empty_mine">Bạn chưa được giao công việc nào. Chọn Tất cả để xem tiến độ nhóm.</string>
-    <string name="project_create_invite">Tạo mã mời (24 giờ)</string>
+    <string name="project_create_invite">Chia sẻ lời mời (24 giờ)</string>
     <string name="project_member_count">%1$d/30 thành viên</string>
     <string name="project_leader">Trưởng nhóm</string>
     <string name="project_change_role">Đổi vai trò của %1$s?</string>
@@ -756,4 +756,16 @@
     <string name="auth_github_existing_account">Dùng cách đăng nhập ban đầu để liên kết GitHub với tài khoản hiện tại.</string>
     <string name="auth_github_wrong_account">Đăng nhập vào tài khoản đã dùng email GitHub của bạn để liên kết GitHub.</string>
     <string name="auth_github_finish_link">Hoàn tất liên kết GitHub với tài khoản UniFlow này.</string>
+    <string name="settings_linked_providers">Phương thức đăng nhập đã liên kết</string>
+    <string name="settings_email_password_provider">Email và mật khẩu</string>
+    <string name="settings_no_linked_providers">Chưa có phương thức nào</string>
+    <string name="project_github_commits">Commit tuần này</string>
+    <string name="project_github_commits_hint">Đếm commit trên nhánh mặc định theo tài khoản GitHub đã liên kết. Dấu — là chưa liên kết.</string>
+    <string name="project_github_commits_partial">Chỉ tính 200 commit gần nhất trong tuần này.</string>
+    <string name="project_github_member_unlinked">—</string>
+    <string name="project_github_show_activity">Xem issue và pull request</string>
+    <string name="project_github_hide_activity">Thu gọn hoạt động</string>
+    <string name="project_discord_apply_brand">Cập nhật tên và ảnh webhook</string>
+    <string name="project_discord_brand_applied">Đã cập nhật tên và ảnh webhook.</string>
+    <string name="project_invite_share">Mời bạn tham gia dự án %1$s trên UniFlow.\n%2$s\nMã mời: %3$s</string>
 </resources>

@@ -64,6 +64,13 @@ internal fun InsightsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspa
             }
         }
     }
+    if (vn.hcmus.uniflow.BuildConfig.USE_SUPABASE_PROJECT_BACKEND) {
+        P1Section(s(R.string.project_github_commits)) {
+            WeeklyGithubCommits(w, now) { start, end ->
+                vm.githubCommand("readWeeklyCommits", w.project.id, mapOf("start" to start, "end" to end))
+            }
+        }
+    }
     CapacityPanel(vm, state, w)
     P1Section(s(R.string.p1_risks)) {
         Text(s(R.string.p1_risk_hint), style = MaterialTheme.typography.bodySmall)

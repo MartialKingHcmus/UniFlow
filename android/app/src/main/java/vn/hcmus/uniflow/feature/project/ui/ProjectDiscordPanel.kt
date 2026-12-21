@@ -136,8 +136,13 @@ internal fun ProjectDiscordPanel(
 
         if (state.loading) CircularProgressIndicator()
         if (state.connected) {
-            Text(stringResource(R.string.project_discord_connected, state.maskedWebhook.orEmpty()),
-                style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.project_discord_connected, state.maskedWebhook.orEmpty()),
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                if (manager) TextButton(onClick = { confirmDisconnect = true }, enabled = !state.busy) {
+                    Text(stringResource(R.string.project_discord_disconnect))
+                }
+            }
             if (state.invalid) Text(stringResource(R.string.project_discord_invalid), color = MaterialTheme.colorScheme.error)
         } else if (!state.loading && state.error == null) {
             Text(stringResource(if (state.invalid) R.string.project_discord_invalid else R.string.project_discord_not_connected),
@@ -145,7 +150,7 @@ internal fun ProjectDiscordPanel(
         }
 
         if (manager) {
-            OutlinedTextField(
+            if (!state.connected) OutlinedTextField(
                 value = webhookUrl,
                 onValueChange = { webhookUrl = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -157,7 +162,7 @@ internal fun ProjectDiscordPanel(
                 enabled = !state.busy,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = {
+                if (!state.connected) Button(onClick = {
                     scope.launch {
                         state = state.copy(busy = true, error = null, notice = null)
                         try {
@@ -185,10 +190,21 @@ internal fun ProjectDiscordPanel(
                             }
                         }
                     }, enabled = !state.busy) { Text(stringResource(R.string.project_discord_test)) }
-                    TextButton(onClick = { confirmDisconnect = true }, enabled = !state.busy) {
-                        Text(stringResource(R.string.project_discord_disconnect))
+                }
+            }
+            if (state.connected) TextButton(onClick = {
+                scope.launch {
+                    state = state.copy(busy = true, error = null, notice = null)
+                    try {
+                        runCommand("brandWebhook", emptyMap())
+                        state = state.copy(busy = false, notice = R.string.project_discord_brand_applied)
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        state = state.copy(busy = false, error = discordError(error))
                     }
                 }
+            }, enabled = !state.busy, contentPadding = ProjectButtonPadding) {
+                Text(stringResource(R.string.project_discord_apply_brand))
             }
         }
 

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -31,7 +33,8 @@ internal fun ProjectOverview(
     now: Long,
     dateText: (Long?) -> String,
     openSection: (String) -> Unit,
-    openTask: (ProjectTask) -> Unit
+    openTask: (ProjectTask) -> Unit,
+    commitLoader: (suspend (Long, Long) -> Map<String, Any?>)? = null
 ) {
     val next = state.p1.meetings.filter { it.number("startAt") > now }.minByOrNull { it.number("startAt") }
     val startsAt = next?.number("startAt")?.toLong()
@@ -100,40 +103,97 @@ internal fun ProjectOverview(
         }
     }
     GlassCard(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.project_weekly_hours), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.project_weekly_hours_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val hoursByMember = weeklyTasks.groupingBy { it.assigneeUid }.fold(0.0) { total, task -> total + task.estimatedHours }
-        val maxHours = workspace.members.maxOfOrNull { hoursByMember[it.uid] ?: 0.0 } ?: 0.0
-        val scale = (kotlin.math.ceil(maxHours / 4.0) * 4).coerceAtLeast(4.0)
-        val locale = LocalConfiguration.current.locales[0]
-        val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.height(118.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                for (level in 4 downTo 0) Text(format.format(scale * level / 4), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+        var commits by rememberSaveable(workspace.project.id) { mutableStateOf(false) }
+        if (commitLoader != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ProjectFilter(stringResource(R.string.project_weekly_hours), !commits, { commits = false })
+            ProjectFilter(stringResource(R.string.project_github_commits), commits, { commits = true })
+        }
+        if (commits && commitLoader != null) {
+            WeeklyGithubCommits(workspace, now, commitLoader)
+        } else {
+            if (commitLoader == null) Text(stringResource(R.string.project_weekly_hours), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.project_weekly_hours_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val hours = weeklyTasks.groupingBy { it.assigneeUid }.fold(0.0) { total, task -> total + task.estimatedHours }
+            TeamActivityBars(workspace.members, workspace.members.associate { it.uid to (hours[it.uid] ?: 0.0) }, commits = false)
+        }
+    }
+}
+
+@Composable
+internal fun WeeklyGithubCommits(
+    workspace: Workspace,
+    now: Long,
+    load: suspend (Long, Long) -> Map<String, Any?>
+) {
+    val (start, end) = projectWeekBounds(now)
+    var result by remember(workspace.project.id, start) { mutableStateOf<Map<String, Any?>?>(null) }
+    var failed by remember(workspace.project.id, start) { mutableStateOf(false) }
+    var attempt by remember(workspace.project.id, start) { mutableIntStateOf(0) }
+    LaunchedEffect(workspace.project.id, start, end, attempt, workspace.members.map(Member::uid)) {
+        failed = false
+        result = null
+        try {
+            result = load(start, end)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    val response = result
+    when {
+        failed -> {
+            Text(stringResource(R.string.project_github_error_generic), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.common_retry)) }
+        }
+        response == null -> CircularProgressIndicator(Modifier.size(20.dp))
+        response["repository"] == null -> Text(stringResource(R.string.project_github_not_linked), style = MaterialTheme.typography.bodySmall)
+        else -> {
+            Text(stringResource(R.string.project_github_commits_hint), style = MaterialTheme.typography.bodySmall)
+            if (response["partial"] == true) Text(stringResource(R.string.project_github_commits_partial),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            val counts = response["counts"] as? Map<*, *>
+            TeamActivityBars(workspace.members, workspace.members.mapNotNull { member ->
+                (counts?.get(member.uid) as? Number)?.toDouble()?.let { member.uid to it }
+            }.toMap(), commits = true)
+            TextButton(onClick = { attempt++ }, contentPadding = ProjectButtonPadding) { Text(stringResource(R.string.project_reload)) }
+        }
+    }
+}
+
+@Composable
+private fun TeamActivityBars(members: List<Member>, values: Map<String, Double>, commits: Boolean) {
+    val maxHours = members.maxOfOrNull { values[it.uid] ?: 0.0 } ?: 0.0
+    val scale = (kotlin.math.ceil(maxHours / 4.0) * 4).coerceAtLeast(4.0)
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.height(118.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            for (level in 4 downTo 0) Text(format.format(scale * level / 4), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val columnWidth = (maxWidth / members.size.coerceAtLeast(1)).coerceIn(64.dp, 110.dp)
+            Column(Modifier.fillMaxWidth().height(118.dp).padding(vertical = 7.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                repeat(5) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
             }
-            BoxWithConstraints(Modifier.weight(1f)) {
-                val columnWidth = (maxWidth / workspace.members.size.coerceAtLeast(1)).coerceIn(64.dp, 110.dp)
-                Column(Modifier.fillMaxWidth().height(118.dp).padding(vertical = 7.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    repeat(5) { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 7.dp)) {
-                    workspace.members.forEachIndexed { index, member ->
-                        val hours = hoursByMember[member.uid] ?: 0.0
-                        val colors = MaterialTheme.colorScheme
-                        val bar = listOf(colors.primary, colors.secondary, colors.tertiary)[index % 3]
-                        Column(Modifier.width(columnWidth), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.height(104.dp), contentAlignment = Alignment.BottomCenter) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(stringResource(R.string.project_hours_value, format.format(hours)), style = MaterialTheme.typography.labelSmall)
-                                    if (hours > 0) Box(Modifier.width(23.dp).height((82 * (hours / scale)).toFloat().coerceAtLeast(2f).dp)
-                                        .background(bar, RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)))
-                                }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 7.dp)) {
+                members.forEachIndexed { index, member ->
+                    val amount = values[member.uid]
+                    val colors = MaterialTheme.colorScheme
+                    val bar = listOf(colors.primary, colors.secondary, colors.tertiary)[index % 3]
+                    Column(Modifier.width(columnWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(104.dp), contentAlignment = Alignment.BottomCenter) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(amount?.let { if (commits) format.format(it) else stringResource(R.string.project_hours_value, format.format(it)) }
+                                    ?: stringResource(R.string.project_github_member_unlinked), style = MaterialTheme.typography.labelSmall)
+                                if (amount != null && amount > 0) Box(Modifier.width(23.dp).height((82 * (amount / scale)).toFloat().coerceAtLeast(2f).dp)
+                                    .background(bar, RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)))
                             }
-                            Text(member.email.substringBefore('@').ifBlank { member.uid }, Modifier.padding(horizontal = 2.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                        Text(member.email.substringBefore('@').ifBlank { member.uid }, Modifier.padding(horizontal = 2.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

@@ -1,0 +1,10 @@
+{
+  "hosting": {
+    "site": "uniflow-test-c5cb2-invites",
+    "public": "invite-hosting",
+    "rewrites": [{ "source": "/project-invite", "destination": "/project-invite.html" }],
+    "headers": [
+      { "source": "/project-invite**", "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }] }
+    ]
+  }
+}

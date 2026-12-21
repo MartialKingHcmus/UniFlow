@@ -130,7 +130,7 @@
     <string name="project_filter_mine">Assigned to me</string>
     <string name="project_empty_tasks_hint">No tasks yet. A project manager can add and assign tasks.</string>
     <string name="project_empty_mine">You have no assigned tasks. Choose All to see the team’s work.</string>
-    <string name="project_create_invite">Create invite (24 hours)</string>
+    <string name="project_create_invite">Share invite (24 hours)</string>
     <string name="project_member_count">%1$d/30 members</string>
     <string name="project_leader">Leader</string>
     <string name="project_change_role">Change the role of %1$s?</string>
@@ -761,4 +761,16 @@
     <string name="auth_github_existing_account">Continue with your original sign-in method to link GitHub to your existing account.</string>
     <string name="auth_github_wrong_account">Sign in with the existing account that uses your GitHub email to link GitHub.</string>
     <string name="auth_github_finish_link">Finish linking GitHub to this UniFlow account.</string>
+    <string name="settings_linked_providers">Linked sign-in methods</string>
+    <string name="settings_email_password_provider">Email and password</string>
+    <string name="settings_no_linked_providers">No linked methods</string>
+    <string name="project_github_commits">Commits this week</string>
+    <string name="project_github_commits_hint">Counts commits on the default branch by linked GitHub account. A dash means the account is unlinked.</string>
+    <string name="project_github_commits_partial">Counts cover the latest 200 commits this week.</string>
+    <string name="project_github_member_unlinked">—</string>
+    <string name="project_github_show_activity">Show issues and pull requests</string>
+    <string name="project_github_hide_activity">Hide activity</string>
+    <string name="project_discord_apply_brand">Update webhook name and icon</string>
+    <string name="project_discord_brand_applied">Webhook name and icon updated.</string>
+    <string name="project_invite_share">You’re invited to join %1$s on UniFlow.\n%2$s\nInvite code: %3$s</string>
 </resources>

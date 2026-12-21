@@ -65,17 +65,29 @@ import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.feature.project.widget.WidgetTaskTarget
 
 class MainActivity : AppCompatActivity() {
+    private var projectInvite by mutableStateOf<String?>(null)
+
+    private fun readProjectInvite(intent: Intent): String? {
+        val uri = intent.data ?: return null
+        if (intent.action != Intent.ACTION_VIEW) return null
+        val web = uri.scheme == "https" && uri.host == "uniflow-test-c5cb2-invites.web.app" && uri.path == "/project-invite"
+        val app = uri.scheme == "uniflow" && uri.host == "project-invite"
+        return if (web || app) uri.fragment?.takeIf { it.matches(Regex("[A-Fa-f0-9]{16}")) }?.uppercase() else null
+    }
+
     private var widgetTask by mutableStateOf<WidgetTaskTarget?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        readProjectInvite(intent)?.let { projectInvite = it }
         widgetTask = WidgetTaskTarget.fromIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBundle("pending-widget-task", widgetTask?.extras())
+        outState.putString("pending-project-invite", projectInvite)
     }
 
     override fun onPostResume() {
@@ -98,6 +110,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        projectInvite = if (savedInstanceState == null) readProjectInvite(intent) else savedInstanceState.getString("pending-project-invite")
         widgetTask = if (savedInstanceState == null) WidgetTaskTarget.fromIntent(intent)
             else WidgetTaskTarget.fromExtras(savedInstanceState.getBundle("pending-widget-task"))
         enableEdgeToEdge()
@@ -249,9 +262,10 @@ class MainActivity : AppCompatActivity() {
                                         }) else null)
                                     is SessionState.SignedIn -> key(currentState.uid) {
                                         val target = widgetTask?.takeIf { it.uid == currentState.uid }
-                                        LaunchedEffect(target) { if (target != null) settingsOpen = false }
+                                        LaunchedEffect(target, projectInvite) { if (target != null || projectInvite != null) settingsOpen = false }
                                         RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true },
-                                            widgetTask = target, widgetTaskHandled = { if (widgetTask == it) widgetTask = null })
+                                            widgetTask = target, widgetTaskHandled = { if (widgetTask == it) widgetTask = null },
+                                            projectInvite = projectInvite, projectInviteHandled = { if (projectInvite == it) projectInvite = null })
                                     }
                                 }
                             }
@@ -294,6 +308,8 @@ class MainActivity : AppCompatActivity() {
                         displayName = FirebaseServices.auth.currentUser?.displayName,
                         avatarUrl = avatarUrl,
                         signedIn = current != null,
+                        linkedProviders = FirebaseServices.auth.currentUser?.providerData.orEmpty()
+                            .map { it.providerId }.filterNot { it == "firebase" }.toSet(),
                         passwordProvider = FirebaseServices.auth.currentUser?.providerData
                             ?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true,
                         busy = saving,

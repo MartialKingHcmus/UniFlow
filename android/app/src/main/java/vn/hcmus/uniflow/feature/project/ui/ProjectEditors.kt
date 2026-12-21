@@ -321,10 +321,11 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
 @Composable
 internal fun JoinEditor(
     state: ProjectState, dismiss: () -> Unit,
+    initialCode: String = "",
     preview: (String, (Map<String, Any?>) -> Unit) -> Unit, save: (String, String?) -> Unit
 ) {
     val strings = LocalResources.current
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable(initialCode) { mutableStateOf(initialCode) }
     var checkedCode by rememberSaveable { mutableStateOf<String?>(null) }
     var requiresSlot by rememberSaveable { mutableStateOf(false) }
     var slots by rememberSaveable { mutableStateOf(arrayListOf<MemberSlot>()) }

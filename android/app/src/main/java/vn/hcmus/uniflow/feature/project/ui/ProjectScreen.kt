@@ -1,9 +1,6 @@
 package vn.hcmus.uniflow.feature.project.ui
 
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
-import android.os.PersistableBundle
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalResources
 import vn.hcmus.uniflow.feature.project.widget.WidgetTaskTarget
@@ -56,20 +53,30 @@ internal fun projectCourseLabel(project: Project, state: ProjectState): String? 
 
 @Composable
 fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {},
-    widgetTask: WidgetTaskTarget? = null, widgetTaskHandled: (WidgetTaskTarget) -> Unit = {}) {
-    ProjectContent(vm, openSettings, widgetTask, widgetTaskHandled)
+    widgetTask: WidgetTaskTarget? = null, widgetTaskHandled: (WidgetTaskTarget) -> Unit = {},
+    projectInvite: String? = null, projectInviteHandled: (String) -> Unit = {}) {
+    ProjectContent(vm, openSettings, widgetTask, widgetTaskHandled, projectInvite, projectInviteHandled)
 }
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
-    widgetTask: WidgetTaskTarget?, widgetTaskHandled: (WidgetTaskTarget) -> Unit) {
+    widgetTask: WidgetTaskTarget?, widgetTaskHandled: (WidgetTaskTarget) -> Unit,
+    projectInvite: String?, projectInviteHandled: (String) -> Unit) {
     val strings = LocalResources.current
     val layout = LocalUserSettings.current
     val dates = userDateFormatter()
     val dateText: (Long?) -> String = dates::dateTime
     val state by vm.state.collectAsState()
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
+    var inviteCode by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(projectInvite) {
+        if (projectInvite != null) {
+            inviteCode = projectInvite
+            editor = "join"
+            projectInviteHandled(projectInvite)
+        }
+    }
     var task by rememberSaveable { mutableStateOf<ProjectTask?>(null) }
     var milestone by rememberSaveable { mutableStateOf<Milestone?>(null) }
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
@@ -268,7 +275,10 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                         ProjectOverview(
                             workspace, state, files, now, dateText,
                             openSection = { tab = it },
-                            openTask = { task = it; editor = "detail" }
+                            openTask = { task = it; editor = "detail" },
+                            commitLoader = if (vn.hcmus.uniflow.BuildConfig.USE_SUPABASE_PROJECT_BACKEND) ({ start, end ->
+                                vm.githubCommand("readWeeklyCommits", pid, mapOf("start" to start, "end" to end))
+                            }) else null
                         )
                         GlassCard(Modifier.fillMaxWidth().clickable { tab = "members" }) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -317,17 +327,15 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             workspace, role, state.busy,
                             createInvite = {
                                 vm.submit("createInvite", pid, mapOf("hours" to 24)) { response ->
-                                    val code = (response["code"] as? String)?.takeIf { it.isNotBlank() }
-                                    val copied = code != null && runCatching {
-                                        val clip = ClipData.newPlainText(strings.getString(R.string.project_create_invite), code)
-                                        clip.description.extras = PersistableBundle().apply {
-                                            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-                                        }
-                                        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                                    }.isSuccess
-                                    Toast.makeText(context,
-                                        if (copied) R.string.project_invite_copied else R.string.project_invite_copy_failed,
-                                        Toast.LENGTH_SHORT).show()
+                                    val code = response["code"] as? String ?: return@submit
+                                    val link = if (vn.hcmus.uniflow.BuildConfig.SUPABASE_URL == "https://qgliufjgjwnldktxftst.supabase.co") {
+                                        "https://uniflow-test-c5cb2-invites.web.app/project-invite#$code"
+                                    } else "uniflow://project-invite#$code"
+                                    val share = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, strings.getString(R.string.project_invite_share, workspace.project.title, link, code))
+                                    }
+                                    context.startActivity(Intent.createChooser(share, strings.getString(R.string.project_create_invite)))
                                 }
                             },
                             changeRole = { member ->
@@ -491,9 +499,9 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     }
     if (editor == "newProject") ProjectEditor(state, null,
         vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit("createProject", id, payload) { editor = null } }
-    if (editor == "join") JoinEditor(state, { editor = null },
+    if (editor == "join") JoinEditor(state, { editor = null; inviteCode = "" }, initialCode = inviteCode,
         preview = { code, result -> vm.submit("previewInvite", "", mapOf("code" to code), result) },
-        save = { code, slotId -> vm.submit("requestJoin", "", mapOf("code" to code, "slotId" to slotId)) { editor = null } })
+        save = { code, slotId -> vm.submit("requestJoin", "", mapOf("code" to code, "slotId" to slotId)) { editor = null; inviteCode = "" } })
     if (editor == "task" && task != null && workspace != null) TaskEditor(state, task!!, workspace, manager, vm.uid, { editor = null }) {
         vm.submit("saveTask", pid, it) { editor = null }
     }

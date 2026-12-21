@@ -81,7 +81,8 @@ fun SettingsScreen(
     projectWidgetOnlyMine: (Boolean) -> Unit = {},
     meetingReminder: (Int?) -> Unit = {},
     projectJoinRequests: (Boolean) -> Unit = {},
-    ownedTaskChanges: (Boolean) -> Unit = {}
+    ownedTaskChanges: (Boolean) -> Unit = {},
+    linkedProviders: Set<String> = emptySet()
 ) {
     var page by rememberSaveable { mutableStateOf("profile") }
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
@@ -220,6 +221,7 @@ fun SettingsScreen(
                                     newPassword = newPassword,
                                     onNewPasswordChange = { newPassword = it },
                                     passwordProvider = passwordProvider,
+                                    linkedProviders = linkedProviders,
                                     busy = busy,
                                     error = error,
                                     update = {
@@ -566,12 +568,23 @@ private fun AccountSettingsPage(
     newPassword: String,
     onNewPasswordChange: (String) -> Unit,
     passwordProvider: Boolean,
+    linkedProviders: Set<String>,
     busy: Boolean,
     error: Boolean,
     update: () -> Unit
 ) {
     PreferenceGroup(stringResource(R.string.settings_account_details)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.settings_linked_providers), style = MaterialTheme.typography.labelLarge)
+            val emailProviderLabel = stringResource(R.string.settings_email_password_provider)
+            Text(linkedProviders.sorted().joinToString { provider ->
+                when (provider) {
+                    "google.com" -> "Google"
+                    "github.com" -> "GitHub"
+                    "password" -> emailProviderLabel
+                    else -> provider
+                }
+            }.ifBlank { stringResource(R.string.settings_no_linked_providers) }, style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(
                 name, onNameChange, Modifier.fillMaxWidth().testTag("account-display-name"),
                 label = { Text(stringResource(R.string.settings_display_name)) }, singleLine = true,

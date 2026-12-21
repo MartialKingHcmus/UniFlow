@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.hcmus.uniflow",
+      "sha256_cert_fingerprints": ["F6:44:AE:A9:D0:7D:9B:EF:25:23:0D:E7:73:93:E1:E7:CC:CA:17:76:FD:74:A6:E3:B0:67:BB:8B:1F:F3:6F:49"]
+    }
+  }
+]

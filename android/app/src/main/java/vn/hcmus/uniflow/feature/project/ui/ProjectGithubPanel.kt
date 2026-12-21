@@ -101,6 +101,7 @@ internal fun ProjectGithubPanel(
     var moreChoices by remember(projectId) { mutableStateOf(false) }
     var loadingChoices by remember(projectId) { mutableStateOf(false) }
     var choicesError by remember(projectId) { mutableStateOf<Int?>(null) }
+    var showActivity by rememberSaveable(projectId) { mutableStateOf(false) }
     var confirmUnlink by rememberSaveable(projectId) { mutableStateOf(false) }
     var state by remember(projectId) { mutableStateOf(GithubPanelState()) }
 
@@ -117,7 +118,7 @@ internal fun ProjectGithubPanel(
                 val link = runCommand("readLink", emptyMap())
                 val repository = githubRepository(link["repository"])
                 state = state.copy(repository = repository, issues = emptyList(), pullRequests = emptyList(), page = 1, hasMore = false)
-                if (repository != null) {
+                if (repository != null && showActivity) {
                     val activity = runCommand("readActivity", mapOf("page" to 1))
                     state = state.copy(
                         repository = githubRepository(activity["repository"]) ?: repository,
@@ -177,7 +178,7 @@ internal fun ProjectGithubPanel(
         }
     }
 
-    LaunchedEffect(projectId) { refresh() }
+    LaunchedEffect(projectId, showActivity) { refresh() }
 
     if (confirmUnlink) AlertDialog(
         onDismissRequest = { confirmUnlink = false },
@@ -225,15 +226,10 @@ internal fun ProjectGithubPanel(
             }) { Text(stringResource(R.string.auth_github_link)) }
             if (linkError) Text(stringResource(R.string.auth_github_link_error), color = MaterialTheme.colorScheme.error)
         }
-        Text(stringResource(R.string.project_github_public_only), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-
         state.repository?.let { repository ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(repository.fullName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.project_github_public), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repository.url))) } }) {
                     Text(stringResource(R.string.project_github_open))
@@ -308,7 +304,13 @@ internal fun ProjectGithubPanel(
             Text(stringResource(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = ::refresh, enabled = !state.loading) { Text(stringResource(R.string.common_retry)) }
         }
-        if (state.repository != null && state.error == null) {
+        if (state.repository != null) {
+            TextButton(onClick = { showActivity = !showActivity }, contentPadding = ProjectButtonPadding) {
+                Text(stringResource(if (showActivity) R.string.project_github_hide_activity else R.string.project_github_show_activity))
+                Icon(UniFlowIcons.ChevronDown, null, Modifier.height(16.dp))
+            }
+        }
+        if (showActivity && state.repository != null && state.error == null) {
             HorizontalDivider()
             Text(stringResource(R.string.project_github_issues), style = MaterialTheme.typography.titleSmall)
             if (state.issues.isEmpty() && !state.loading) Text(stringResource(R.string.project_github_no_issues), style = MaterialTheme.typography.bodySmall)
