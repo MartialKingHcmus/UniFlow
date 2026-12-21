@@ -751,4 +751,9 @@
     <string name="auth_github_link">Liên kết tài khoản GitHub</string>
     <string name="auth_github_linked">Đã liên kết tài khoản GitHub</string>
     <string name="auth_github_link_error">Không liên kết được GitHub. Kiểm tra tài khoản và thử lại.</string>
+    <string name="project_github_choose_repo">Chọn kho mã nguồn</string>
+    <string name="project_github_no_repos">Tài khoản này chưa có kho mã nguồn công khai.</string>
+    <string name="auth_github_existing_account">Dùng cách đăng nhập ban đầu để liên kết GitHub với tài khoản hiện tại.</string>
+    <string name="auth_github_wrong_account">Đăng nhập vào tài khoản đã dùng email GitHub của bạn để liên kết GitHub.</string>
+    <string name="auth_github_finish_link">Hoàn tất liên kết GitHub với tài khoản UniFlow này.</string>
 </resources>

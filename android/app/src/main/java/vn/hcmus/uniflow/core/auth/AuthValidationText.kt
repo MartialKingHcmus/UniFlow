@@ -14,6 +14,7 @@ internal fun AuthIssue?.localized(): String? = this?.let {
         AuthIssue.PASSWORD_SHORT -> R.string.auth_password_short
         AuthIssue.PASSWORD_WEAK -> R.string.auth_password_weak
         AuthIssue.ACCOUNT_EXISTS -> R.string.auth_account_exists
+        AuthIssue.GITHUB_ACCOUNT_EXISTS -> R.string.auth_github_existing_account
         AuthIssue.PROVIDER_DISABLED -> R.string.auth_provider_disabled
         AuthIssue.ACCOUNT_DISABLED -> R.string.auth_account_disabled
         AuthIssue.RATE_LIMITED -> R.string.auth_rate_limited

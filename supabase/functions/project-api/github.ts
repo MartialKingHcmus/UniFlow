@@ -1,4 +1,5 @@
 import { getFirestore, FieldValue, Timestamp } from "npm:firebase-admin@14.5.1/firestore";
+import { getAuth } from "npm:firebase-admin@14.5.1/auth";
 import { HttpsError } from "npm:firebase-functions@7.4.0/v2/https";
 
 const apiRoot = "https://api.github.com";
@@ -157,6 +158,33 @@ export async function runProjectGithubCommand(request: ProjectGithubRequest, fet
   const pid = projectId(request.data?.projectId);
   const payload = request.data?.payload && typeof request.data.payload === "object" && !Array.isArray(request.data.payload)
     ? request.data.payload as Record<string, unknown> : {};
+
+  if (action === "listMyRepos") {
+    await requireManager(uid, pid);
+    const user = await getAuth().getUser(uid);
+    const githubId = user.providerData.find(provider => provider.providerId === "github.com")?.uid;
+    if (!githubId || !/^[0-9]{1,20}$/.test(githubId)) {
+      throw new HttpsError("failed-precondition", "Link a GitHub account first");
+    }
+    const page = payload.page ?? 1;
+    if (typeof page !== "number" || !Number.isSafeInteger(page) || page < 1) invalid("Invalid repository page");
+    const { body: profile } = await githubJson(new URL(`${apiRoot}/user/${githubId}`), fetcher);
+    const login = profile?.login;
+    if (String(profile?.id) !== githubId || typeof login !== "string" || !/^[A-Za-z0-9-]{1,39}$/.test(login)) {
+      throw new HttpsError("unavailable", "GitHub returned an invalid account");
+    }
+    const url = new URL(`${apiRoot}/users/${login}/repos`);
+    url.search = new URLSearchParams({ type: "owner", sort: "updated", per_page: "30", page: String(page) }).toString();
+    const { body, headers } = await githubJson(url, fetcher);
+    if (!Array.isArray(body)) throw new HttpsError("unavailable", "GitHub returned an invalid repository list");
+    const repositories = body.flatMap(repo => {
+      if (repo?.private !== false || !Number.isSafeInteger(repo.id) || String(repo.owner?.id) !== githubId ||
+          typeof repo.name !== "string" || !/^[A-Za-z0-9._-]{1,100}$/.test(repo.name) || /^\.{1,2}$/.test(repo.name)) return [];
+      const fullName = `${login}/${repo.name}`;
+      return [{ repoId: repo.id, fullName, htmlUrl: `https://github.com/${fullName}` }];
+    });
+    return { repositories, hasMore: hasNextPage(headers) };
+  }
 
   if (action === "linkPublicRepo") {
     await requireManager(uid, pid);

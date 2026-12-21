@@ -56,8 +56,9 @@ export async function runNewProjectDraft(request: Pick<CallableRequest, "auth" |
   });
 
   try {
-    const response = await transport(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(45_000),
+    const signal = AbortSignal.timeout(45_000);
+    const requestPlan = (modelName: string) => transport(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
+      method: "POST", redirect: "error", signal,
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         systemInstruction: { parts: [
@@ -70,7 +71,13 @@ export async function runNewProjectDraft(request: Pick<CallableRequest, "auth" |
         generationConfig: { temperature: 0.2, maxOutputTokens: 24576, responseMimeType: "application/json", responseJsonSchema: schema }
       })
     });
-    if (!response.ok) throw new HttpsError(response.status === 429 ? "resource-exhausted" : "unavailable", "Unable to generate a project plan");
+    let response = await requestPlan(model);
+    const fallbackModel = "gemini-3.1-flash-lite";
+    if (response.status === 503 && model !== fallbackModel && !signal.aborted) {
+      await response.body?.cancel();
+      response = await requestPlan(fallbackModel);
+    }
+    if (!response.ok) throw new HttpsError(response.status === 429 ? "resource-exhausted" : "unavailable", "AI is temporarily unavailable. Try again shortly.");
     const result = await response.json() as any;
     const candidate = result.candidates?.[0];
     check(candidate?.finishReason === "STOP", "AI returned an incomplete plan");
@@ -99,7 +106,7 @@ export async function runNewProjectDraft(request: Pick<CallableRequest, "auth" |
     return { startAt, deadlineAt, teamSize, ownerRole, templateId, templateLocale: locale, slots: plan.slots, weeks: plan.weeks.map((week, index) => ({ ...week, ...dates[index],
       tasks: week.tasks.map(task => ({ ...task, hours: task.estimatedHours, checklist: task.checklist.map(item => item.title) })) })) };
   } catch (error) {
-    if (error instanceof HttpsError && error.code === "resource-exhausted") throw error;
+    if (error instanceof HttpsError && (error.code === "resource-exhausted" || error.code === "unavailable")) throw error;
     throw new HttpsError("unavailable", "The AI plan could not be validated. Revise the context or continue manually.");
   }
 }

@@ -756,4 +756,9 @@
     <string name="auth_github_link">Link GitHub account</string>
     <string name="auth_github_linked">GitHub account linked</string>
     <string name="auth_github_link_error">Could not link GitHub. Check the account and retry.</string>
+    <string name="project_github_choose_repo">Choose a repository</string>
+    <string name="project_github_no_repos">No public repositories found for this account.</string>
+    <string name="auth_github_existing_account">Continue with your original sign-in method to link GitHub to your existing account.</string>
+    <string name="auth_github_wrong_account">Sign in with the existing account that uses your GitHub email to link GitHub.</string>
+    <string name="auth_github_finish_link">Finish linking GitHub to this UniFlow account.</string>
 </resources>

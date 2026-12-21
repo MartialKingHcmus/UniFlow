@@ -91,7 +91,12 @@ fun AuthScreen(
             catch (_: GetCredentialCancellationException) { /* User dismissed the Google account chooser. */ }
             catch (_: NoCredentialException) { message = AuthIssue.GOOGLE_NO_ACCOUNT }
             catch (_: GetCredentialProviderConfigurationException) { message = AuthIssue.GOOGLE_SERVICE_MISSING }
-            catch (error: FirebaseAuthException) { message = AuthInput.firebaseMessage(error.errorCode) }
+            catch (error: FirebaseAuthException) {
+                message = if (github && error.errorCode == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL") {
+                    creating = false
+                    AuthIssue.GITHUB_ACCOUNT_EXISTS
+                } else AuthInput.firebaseMessage(error.errorCode)
+            }
             catch (_: FirebaseNetworkException) { message = AuthIssue.NETWORK }
             catch (_: FirebaseTooManyRequestsException) { message = AuthIssue.RATE_LIMITED }
             catch (_: Exception) { message = AuthIssue.FAILED }

@@ -2,6 +2,7 @@ import "../functions/project-api/bootstrap.ts";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { getFirestore, Timestamp } from "npm:firebase-admin@14.5.1/firestore";
+import { getAuth } from "npm:firebase-admin@14.5.1/auth";
 import { createHandler } from "../functions/project-api/handler.ts";
 import { boundedBody, PrivateStorage } from "../functions/project-api/storage.ts";
 
@@ -41,6 +42,16 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
       }
       githubRequests++;
       assert.equal(url.origin, "https://api.github.com");
+      if (url.pathname === "/user/12345") return Response.json({ id: 12345, login: "example" });
+      if (url.pathname === "/users/example/repos") {
+        assert.equal(url.searchParams.get("type"), "owner");
+        const page = url.searchParams.get("page");
+        return Response.json([
+          { id: page === "1" ? 91 : 95, name: page === "1" ? "repo" : "older", private: false, owner: { id: 12345 } },
+          { id: 92, name: "private", private: true, owner: { id: 12345 } },
+          { id: 93, name: "different-owner", private: false, owner: { id: 99 } }
+        ], { headers: page === "1" ? { Link: '<https://api.github.com/users/example/repos?page=2>; rel="next"' } : {} });
+      }
       if (url.pathname === "/repos/limited/repo") {
         return new Response(null, { status: 429, headers: { "retry-after": "12" } });
       }
@@ -124,6 +135,17 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
       invoke(user, "projectDiscordCommand", { projectId: pid, action, payload }, expected);
     await github(null, "readActivity", {}, "UNAUTHENTICATED");
     await github(outsider, "readActivity", {}, "PERMISSION_DENIED");
+    await github(member, "listMyRepos", {}, "PERMISSION_DENIED");
+    await github(owner, "listMyRepos", {}, "FAILED_PRECONDITION");
+    await getAuth().updateUser(owner.localId, { providerToLink: { providerId: "github.com", uid: "12345" } });
+    assert.deepEqual(await github(owner, "listMyRepos"), {
+      repositories: [{ repoId: 91, fullName: "example/repo", htmlUrl: "https://github.com/example/repo" }],
+      hasMore: true
+    });
+    assert.deepEqual(await github(owner, "listMyRepos", { page: 2 }), {
+      repositories: [{ repoId: 95, fullName: "example/older", htmlUrl: "https://github.com/example/older" }],
+      hasMore: false
+    });
     await github(member, "linkPublicRepo", { url: "https://github.com/example/repo" }, "PERMISSION_DENIED");
     await github(owner, "linkPublicRepo", { url: "https://127.0.0.1/repo" }, "INVALID_ARGUMENT");
     await github(owner, "linkPublicRepo", { url: "https://github.com.attacker.invalid/repo" }, "INVALID_ARGUMENT");
@@ -416,7 +438,15 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
   assert.equal(calls, 0);
   const question = await runNewProjectDraft({ auth, data }, "fixture", stub);
   assert.deepEqual(question.questions, ["What are the required screens?"]);
-  const complete = await runNewProjectDraft({ auth, data: { ...data, clarify: false, context: "Only a board is required" } }, "fixture", stub);
+  let attempts = 0;
+  const temporarilyBusy: typeof fetch = (url, init) => {
+    attempts++;
+    if (attempts === 1) return Promise.resolve(new Response(null, { status: 503 }));
+    assert.match(String(url), /\/gemini-3\.1-flash-lite:generateContent$/);
+    return stub(url, init);
+  };
+  const complete = await runNewProjectDraft({ auth, data: { ...data, clarify: false, context: "Only a board is required" } }, "fixture", temporarilyBusy);
+  assert.equal(attempts, 2);
   assert.equal(complete.weeks?.length, 2);
   assert.equal(complete.weeks?.at(-1)?.dueAt, data.deadlineAt);
   assert.equal(complete.weeks?.at(0)?.tasks.at(0)?.assignee, 1);

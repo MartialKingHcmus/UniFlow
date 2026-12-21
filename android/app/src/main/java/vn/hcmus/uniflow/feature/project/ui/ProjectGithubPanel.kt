@@ -10,20 +10,19 @@ import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,14 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
 
 private data class GithubRepository(val id: Long, val fullName: String, val url: String)
 private data class GithubItem(val number: Long, val title: String, val url: String, val state: String, val merged: Boolean)
@@ -96,14 +94,20 @@ internal fun ProjectGithubPanel(
     val context = LocalContext.current
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
-    var repositoryUrl by rememberSaveable(projectId) { mutableStateOf("") }
+    var selectedRepo by remember(projectId) { mutableStateOf<GithubRepository?>(null) }
+    var repositoryMenu by remember(projectId) { mutableStateOf(false) }
+    var choices by remember(projectId) { mutableStateOf(emptyList<GithubRepository>()) }
+    var choicePage by remember(projectId) { mutableStateOf(0) }
+    var moreChoices by remember(projectId) { mutableStateOf(false) }
+    var loadingChoices by remember(projectId) { mutableStateOf(false) }
+    var choicesError by remember(projectId) { mutableStateOf<Int?>(null) }
     var confirmUnlink by rememberSaveable(projectId) { mutableStateOf(false) }
     var state by remember(projectId) { mutableStateOf(GithubPanelState()) }
 
     var linking by remember { mutableStateOf(false) }
     var linkError by remember { mutableStateOf(false) }
     var linkedAccount by remember {
-        mutableStateOf(FirebaseServices.auth.currentUser?.providerData?.any { it.providerId == "github.com" } == true)
+        mutableStateOf(BuildConfig.ENABLE_GITHUB_AUTH && !FirebaseServices.usesEmulator && FirebaseServices.auth.currentUser?.providerData?.any { it.providerId == "github.com" } == true)
     }
 
     fun refresh() {
@@ -151,6 +155,28 @@ internal fun ProjectGithubPanel(
         }
     }
 
+    fun loadChoices() {
+        if (loadingChoices) return
+        val page = choicePage + 1
+        loadingChoices = true
+        choicesError = null
+        scope.launch {
+            try {
+                val response = runCommand("listMyRepos", mapOf("page" to page))
+                val repos = (response["repositories"] as? List<*>).orEmpty().mapNotNull(::githubRepository)
+                choices = (choices + repos).distinctBy { it.id }
+                moreChoices = response["hasMore"] == true
+                choicePage = page
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                choicesError = githubError(error)
+            } finally {
+                loadingChoices = false
+            }
+        }
+    }
+
     LaunchedEffect(projectId) { refresh() }
 
     if (confirmUnlink) AlertDialog(
@@ -164,7 +190,7 @@ internal fun ProjectGithubPanel(
                     state = state.copy(saving = true, error = null)
                     try {
                         runCommand("unlinkRepo", emptyMap())
-                        repositoryUrl = ""
+                        selectedRepo = null
                         state = GithubPanelState(loading = false)
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
@@ -218,25 +244,52 @@ internal fun ProjectGithubPanel(
             }
         }
 
-        if (manager) {
-            OutlinedTextField(
-                value = repositoryUrl,
-                onValueChange = { repositoryUrl = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.project_github_url)) },
-                placeholder = { Text("https://github.com/owner/repository") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                enabled = !state.saving,
-            )
+        if (manager && linkedAccount) {
+            Box {
+                OutlinedButton(
+                    onClick = {
+                        repositoryMenu = true
+                        if (choicePage == 0) loadChoices()
+                    },
+                    enabled = !state.saving,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(selectedRepo?.fullName ?: stringResource(R.string.project_github_choose_repo))
+                    Icon(UniFlowIcons.ChevronDown,
+                        contentDescription = null)
+                }
+                ProjectMenu(repositoryMenu, { repositoryMenu = false }) {
+                    choices.forEach { repository ->
+                        ProjectMenuItem(repository.fullName, onClick = {
+                            selectedRepo = repository
+                            repositoryMenu = false
+                        }, selected = selectedRepo?.id == repository.id)
+                    }
+                    if (loadingChoices) CircularProgressIndicator()
+                    val error = choicesError
+                    when {
+                        error != null -> {
+                            ProjectMenuItem(stringResource(error), onClick = {}, enabled = false)
+                            ProjectMenuItem(stringResource(R.string.common_retry), onClick = ::loadChoices)
+                        }
+                        moreChoices && !loadingChoices -> ProjectMenuItem(
+                            stringResource(R.string.project_github_load_more), onClick = ::loadChoices
+                        )
+                        choices.isEmpty() && !loadingChoices -> ProjectMenuItem(
+                            stringResource(R.string.project_github_no_repos), onClick = {}, enabled = false
+                        )
+                    }
+                }
+            }
             Button(
                 onClick = {
+                    val repository = selectedRepo ?: return@Button
                     scope.launch {
                         state = state.copy(saving = true, error = null)
                         try {
-                            val result = runCommand("linkPublicRepo", mapOf("url" to repositoryUrl.trim()))
+                            val result = runCommand("linkPublicRepo", mapOf("url" to repository.url))
                             state = state.copy(repository = githubRepository(result["repository"]), saving = false)
-                            repositoryUrl = ""
+                            selectedRepo = null
                             refresh()
                         } catch (error: Exception) {
                             if (error is CancellationException) throw error
@@ -244,7 +297,7 @@ internal fun ProjectGithubPanel(
                         }
                     }
                 },
-                enabled = repositoryUrl.isNotBlank() && !state.saving,
+                enabled = selectedRepo != null && !state.saving,
             ) { Text(stringResource(R.string.project_github_link)) }
         }
 

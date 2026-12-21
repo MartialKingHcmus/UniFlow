@@ -11,6 +11,7 @@ import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.view.WindowCompat
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.storage.StorageMetadata
@@ -120,6 +122,32 @@ class MainActivity : AppCompatActivity() {
                 initial = SessionState.Bootstrapping
             )
             val current = sessionState as? SessionState.SignedIn
+            var githubCollision by remember { mutableStateOf<FirebaseAuthUserCollisionException?>(null) }
+            var confirmGithubLink by remember(current?.uid) { mutableStateOf(false) }
+            LaunchedEffect(current?.uid) {
+                val user = FirebaseServices.auth.currentUser ?: return@LaunchedEffect
+                if (user.uid != current?.uid) return@LaunchedEffect
+                val collision = githubCollision ?: return@LaunchedEffect
+                githubCollision = null
+                val email = collision.email
+                if (email != null && !email.equals(user.email, ignoreCase = true)) {
+                    Toast.makeText(this@MainActivity, R.string.auth_github_wrong_account, Toast.LENGTH_LONG).show()
+                    return@LaunchedEffect
+                }
+                val credential = collision.updatedCredential
+                if (email.isNullOrBlank() || credential?.provider != "github.com") {
+                    confirmGithubLink = true
+                    return@LaunchedEffect
+                }
+                try {
+                    user.linkWithCredential(credential).awaitResult()
+                    Toast.makeText(this@MainActivity, R.string.auth_github_linked, Toast.LENGTH_SHORT).show()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    confirmGithubLink = true
+                }
+            }
             val remindersEnabled = settings.notifyTaskAssignments || settings.notifyTaskDue
             LaunchedEffect(sessionState, remindersEnabled, preferences != null) {
                 if (preferences != null && sessionState !is SessionState.Bootstrapping) vn.hcmus.uniflow.feature.project.notifications.TaskReminderWorker.configure(
@@ -209,8 +237,14 @@ class MainActivity : AppCompatActivity() {
                                             ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null,
                                         githubSignIn = if (BuildConfig.ENABLE_GITHUB_AUTH && !FirebaseServices.usesEmulator) ({
                                             val auth = FirebaseServices.auth
-                                            (auth.pendingAuthResult ?: auth.startActivityForSignInWithProvider(
-                                                this@MainActivity, OAuthProvider.newBuilder("github.com").build())).awaitResult()
+                                            githubCollision = null
+                                            try {
+                                                (auth.pendingAuthResult ?: auth.startActivityForSignInWithProvider(
+                                                    this@MainActivity, OAuthProvider.newBuilder("github.com").build())).awaitResult()
+                                            } catch (error: FirebaseAuthUserCollisionException) {
+                                                if (error.errorCode == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL") githubCollision = error
+                                                throw error
+                                            }
                                             Unit
                                         }) else null)
                                     is SessionState.SignedIn -> key(currentState.uid) {
@@ -231,6 +265,29 @@ class MainActivity : AppCompatActivity() {
                             UniFlowLoadingSplash(dark)
                         }
                     }
+                    if (confirmGithubLink && current != null) AlertDialog(
+                        onDismissRequest = { confirmGithubLink = false },
+                        title = { Text(stringResource(R.string.auth_github_link)) },
+                        text = { Text(stringResource(R.string.auth_github_finish_link)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmGithubLink = false
+                                val user = FirebaseServices.auth.currentUser
+                                if (user?.uid == current.uid) scope.launch {
+                                    try {
+                                        user.startActivityForLinkWithProvider(this@MainActivity,
+                                            OAuthProvider.newBuilder("github.com").build()).awaitResult()
+                                        Toast.makeText(this@MainActivity, R.string.auth_github_linked, Toast.LENGTH_SHORT).show()
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (_: Exception) {
+                                        Toast.makeText(this@MainActivity, R.string.auth_github_link_error, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }) { Text(stringResource(R.string.auth_github_link)) }
+                        },
+                        dismissButton = { TextButton(onClick = { confirmGithubLink = false }) { Text(stringResource(R.string.common_cancel)) } }
+                    )
                     if (settingsOpen) SettingsScreen(
                         settings = settings,
                         email = current?.email,
