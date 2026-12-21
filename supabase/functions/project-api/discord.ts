@@ -1,3 +1,4 @@
+import { webhookAvatar } from "./_shared/webhookAvatar.ts";
 import { getFirestore, Timestamp, FieldValue } from "npm:firebase-admin@14.5.1/firestore";
 import { HttpsError } from "npm:firebase-functions@7.4.0/v2/https";
 
@@ -119,7 +120,7 @@ async function projectContext(uid: string, pid: string, managerOnly: boolean) {
     if (managerOnly && role !== "OWNER" && role !== "LEADER") {
       throw new HttpsError("permission-denied", "Project manager permission required");
     }
-    return { db, integration, saved: saved.data() ?? null, role };
+    return { db, integration, saved: saved.data() ?? null, role, title: String(root.get("title") ?? "") };
   });
 }
 
@@ -148,6 +149,27 @@ function retryDelay(response: Response): number | null {
   const header = response.headers.get("retry-after");
   const value = header == null ? Number.NaN : Number(header);
   return Number.isFinite(value) && value >= 0 ? Math.min(86_400, Math.ceil(value)) : null;
+}
+
+async function brandWebhook(value: string, title: string, fetcher: typeof fetch) {
+  const webhook = parseDiscordWebhook(value);
+  const name = Array.from(`UniFlow | ${title.trim()}`.replace(/\s+/g, " ")).slice(0, 80).join("");
+  let response: Response;
+  try {
+    response = await fetcher(`https://discord.com/api/webhooks/${webhook.id}/${webhook.token}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, avatar: webhookAvatar }),
+      redirect: "error", signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    throw new HttpsError("unavailable", "Discord is temporarily unavailable");
+  }
+  if (response.status === 429) throw new HttpsError("resource-exhausted", "Discord rate limit reached");
+  if (response.status === 401 || response.status === 403 || response.status === 404) {
+    throw new HttpsError("failed-precondition", "This Discord webhook was deleted or revoked");
+  }
+  if (!response.ok) throw new HttpsError("unavailable", "Discord could not update the webhook name and icon");
+  await response.body?.cancel();
 }
 
 async function markInvalid(pid: string, saved: Record<string, unknown>) {
@@ -190,9 +212,11 @@ export async function runProjectDiscordCommand(request: DiscordRequest, fetcher:
   }
 
   if (action === "configure") {
-    await projectContext(uid, pid, true);
+    const context = await projectContext(uid, pid, true);
     const webhook = parseDiscordWebhook(payload.url);
-    const encrypted = await encryptWebhook(`https://discord.com/api/webhooks/${webhook.id}/${webhook.token}`);
+    const url = `https://discord.com/api/webhooks/${webhook.id}/${webhook.token}`;
+    const encrypted = await encryptWebhook(url);
+    await brandWebhook(url, context.title, fetcher);
     return await db.runTransaction(async tx => {
       const [root, member, previous] = await Promise.all([
         tx.get(db.doc(`projects/${pid}`)), tx.get(db.doc(`projects/${pid}/members/${uid}`)), tx.get(integration),
@@ -230,6 +254,11 @@ export async function runProjectDiscordCommand(request: DiscordRequest, fetcher:
   }
 
   const context = await projectContext(uid, pid, true);
+  if (action === "brandWebhook") {
+    if (context.saved?.status !== "ACTIVE") throw new HttpsError("failed-precondition", "Connect a Discord webhook first");
+    await brandWebhook(await decryptWebhook(context.saved), context.title, fetcher);
+    return { branded: true };
+  }
   if (action === "test") return await testWebhook(pid, context.saved ?? {}, fetcher);
   if (action === "disconnect") {
     await db.runTransaction(async tx => {

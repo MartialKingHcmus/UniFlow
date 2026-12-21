@@ -36,6 +36,12 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     const githubFetch: typeof fetch = async (input, init) => {
       const url = new URL(String(input));
       if (url.origin === "https://discord.com") {
+        if (init?.method === "PATCH") {
+          const branding = JSON.parse(String(init.body));
+          assert.match(branding.name, /^UniFlow \| /);
+          assert.match(branding.avatar, /^data:image\/png;base64,/);
+          return Response.json({ name: branding.name });
+        }
         discordRequests++;
         discordBodies.push(JSON.parse(String(init?.body)));
         return new Response(null, { status: discordStatus, headers: discordStatus === 429 ? { "retry-after": "12" } : {} });
@@ -54,6 +60,15 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
       }
       if (url.pathname === "/repos/limited/repo") {
         return new Response(null, { status: 429, headers: { "retry-after": "12" } });
+      }
+      if (url.pathname === "/repos/example/repo/commits") {
+        const date = new Date(Date.now() - 60_000).toISOString();
+        return Response.json([
+          { sha: "a", commit: { committer: { date } }, author: { id: 12345 } },
+          { sha: "a", commit: { committer: { date } }, author: { id: 12345 } },
+          { sha: "b", commit: { committer: { date } }, author: { id: 6789 } },
+          { sha: "c", commit: { committer: { date: "2000-01-01" } }, author: { id: 12345 } }
+        ]);
       }
       if (url.pathname.startsWith("/repos/") && !url.pathname.endsWith("/issues") && !url.pathname.endsWith("/pulls")) {
         const isPrivateFixture = url.pathname === "/repos/private/repo";
@@ -153,6 +168,11 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     await github(owner, "linkPublicRepo", { url: "https://user@github.com/example/repo" }, "INVALID_ARGUMENT");
     await github(owner, "linkPublicRepo", { url: "https://github.com/private/repo" }, "FAILED_PRECONDITION");
     const linkedRepo = await github(owner, "linkPublicRepo", { url: "https://github.com/example/repo.git" });
+    const week = { start: Date.now() - 86_400_000, end: Date.now() + 6 * 86_400_000 };
+    await github(outsider, "readWeeklyCommits", week, "PERMISSION_DENIED");
+    const commits = await github(member, "readWeeklyCommits", week);
+    assert.deepEqual(commits.counts, { [owner.localId]: 1 });
+    assert.equal(commits.partial, false);
     assert.equal(linkedRepo.repository.fullName, "example/repo");
     assert.equal((await project.get()).get("github.private"), false);
     assert.equal((await github(member, "readLink")).repository.fullName, "example/repo");

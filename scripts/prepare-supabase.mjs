@@ -14,4 +14,7 @@ for (const name of files) {
     .replace(/from "firebase-functions\//g, 'from "npm:firebase-functions@7.4.0/');
   await writeFile(target, source);
 }
+const launcher = await readFile(new URL('android/app/src/main/res/drawable-nodpi/ic_launcher_art.png', root));
+await writeFile(new URL('supabase/functions/project-api/_shared/webhookAvatar.ts', root),
+  `export const webhookAvatar = "data:image/png;base64,${launcher.toString('base64')}";\n`);
 console.log(`Prepared ${files.length} shared modules for Supabase at ${fileURLToPath(new URL('supabase/functions/project-api/_shared/', root))}`);

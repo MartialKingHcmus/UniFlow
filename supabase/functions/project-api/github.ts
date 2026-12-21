@@ -46,7 +46,7 @@ export function parsePublicGithubRepoUrl(value: unknown): { owner: string; repo:
   return { owner, repo };
 }
 
-async function githubJson(url: URL, fetcher: typeof fetch): Promise<{ body: any; headers: Headers }> {
+async function githubJson(url: URL, fetcher: typeof fetch, emptyOnConflict = false): Promise<{ body: any; headers: Headers }> {
   let response: Response;
   try {
     response = await fetcher(url, {
@@ -57,6 +57,7 @@ async function githubJson(url: URL, fetcher: typeof fetch): Promise<{ body: any;
   } catch {
     throw new HttpsError("unavailable", "GitHub is temporarily unavailable");
   }
+  if (emptyOnConflict && response.status === 409) return { body: [], headers: response.headers };
   if (response.status === 404 || response.status === 301 || response.status === 302) {
     throw new HttpsError("not-found", "The public GitHub repository is unavailable");
   }
@@ -135,6 +136,51 @@ async function requireManager(uid: string, pid: string) {
   return context;
 }
 
+async function weeklyCommits(
+  projectRef: FirebaseFirestore.DocumentReference, owner: string, repo: string,
+  payload: Record<string, unknown>, fetcher: typeof fetch,
+) {
+  const { start, end } = payload;
+  const now = Date.now();
+  if (typeof start !== "number" || typeof end !== "number" || !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(end) || start < now - 8 * 86_400_000 || start > now || end <= now ||
+      end - start > 8 * 86_400_000) invalid("Invalid commit week");
+
+  const memberRefs = await projectRef.collection("members").get();
+  const identifiers = memberRefs.docs.map(member => ({ uid: member.id }));
+  const linked = new Map<string, string>();
+  for (let cursor = 0; cursor < identifiers.length; cursor += 100) {
+    const result = await getAuth().getUsers(identifiers.slice(cursor, cursor + 100));
+    for (const user of result.users) {
+      const github = user.providerData.find(provider => provider.providerId === "github.com");
+      if (github) linked.set(github.uid, user.uid);
+    }
+  }
+  const counts: Record<string, number> = Object.fromEntries([...linked.values()].map(uid => [uid, 0]));
+  const seen = new Set<string>();
+  let hasNext = false;
+  if (linked.size > 0) for (let page = 1; page <= 2; page++) {
+    const url = repositoryEndpoint(owner, repo, "/commits");
+    url.search = new URLSearchParams({
+      since: new Date(start).toISOString(), until: new Date(Math.min(now, end - 1)).toISOString(),
+      per_page: "100", page: String(page),
+    }).toString();
+    const { body, headers } = await githubJson(url, fetcher, true);
+    if (!Array.isArray(body)) throw new HttpsError("unavailable", "GitHub returned an invalid commit list");
+    for (const commit of body) {
+      const uid = linked.get(String(commit?.author?.id));
+      const timestamp = Date.parse(commit?.commit?.committer?.date ?? "");
+      if (!uid || !Number.isFinite(timestamp) || timestamp < start || timestamp >= end ||
+          typeof commit.sha !== "string" || seen.has(commit.sha)) continue;
+      seen.add(commit.sha);
+      counts[uid]++;
+    }
+    hasNext = hasNextPage(headers);
+    if (!hasNext) break;
+  }
+  return { counts, partial: hasNext };
+}
+
 async function unlinkRepository(uid: string, pid: string) {
   const db = getFirestore();
   const projectRef = db.collection("projects").doc(pid);
@@ -207,7 +253,7 @@ export async function runProjectGithubCommand(request: ProjectGithubRequest, fet
   }
 
   if (action === "unlinkRepo") return await unlinkRepository(uid, pid);
-  if (action !== "readActivity" && action !== "readLink") invalid("Unknown GitHub project action");
+  if (action !== "readActivity" && action !== "readLink" && action !== "readWeeklyCommits") invalid("Unknown GitHub project action");
 
   const context = await loadProjectContext(uid, pid);
   const linked = context.project.github;
@@ -215,6 +261,7 @@ export async function runProjectGithubCommand(request: ProjectGithubRequest, fet
     ? { repoId: linked.repoId, fullName: linked.fullName, htmlUrl: linked.htmlUrl, private: false }
     : null;
   if (action === "readLink") return { repository };
+  if (action === "readWeeklyCommits" && !repository) return { repository: null, counts: {}, partial: false };
   if (!repository) {
     return { repository: null, issues: [], pullRequests: [], hasMoreIssues: false, hasMorePullRequests: false, page: 1 };
   }
@@ -225,6 +272,9 @@ export async function runProjectGithubCommand(request: ProjectGithubRequest, fet
   const remote = await publicRepository(owner, repo, fetcher);
   if (remote.id !== repository.repoId || remote.full_name.toLowerCase() !== repository.fullName.toLowerCase()) {
     throw new HttpsError("not-found", "The linked public GitHub repository is unavailable");
+  }
+  if (action === "readWeeklyCommits") {
+    return { repository, ...await weeklyCommits(context.projectRef, owner, repo, payload, fetcher) };
   }
   const [issues, pulls] = await Promise.all([
     listItems(owner, repo, "issues", page as number, fetcher),
