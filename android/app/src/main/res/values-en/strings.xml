@@ -680,4 +680,24 @@
         <item quantity="one">%d member</item>
         <item quantity="other">%d members</item>
     </plurals>
+    <string name="project_template">Development template</string>
+    <string name="project_template_value">Development template · %1$s</string>
+    <string name="project_template_standard">No template</string>
+    <string name="project_template_scrum">Scrum</string>
+    <string name="project_template_kanban">Kanban</string>
+    <string name="project_template_scrumban">Scrumban</string>
+    <string name="project_template_xp">Extreme Programming (XP)</string>
+    <string name="project_template_waterfall">Waterfall</string>
+    <string name="project_template_standard_hint">Organize milestones and tasks around your team’s needs.</string>
+    <string name="project_template_scrum_hint">Order a Product Backlog, set Sprint Goals, review increments and improve after each Sprint.</string>
+    <string name="project_template_kanban_hint">Pull new work when capacity is available, limit work in progress and track blockers.</string>
+    <string name="project_template_scrumban_hint">Combine regular planning and review with pull policies and WIP limits.</string>
+    <string name="project_template_xp_hint">Write tests first, pair when possible, integrate continuously and ship small releases.</string>
+    <string name="project_template_waterfall_hint">Sequence requirements, design, implementation, verification and handoff.</string>
+    <string name="project_template_locked_after_creation">The template is locked after project creation.</string>
+    <string name="project_template_starter_lock">Starter milestones and tasks are added. The template is locked after project creation.</string>
+    <string name="project_template_ai_lock">AI plans around this template. The template is locked after project creation.</string>
+    <string name="project_template_ai_sprint">Sprint %1$d · %2$s</string>
+    <string name="project_template_ai_phase">Planning window %1$d · %2$s</string>
+    <string name="project_template_wip">WIP · %1$d tasks in progress, under review, or blocked</string>
 </resources>

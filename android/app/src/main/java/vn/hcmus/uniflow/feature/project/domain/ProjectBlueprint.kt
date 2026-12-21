@@ -6,14 +6,16 @@ internal data class BlueprintTask(val title: String, val description: String, va
     val checklist: List<String>) : Serializable
 internal data class BlueprintWeek(
     val milestone: String, val meetingTitle: String, val purpose: String, val dueAt: Long, val meetingStart: Long,
-    val tasks: List<BlueprintTask>
+    val tasks: List<BlueprintTask>, val phaseTitle: String
 ) : Serializable
 
 internal data class ProjectBlueprint(
-    val startAt: Long, val teamSize: Int, val slots: List<MemberSlot>, val weeks: List<BlueprintWeek>, val ownerRole: String
+    val startAt: Long, val teamSize: Int, val slots: List<MemberSlot>, val weeks: List<BlueprintWeek>, val ownerRole: String,
+    val template: ProjectTemplate, val templateLocale: String
 ) : Serializable {
     fun payload(ownerSlotId: String?) = mapOf(
         "confirmed" to true, "startAt" to startAt, "teamSize" to teamSize,
+        "templateId" to template.id, "templateLocale" to templateLocale,
         "ownerRole" to ownerRole.ifBlank { null }, "ownerSlotId" to ownerSlotId,
         "slots" to slots.map { mapOf("name" to it.name, "role" to it.role) },
         "weeks" to weeks.map { week ->
@@ -41,8 +43,9 @@ internal data class ProjectBlueprint(
                             val task = P1Record("task", rawTask)
                             BlueprintTask(task.text("title"), task.text("description"), task.number("assignee").toInt(),
                                 task.number("hours"), task.strings("checklist"))
-                        })
-                }, record.text("ownerRole"))
+                        }, week.text("phaseTitle"))
+                }, record.text("ownerRole"), ProjectTemplate.read(record.text("templateId")),
+                record.text("templateLocale").ifBlank { "en" })
         }
     }
 }

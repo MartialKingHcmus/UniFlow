@@ -211,6 +211,8 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     var due by rememberSaveable { mutableStateOf(ProjectInput.deadlineText(project?.deadlineAt)) }
     var course by rememberSaveable { mutableStateOf(project?.courseId) }
     var courseName by rememberSaveable { mutableStateOf(project?.courseName.orEmpty()) }
+    var projectTemplate by rememberSaveable { mutableStateOf(ProjectTemplate.STANDARD) }
+    val templateLanguage = projectTemplateLanguage()
     var icon by rememberSaveable { mutableStateOf(project?.icon ?: "folder") }
     var iconColor by rememberSaveable { mutableStateOf(project?.iconColor ?: "theme") }
     var slots by rememberSaveable { mutableStateOf(arrayListOf<MemberSlot>()) }
@@ -223,14 +225,19 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     val descriptionError = ProjectInput.descriptionError(description).localized(description)
     val dirty = title != project?.title.orEmpty() || description != project?.description.orEmpty() || due != ProjectInput.deadlineText(project?.deadlineAt) ||
         course != project?.courseId || courseName != project?.courseName.orEmpty() ||
-        icon != (project?.icon ?: "folder") || iconColor != (project?.iconColor ?: "theme") || slots.isNotEmpty()
+        icon != (project?.icon ?: "folder") || iconColor != (project?.iconColor ?: "theme") || slots.isNotEmpty() ||
+        projectTemplate != ProjectTemplate.STANDARD
     val valid = permission && !stale && titleError == null && descriptionError == null && courseError == null && ProjectInput.deadlineError(due) == null && (project == null || dirty)
     val saveChanges = {
         if (valid) {
             val payload = mutableMapOf<String, Any?>("title" to ProjectInput.clean(title), "description" to ProjectInput.clean(description), "courseId" to course,
                 "courseName" to ProjectInput.clean(courseName), "deadlineAt" to retainedDate(due, project?.deadlineAt),
                 "version" to originalVersion, "icon" to icon, "iconColor" to iconColor)
-            if (project == null && slots.isNotEmpty()) payload["slots"] = slots.map { mapOf("name" to it.name.trim(), "role" to it.role) }
+            if (project == null) {
+                payload["templateId"] = projectTemplate.id
+                payload["templateLocale"] = templateLanguage
+                if (slots.isNotEmpty()) payload["slots"] = slots.map { mapOf("name" to it.name.trim(), "role" to it.role) }
+            }
             save(id, payload)
         }
     }
@@ -238,6 +245,8 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
         if (stale) Text(strings.getString(R.string.editor_project_stale), color = MaterialTheme.colorScheme.error)
         if (!permission) Text(strings.getString(R.string.editor_project_denied), color = MaterialTheme.colorScheme.error)
         Field(strings.getString(R.string.editor_project_name), title, { title = it }, "project-title", titleError, enabled = !state.busy, required = true, maxLength = ProjectInput.TITLE_LIMIT)
+        if (project == null) ProjectTemplatePicker(projectTemplate, !state.busy) { projectTemplate = it }
+        else ProjectTemplateInfo(project.template, locked = true)
         Text(strings.getString(R.string.editor_project_optional_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         DeadlineField(due, { due = it }, !state.busy)

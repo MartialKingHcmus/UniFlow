@@ -172,7 +172,7 @@ private fun DocumentSnapshot.toProject() = Project(
     id, getString("title").orEmpty(), getString("description").orEmpty(), getString("ownerUid").orEmpty(),
     getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme",
     readMemberSlots(get("slots")), getString("courseName").orEmpty(), getString("linkedCourseName").orEmpty(),
-    getLong("memberCount")?.toInt()
+    getLong("memberCount")?.toInt(), ProjectTemplate.read(getString("templateId"))
 )
 internal fun readMemberSlots(raw: Any?): List<MemberSlot> =
     (raw as? List<*>).orEmpty().mapIndexedNotNull { index, value ->

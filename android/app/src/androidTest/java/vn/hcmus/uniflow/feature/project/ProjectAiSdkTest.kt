@@ -19,6 +19,7 @@ import vn.hcmus.uniflow.MainActivity
 import vn.hcmus.uniflow.core.auth.FirebaseAuthRepository
 import vn.hcmus.uniflow.feature.project.data.FirebaseProjectRepository
 import vn.hcmus.uniflow.feature.project.domain.ProjectBlueprint
+import vn.hcmus.uniflow.feature.project.domain.ProjectTemplate
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -56,10 +57,12 @@ class ProjectAiSdkTest {
                 repository.draftNewProject(mapOf(
                     "title" to "Synthetic lending demo", "teamSize" to 3, "deadlineAt" to deadline,
                     "idea" to "Build a student equipment lending app using fictional data, with inventory and checkout screens.",
-                    "context" to "Plan a prototype and a test report.", "clarify" to false, "consent" to true
+                    "context" to "Plan a prototype and a test report.", "clarify" to false, "consent" to true,
+                    "templateId" to "scrum", "templateLocale" to "en"
                 ))
             }
             val plan = ProjectBlueprint.read(result)
+            assertEquals(ProjectTemplate.SCRUM, plan.template)
             assertEquals(2, plan.slots.size)
             assertEquals(2, plan.weeks.size)
             assertEquals(deadline, plan.weeks.last().dueAt)

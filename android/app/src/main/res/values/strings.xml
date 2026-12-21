@@ -675,4 +675,24 @@
         <item quantity="one">%d thành viên</item>
         <item quantity="other">%d thành viên</item>
     </plurals>
+    <string name="project_template">Mẫu phát triển</string>
+    <string name="project_template_value">Mẫu phát triển · %1$s</string>
+    <string name="project_template_standard">Không dùng mẫu</string>
+    <string name="project_template_scrum">Scrum</string>
+    <string name="project_template_kanban">Kanban</string>
+    <string name="project_template_scrumban">Scrumban</string>
+    <string name="project_template_xp">Extreme Programming (XP)</string>
+    <string name="project_template_waterfall">Waterfall</string>
+    <string name="project_template_standard_hint">Tự sắp xếp mốc và công việc theo nhu cầu nhóm.</string>
+    <string name="project_template_scrum_hint">Lập Product Backlog, đặt mục tiêu Sprint, review kết quả và cải thiện sau mỗi Sprint.</string>
+    <string name="project_template_kanban_hint">Kéo việc khi có chỗ, giới hạn việc đang làm và theo dõi việc bị tắc.</string>
+    <string name="project_template_scrumban_hint">Giữ nhịp lập kế hoạch và review, kết hợp kéo việc và giới hạn WIP.</string>
+    <string name="project_template_xp_hint">Viết test trước, lập trình cặp, tích hợp liên tục và phát hành từng phần nhỏ.</string>
+    <string name="project_template_waterfall_hint">Đi theo các giai đoạn yêu cầu, thiết kế, triển khai, kiểm chứng và bàn giao.</string>
+    <string name="project_template_locked_after_creation">Mẫu được khóa sau khi tạo dự án.</string>
+    <string name="project_template_starter_lock">App tạo sẵn mốc và công việc mẫu. Mẫu được khóa sau khi tạo dự án.</string>
+    <string name="project_template_ai_lock">AI lập kế hoạch theo mẫu đã chọn. Mẫu được khóa sau khi tạo dự án.</string>
+    <string name="project_template_ai_sprint">Sprint %1$d · %2$s</string>
+    <string name="project_template_ai_phase">Chặng %1$d · %2$s</string>
+    <string name="project_template_wip">WIP · %1$d công việc đang làm, chờ duyệt hoặc bị chặn</string>
 </resources>

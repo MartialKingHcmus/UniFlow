@@ -279,6 +279,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             projectCourseLabel(workspace.project, state)?.let { Text(strings.getString(R.string.project_course_label, it)) }
+                            if (workspace.project.template != ProjectTemplate.STANDARD) ProjectTemplateInfo(workspace.project.template, locked = false)
                         }
                         if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
@@ -339,6 +340,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                                 Text(strings.getString(R.string.project_deadline_label,
                                     dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
                                 projectCourseLabel(workspace.project, state)?.let { Text(strings.getString(R.string.project_course_label, it)) }
+                                ProjectTemplateInfo(workspace.project.template, locked = true)
                             }
                         }
                         if (role == "OWNER") P1Section(strings.getString(R.string.project_danger_zone)) {
@@ -356,6 +358,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                         }
                     }
                     "board" -> {
+                        ProjectWorkflowSummary(workspace)
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             ProjectFilter(strings.getString(R.string.project_filter_all), !onlyMine, { onlyMine = false })
                             ProjectFilter(strings.getString(R.string.project_filter_mine), onlyMine, { onlyMine = true })

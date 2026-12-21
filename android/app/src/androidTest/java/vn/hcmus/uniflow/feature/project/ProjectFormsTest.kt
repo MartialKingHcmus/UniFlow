@@ -22,6 +22,16 @@ class ProjectFormsTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
     private val ready = ProjectState(loading = false, coursesLoading = false)
 
+    @Test fun projectCreationSendsTheSelectedTemplate() {
+        var result: Map<String, Any?>? = null
+        compose.setContent { UniFlowTheme { ProjectEditor(ready, null, "owner", dismiss = {}) { _, data -> result = data } } }
+        compose.onNodeWithTag("project-title").performTextInput("Flow test")
+        compose.onNodeWithText(text(R.string.project_template_standard)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.project_template_kanban)).performClick()
+        compose.onNodeWithTag("form-save").performClick()
+        compose.runOnIdle { assertEquals("kanban", result?.get("templateId")) }
+    }
+
     @Test fun milestoneEditorLinksAnExistingTaskWithItsVersion() {
         val task = ProjectTask(id = "existing", title = "Test inventory search", version = 3)
         val workspace = Workspace(Project(id = "project"), tasks = listOf(task))

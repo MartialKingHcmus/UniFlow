@@ -15,6 +15,7 @@ import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.settings.userDateFormatter
 import vn.hcmus.uniflow.feature.project.domain.ProjectBlueprint
 import vn.hcmus.uniflow.feature.project.domain.ProjectInput
+import vn.hcmus.uniflow.feature.project.domain.ProjectTemplate
 import java.util.UUID
 
 @Composable
@@ -25,6 +26,8 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
     var due by rememberSaveable { mutableStateOf("") }
     var idea by rememberSaveable { mutableStateOf("") }
     var courseName by rememberSaveable { mutableStateOf("") }
+    var template by rememberSaveable { mutableStateOf(ProjectTemplate.STANDARD) }
+    val templateLanguage = projectTemplateLanguage()
     var ownerSlotId by rememberSaveable { mutableStateOf<String?>(null) }
     var context by rememberSaveable { mutableStateOf("") }
     var consent by rememberSaveable { mutableStateOf(false) }
@@ -37,7 +40,8 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
         !deadline.let { it == null || it <= System.currentTimeMillis() } && hasContent(idea)
     fun generate(clarify: Boolean) {
         val data = mapOf("title" to title, "teamSize" to team.toIntOrNull(), "deadlineAt" to deadline,
-            "idea" to idea, "context" to context, "consent" to consent, "clarify" to clarify)
+            "idea" to idea, "context" to context, "consent" to consent, "clarify" to clarify,
+            "templateId" to template.id, "templateLocale" to templateLanguage)
         vm.requestNewProjectDraft(data) { result ->
             questions = ArrayList((result["questions"] as? List<*>).orEmpty().filterIsInstance<String>())
             draft = if (questions.isEmpty()) ProjectBlueprint.read(result) else null
@@ -55,7 +59,8 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
                     val plan = draft
                     if (plan == null) generate(questions.isEmpty())
                     else vm.submit("createProject", id, mapOf("title" to title.trim(), "description" to idea.trim(),
-                        "deadlineAt" to deadline, "courseName" to courseName.trim(), "blueprint" to plan.payload(ownerSlotId))) { dismiss() }
+                        "deadlineAt" to deadline, "courseName" to courseName.trim(), "templateId" to plan.template.id,
+                        "templateLocale" to plan.templateLocale, "blueprint" to plan.payload(ownerSlotId))) { dismiss() }
                 }) {
                 Text(stringResource(when {
                     state.busy -> R.string.editor_sending
@@ -69,6 +74,10 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
         val plan = draft
         if (plan == null) {
             P1Field(stringResource(R.string.editor_project_name), title, { title = it }, enabled, ProjectInput.titleError(title) == null)
+            ProjectTemplatePicker(template, enabled, ai = true) {
+                template = it
+                questions = arrayListOf()
+            }
             OutlinedTextField(team, { if (it.length <= 2 && it.all(Char::isDigit)) team = it }, singleLine = true,
                 enabled = enabled, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = team.isNotEmpty() && team.toIntOrNull() !in 1..30, label = { Text(stringResource(R.string.project_ai_team_size)) })
@@ -84,6 +93,7 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
             P1Consent(consent, enabled) { consent = it }
         } else {
             Text(title, style = MaterialTheme.typography.titleMedium)
+            ProjectTemplateInfo(plan.template, locked = true)
             Text(stringResource(R.string.project_ai_review), style = MaterialTheme.typography.bodySmall)
             if (plan.ownerRole.isNotBlank()) P1Choice(stringResource(R.string.project_owner_slot), ownerSlotId,
                 listOf("slot-owner" to plan.ownerRole) + plan.slots.map { it.id to it.slotLabel() }, enabled) { ownerSlotId = it }
@@ -93,7 +103,12 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
             }
             plan.weeks.forEachIndexed { index, week ->
                 HorizontalDivider()
-                Text(stringResource(R.string.project_ai_week, index + 1, week.milestone), style = MaterialTheme.typography.titleSmall)
+                val period = when (plan.template) {
+                    ProjectTemplate.SCRUM -> R.string.project_template_ai_sprint
+                    ProjectTemplate.WATERFALL -> R.string.project_template_ai_phase
+                    else -> R.string.project_ai_week
+                }
+                Text(stringResource(period, index + 1, week.phaseTitle.ifBlank { week.milestone }), style = MaterialTheme.typography.titleSmall)
                 Text(dates.dateTime(week.dueAt), style = MaterialTheme.typography.labelSmall)
                 week.tasks.forEach { task ->
                     val person = if (task.assignee == 0) plan.ownerRole.ifBlank { stringResource(R.string.project_owner) }
