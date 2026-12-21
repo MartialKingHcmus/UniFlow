@@ -11,6 +11,16 @@ class UserSettingsTest {
     private fun instant(hour: Int, minute: Int = 5) = Calendar.getInstance(utc).apply {
         clear(); set(2026, Calendar.DECEMBER, 13, hour, minute)
     }.timeInMillis
+    @Test fun defaultsUseFrostedLightAndEnableAllProjectNotifications() {
+        val settings = UserSettings()
+        assertEquals(ThemeMode.LIGHT, settings.theme)
+        assertEquals(AppearanceStyle.FROSTED, settings.appearance)
+        assertTrue(settings.notifyTaskAssignments)
+        assertTrue(settings.notifyTaskDue)
+        assertTrue(settings.notifyProjectJoinRequests)
+        assertTrue(settings.notifyOwnedTaskChanges)
+        assertEquals(15, settings.meetingReminderMinutes)
+    }
     @Test fun explicitDateFormatsAreUnambiguous() {
         val modes = mapOf(DateStyle.DAY_FIRST to "13/12/2026", DateStyle.MONTH_FIRST to "12/13/2026", DateStyle.ISO to "2026-12-13")
         for ((style, expected) in modes) {

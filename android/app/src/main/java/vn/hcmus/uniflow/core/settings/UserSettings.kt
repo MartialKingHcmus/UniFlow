@@ -19,21 +19,21 @@ enum class DateStyle { SYSTEM, DAY_FIRST, MONTH_FIRST, ISO }
 enum class TimeStyle { SYSTEM, H12, H24 }
 
 data class UserSettings(
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     val density: DisplayDensity = DisplayDensity.COMPACT,
     val date: DateStyle = DateStyle.SYSTEM,
     val time: TimeStyle = TimeStyle.SYSTEM,
     val appearance: AppearanceStyle = AppearanceStyle.FROSTED,
     val reduceMotion: Boolean = false,
     val biometricConfirmation: Boolean = false,
-    val notifyTaskAssignments: Boolean = false,
-    val notifyTaskDue: Boolean = false,
+    val notifyTaskAssignments: Boolean = true,
+    val notifyTaskDue: Boolean = true,
     val projectWidgetDays: Int = 7,
     val projectWidgetTheme: WidgetTheme = WidgetTheme.LIGHT,
     val projectWidgetOnlyMine: Boolean = false,
-    val meetingReminderMinutes: Int? = null,
+    val meetingReminderMinutes: Int? = 15,
     val notifyProjectJoinRequests: Boolean = true,
-    val notifyOwnedTaskChanges: Boolean = false
+    val notifyOwnedTaskChanges: Boolean = true
 )
 
 val LocalUserSettings = staticCompositionLocalOf { UserSettings() }
