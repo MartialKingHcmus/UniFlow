@@ -161,6 +161,20 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     await command(owner, "removeMember", { uid: member.localId });
     assert.equal((await ownSummary.get()).get("memberCount"), 1);
     assert.equal((await memberSummary.get()).exists, false);
+    await db.doc(`users/${owner.localId}/courses/course-1`).delete();
+    const beforeEdit = await project.get();
+    await command(owner, "updateProject", { title: "Edited with an unavailable course", version: beforeEdit.get("version"),
+      courseName: "Capstone display name", description: "Updated project details", deadlineAt: Date.now() + 86400000,
+      icon: "rocket", iconColor: "teal" });
+    const edited = await project.get();
+    assert.equal(edited.get("courseId"), "course-1");
+    assert.equal(edited.get("courseName"), "Capstone display name");
+    assert.equal(edited.get("description"), "Updated project details");
+    assert.equal(edited.get("icon"), "rocket");
+    await command(owner, "updateProject", { title: "Invalid replacement course", version: edited.get("version"), courseId: "missing" },
+      "PERMISSION_DENIED");
+    await command(owner, "updateProject", { title: "Unlinked course", version: edited.get("version"), courseId: null });
+    assert.equal((await project.get()).get("courseId"), null);
     assert.equal((await download(member)).status, 403);
     await cmd(owner, "delete"); await cmd(owner, "delete"); assert.equal(objects.size, 0);
     await cmd(owner, "prepare");

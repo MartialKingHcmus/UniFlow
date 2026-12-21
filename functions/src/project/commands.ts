@@ -179,8 +179,11 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         if ("templateId" in payload && projectTemplate(payload.templateId) !== projectTemplate(project.templateId)) {
           throw new HttpsError("failed-precondition", "The project template is locked after creation");
         }
-        const courseId = !("courseId" in payload) ? project!.courseId ?? null : payload.courseId == null ? null : id(payload.courseId, "courseId");
-        const linkedCourseName = await readCourseName(project!.ownerUid, courseId);
+        const oldCourseId = project.courseId ?? null;
+        const courseId = !("courseId" in payload) ? oldCourseId : payload.courseId == null ? null : id(payload.courseId, "courseId");
+        const courseChanged = courseId !== oldCourseId;
+        const refreshedCourseName = await readCourseName(project.ownerUid, courseId, courseChanged);
+        const linkedCourseName = refreshedCourseName || (!courseChanged && courseId != null ? project.linkedCourseName ?? "" : "");
         const changes = { title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
           courseId, linkedCourseName, courseName: text(payload.courseName ?? project!.courseName ?? "", "Course name", 120, true),
           ...projectAppearance(payload, project), deadlineAt: stamp(payload.deadlineAt), updatedAt: now, version: project!.version + 1 };

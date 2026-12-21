@@ -130,6 +130,14 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
         }
     }
     val pid = state.selected.orEmpty()
+    var projectFormRevision by rememberSaveable(pid) { mutableIntStateOf(0) }
+    var savedProjectVersion by rememberSaveable(pid) { mutableIntStateOf(0) }
+    LaunchedEffect(workspace?.project?.version, savedProjectVersion) {
+        if (savedProjectVersion > 0 && (workspace?.project?.version ?: 0) >= savedProjectVersion) {
+            projectFormRevision++
+            savedProjectVersion = 0
+        }
+    }
     fun showTask(item: ProjectTask) {
         tab = "board"
         taskQuery = ""
@@ -275,7 +283,12 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             }
                         }
                         GlassCard(Modifier.fillMaxWidth()) {
-                            Text(strings.getString(R.string.project_details), style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(strings.getString(R.string.project_details), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                if (manager) TextButton(onClick = { tab = "settings" }, contentPadding = ProjectButtonPadding) {
+                                    Text(strings.getString(R.string.common_edit))
+                                }
+                            }
                             Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             projectCourseLabel(workspace.project, state)?.let { Text(strings.getString(R.string.project_course_label, it)) }
@@ -330,9 +343,12 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                     }
                     "settings" -> if (role != null) {
                         P1Section(strings.getString(R.string.project_settings)) {
-                            if (manager) key(pid, workspace.project.version) {
-                                ProjectEditor(state, workspace.project, vm.uid, dismiss = {}, retryCourses = vm::retryCourses, inline = true) { id, payload ->
-                                    vm.submit("updateProject", id, payload)
+                            if (manager) key(pid, projectFormRevision) {
+                                ProjectEditor(state, workspace.project, vm.uid, dismiss = {}, retryCourses = vm::retryCourses,
+                                    inline = true, reloadProject = { projectFormRevision++ }) { id, payload ->
+                                    vm.submit("updateProject", id, payload) {
+                                        savedProjectVersion = workspace.project.version + 1
+                                    }
                                 }
                             } else {
                                 Text(workspace.project.title, style = MaterialTheme.typography.titleMedium)

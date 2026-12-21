@@ -1,6 +1,10 @@
 package vn.hcmus.uniflow.feature.project
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -30,6 +34,32 @@ class ProjectFormsTest {
         compose.onNodeWithText(text(R.string.project_template_kanban)).performClick()
         compose.onNodeWithTag("form-save").performClick()
         compose.runOnIdle { assertEquals("kanban", result?.get("templateId")) }
+    }
+
+    @Test fun settingsSaveOtherEditsWhenALinkedCourseIsUnavailableAndTemplateIsLocked() {
+        val project = Project("settings-project", "Initial project", ownerUid = "owner", courseId = "deleted-course",
+            linkedCourseName = "Previous course", version = 5, template = ProjectTemplate.SCRUM)
+        val workspace = Workspace(project, members = listOf(Member("owner", "", "OWNER")))
+        var saved: Map<String, Any?>? = null
+        compose.setContent {
+            UniFlowTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    ProjectEditor(ready.copy(workspace = workspace), project, "owner", dismiss = {}, inline = true) { _, data -> saved = data }
+                }
+            }
+        }
+        compose.onNodeWithTag("project-template-picker").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.project_template_locked_after_creation)).assertExists()
+        compose.onNodeWithTag("project-title").performTextReplacement("Updated project")
+        compose.onNodeWithTag("project-course-name").performScrollTo().performTextInput("Capstone")
+        compose.onNodeWithTag("project-settings-save").performScrollTo().assertIsEnabled().performClick()
+        compose.runOnIdle {
+            assertEquals("Updated project", saved?.get("title"))
+            assertEquals("Capstone", saved?.get("courseName"))
+            assertEquals(5, saved?.get("version"))
+            assertFalse(saved?.containsKey("courseId") ?: true)
+            assertFalse(saved?.containsKey("templateId") ?: true)
+        }
     }
 
     @Test fun milestoneEditorLinksAnExistingTaskWithItsVersion() {
