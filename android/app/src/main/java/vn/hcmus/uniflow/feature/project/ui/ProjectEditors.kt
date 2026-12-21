@@ -197,7 +197,7 @@ private fun retainedDate(value: String, original: Long?): Long? = if (value == P
 
 @Composable
 internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, dismiss: () -> Unit,
-    retryCourses: () -> Unit = {}, save: (String, Map<String, Any?>) -> Unit) {
+    retryCourses: () -> Unit = {}, inline: Boolean = false, save: (String, Map<String, Any?>) -> Unit) {
     val strings = LocalResources.current
     val id = rememberSaveable { project?.id ?: UUID.randomUUID().toString() }
     val originalVersion = rememberSaveable { project?.version ?: 0 }
@@ -205,6 +205,7 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     var description by rememberSaveable { mutableStateOf(project?.description.orEmpty()) }
     var due by rememberSaveable { mutableStateOf(ProjectInput.deadlineText(project?.deadlineAt)) }
     var course by rememberSaveable { mutableStateOf(project?.courseId) }
+    var courseName by rememberSaveable { mutableStateOf(project?.courseName.orEmpty()) }
     var icon by rememberSaveable { mutableStateOf(project?.icon ?: "folder") }
     var iconColor by rememberSaveable { mutableStateOf(project?.iconColor ?: "theme") }
     var slots by rememberSaveable { mutableStateOf(arrayListOf<MemberSlot>()) }
@@ -215,29 +216,34 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
     val courseError = if (course != null && (project == null || project.ownerUid == uid) && !state.coursesLoading && state.coursesError == null && state.courses.none { it.courseId == course }) strings.getString(R.string.editor_course_gone) else null
     val titleError = ProjectInput.titleError(title).localized(title)
     val descriptionError = ProjectInput.descriptionError(description).localized(description)
-    val dirty = title != project?.title.orEmpty() || description != project?.description.orEmpty() || due != ProjectInput.deadlineText(project?.deadlineAt) || course != project?.courseId ||
+    val dirty = title != project?.title.orEmpty() || description != project?.description.orEmpty() || due != ProjectInput.deadlineText(project?.deadlineAt) ||
+        course != project?.courseId || courseName != project?.courseName.orEmpty() ||
         icon != (project?.icon ?: "folder") || iconColor != (project?.iconColor ?: "theme") || slots.isNotEmpty()
     val valid = permission && !stale && titleError == null && descriptionError == null && courseError == null && ProjectInput.deadlineError(due) == null && (project == null || dirty)
-    Editor(if (project == null) strings.getString(R.string.project_create) else strings.getString(R.string.project_edit), state, valid, dirty, dismiss, if (project == null) strings.getString(R.string.project_create) else strings.getString(R.string.editor_save), {
+    val saveChanges = {
         if (valid) {
             val payload = mutableMapOf<String, Any?>("title" to ProjectInput.clean(title), "description" to ProjectInput.clean(description), "courseId" to course,
-                "deadlineAt" to retainedDate(due, project?.deadlineAt), "version" to originalVersion, "icon" to icon, "iconColor" to iconColor)
+                "courseName" to ProjectInput.clean(courseName), "deadlineAt" to retainedDate(due, project?.deadlineAt),
+                "version" to originalVersion, "icon" to icon, "iconColor" to iconColor)
             if (project == null && slots.isNotEmpty()) payload["slots"] = slots.map { mapOf("name" to it.name.trim(), "role" to it.role) }
             save(id, payload)
         }
-    }) {
+    }
+    val fields: @Composable () -> Unit = {
         if (stale) Text(strings.getString(R.string.editor_project_stale), color = MaterialTheme.colorScheme.error)
         if (!permission) Text(strings.getString(R.string.editor_project_denied), color = MaterialTheme.colorScheme.error)
         Field(strings.getString(R.string.editor_project_name), title, { title = it }, "project-title", titleError, enabled = !state.busy, required = true, maxLength = ProjectInput.TITLE_LIMIT)
         Text(strings.getString(R.string.editor_project_optional_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         DeadlineField(due, { due = it }, !state.busy)
+        Field(strings.getString(R.string.project_course_name_optional), courseName, { courseName = it },
+            "project-course-name", null, enabled = !state.busy, maxLength = 120)
         ProjectAppearancePicker(icon, iconColor, !state.busy && permission && !stale, { icon = it }, { iconColor = it })
-        TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
+        if (!inline) TextButton(onClick = { details = !details }, modifier = Modifier.testTag("project-details-toggle"), enabled = !state.busy) {
             Text(strings.getString(if (details) R.string.project_less_details else R.string.project_more_details))
         }
         if (!details) (descriptionError ?: courseError)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-        if (details) {
+        if (details || inline) {
         Field(strings.getString(R.string.editor_description), description, { description = it }, "project-description", descriptionError, enabled = !state.busy, maxLength = ProjectInput.DESCRIPTION_LIMIT, lines = 2, hint = strings.getString(R.string.editor_description_hint))
         val options = listOf(null to strings.getString(R.string.editor_course_none)) + state.courses.map { it.courseId to it.name } +
             if (project?.courseId != null && project.ownerUid != uid) listOf(project.courseId to strings.getString(R.string.editor_course_linked)) else emptyList()
@@ -265,6 +271,16 @@ internal fun ProjectEditor(state: ProjectState, project: Project?, uid: String, 
                 Text(strings.getString(R.string.project_slot_add))
             }
         }
+    }
+    if (inline) {
+        fields()
+        FilledTonalButton(onClick = saveChanges, enabled = valid && !state.busy, contentPadding = ProjectButtonPadding) {
+            Text(strings.getString(if (state.busy) R.string.editor_sending else R.string.editor_save))
+        }
+    } else {
+        val label = strings.getString(if (project == null) R.string.project_create else R.string.project_edit)
+        Editor(label, state, valid, dirty, dismiss,
+            strings.getString(if (project == null) R.string.project_create else R.string.editor_save), saveChanges) { fields() }
     }
 }
 

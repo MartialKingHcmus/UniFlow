@@ -36,6 +36,30 @@ internal fun ProjectOverview(
     val next = state.p1.meetings.filter { it.number("startAt") > now }.minByOrNull { it.number("startAt") }
     val startsAt = next?.number("startAt")?.toLong()
     val weeklyTasks = remember(workspace.tasks, now) { tasksDueThisWeek(workspace.tasks, now) }
+    val risks = remember(workspace, state.p1, now) { projectRisks(workspace, state.p1, now) }
+
+    GlassCard(Modifier.fillMaxWidth().clickable { openSection("insights") }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.p1_risks), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Icon(UniFlowIcons.Arrow, null, Modifier.size(16.dp))
+        }
+        when {
+            risks.isNotEmpty() -> risks.groupingBy { it.kind }.eachCount().forEach { (kind, count) ->
+                val label = when (kind) {
+                    RiskKind.OVERDUE -> R.string.project_risk_overdue
+                    RiskKind.BLOCKED -> R.string.project_risk_blocked
+                    RiskKind.UNASSIGNED -> R.string.project_risk_unassigned
+                    RiskKind.MILESTONE_DUE -> R.string.project_risk_milestone
+                    RiskKind.OVER_CAPACITY -> R.string.project_risk_capacity
+                }
+                Text(stringResource(R.string.project_risk_item, stringResource(label), count),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            state.p1Loading -> Text(stringResource(R.string.project_loading), style = MaterialTheme.typography.bodySmall)
+            state.p1Error != null -> Text(stringResource(R.string.project_overview_unavailable), style = MaterialTheme.typography.bodySmall)
+            else -> Text(stringResource(R.string.p1_no_risks), style = MaterialTheme.typography.bodySmall)
+        }
+    }
 
     val meetingTitle = if (startsAt == null) stringResource(R.string.project_next_meeting)
         else stringResource(R.string.project_next_meeting_in, meetingCountdown(startsAt - now))

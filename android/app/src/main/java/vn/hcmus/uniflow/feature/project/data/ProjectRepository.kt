@@ -110,15 +110,16 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun draft(kind: String, projectId: String, source: String, consent: Boolean, meetingId: String?): AiDraft {
-        val result = functions.projectCallable(if (kind == "assignment") "analyzeAssignment" else "draftMeetingMinutes")
-            .apply { setTimeout(60, TimeUnit.SECONDS) }.call(mapOf("projectId" to projectId, "sourceText" to source, "consent" to consent, "meetingId" to meetingId)).await()
+        val result = functions.projectCallable(if (kind == "minutes") "draftMeetingMinutes" else "analyzeAssignment")
+            .apply { setTimeout(60, TimeUnit.SECONDS) }.call(mapOf("projectId" to projectId, "sourceText" to source,
+                "consent" to consent, "meetingId" to meetingId, "singleMilestone" to (kind == "milestone"))).await()
         val response = result.data as? Map<String, Any?> ?: error("Invalid AI result")
         val fields = (response["draft"] as? Map<String, List<Map<String, Any?>>>).orEmpty()
             .mapValues { (_, list) -> list.map { (it["title"] as? String).orEmpty() to (it["evidence"] as? String).orEmpty() } }
         return AiDraft(kind, fields, response["modelVersion"] as? String ?: "", meetingId ?: projectId)
     }
 }
-private val p1Actions = setOf("commitPlan", "saveCapacity", "saveAvailability", "savePoll", "votePoll", "confirmMeeting", "updateMeetLink",
+private val p1Actions = setOf("commitPlan", "saveCapacity", "saveAvailability", "savePoll", "votePoll", "confirmMeeting", "createMeeting", "rescheduleMeeting", "updateMeetLink",
     "publishMinutes", "addComment", "saveResource", "deleteResource", "submitTask", "reviewSubmission", "saveDeliverable", "deleteDeliverable")
 private fun normalized(value: Any?): Any? = when (value) {
     is Timestamp -> value.toDate().time
@@ -132,7 +133,8 @@ private fun DocumentSnapshot.time(key: String) = getTimestamp(key)?.toDate()?.ti
 private fun DocumentSnapshot.version() = (getLong("version") ?: 1).toInt()
 private fun DocumentSnapshot.toProject() = Project(
     id, getString("title").orEmpty(), getString("description").orEmpty(), getString("ownerUid").orEmpty(),
-    getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme", readMemberSlots(get("slots"))
+    getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme",
+    readMemberSlots(get("slots")), getString("courseName").orEmpty()
 )
 internal fun readMemberSlots(raw: Any?): List<MemberSlot> =
     (raw as? List<*>).orEmpty().mapIndexedNotNull { index, value ->

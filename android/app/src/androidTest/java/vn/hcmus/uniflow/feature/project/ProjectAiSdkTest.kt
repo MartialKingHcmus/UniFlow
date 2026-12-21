@@ -10,6 +10,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +63,8 @@ class ProjectAiSdkTest {
             assertEquals(2, plan.slots.size)
             assertEquals(2, plan.weeks.size)
             assertEquals(deadline, plan.weeks.last().dueAt)
+            assertTrue(plan.ownerRole.isNotBlank())
+            assertTrue(plan.weeks.all { it.tasks.size >= 3 && it.tasks.all { task -> task.checklist.isNotEmpty() } })
         } finally {
             identity.signOut()
             isolated.delete()

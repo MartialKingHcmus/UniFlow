@@ -86,6 +86,22 @@ class ProjectP1Test {
         assertTrue(suggestMeetingSlots(listOf("a"), emptyList(), Long.MIN_VALUE, Long.MAX_VALUE, 30).isEmpty())
         assertTrue(suggestMeetingSlots(listOf("a"), emptyList(), 0, 60000, 30).isEmpty())
     }
+    @Test fun dailyAvailabilityDefaultsToFreeAndAppliesBusyOverrides() {
+        val hour = 3_600_000L
+        val zone = TimeZone.getTimeZone("UTC")
+        val record = P1Record("a", mapOf("consented" to true, "timeZone" to "UTC", "windows" to listOf(
+            AvailabilityWindow(9 * hour, 12 * hour, true).payload(),
+            AvailabilityWindow(10 * hour, 11 * hour, false).payload()
+        )))
+        val schedule = MemberAvailability(record, zone)
+        assertFalse(schedule.canAttend(8 * hour, 9 * hour))
+        assertTrue(schedule.canAttend(9 * hour, 10 * hour))
+        assertFalse(schedule.canAttend(10 * hour, 11 * hour))
+        assertTrue(schedule.canAttend(11 * hour, 12 * hour))
+        assertTrue(schedule.canAttend(24 * hour, 25 * hour))
+        assertTrue(MemberAvailability(null, zone).canAttend(8 * hour, 9 * hour))
+        assertEquals(listOf(false, true, false, true, false), schedule.segments(0L, 24 * hour).map { it.second })
+    }
     @Test fun csvEscapesFormulaInjectionQuotesNewlinesAndKeepsUtcSnapshot() {
         for (value in listOf("=1+1", " +SUM(A1)", "-cmd", "@formula", "\tformula")) assertTrue(csvCell(value).startsWith("\"'"))
         assertEquals("\"line,\"\"quote\"\"\nnext\"", csvCell("line,\"quote\"\nnext"))

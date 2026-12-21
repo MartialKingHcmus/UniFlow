@@ -24,6 +24,8 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
     var team by rememberSaveable { mutableStateOf("4") }
     var due by rememberSaveable { mutableStateOf("") }
     var idea by rememberSaveable { mutableStateOf("") }
+    var courseName by rememberSaveable { mutableStateOf("") }
+    var ownerSlotId by rememberSaveable { mutableStateOf<String?>(null) }
     var context by rememberSaveable { mutableStateOf("") }
     var consent by rememberSaveable { mutableStateOf(false) }
     var questions by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
@@ -39,6 +41,7 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
         vm.requestNewProjectDraft(data) { result ->
             questions = ArrayList((result["questions"] as? List<*>).orEmpty().filterIsInstance<String>())
             draft = if (questions.isEmpty()) ProjectBlueprint.read(result) else null
+            ownerSlotId = if (draft?.ownerRole.isNullOrBlank()) null else "slot-owner"
         }
     }
     ProjectPopup(stringResource(R.string.project_create_ai), dismiss, state.busy, footer = {
@@ -52,7 +55,7 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
                     val plan = draft
                     if (plan == null) generate(questions.isEmpty())
                     else vm.submit("createProject", id, mapOf("title" to title.trim(), "description" to idea.trim(),
-                        "deadlineAt" to deadline, "blueprint" to plan.payload())) { dismiss() }
+                        "deadlineAt" to deadline, "courseName" to courseName.trim(), "blueprint" to plan.payload(ownerSlotId))) { dismiss() }
                 }) {
                 Text(stringResource(when {
                     state.busy -> R.string.editor_sending
@@ -70,6 +73,7 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
                 enabled = enabled, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = team.isNotEmpty() && team.toIntOrNull() !in 1..30, label = { Text(stringResource(R.string.project_ai_team_size)) })
             DeadlineField(due, { due = it }, enabled)
+            P1Field(stringResource(R.string.project_course_name_optional), courseName, { courseName = it }, enabled, true, 120)
             P1Field(stringResource(R.string.project_ai_idea), idea, { idea = it }, enabled, hasContent(idea), 4000, true)
             if (questions.isNotEmpty()) {
                 Text(stringResource(R.string.project_ai_questions), style = MaterialTheme.typography.titleSmall)
@@ -81,7 +85,8 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
         } else {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.project_ai_review), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.project_owner), style = MaterialTheme.typography.labelLarge)
+            if (plan.ownerRole.isNotBlank()) P1Choice(stringResource(R.string.project_owner_slot), ownerSlotId,
+                listOf("slot-owner" to plan.ownerRole) + plan.slots.map { it.id to it.slotLabel() }, enabled) { ownerSlotId = it }
             plan.slots.forEach { slot ->
                 Text("${slot.slotLabel()} · ${stringResource(if (slot.role == "LEADER") R.string.project_leader else R.string.project_member)}",
                     style = MaterialTheme.typography.bodySmall)
@@ -91,12 +96,13 @@ internal fun AiProjectEditor(vm: ProjectViewModel, state: ProjectState, dismiss:
                 Text(stringResource(R.string.project_ai_week, index + 1, week.milestone), style = MaterialTheme.typography.titleSmall)
                 Text(dates.dateTime(week.dueAt), style = MaterialTheme.typography.labelSmall)
                 week.tasks.forEach { task ->
-                    val person = if (task.assignee == 0) stringResource(R.string.project_owner)
+                    val person = if (task.assignee == 0) plan.ownerRole.ifBlank { stringResource(R.string.project_owner) }
                         else plan.slots.getOrNull(task.assignee - 1)?.slotLabel().orEmpty()
                     Text("• ${task.title} · $person · ${stringResource(R.string.project_hours_value, task.hours.toString())}",
                         style = MaterialTheme.typography.bodySmall)
                     if (task.description.isNotBlank()) Text(task.description, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    task.checklist.forEach { Text("◦ $it", style = MaterialTheme.typography.bodySmall) }
                 }
                 Text("${week.meetingTitle} · ${dates.dateTime(week.meetingStart)}", style = MaterialTheme.typography.labelLarge)
                 Text(week.purpose, style = MaterialTheme.typography.bodySmall)

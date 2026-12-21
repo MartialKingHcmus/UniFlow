@@ -284,9 +284,13 @@ private fun AvatarImage(photoUrl: String?, initials: String, modifier: Modifier,
 @Composable
 fun AppPillTabs(labels: List<String>, selected: Int, change: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = AppSpacing.medium)) {
-            labels.forEachIndexed { index, label ->
-                AppTabItem(label, index == selected, { change(index) })
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.medium)) {
+            val tabWidth = (maxWidth / labels.size.coerceAtLeast(1)).coerceAtLeast(84.dp)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min)) {
+                labels.forEachIndexed { index, label ->
+                    AppTabItem(label, index == selected, { change(index) },
+                        Modifier.width(tabWidth).fillMaxHeight(), wrapLabel = true)
+                }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -299,7 +303,8 @@ fun AppTabItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    dropdown: Boolean = false
+    dropdown: Boolean = false,
+    wrapLabel: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -310,14 +315,15 @@ fun AppTabItem(
     ) {
         Box(contentAlignment = Alignment.BottomCenter) {
             Row(
-                Modifier.heightIn(min = 36.dp).padding(horizontal = 6.dp, vertical = 6.dp),
+                Modifier.align(Alignment.Center).heightIn(min = 36.dp).padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(label, if (dropdown) Modifier.weight(1f, fill = false) else Modifier,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = if (wrapLabel) 2 else 1, softWrap = wrapLabel, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (dropdown) Icon(UniFlowIcons.ChevronDown, null, Modifier.size(14.dp))
             }
             if (selected) Box(Modifier.align(Alignment.BottomCenter).width(24.dp).height(3.dp)

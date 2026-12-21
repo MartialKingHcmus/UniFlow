@@ -47,7 +47,11 @@ import vn.hcmus.uniflow.core.designsystem.AppPageTitle
 import vn.hcmus.uniflow.core.designsystem.motionMillis
 import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
 
-private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>)
+private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>, val description: String? = null)
+
+private fun projectCourseLabel(project: Project, state: ProjectState): String? =
+    project.courseName.ifBlank { state.courses.firstOrNull { it.courseId == project.courseId }?.name.orEmpty() }
+        .ifBlank { null }
 
 @Composable
 fun ProjectScreen(vm: ProjectViewModel, openSettings: () -> Unit = {},
@@ -67,7 +71,6 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var task by rememberSaveable { mutableStateOf<ProjectTask?>(null) }
     var milestone by rememberSaveable { mutableStateOf<Milestone?>(null) }
-    var editingProject by rememberSaveable { mutableStateOf<Project?>(null) }
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
     var tab by rememberSaveable(state.selected) { mutableStateOf("overview") }
     var projectQuery by rememberSaveable { mutableStateOf("") }
@@ -271,7 +274,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             Text(strings.getString(R.string.project_details), style = MaterialTheme.typography.titleMedium)
                             Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(strings.getString(R.string.project_deadline_label, dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            workspace.project.courseId?.let { id -> Text(strings.getString(R.string.project_course_label, state.courses.firstOrNull { it.courseId == id }?.name ?: id)) }
+                            projectCourseLabel(workspace.project, state)?.let { Text(strings.getString(R.string.project_course_label, it)) }
                         }
                         if (summary.overdue > 0) Text(strings.getString(R.string.project_overdue_warning, summary.overdue), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         if (manager) {
@@ -287,6 +290,9 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                             swap = { first, second ->
                                 vm.submit("swapMemberSlots", pid, mapOf("version" to workspace.project.version,
                                     "firstSlotId" to first, "secondSlotId" to second))
+                            },
+                            claim = { slotId ->
+                                vm.submit("claimOwnerSlot", pid, mapOf("version" to workspace.project.version, "slotId" to slotId))
                             }
                         )
                         ProjectOverviewMembers(
@@ -319,12 +325,17 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                     }
                     "settings" -> if (role != null) {
                         P1Section(strings.getString(R.string.project_settings)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ProjectBadge(workspace.project.icon, workspace.project.iconColor, Modifier.size(36.dp))
-                                Text(workspace.project.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            if (manager) key(pid, workspace.project.version) {
+                                ProjectEditor(state, workspace.project, vm.uid, dismiss = {}, retryCourses = vm::retryCourses, inline = true) { id, payload ->
+                                    vm.submit("updateProject", id, payload)
+                                }
+                            } else {
+                                Text(workspace.project.title, style = MaterialTheme.typography.titleMedium)
+                                Text(workspace.project.description.ifBlank { strings.getString(R.string.project_description_hint) })
+                                Text(strings.getString(R.string.project_deadline_label,
+                                    dateText(workspace.project.deadlineAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
+                                projectCourseLabel(workspace.project, state)?.let { Text(strings.getString(R.string.project_course_label, it)) }
                             }
-                            if (manager) FilledTonalButton(onClick = { editingProject = workspace.project; editor = "editProject" },
-                                enabled = !state.busy, contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.project_edit)) }
                         }
                         if (role == "OWNER") P1Section(strings.getString(R.string.project_danger_zone)) {
                             Text(strings.getString(R.string.project_delete_hint), style = MaterialTheme.typography.bodySmall)
@@ -400,7 +411,10 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                                                 ProjectMenuItem(strings.getString(R.string.common_delete), {
                                                     expanded = false
                                                     confirmation = Confirmation(strings.getString(R.string.project_delete_milestone_confirm),
-                                                        "deleteMilestone", mapOf("id" to item.id, "version" to item.version))
+                                                        "deleteMilestone", mapOf("id" to item.id, "version" to item.version,
+                                                            "confirmed" to true, "taskIds" to linked.map { it.id }),
+                                                        if (linked.isEmpty()) null else strings.getQuantityString(
+                                                            R.plurals.project_delete_milestone_tasks, linked.size, linked.size))
                                                 }, destructive = true)
                                             }
                                         }
@@ -427,8 +441,8 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     }
     }
     if (editor == "newProjectAi") AiProjectEditor(vm, state) { editor = null }
-    if (editor == "newProject" || editor == "editProject") ProjectEditor(state, if (editor == "editProject") editingProject else null,
-        vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit(if (editor == "newProject") "createProject" else "updateProject", id, payload) { editor = null } }
+    if (editor == "newProject") ProjectEditor(state, null,
+        vm.uid, dismiss = { editor = null }, retryCourses = vm::retryCourses) { id, payload -> vm.submit("createProject", id, payload) { editor = null } }
     if (editor == "join") JoinEditor(state, { editor = null },
         preview = { code, result -> vm.submit("previewInvite", "", mapOf("code" to code), result) },
         save = { code, slotId -> vm.submit("requestJoin", "", mapOf("code" to code, "slotId" to slotId)) { editor = null } })
@@ -476,6 +490,7 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
         AlertDialog(onDismissRequest = { if (!state.busy && !authenticating) confirmation = null }, title = { DialogSystemBars(); Text(confirm.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    confirm.description?.let { Text(it) }
                     if (confirm.action == "leaveProject") Text(strings.getString(R.string.project_leave_hint))
                     if (typedRequired) OutlinedTextField(typed, { typed = it.take(20) }, singleLine = true,
                         enabled = !state.busy, label = { Text(strings.getString(R.string.project_leave_type, token)) },

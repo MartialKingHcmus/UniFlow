@@ -22,104 +22,174 @@ import java.io.Serializable
 @Composable
 internal fun MeetingsPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean) {
     val dates = userDateFormatter()
-    val enabled = !state.busy && !state.aiBusy
-    var from by rememberSaveable(w.project.id) { mutableStateOf("") }
-    var to by rememberSaveable(w.project.id) { mutableStateOf("") }
-    var duration by rememberSaveable(w.project.id) { mutableStateOf("60") }
-    var share by rememberSaveable(w.project.id) { mutableStateOf(false) }
-    var free by rememberSaveable(w.project.id) { mutableStateOf(true) }
-    var title by rememberSaveable(w.project.id) { mutableStateOf("") }
-    var purpose by rememberSaveable(w.project.id) { mutableStateOf("") }
-    var options by rememberSaveable(w.project.id) { mutableStateOf(arrayListOf<String>()) }
-    var confirmPoll by rememberSaveable { mutableStateOf<String?>(null) }
+    val enabled = !state.busy && !state.aiBusy && !state.p1Loading && state.p1Error == null
+    var showAvailability by rememberSaveable(w.project.id) { mutableStateOf(false) }
+    var showCreate by rememberSaveable(w.project.id) { mutableStateOf(false) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var confirmPoll by rememberSaveable(w.project.id) { mutableStateOf<String?>(null) }
     var confirmOption by rememberSaveable { mutableIntStateOf(0) }
     var meetUrl by rememberSaveable { mutableStateOf("") }
-    val start = parsedDate(from); val end = parsedDate(to)
-    val validRange = start != null && end != null && start > System.currentTimeMillis() && end > start && end - start <= 12 * 3600000
-    val own = state.p1.availability.firstOrNull { it.id == vm.uid }
+    val timeZone = java.util.TimeZone.getDefault().id
     val context = LocalContext.current
     val reminderMinutes = LocalUserSettings.current.meetingReminderMinutes
     LaunchedEffect(state.p1.meetings, reminderMinutes) {
+        now = System.currentTimeMillis()
         if (reminderMinutes != null && !state.p1Loading) MeetingReminders.refresh(context)
     }
-    ProjectMeetingCalendar(state.p1.meetings)
-    state.p1.meetings.sortedBy { it.number("startAt") }.forEach { meeting ->
-        key(meeting.id) { MeetingCard(vm, state, w, manager, meeting) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            now = System.currentTimeMillis()
+        }
     }
-    MeetingOptions(s(R.string.p1_availability)) {
-        Text(s(R.string.p1_availability_hint), style = MaterialTheme.typography.bodySmall)
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (manager) FilledTonalButton(onClick = { showCreate = !showCreate; showAvailability = false },
+            modifier = Modifier.weight(1f), enabled = enabled, contentPadding = ProjectButtonPadding) {
+            Icon(UniFlowIcons.Plus, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(s(R.string.project_meeting_create))
+        }
+        OutlinedButton(onClick = { showAvailability = !showAvailability; showCreate = false },
+            modifier = Modifier.weight(1f), contentPadding = ProjectButtonPadding) {
+            Text(s(R.string.p1_availability))
+        }
+    }
+    if (showCreate && manager) CreateMeetingPanel(vm, state, w, enabled, timeZone) { showCreate = false }
+    if (showAvailability) MeetingAvailabilityPanel(vm, state, w, enabled, now, timeZone)
+    MeetingOptions(s(R.string.project_meeting_calendar), initiallyExpanded = true) {
+        ProjectMeetingCalendar(state.p1.meetings)
+    }
+    val sorted = state.p1.meetings.sortedBy { it.number("startAt") }
+    val (upcoming, past) = sorted.partition { it.number("endAt") > now }
+    MeetingOptions(s(R.string.project_meetings_upcoming, upcoming.size), initiallyExpanded = true) {
+        if (upcoming.isEmpty()) Text(s(R.string.project_no_next_meeting), style = MaterialTheme.typography.bodySmall)
+        upcoming.forEach { meeting -> key(meeting.id) { MeetingCard(vm, state, w, manager, meeting, now, timeZone) } }
+    }
+    MeetingOptions(s(R.string.project_meetings_saved, past.size)) {
+        if (past.isEmpty()) Text(s(R.string.project_meetings_no_past), style = MaterialTheme.typography.bodySmall)
+        past.asReversed().forEach { meeting -> key(meeting.id) { MeetingCard(vm, state, w, manager, meeting, now, timeZone) } }
+    }
+    val polls = state.p1.polls.filter { it.text("status") == "OPEN" }
+    if (polls.isNotEmpty()) MeetingOptions(s(R.string.project_meeting_polls, polls.size)) {
+        polls.forEach { poll ->
+            P1Section(poll.text("title")) {
+                if (poll.text("purpose").isNotBlank()) Text(poll.text("purpose"), style = MaterialTheme.typography.bodySmall)
+                val votes = poll.rows("_votes").filter { v -> w.members.any { it.uid == v["uid"] } }
+                val mine = (votes.firstOrNull { it["uid"] == vm.uid }?.get("choices") as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }.orEmpty()
+                poll.rows("options").forEachIndexed { index, option ->
+                    val a = (option["startAt"] as? Number)?.toLong() ?: 0
+                    val b = (option["endAt"] as? Number)?.toLong() ?: 0
+                    val count = votes.count { ((it["choices"] as? List<*>)?.mapNotNull { n -> (n as? Number)?.toInt() }).orEmpty().contains(index) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(index in mine, { checked -> vm.submit("votePoll", w.project.id, mapOf("pollId" to poll.id,
+                            "choices" to if (checked) mine + index else mine - index)) }, enabled = enabled && a > now)
+                        Column(Modifier.weight(1f)) {
+                            Text("${dates.dateTime(a)} – ${dates.dateTime(b)}", style = MaterialTheme.typography.bodySmall)
+                            Text(s(R.string.p1_votes, count), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    if (a > now) MeetingConflict(w, state.p1, a, b)
+                    if (manager) TextButton(enabled = enabled && a > now, onClick = {
+                        confirmPoll = poll.id; confirmOption = index; meetUrl = ""
+                    }) { Text(s(R.string.p1_confirm_meeting)) }
+                }
+            }
+        }
+    }
+
+    val selected = polls.firstOrNull { it.id == confirmPoll }
+    if (selected != null) {
+        val option = selected.rows("options").getOrNull(confirmOption)
+        val a = (option?.get("startAt") as? Number)?.toLong()
+        val b = (option?.get("endAt") as? Number)?.toLong()
+        val valid = enabled && a != null && b != null && a > now && (meetUrl.isBlank() || validUrl(meetUrl, true))
+        fun confirm(auto: Boolean) {
+            vm.submit("confirmMeeting", w.project.id, mapOf("pollId" to selected.id, "version" to selected.version(),
+                "optionIndex" to confirmOption, "meetUrl" to meetUrl, "autoSchedule" to auto, "timeZone" to timeZone)) { confirmPoll = null }
+        }
+        AlertDialog(onDismissRequest = { if (!state.busy) confirmPoll = null }, title = { Text(s(R.string.p1_confirm_meeting)) },
+            text = {
+                Column {
+                    Text(s(R.string.p1_confirm_meeting_hint))
+                    if (a != null && b != null) MeetingConflict(w, state.p1, a, b)
+                    P1Field(s(R.string.p1_meet_link), meetUrl, { meetUrl = it }, enabled, meetUrl.isBlank() || validUrl(meetUrl, true), 2048)
+                    TextButton(enabled = valid, onClick = { confirm(true) }) { Text(s(R.string.project_meeting_find_time)) }
+                }
+            }, confirmButton = { TextButton(enabled = valid, onClick = { confirm(false) }) { Text(s(R.string.common_confirm)) } },
+            dismissButton = { TextButton(enabled = enabled, onClick = { confirmPoll = null }) { Text(s(R.string.common_cancel)) } })
+    }
+}
+
+@Composable
+private fun CreateMeetingPanel(vm: ProjectViewModel, state: ProjectState, w: Workspace, enabled: Boolean,
+    timeZone: String, close: () -> Unit) {
+    val dates = userDateFormatter()
+    var title by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var purpose by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var from by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var to by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var url by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var options by rememberSaveable(w.project.id) { mutableStateOf(arrayListOf<String>()) }
+    val start = parsedDate(from)
+    val end = parsedDate(to)
+    val validRange = start != null && end != null && start > System.currentTimeMillis() && end - start in 1..43_200_000L
+    val validTitle = ProjectInput.titleError(title) == null
+    val validLink = url.isBlank() || validUrl(url, true)
+    fun create(auto: Boolean) {
+        vm.submit("createMeeting", w.project.id, mapOf("title" to title, "purpose" to purpose, "startAt" to start, "endAt" to end,
+            "meetUrl" to url, "autoSchedule" to auto, "timeZone" to timeZone)) { close() }
+    }
+
+    P1Section(s(R.string.project_meeting_create)) {
+        P1Field(s(R.string.p1_poll_title), title, { title = it }, enabled, validTitle)
+        P1Field(s(R.string.p1_meeting_purpose), purpose, { purpose = it }, enabled, true, 600, true)
         Text(s(R.string.p1_start)); DeadlineField(from, { from = it }, enabled)
         Text(s(R.string.p1_end)); DeadlineField(to, { to = it }, enabled)
-        if (from.isNotBlank() && to.isNotBlank() && !validRange) Text(s(R.string.p1_interval_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        P1Field(s(R.string.p1_duration), duration, { duration = it }, enabled, duration.toIntOrNull() in 15..240, 3)
-        MeetingSwitch(s(R.string.p1_free_range), free, enabled) { free = it }
-        MeetingSwitch(s(R.string.p1_share_free_busy), share, enabled) { share = it }
-        FilledTonalButton(contentPadding = ProjectButtonPadding, enabled = enabled && validRange && share, onClick = {
-            vm.submit("saveAvailability", w.project.id, mapOf("version" to (own?.version() ?: 0), "consented" to true,
-                "startAt" to start, "endAt" to end, "intervals" to if (free) listOf(mapOf("startAt" to start, "endAt" to end)) else emptyList<Any>()))
-        }) { Text(s(R.string.p1_share)) }
-        if (own?.flag("consented") == true) TextButton(enabled = enabled, onClick = {
-            vm.submit("saveAvailability", w.project.id, mapOf("version" to own.version(), "consented" to false,
-                "startAt" to own.number("startAt").toLong(), "endAt" to own.number("endAt").toLong(), "intervals" to emptyList<Any>()))
-        }) { Text(s(R.string.p1_revoke)) }
-        if (validRange && duration.toIntOrNull() in 15..240) {
-            val slots = suggestMeetingSlots(w.members.map { it.uid }, state.p1.availability, start!!, end!!, duration.toInt())
-            if (slots.none { it.available == it.total && it.unknown == 0 }) Text(s(R.string.p1_no_common_slot), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            slots.forEach { slot ->
-                Text("${dates.dateTime(slot.startAt)} – ${dates.dateTime(slot.endAt)}", style = MaterialTheme.typography.bodySmall)
-                Text(s(R.string.p1_slot_counts, slot.available, slot.total, slot.unknown), style = MaterialTheme.typography.labelMedium)
-                if (manager) TextButton(onClick = { val key = "${slot.startAt}:${slot.endAt}"; if (key !in options) options = ArrayList(options + key) }, enabled = enabled && options.size < 10) { Text(s(R.string.p1_add_option)) }
-            }
+        if (from.isNotBlank() && to.isNotBlank() && !validRange) Text(s(R.string.p1_interval_invalid), color = MaterialTheme.colorScheme.error)
+        if (validRange) MeetingConflict(w, state.p1, start!!, end!!)
+        P1Field(s(R.string.p1_meet_link), url, { url = it }, enabled, validLink, 2048)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilledTonalButton(onClick = { create(false) }, enabled = enabled && validRange && validTitle && validLink,
+                modifier = Modifier.weight(1f), contentPadding = ProjectButtonPadding) { Text(s(R.string.editor_save)) }
+            OutlinedButton(onClick = { create(true) }, enabled = enabled && validRange && validTitle && validLink,
+                modifier = Modifier.weight(1f), contentPadding = ProjectButtonPadding) { Text(s(R.string.project_meeting_find_time)) }
         }
-    }
-    if (manager) MeetingOptions(s(R.string.p1_new_poll)) {
-        P1Field(s(R.string.p1_poll_title), title, { title = it }, enabled, ProjectInput.titleError(title) == null)
-        P1Field(s(R.string.p1_meeting_purpose), purpose, { purpose = it }, enabled, true, 600, true)
-        Text(s(R.string.p1_poll_hint), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(enabled = enabled && validRange && options.size < 10 && "$start:$end" !in options, onClick = { options = ArrayList(options + "$start:$end") }) { Text(s(R.string.p1_add_range)) }
-        options.forEachIndexed { index, key ->
-            val parts = key.split(':')
-            Row { Text("${dates.dateTime(parts[0].toLong())} – ${dates.dateTime(parts[1].toLong())}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                TextButton(enabled = enabled, onClick = { options = ArrayList(options.filterIndexed { i, _ -> i != index }) }) { Text(s(R.string.common_delete)) } }
-        }
-        val futureOptions = options.all { it.substringBefore(':').toLong() > System.currentTimeMillis() }
-        if (!futureOptions) Text(s(R.string.p1_interval_invalid), color = MaterialTheme.colorScheme.error)
-        FilledTonalButton(contentPadding = ProjectButtonPadding, enabled = enabled && ProjectInput.titleError(title) == null && options.isNotEmpty() && futureOptions, onClick = {
-            vm.submit("savePoll", w.project.id, mapOf("version" to 0, "title" to title, "purpose" to purpose, "options" to options.map { key ->
-                val parts = key.split(':'); mapOf("startAt" to parts[0].toLong(), "endAt" to parts[1].toLong())
-            })) { options = arrayListOf(); title = ""; purpose = "" }
-        }) { Text(s(R.string.p1_create_poll)) }
-    }
-    state.p1.polls.filter { it.text("status") == "OPEN" }.forEach { poll ->
-        P1Section(poll.text("title")) {
-            if (poll.text("purpose").isNotBlank()) Text(poll.text("purpose"), style = MaterialTheme.typography.bodySmall)
-
-            val votes = poll.rows("_votes").filter { v -> w.members.any { it.uid == v["uid"] } }
-            val mine = (votes.firstOrNull { it["uid"] == vm.uid }?.get("choices") as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }.orEmpty()
-            poll.rows("options").forEachIndexed { index, option ->
-                val a = (option["startAt"] as? Number)?.toLong() ?: 0; val b = (option["endAt"] as? Number)?.toLong() ?: 0
-                val count = votes.count { ((it["choices"] as? List<*>)?.mapNotNull { n -> (n as? Number)?.toInt() }).orEmpty().contains(index) }
+        MeetingOptions(s(R.string.p1_new_poll)) {
+            Text(s(R.string.p1_poll_hint), style = MaterialTheme.typography.bodySmall)
+            TextButton(enabled = enabled && validRange && options.size < 10 && "$start:$end" !in options,
+                onClick = { options = ArrayList(options + "$start:$end") }) { Text(s(R.string.p1_add_range)) }
+            options.forEach { key ->
+                val a = key.substringBefore(':').toLong()
+                val b = key.substringAfter(':').toLong()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(index in mine, { checked -> vm.submit("votePoll", w.project.id, mapOf("pollId" to poll.id, "choices" to if (checked) mine + index else mine - index)) }, enabled = enabled && a > System.currentTimeMillis())
-                    Column(Modifier.weight(1f)) { Text("${dates.dateTime(a)} – ${dates.dateTime(b)}", style = MaterialTheme.typography.bodySmall); Text(s(R.string.p1_votes, count), style = MaterialTheme.typography.labelSmall) }
+                    Text("${dates.dateTime(a)} – ${dates.dateTime(b)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(enabled = enabled, onClick = { options = ArrayList(options - key) }) { Text(s(R.string.common_delete)) }
                 }
-                if (manager) TextButton(enabled = enabled && a > System.currentTimeMillis(), onClick = { confirmPoll = poll.id; confirmOption = index; meetUrl = "" }) { Text(s(R.string.p1_confirm_meeting)) }
             }
+            FilledTonalButton(contentPadding = ProjectButtonPadding, enabled = enabled && validTitle && options.isNotEmpty() &&
+                options.all { it.substringBefore(':').toLong() > System.currentTimeMillis() }, onClick = {
+                vm.submit("savePoll", w.project.id, mapOf("version" to 0, "title" to title, "purpose" to purpose, "options" to options.map { key ->
+                    mapOf("startAt" to key.substringBefore(':').toLong(), "endAt" to key.substringAfter(':').toLong())
+                })) { close() }
+            }) { Text(s(R.string.p1_create_poll)) }
         }
     }
-    if (confirmPoll != null) AlertDialog(onDismissRequest = { if (!state.busy) confirmPoll = null }, title = { Text(s(R.string.p1_confirm_meeting)) }, text = {
-        Column { Text(s(R.string.p1_confirm_meeting_hint)); P1Field(s(R.string.p1_meet_link), meetUrl, { meetUrl = it }, enabled, meetUrl.isBlank() || validUrl(meetUrl, true), 2048) }
-    }, confirmButton = { TextButton(enabled = enabled && (meetUrl.isBlank() || validUrl(meetUrl, true)), onClick = {
-        val poll = state.p1.polls.firstOrNull { it.id == confirmPoll } ?: return@TextButton
-        vm.submit("confirmMeeting", w.project.id, mapOf("pollId" to poll.id, "version" to poll.version(), "optionIndex" to confirmOption, "meetUrl" to meetUrl)) { confirmPoll = null }
-    }) { Text(s(R.string.common_confirm)) } }, dismissButton = { TextButton(enabled = enabled, onClick = { confirmPoll = null }) { Text(s(R.string.common_cancel)) } })
+}
+
+@Composable
+private fun MeetingConflict(w: Workspace, p1: P1Workspace, from: Long, to: Long, meetingId: String? = null) {
+    val (busy, overlap) = remember(w.members, p1, from, to, meetingId) { w.meetingConflicts(p1, from, to, meetingId) }
+    if (busy.isNotEmpty()) Text(s(R.string.project_meeting_members_busy, busy.joinToString { it.email.ifBlank { it.uid } }),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    if (overlap) Text(s(R.string.project_meeting_overlap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 private data class MinuteAction(val title: String = "", val assigneeUid: String? = null, val due: String = "") : Serializable
 private data class MinutesDraft(val topics: String = "", val issues: String = "", val decisions: String = "", val actions: List<MinuteAction> = emptyList()) : Serializable
 
 @Composable
-private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean, meeting: P1Record) {
+private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace, manager: Boolean, meeting: P1Record, now: Long, timeZone: String) {
     val dates = userDateFormatter(); val uri = LocalUriHandler.current
     val enabled = !state.busy && !state.aiBusy
     val published = state.p1.minutes.firstOrNull { it.id == meeting.id }
@@ -138,6 +208,20 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
             Icon(UniFlowIcons.Clock, null, Modifier.size(17.dp))
             Text("${dates.dateTime(meeting.number("startAt").toLong())} – ${dates.dateTime(meeting.number("endAt").toLong())}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val start = meeting.number("startAt").toLong()
+        val end = meeting.number("endAt").toLong()
+        if (start > now) {
+            MeetingConflict(w, state.p1, start, end, meeting.id)
+            val (busy, overlap) = remember(w.members, state.p1, start, end, meeting.id) {
+                w.meetingConflicts(state.p1, start, end, meeting.id)
+            }
+            if (manager && (busy.isNotEmpty() || overlap)) {
+                TextButton(enabled = enabled && !state.p1Loading && state.p1Error == null, onClick = {
+                    vm.submit("rescheduleMeeting", w.project.id, mapOf("version" to meeting.version(),
+                        "meetingId" to meeting.id, "timeZone" to timeZone))
+                }) { Text(s(R.string.project_meeting_reschedule)) }
+            }
         }
         if (meeting.text("purpose").isNotBlank()) {
             Text(s(R.string.p1_meeting_purpose), style = MaterialTheme.typography.labelLarge)
@@ -208,8 +292,8 @@ private fun MeetingCard(vm: ProjectViewModel, state: ProjectState, w: Workspace,
 
 
 @Composable
-private fun MeetingOptions(title: String, content: @Composable ColumnScope.() -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+internal fun MeetingOptions(title: String, initiallyExpanded: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     GlassCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { expanded = !expanded },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -222,7 +306,7 @@ private fun MeetingOptions(title: String, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-private fun MeetingSwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun MeetingSwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
         Switch(checked, onChange, enabled = enabled)

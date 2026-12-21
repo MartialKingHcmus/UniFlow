@@ -157,6 +157,7 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
             FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when (action) {
                 "removeMember" -> R.string.message_reassign_first
                 "deleteMilestone" -> R.string.message_unlink_first
+                "rescheduleMeeting", "confirmMeeting", "createMeeting" -> R.string.project_meeting_no_common_time
                 else -> R.string.message_data_changed
             }
             FirebaseFunctionsException.Code.INVALID_ARGUMENT -> R.string.message_invalid_data

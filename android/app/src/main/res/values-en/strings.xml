@@ -615,4 +615,43 @@
     <string name="project_ai_review">Review the plan before creating the project. Meeting times will be proposed for the team to vote on or confirm.</string>
     <string name="project_ai_week">Week %1$d · %2$s</string>
     <string name="project_ai_range">Check the team size and choose a deadline within the next 52 weeks.</string>
+
+    <string name="project_course_name_optional">Course name (optional)</string>
+    <string name="project_owner_slot">Project owner role</string>
+    <string name="project_slot_claim">Claim</string>
+    <string name="project_slot_release">Release</string>
+    <string name="project_plan_single_milestone">Create one milestone with linked tasks</string>
+    <string name="project_plan_milestone_name">Milestone name</string>
+    <string name="project_risk_overdue">Overdue tasks</string>
+    <string name="project_risk_blocked">Blocked tasks</string>
+    <string name="project_risk_unassigned">Unassigned tasks</string>
+    <string name="project_risk_milestone">Milestones at risk</string>
+    <string name="project_risk_capacity">Members over capacity</string>
+    <string name="project_risk_item">%1$s · %2$d</string>
+    <string name="project_meeting_create">New meeting</string>
+    <string name="project_meeting_calendar">Meeting calendar</string>
+    <string name="project_meetings_upcoming">Upcoming · %1$d</string>
+    <string name="project_meetings_saved">Past meetings · %1$d</string>
+    <string name="project_meetings_no_past">There are no past meetings.</string>
+    <string name="project_meeting_polls">Open polls · %1$d</string>
+    <string name="project_meeting_find_time">Find a time and save</string>
+    <string name="project_meeting_reschedule">Auto-reschedule</string>
+    <string name="project_meeting_no_common_time">No common time in the next 14 days before the project deadline.</string>
+    <string name="project_meeting_members_busy">Conflicts with availability for %1$s</string>
+    <string name="project_meeting_overlap">Overlaps another project meeting.</string>
+    <string name="project_availability_by_day">Daily availability</string>
+    <string name="project_availability_previous_day">Previous day</string>
+    <string name="project_availability_next_day">Next day</string>
+    <string name="project_availability_free">Free</string>
+    <string name="project_availability_busy">Busy</string>
+    <string name="project_availability_description">Availability for %1$s. %2$s</string>
+    <string name="project_availability_assumption">Days without availability entries are treated as free. Automatic scheduling skips 00:00–07:00.</string>
+    <string name="project_availability_edit">Edit free or busy times</string>
+    <string name="project_availability_edit_hint">Each range can span up to 12 hours. When you set free hours for a day, the other hours that day are treated as busy.</string>
+    <string name="project_availability_mark_free">Mark this range as free</string>
+    <string name="project_availability_add">Save time range</string>
+    <plurals name="project_delete_milestone_tasks">
+        <item quantity="one">Deleting this milestone also deletes %1$d linked task. Linked assets and handoff items are kept.</item>
+        <item quantity="other">Deleting this milestone also deletes %1$d linked tasks. Linked assets and handoff items are kept.</item>
+    </plurals>
 </resources>

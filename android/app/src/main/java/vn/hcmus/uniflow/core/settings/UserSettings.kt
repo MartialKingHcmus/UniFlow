@@ -46,14 +46,16 @@ class UserDateFormatter(private val settings: UserSettings, private val locale: 
     private val system24Hour: Boolean, private val zone: TimeZone = TimeZone.getDefault()) {
     fun dateTime(value: Long?): String {
         if (value == null) return ""
-        val date = when (settings.date) {
+        return "${date(value)} · ${time(value)}"
+    }
+    fun date(value: Long): String = when (settings.date) {
             DateStyle.SYSTEM -> DateFormat.getDateInstance(DateFormat.SHORT, locale)
             DateStyle.DAY_FIRST -> SimpleDateFormat("dd/MM/yyyy", locale)
             DateStyle.MONTH_FIRST -> SimpleDateFormat("MM/dd/yyyy", locale)
             DateStyle.ISO -> SimpleDateFormat("yyyy-MM-dd", locale)
         }.apply { timeZone = zone }.format(Date(value))
+    fun time(value: Long): String {
         val is24 = when (settings.time) { TimeStyle.SYSTEM -> system24Hour; TimeStyle.H24 -> true; TimeStyle.H12 -> false }
-        val time = SimpleDateFormat(if (is24) "HH:mm" else "h:mm a", locale).apply { timeZone = zone }.format(Date(value))
-        return "$date · $time"
+        return SimpleDateFormat(if (is24) "HH:mm" else "h:mm a", locale).apply { timeZone = zone }.format(Date(value))
     }
 }

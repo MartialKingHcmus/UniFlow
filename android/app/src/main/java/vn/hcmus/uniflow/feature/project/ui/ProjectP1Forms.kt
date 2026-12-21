@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource as s
 import androidx.compose.ui.unit.dp
@@ -77,20 +78,34 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
     var consent by rememberSaveable(w.project.id) { mutableStateOf(false) }
     var draft by rememberSaveable(w.project.id) { mutableStateOf(PlanDraft()) }
     var skill by rememberSaveable(w.project.id) { mutableStateOf("") }
+    var singleMilestone by rememberSaveable(w.project.id) { mutableStateOf(false) }
+    var milestoneDue by rememberSaveable(w.project.id) { mutableStateOf("") }
+    val aiKind = if (singleMilestone) "milestone" else "assignment"
     var confirm by rememberSaveable { mutableStateOf(false) }
     var replaceDraft by rememberSaveable { mutableStateOf(false) }
     fun useDraft(ai: AiDraft) {
+        val suggested = ai.fields["milestones"].orEmpty().take(if (singleMilestone) 1 else 10).joinToString("\n") { it.first }
         draft = PlanDraft(ai.fields["requirements"].orEmpty().joinToString("\n") { it.first }, ai.fields["deliverables"].orEmpty().joinToString("\n") { it.first },
-            ai.fields["milestones"].orEmpty().take(10).joinToString("\n") { it.first }, ai.fields["suggestedTasks"].orEmpty().map { DraftTask(it.first, it.second) })
+            if (singleMilestone) draft.milestones.ifBlank { suggested } else suggested,
+            ai.fields["suggestedTasks"].orEmpty().map { DraftTask(it.first, it.second,
+                milestoneIndex = 0.takeIf { !singleMilestone && suggested.isNotBlank() && '\n' !in suggested }) })
         vm.clearDraft()
     }
     if (!manager) { Text(s(R.string.p1_manager_only)); return }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(s(R.string.project_plan_single_milestone), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Switch(singleMilestone, { selected ->
+            singleMilestone = selected
+            if (selected) draft = draft.copy(milestones = inputLines(draft.milestones).firstOrNull().orEmpty(),
+                tasks = draft.tasks.map { it.copy(milestoneIndex = null) })
+        }, enabled = enabled)
+    }
     P1Section(s(R.string.p1_analyze)) {
         Text(s(R.string.p1_text_input), style = MaterialTheme.typography.bodySmall)
         P1Field(s(R.string.p1_source), source, { source = it }, enabled, hasContent(source), 30000, true)
         P1Consent(consent, enabled) { consent = it }
-        Button(onClick = { vm.generateDraft("assignment", source, consent) }, enabled = enabled && consent && hasContent(source)) { Text(s(R.string.p1_generate)) }
-        AiFeedback(state, "assignment", w.project.id) { ai ->
+        Button(onClick = { vm.generateDraft(aiKind, source, consent) }, enabled = enabled && consent && hasContent(source)) { Text(s(R.string.p1_generate)) }
+        AiFeedback(state, aiKind, w.project.id) { ai ->
             if (draft != PlanDraft()) replaceDraft = true else useDraft(ai)
         }
     }
@@ -100,7 +115,11 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
         Text(s(R.string.p1_allocation_hint), style = MaterialTheme.typography.bodySmall)
         P1Field(s(R.string.p1_requirements), draft.requirements, { draft = draft.copy(requirements = it) }, enabled, validLines(draft.requirements), 6000, true)
         P1Field(s(R.string.p1_deliverables), draft.deliverables, { draft = draft.copy(deliverables = it) }, enabled, validLines(draft.deliverables), 6000, true)
-        P1Field(s(R.string.project_milestones), draft.milestones, { draft = draft.copy(milestones = it) }, enabled, validLines(draft.milestones, 10), 2010, true)
+        if (singleMilestone) {
+            P1Field(s(R.string.project_plan_milestone_name), draft.milestones, { draft = draft.copy(milestones = it) },
+                enabled, ProjectInput.titleError(draft.milestones) == null)
+            DeadlineField(milestoneDue, { milestoneDue = it }, enabled, w.project.deadlineAt)
+        } else P1Field(s(R.string.project_milestones), draft.milestones, { draft = draft.copy(milestones = it) }, enabled, validLines(draft.milestones, 10), 2010, true)
         draft.tasks.forEachIndexed { index, task ->
             fun update(value: DraftTask) { draft = draft.copy(tasks = draft.tasks.mapIndexed { i, old -> if (i == index) value else old }) }
             HorizontalDivider()
@@ -126,13 +145,17 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
                     Text(s(R.string.p1_suggest_assignee, w.members.first { it.uid == candidate.uid }.email.ifBlank { candidate.uid }))
                 } }
             }
-            P1Choice(s(R.string.project_milestones), task.milestoneIndex?.toString(), listOf(null to s(R.string.editor_milestone_none)) + inputLines(draft.milestones).mapIndexed { i, name -> i.toString() to name }, enabled) { update(task.copy(milestoneIndex = it?.toIntOrNull())) }
+            if (!singleMilestone) P1Choice(s(R.string.project_milestones), task.milestoneIndex?.toString(),
+                listOf(null to s(R.string.editor_milestone_none)) + inputLines(draft.milestones).mapIndexed { i, name -> i.toString() to name },
+                enabled) { update(task.copy(milestoneIndex = it?.toIntOrNull())) }
             DeadlineField(task.due, { update(task.copy(due = it)) }, enabled, w.project.deadlineAt)
             P1Field(s(R.string.p1_checklist_lines), task.checklist, { update(task.copy(checklist = it)) }, enabled, validLines(task.checklist), 6000, true)
             TextButton(onClick = { draft = draft.copy(tasks = draft.tasks.filterIndexed { i, _ -> i != index }) }, enabled = enabled) { Text(s(R.string.common_delete)) }
         }
         OutlinedButton(onClick = { draft = draft.copy(tasks = draft.tasks + DraftTask()) }, enabled = enabled && draft.tasks.size < 20) { Text(s(R.string.project_add_task)) }
-        val valid = draft.tasks.isNotEmpty() && validLines(draft.requirements) && validLines(draft.deliverables) && validLines(draft.milestones, 10) &&
+        val validMilestone = if (singleMilestone) ProjectInput.titleError(draft.milestones) == null &&
+            ProjectInput.deadlineError(milestoneDue) == null else validLines(draft.milestones, 10)
+        val valid = draft.tasks.isNotEmpty() && validLines(draft.requirements) && validLines(draft.deliverables) && validMilestone &&
             draft.tasks.map { ProjectInput.searchKey(it.title) }.distinct().size == draft.tasks.size && draft.tasks.all {
                 ProjectInput.titleError(it.title) == null && ProjectInput.descriptionError(it.description) == null && ProjectInput.hoursError(it.hours) == null && validLines(it.checklist) &&
                     ProjectInput.deadlineError(it.due) == null && (it.assigneeUid == null || w.members.any { m -> m.uid == it.assigneeUid }) &&
@@ -142,15 +165,17 @@ internal fun PlannerPanel(vm: ProjectViewModel, state: ProjectState, w: Workspac
         Button(onClick = { confirm = true }, enabled = enabled && valid) { Text(s(R.string.p1_commit_plan)) }
     }
     if (replaceDraft) AlertDialog(onDismissRequest = { replaceDraft = false }, title = { Text(s(R.string.p1_replace_draft)) }, text = { Text(s(R.string.p1_replace_draft_hint)) },
-        confirmButton = { TextButton(enabled = enabled, onClick = { state.aiDraft?.takeIf { it.kind == "assignment" && it.contextId == w.project.id }?.let(::useDraft); replaceDraft = false }) { Text(s(R.string.common_confirm)) } },
+        confirmButton = { TextButton(enabled = enabled, onClick = { state.aiDraft?.takeIf { it.kind == aiKind && it.contextId == w.project.id }?.let(::useDraft); replaceDraft = false }) { Text(s(R.string.common_confirm)) } },
         dismissButton = { TextButton(onClick = { replaceDraft = false }) { Text(s(R.string.common_cancel)) } })
     if (confirm) AlertDialog(onDismissRequest = { if (!state.busy) confirm = false }, title = { Text(s(R.string.p1_commit_plan)) }, text = { Text(s(R.string.p1_commit_confirm, draft.tasks.size)) },
         confirmButton = { TextButton(enabled = !state.busy, onClick = {
             vm.submit("commitPlan", w.project.id, mapOf("confirmed" to true, "requirements" to inputLines(draft.requirements), "deliverables" to inputLines(draft.deliverables),
-                "milestones" to inputLines(draft.milestones).map { mapOf("title" to it, "dueAt" to null) }, "tasks" to draft.tasks.map { task ->
+                "milestones" to if (singleMilestone) listOf(mapOf("title" to ProjectInput.clean(draft.milestones), "dueAt" to parsedDate(milestoneDue)))
+                    else inputLines(draft.milestones).map { mapOf("title" to it, "dueAt" to null) }, "tasks" to draft.tasks.map { task ->
                     mapOf("title" to ProjectInput.clean(task.title), "description" to ProjectInput.clean(task.description), "estimatedHours" to ProjectInput.hours(task.hours), "priority" to "MEDIUM",
-                        "assigneeUid" to task.assigneeUid, "assigneeSlotId" to task.assigneeSlotId, "dueAt" to parsedDate(task.due), "milestoneIndex" to task.milestoneIndex,
+                        "assigneeUid" to task.assigneeUid, "assigneeSlotId" to task.assigneeSlotId, "dueAt" to parsedDate(task.due),
+                        "milestoneIndex" to if (singleMilestone) 0 else task.milestoneIndex,
                         "checklist" to inputLines(task.checklist).map { mapOf("title" to it, "done" to false) })
-                })) { draft = PlanDraft(); confirm = false }
+                })) { draft = PlanDraft(); milestoneDue = ""; confirm = false }
         }) { Text(s(R.string.common_confirm)) } }, dismissButton = { TextButton(enabled = !state.busy, onClick = { confirm = false }) { Text(s(R.string.common_cancel)) } })
 }

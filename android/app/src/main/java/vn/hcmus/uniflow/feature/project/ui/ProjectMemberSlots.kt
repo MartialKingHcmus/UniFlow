@@ -35,7 +35,7 @@ internal fun SlotFields(slot: MemberSlot, enabled: Boolean, owner: Boolean, chan
 
 @Composable
 internal fun ProjectMemberSlots(workspace: Workspace, role: String?, busy: Boolean,
-    save: (MemberSlot) -> Unit, swap: (String, String) -> Unit) {
+    save: (MemberSlot) -> Unit, swap: (String, String) -> Unit, claim: (String?) -> Unit) {
     val owner = role == "OWNER"
     val manager = owner || role == "LEADER"
     val slots = workspace.project.slots
@@ -43,7 +43,9 @@ internal fun ProjectMemberSlots(workspace: Workspace, role: String?, busy: Boole
     var swapping by rememberSaveable { mutableStateOf(false) }
     var first by rememberSaveable { mutableStateOf<String?>(null) }
     var second by rememberSaveable { mutableStateOf<String?>(null) }
-    val swappable = slots.filter { it.memberUid != null && (owner || it.role == "MEMBER") }
+    val ownerUid = workspace.project.ownerUid
+    val swappable = slots.filter { it.memberUid != null && (owner || (it.role == "MEMBER" && it.memberUid != ownerUid)) }
+    val slotLimit = if (slots.any { it.memberUid == ownerUid || it.id == "slot-owner" }) 30 else 29
     GlassCard(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.project_slots_heading), style = MaterialTheme.typography.titleMedium)
         if (slots.isEmpty()) Text(stringResource(R.string.project_slots_empty), style = MaterialTheme.typography.bodySmall)
@@ -52,10 +54,19 @@ internal fun ProjectMemberSlots(workspace: Workspace, role: String?, busy: Boole
                 Column(Modifier.weight(1f)) {
                     Text(slot.slotLabel(), style = MaterialTheme.typography.titleSmall)
                     val member = workspace.members.firstOrNull { it.uid == slot.memberUid }
-                    Text(listOf(stringResource(if (slot.role == "LEADER") R.string.project_leader else R.string.project_member),
-                        member?.email?.ifBlank { member.uid } ?: stringResource(R.string.project_slot_vacant)).joinToString(" · "),
+                    val roleLabel = stringResource(when {
+                        slot.memberUid == ownerUid -> R.string.project_owner
+                        slot.role == "LEADER" -> R.string.project_leader
+                        else -> R.string.project_member
+                    })
+                    Text(listOf(roleLabel, member?.email?.ifBlank { member.uid }
+                        ?: slot.memberUid ?: stringResource(R.string.project_slot_vacant)).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (owner && (slot.memberUid == null || slot.memberUid == ownerUid)) TextButton(
+                    onClick = { claim(if (slot.memberUid == null) slot.id else null) },
+                    enabled = !busy, contentPadding = ProjectButtonPadding
+                ) { Text(stringResource(if (slot.memberUid == null) R.string.project_slot_claim else R.string.project_slot_release)) }
                 if (manager && (owner || slot.role == "MEMBER")) TextButton(
                     onClick = { edit = slot }, enabled = !busy, contentPadding = ProjectButtonPadding
                 ) { Text(stringResource(R.string.common_edit)) }
@@ -63,7 +74,7 @@ internal fun ProjectMemberSlots(workspace: Workspace, role: String?, busy: Boole
         }
         if (manager) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilledTonalButton(onClick = { edit = MemberSlot("", "", "MEMBER", number = slots.size + 1) },
-                enabled = !busy && slots.size < 29, contentPadding = ProjectButtonPadding) {
+                enabled = !busy && slots.size < slotLimit, contentPadding = ProjectButtonPadding) {
                 Text(stringResource(R.string.project_slot_add))
             }
             if (swappable.size >= 2) OutlinedButton(onClick = { first = null; second = null; swapping = true },
@@ -80,7 +91,10 @@ internal fun ProjectMemberSlots(workspace: Workspace, role: String?, busy: Boole
         title = { Text(stringResource(R.string.project_slot_swap)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.project_slot_swap_hint))
-            val options = swappable.map { it.id to it.slotLabel() }
+            val options = swappable.map { slot ->
+                val member = workspace.members.firstOrNull { it.uid == slot.memberUid }
+                slot.id to "${slot.slotLabel()} · ${member?.email?.ifBlank { member.uid } ?: slot.memberUid}"
+            }
             ProjectChoice(stringResource(R.string.project_slot_first), first, options.filter { it.first != second }, "", !busy, fullWidth = true) { first = it }
             ProjectChoice(stringResource(R.string.project_slot_second), second, options.filter { it.first != first }, "", !busy, fullWidth = true) { second = it }
         } }, confirmButton = { TextButton(enabled = !busy && first != null && second != null && first != second &&

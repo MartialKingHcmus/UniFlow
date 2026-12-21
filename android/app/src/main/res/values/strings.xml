@@ -610,4 +610,43 @@
     <string name="project_ai_review">Kiểm tra kế hoạch trước khi tạo. Các cuộc họp sẽ xuất hiện dưới dạng giờ đề xuất để nhóm biểu quyết hoặc xác nhận.</string>
     <string name="project_ai_week">Tuần %1$d · %2$s</string>
     <string name="project_ai_range">Kiểm tra số thành viên và chọn hạn nộp trong 52 tuần tới.</string>
+
+    <string name="project_course_name_optional">Tên môn học (không bắt buộc)</string>
+    <string name="project_owner_slot">Vai trò của chủ dự án</string>
+    <string name="project_slot_claim">Nhận vị trí</string>
+    <string name="project_slot_release">Trả vị trí</string>
+    <string name="project_plan_single_milestone">Tạo một mốc kèm các công việc</string>
+    <string name="project_plan_milestone_name">Tên mốc</string>
+    <string name="project_risk_overdue">Công việc quá hạn</string>
+    <string name="project_risk_blocked">Công việc bị chặn</string>
+    <string name="project_risk_unassigned">Công việc chưa phân công</string>
+    <string name="project_risk_milestone">Mốc cần chú ý</string>
+    <string name="project_risk_capacity">Thành viên quá tải</string>
+    <string name="project_risk_item">%1$s · %2$d</string>
+    <string name="project_meeting_create">Tạo cuộc họp</string>
+    <string name="project_meeting_calendar">Lịch họp</string>
+    <string name="project_meetings_upcoming">Sắp diễn ra · %1$d</string>
+    <string name="project_meetings_saved">Cuộc họp đã qua · %1$d</string>
+    <string name="project_meetings_no_past">Chưa có cuộc họp nào đã qua.</string>
+    <string name="project_meeting_polls">Đang bình chọn · %1$d</string>
+    <string name="project_meeting_find_time">Tìm giờ rảnh và lưu</string>
+    <string name="project_meeting_reschedule">Tự động dời lịch</string>
+    <string name="project_meeting_no_common_time">Không có giờ rảnh chung trong 14 ngày tới trước hạn dự án.</string>
+    <string name="project_meeting_members_busy">Trùng giờ bận của %1$s</string>
+    <string name="project_meeting_overlap">Trùng một cuộc họp khác của dự án.</string>
+    <string name="project_availability_by_day">Giờ rảnh theo ngày</string>
+    <string name="project_availability_previous_day">Ngày trước</string>
+    <string name="project_availability_next_day">Ngày sau</string>
+    <string name="project_availability_free">Rảnh</string>
+    <string name="project_availability_busy">Bận</string>
+    <string name="project_availability_description">Giờ rảnh của %1$s. %2$s</string>
+    <string name="project_availability_assumption">Ngày chưa khai báo được xem là rảnh. Tự động xếp lịch tránh giờ ngủ từ 00:00 đến 07:00.</string>
+    <string name="project_availability_edit">Chỉnh giờ rảnh hoặc bận</string>
+    <string name="project_availability_edit_hint">Mỗi khoảng có thể dài tối đa 12 giờ. Nếu khai báo giờ rảnh cho một ngày, các giờ khác của ngày đó được tính là bận.</string>
+    <string name="project_availability_mark_free">Đánh dấu rảnh trong khoảng này</string>
+    <string name="project_availability_add">Lưu khoảng giờ</string>
+    <plurals name="project_delete_milestone_tasks">
+        <item quantity="one">Xóa mốc này cũng sẽ xóa %1$d công việc liên kết. Các tài nguyên và mục bàn giao liên kết vẫn được giữ.</item>
+        <item quantity="other">Xóa mốc này cũng sẽ xóa %1$d công việc liên kết. Các tài nguyên và mục bàn giao liên kết vẫn được giữ.</item>
+    </plurals>
 </resources>

@@ -14,13 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import vn.hcmus.uniflow.core.designsystem.AppCard
 import vn.hcmus.uniflow.core.designsystem.AppSpacing
-import vn.hcmus.uniflow.core.designsystem.AppTabItem
+import vn.hcmus.uniflow.core.designsystem.AppPillTabs
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -61,14 +60,8 @@ fun PortfolioScreen(
 
     AppRefresh(state is PortfolioUiState.Loading, viewModel::load, modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
-            ) {
-                items(PortfolioTab.entries) { tab ->
-                    AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
-                }
-            }
+            AppPillTabs(PortfolioTab.entries.map { it.label }, selectedTab.ordinal,
+                { viewModel.selectTab(PortfolioTab.entries[it]) })
 
             when (val current = state) {
                 PortfolioUiState.Loading -> CareerLoadingView("Đang tải Portfolio & Thành tích...")
