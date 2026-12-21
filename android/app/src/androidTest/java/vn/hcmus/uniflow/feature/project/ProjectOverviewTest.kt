@@ -29,6 +29,7 @@ import vn.hcmus.uniflow.feature.project.domain.*
 import vn.hcmus.uniflow.feature.project.ui.ProjectFilesState
 import vn.hcmus.uniflow.feature.project.ui.InsightsPanel
 import vn.hcmus.uniflow.feature.project.ui.ProjectOverview
+import vn.hcmus.uniflow.feature.project.ui.ProjectList
 import vn.hcmus.uniflow.feature.project.ui.ProjectSearchField
 import vn.hcmus.uniflow.feature.project.ui.ProjectState
 
@@ -36,6 +37,24 @@ import vn.hcmus.uniflow.feature.project.ui.ProjectState
 class ProjectOverviewTest {
     @get:Rule val compose = createComposeRule()
     private val resources get() = InstrumentationRegistry.getInstrumentation().targetContext.resources
+
+    @Test fun projectListGroupsOwnedAndContributedAndSearchesByCourse() {
+        val owned = Project("owner", "Device lab", ownerUid = "tester", courseName = "Mobile Development", memberCount = 3)
+        val joined = Project("joined", "Accessible campus", ownerUid = "other", linkedCourseName = "Interaction Design", memberCount = 5)
+        val query = mutableStateOf("")
+        var opened: String? = null
+        compose.setContent { UniFlowTheme {
+            ProjectList(ProjectState(projects = listOf(joined, owned)), "tester", query.value, { "" }) { opened = it }
+        } }
+        compose.onNodeWithText(resources.getString(R.string.project_yours)).assertIsDisplayed()
+        compose.onNodeWithText(resources.getString(R.string.project_contributed)).assertIsDisplayed()
+        compose.onNodeWithText("Mobile Development").assertIsDisplayed()
+        compose.onNodeWithText(resources.getQuantityString(R.plurals.project_list_member_count, 5, 5)).assertIsDisplayed()
+        compose.runOnIdle { query.value = "interaction design" }
+        compose.onNodeWithText("Device lab").assertDoesNotExist()
+        compose.onNodeWithText("Accessible campus").performClick()
+        compose.runOnIdle { assertEquals(joined.id, opened) }
+    }
 
     @Test fun insightWarningsOpenTheReferencedTaskMilestoneAndMemberWorkload() {
         val now = System.currentTimeMillis()
@@ -137,6 +156,11 @@ class ProjectOverviewTest {
                 UniFlowTheme { ProjectScreen(vm, widgetTask = input.value, widgetTaskHandled = { input.value = null }) }
             }
             compose.waitUntil(10_000) { input.value == null }
+            compose.onNodeWithText(todo.description).assertIsDisplayed()
+            compose.onNodeWithText(resources.getString(R.string.project_task_activity)).performClick().assertIsSelected()
+            compose.onNodeWithText(todo.description).assertDoesNotExist()
+            compose.onNodeWithText(resources.getString(R.string.project_task_no_activity)).assertIsDisplayed()
+            compose.onNodeWithText(resources.getString(R.string.project_task_details)).performClick().assertIsSelected()
             compose.onNodeWithText(todo.description).assertIsDisplayed()
         } finally {
             store.clear()

@@ -109,7 +109,7 @@
     <string name="project_reload">Reload</string>
     <string name="project_loading">Loading projects…</string>
     <string name="project_search">Search projects</string>
-    <string name="project_yours">Your projects</string>
+    <string name="project_yours">Owned projects</string>
     <string name="project_search_empty">No matching projects. Try another name or clear the search.</string>
     <string name="project_member_only">Only approved members can view project data.</string>
     <string name="project_description_hint">Add a description to share your goals with the team.</string>
@@ -661,4 +661,23 @@
     <string name="project_milestone_no_tasks">No matching tasks.</string>
     <string name="project_milestone_ai_source">Milestone goal or assignment text</string>
     <string name="project_workload_member">Workload for %1$s</string>
+    <string name="project_contributed">Contributed projects</string>
+    <string name="project_owned_empty">You do not own any projects yet.</string>
+    <string name="project_contributed_empty">You have not joined any other projects yet.</string>
+    <string name="project_course_unspecified">No course linked</string>
+    <string name="project_list_member_count_unknown">Member count unavailable</string>
+    <string name="project_task_details">Details</string>
+    <string name="project_task_submissions">Submissions</string>
+    <string name="project_task_comments">Comments</string>
+    <string name="project_task_activity">Activity</string>
+    <string name="project_task_due">Due date</string>
+    <string name="project_task_priority_value">Priority · %1$s</string>
+    <string name="project_task_checklist_value">Checklist · %1$d/%2$d</string>
+    <string name="project_task_no_submissions">No submissions yet.</string>
+    <string name="project_task_no_comments">No comments yet.</string>
+    <string name="project_task_no_activity">No activity yet.</string>
+    <plurals name="project_list_member_count">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
 </resources>

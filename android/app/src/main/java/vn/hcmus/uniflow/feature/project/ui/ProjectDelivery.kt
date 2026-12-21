@@ -17,57 +17,88 @@ import vn.hcmus.uniflow.core.settings.userDateFormatter
 import vn.hcmus.uniflow.feature.project.domain.*
 
 @Composable
-internal fun TaskCollaboration(vm: ProjectViewModel, state: ProjectState, w: Workspace, task: ProjectTask, manager: Boolean) {
-    val dates = userDateFormatter(); val uri = LocalUriHandler.current
-    var comment by rememberSaveable(task.id) { mutableStateOf("") }
+internal fun TaskSubmissions(vm: ProjectViewModel, state: ProjectState, w: Workspace, task: ProjectTask, manager: Boolean) {
+    val dates = userDateFormatter()
+    val uri = LocalUriHandler.current
     var link by rememberSaveable(task.id) { mutableStateOf("") }
     var note by rememberSaveable(task.id) { mutableStateOf("") }
     var review by rememberSaveable(task.id) { mutableStateOf("") }
-    var commentsFailed by remember(task.id) { mutableStateOf(false) }
-    var openFailed by remember { mutableStateOf(false) }
-    val comments by remember(w.project.id, task.id) { vm.comments(task.id).catch { commentsFailed = true } }.collectAsState(initial = emptyList())
+    var openFailed by remember(task.id) { mutableStateOf(false) }
     val enabled = !state.busy
-    state.error?.let { Text(s(it), color = MaterialTheme.colorScheme.error) }
-    P1Section(s(R.string.p1_submission)) {
+    val submissions = state.p1.submissions.filter { it.text("taskId") == task.id }.sortedByDescending { it.number("createdAt") }
+    if (task.assigneeUid == vm.uid && task.status !in listOf(TaskStatus.REVIEW, TaskStatus.DONE)) {
         Text(s(R.string.p1_submission_hint), style = MaterialTheme.typography.bodySmall)
-        if (task.assigneeUid == vm.uid && task.status !in listOf(TaskStatus.REVIEW, TaskStatus.DONE)) {
-            P1Field(s(R.string.p1_resource_url), link, { link = it }, enabled, validUrl(link), 2048)
-            P1Field(s(R.string.p1_note), note, { note = it }, enabled, ProjectInput.descriptionError(note) == null, 2000, true)
-            Button(enabled = enabled && validUrl(link) && ProjectInput.descriptionError(note) == null, onClick = {
+        P1Field(s(R.string.p1_resource_url), link, { link = it }, enabled, validUrl(link), 2048)
+        P1Field(s(R.string.p1_note), note, { note = it }, enabled, ProjectInput.descriptionError(note) == null, 2000, true)
+        FilledTonalButton(enabled = enabled && validUrl(link) && ProjectInput.descriptionError(note) == null,
+            contentPadding = ProjectButtonPadding, onClick = {
                 vm.submit("submitTask", w.project.id, mapOf("taskId" to task.id, "version" to task.version, "url" to link, "note" to note)) { link = ""; note = "" }
             }) { Text(s(R.string.p1_submit_review)) }
-        }
-        state.p1.submissions.filter { it.text("taskId") == task.id }.sortedByDescending { it.number("createdAt") }.forEach { submission ->
-            HorizontalDivider()
-            Text("${dates.dateTime(submission.number("createdAt").toLong())} · ${s(when (submission.text("status")) { "APPROVED" -> R.string.p1_approved; "CHANGES_REQUESTED" -> R.string.p1_changes_requested; else -> R.string.p1_pending })}", style = MaterialTheme.typography.labelLarge)
-            Text(submission.text("note"), style = MaterialTheme.typography.bodySmall)
-            if (validUrl(submission.text("url"))) TextButton(onClick = { openFailed = runCatching { uri.openUri(submission.text("url")) }.isFailure }) { Text(s(R.string.p1_open_resource)) }
-            if (submission.text("comment").isNotEmpty()) Text(submission.text("comment"), style = MaterialTheme.typography.bodySmall)
-            if (manager && submission.text("authorUid") != vm.uid && submission.text("status") == "PENDING" && task.status == TaskStatus.REVIEW) {
-                P1Field(s(R.string.p1_review_comment), review, { review = it }, enabled, ProjectInput.descriptionError(review) == null, 2000, true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(enabled = enabled && ProjectInput.descriptionError(review) == null, onClick = {
-                        vm.submit("reviewSubmission", w.project.id, mapOf("submissionId" to submission.id, "version" to submission.version(), "approve" to true, "comment" to review)) { review = "" }
-                    }) { Text(s(R.string.project_approve)) }
-                    TextButton(enabled = enabled && hasContent(review) && ProjectInput.descriptionError(review) == null, onClick = {
-                        vm.submit("reviewSubmission", w.project.id, mapOf("submissionId" to submission.id, "version" to submission.version(), "approve" to false, "comment" to review)) { review = "" }
-                    }) { Text(s(R.string.p1_request_changes)) }
+    }
+    if (submissions.isEmpty()) Text(s(R.string.project_task_no_submissions), style = MaterialTheme.typography.bodySmall)
+    submissions.forEach { submission ->
+        key(submission.id) {
+            val status = submission.text("status")
+            val label = when (status) {
+                "APPROVED" -> R.string.p1_approved
+                "CHANGES_REQUESTED" -> R.string.p1_changes_requested
+                else -> R.string.p1_pending
+            }
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text(s(label), style = MaterialTheme.typography.titleSmall)
+                Text(dates.dateTime(submission.number("createdAt").toLong()), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                submission.text("note").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                submission.text("fileName").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+                if (validUrl(submission.text("url"))) TextButton(contentPadding = ProjectButtonPadding,
+                    onClick = { openFailed = runCatching { uri.openUri(submission.text("url")) }.isFailure }) {
+                    Text(s(R.string.p1_open_resource))
+                }
+                submission.text("comment").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (manager && submission.text("authorUid") != vm.uid && status == "PENDING" && task.status == TaskStatus.REVIEW) {
+                    P1Field(s(R.string.p1_review_comment), review, { review = it }, enabled, ProjectInput.descriptionError(review) == null, 2000, true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(enabled = enabled && ProjectInput.descriptionError(review) == null, contentPadding = ProjectButtonPadding, onClick = {
+                            vm.submit("reviewSubmission", w.project.id, mapOf("submissionId" to submission.id, "version" to submission.version(),
+                                "approve" to true, "comment" to review)) { review = "" }
+                        }) { Text(s(R.string.project_approve)) }
+                        TextButton(enabled = enabled && hasContent(review) && ProjectInput.descriptionError(review) == null,
+                            contentPadding = ProjectButtonPadding, onClick = {
+                                vm.submit("reviewSubmission", w.project.id, mapOf("submissionId" to submission.id, "version" to submission.version(),
+                                    "approve" to false, "comment" to review)) { review = "" }
+                            }) { Text(s(R.string.p1_request_changes)) }
+                    }
                 }
             }
         }
     }
-    P1Section(s(R.string.p1_comments)) {
-        if (commentsFailed) Text(s(R.string.message_read_failed), color = MaterialTheme.colorScheme.error)
-        comments.asReversed().forEach { record ->
-            Text("${w.members.firstOrNull { it.uid == record.text("authorUid") }?.email ?: s(R.string.project_member)} · ${dates.dateTime(record.number("createdAt").toLong())}", style = MaterialTheme.typography.labelSmall)
-            Text(record.text("body"), style = MaterialTheme.typography.bodySmall)
+    if (openFailed) Text(s(R.string.p1_open_failed), color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+internal fun TaskComments(vm: ProjectViewModel, state: ProjectState, w: Workspace, task: ProjectTask) {
+    val dates = userDateFormatter()
+    var comment by rememberSaveable(task.id) { mutableStateOf("") }
+    var commentsFailed by remember(task.id) { mutableStateOf(false) }
+    val comments by remember(w.project.id, task.id) { vm.comments(task.id).catch { commentsFailed = true } }.collectAsState(initial = emptyList())
+    val enabled = !state.busy
+    if (commentsFailed) Text(s(R.string.message_read_failed), color = MaterialTheme.colorScheme.error)
+    else if (comments.isEmpty()) Text(s(R.string.project_task_no_comments), style = MaterialTheme.typography.bodySmall)
+    comments.asReversed().forEach { record ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val name = w.members.firstOrNull { it.uid == record.text("authorUid") }?.email?.takeIf { it.isNotBlank() }
+                ?: s(R.string.project_former_member)
+            Text("$name · ${dates.dateTime(record.number("createdAt").toLong())}", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(record.text("body"), style = MaterialTheme.typography.bodyMedium)
         }
-        P1Field(s(R.string.p1_comment), comment, { comment = it }, enabled, hasContent(comment) && ProjectInput.descriptionError(comment) == null, 2000, true)
-        Button(enabled = enabled && hasContent(comment) && ProjectInput.descriptionError(comment) == null, onClick = {
+        HorizontalDivider()
+    }
+    P1Field(s(R.string.p1_comment), comment, { comment = it }, enabled, hasContent(comment) && ProjectInput.descriptionError(comment) == null, 2000, true)
+    FilledTonalButton(enabled = enabled && hasContent(comment) && ProjectInput.descriptionError(comment) == null,
+        contentPadding = ProjectButtonPadding, onClick = {
             vm.submit("addComment", w.project.id, mapOf("taskId" to task.id, "body" to comment)) { comment = "" }
         }) { Text(s(R.string.p1_send)) }
-    }
-    if (openFailed) Text(s(R.string.p1_open_failed), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable

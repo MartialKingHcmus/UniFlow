@@ -7,17 +7,22 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import vn.hcmus.uniflow.core.firebase.projectCallable
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.suspendCancellableCoroutine
 import vn.hcmus.uniflow.feature.project.domain.*
 import java.util.concurrent.TimeUnit
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -32,8 +37,40 @@ interface ProjectRepository {
 }
 
 class FirebaseProjectRepository(private val db: FirebaseFirestore, private val functions: FirebaseFunctions) : ProjectRepository {
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeProjects(uid: String) = db.collection("users").document(uid).collection("projectRefs")
-        .observe { it.toProject() }.map { it.sortedBy { p -> p.title.lowercase() } }
+        .observe { it.toProject() }.flatMapLatest { projects ->
+            val rows = projects.sortedBy { it.title.lowercase() }.map { summary ->
+                if (summary.memberCount == null) observeLegacyProjectSummary(summary, uid) else observeCourseLabel(summary, uid)
+            }
+            if (rows.isEmpty()) flowOf(emptyList()) else combine(rows) { it.toList() }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeLegacyProjectSummary(summary: Project, uid: String): Flow<Project> {
+        val ref = db.collection("projects").document(summary.id)
+        val details = callbackFlow {
+            val listener = ref.addSnapshotListener { snapshot, error ->
+                if (error != null) close(error)
+                else if (snapshot?.exists() == true) trySend(snapshot.toProject())
+            }
+            awaitClose { listener.remove() }
+        }.onStart { emit(summary) }.catch { emit(summary) }
+        val roster = ref.collection("members").observe { it.id }.map { ids -> ids.size.takeIf { it > 0 } }
+            .onStart { emit(null) }.catch { emit(null) }
+        return combine(details.flatMapLatest { observeCourseLabel(it, uid) }, roster) { project, count -> project.copy(memberCount = count) }
+    }
+
+    private fun observeCourseLabel(project: Project, uid: String): Flow<Project> = flow {
+        emit(project)
+        if (project.ownerUid != uid && project.courseId != null && project.courseName.isBlank() && project.linkedCourseName.isBlank()) {
+            val response = command("readProjectCourse", project.id, emptyMap(), UUID.randomUUID().toString())
+            val name = response["courseName"] as? String
+            if (!name.isNullOrBlank()) emit(project.copy(linkedCourseName = name))
+        }
+    }.catch {
+        // The project and its other card fields stay visible when the legacy course cannot be resolved.
+    }
 
     override fun observeWorkspace(id: String): Flow<Workspace> {
         val ref = db.collection("projects").document(id)
@@ -134,7 +171,8 @@ private fun DocumentSnapshot.version() = (getLong("version") ?: 1).toInt()
 private fun DocumentSnapshot.toProject() = Project(
     id, getString("title").orEmpty(), getString("description").orEmpty(), getString("ownerUid").orEmpty(),
     getString("courseId"), time("deadlineAt"), version(), getString("icon") ?: "folder", getString("iconColor") ?: "theme",
-    readMemberSlots(get("slots")), getString("courseName").orEmpty()
+    readMemberSlots(get("slots")), getString("courseName").orEmpty(), getString("linkedCourseName").orEmpty(),
+    getLong("memberCount")?.toInt()
 )
 internal fun readMemberSlots(raw: Any?): List<MemberSlot> =
     (raw as? List<*>).orEmpty().mapIndexedNotNull { index, value ->

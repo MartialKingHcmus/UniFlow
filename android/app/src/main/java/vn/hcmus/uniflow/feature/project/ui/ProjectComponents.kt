@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,37 @@ internal fun MetricTile(label: String, value: String, modifier: Modifier = Modif
 }
 
 @Composable
-internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String, onClick: () -> Unit) {
+internal fun ProjectList(state: ProjectState, uid: String, query: String, dates: (Long?) -> String, openProject: (String) -> Unit) {
+    val key = ProjectInput.searchKey(query)
+    val matches = state.projects.filter { project ->
+        key in ProjectInput.searchKey(project.title) || key in ProjectInput.searchKey(projectCourseLabel(project, state).orEmpty())
+    }
+    if (matches.isEmpty()) {
+        Text(stringResource(R.string.project_search_empty), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val (owned, contributed) = matches.partition { it.ownerUid == uid }
+    listOf(R.string.project_yours to owned, R.string.project_contributed to contributed).forEach { (section, projects) ->
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(section), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (projects.isEmpty()) {
+                val empty = if (key.isNotEmpty()) R.string.project_search_empty
+                    else if (section == R.string.project_yours) R.string.project_owned_empty else R.string.project_contributed_empty
+                Text(stringResource(empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            projects.forEach { project ->
+                val course = projectCourseLabel(project, state) ?: stringResource(
+                    if (project.courseId == null) R.string.project_course_unspecified else R.string.editor_course_linked
+                )
+                ProjectListCard(project, course, dates(project.deadlineAt)) { openProject(project.id) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectListCard(project: Project, course: String, deadline: String, onClick: () -> Unit) {
     val settings = LocalUserSettings.current
     val interaction = remember { MutableInteractionSource() }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
@@ -68,10 +99,24 @@ internal fun ProjectListCard(project: Project, owner: Boolean, deadline: String,
         border = BorderStroke(1.dp, if (dark) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.8f))) {
         Row(Modifier.padding(settings.inset), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ProjectBadge(project.icon, project.iconColor, Modifier.size(36.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(project.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(if (owner) R.string.project_owner else R.string.project_member) + " · " + deadline.ifBlank { stringResource(R.string.project_no_deadline) },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(project.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(UniFlowIcons.Book, null, Modifier.size(13.dp), tint = muted)
+                    Text(course, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(UniFlowIcons.Team, null, Modifier.size(13.dp), tint = muted)
+                        val count = project.memberCount
+                        Text(if (count == null) stringResource(R.string.project_list_member_count_unknown)
+                            else pluralStringResource(R.plurals.project_list_member_count, count, count),
+                            style = MaterialTheme.typography.labelSmall, color = muted)
+                    }
+                    Text(deadline.ifBlank { stringResource(R.string.project_no_deadline) },
+                        style = MaterialTheme.typography.labelSmall, color = muted)
+                }
             }
             Icon(UniFlowIcons.Arrow, stringResource(R.string.project_open), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

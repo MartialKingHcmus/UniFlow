@@ -109,7 +109,7 @@
     <string name="project_reload">Tải lại</string>
     <string name="project_loading">Đang tải dữ liệu dự án…</string>
     <string name="project_search">Tìm dự án</string>
-    <string name="project_yours">Dự án của bạn</string>
+    <string name="project_yours">Dự án sở hữu</string>
     <string name="project_search_empty">Không có dự án khớp với từ khóa. Thử tên khác hoặc xóa tìm kiếm.</string>
     <string name="project_member_only">Chỉ thành viên được duyệt mới xem được dữ liệu dự án.</string>
     <string name="project_description_hint">Thêm mô tả để cả nhóm nắm rõ mục tiêu dự án.</string>
@@ -656,4 +656,23 @@
     <string name="project_milestone_no_tasks">Không tìm thấy công việc.</string>
     <string name="project_milestone_ai_source">Yêu cầu hoặc mục tiêu của mốc</string>
     <string name="project_workload_member">Khối lượng của %1$s</string>
+    <string name="project_contributed">Dự án tham gia</string>
+    <string name="project_owned_empty">Bạn chưa tạo dự án nào.</string>
+    <string name="project_contributed_empty">Bạn chưa tham gia dự án nào của người khác.</string>
+    <string name="project_course_unspecified">Chưa gắn môn học</string>
+    <string name="project_list_member_count_unknown">Chưa rõ số thành viên</string>
+    <string name="project_task_details">Chi tiết</string>
+    <string name="project_task_submissions">Bài nộp</string>
+    <string name="project_task_comments">Bình luận</string>
+    <string name="project_task_activity">Lịch sử</string>
+    <string name="project_task_due">Hạn nộp</string>
+    <string name="project_task_priority_value">Ưu tiên · %1$s</string>
+    <string name="project_task_checklist_value">Checklist · %1$d/%2$d</string>
+    <string name="project_task_no_submissions">Chưa có bài nộp.</string>
+    <string name="project_task_no_comments">Chưa có bình luận.</string>
+    <string name="project_task_no_activity">Chưa có lịch sử thay đổi.</string>
+    <plurals name="project_list_member_count">
+        <item quantity="one">%d thành viên</item>
+        <item quantity="other">%d thành viên</item>
+    </plurals>
 </resources>

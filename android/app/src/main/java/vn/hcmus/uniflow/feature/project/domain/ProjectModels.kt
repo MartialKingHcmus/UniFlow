@@ -6,7 +6,7 @@ enum class TaskStatus(val label: String) {
 data class Project(val id: String = "", val title: String = "", val description: String = "", val ownerUid: String = "",
     val courseId: String? = null, val deadlineAt: Long? = null, val version: Int = 1,
     val icon: String = "folder", val iconColor: String = "theme", val slots: List<MemberSlot> = emptyList(),
-    val courseName: String = "") : java.io.Serializable
+    val courseName: String = "", val linkedCourseName: String = "", val memberCount: Int? = null) : java.io.Serializable
 data class MemberSlot(val id: String, val name: String, val role: String, val memberUid: String? = null, val number: Int) : java.io.Serializable
 data class Member(val uid: String, val email: String, val role: String)
 data class JoinRequest(val uid: String, val email: String, val slotId: String? = null)

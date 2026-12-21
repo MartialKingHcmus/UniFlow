@@ -49,8 +49,9 @@ import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
 
 private data class Confirmation(val title: String, val action: String, val payload: Map<String, Any?>, val description: String? = null)
 
-private fun projectCourseLabel(project: Project, state: ProjectState): String? =
+internal fun projectCourseLabel(project: Project, state: ProjectState): String? =
     project.courseName.ifBlank { state.courses.firstOrNull { it.courseId == project.courseId }?.name.orEmpty() }
+        .ifBlank { project.linkedCourseName }
         .ifBlank { null }
 
 @Composable
@@ -228,17 +229,9 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(layout.gap)) {
                 if (state.projects.isEmpty()) ProjectEmptyState()
-                else {
-                    Text(strings.getString(R.string.project_yours), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                }
-                val filtered = state.projects.filter { ProjectInput.searchKey(it.title).contains(ProjectInput.searchKey(projectQuery)) }
-                if (state.projects.isNotEmpty() && filtered.isEmpty()) Text(strings.getString(R.string.project_search_empty),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                filtered.forEach { project ->
-                    ProjectListCard(project, project.ownerUid == vm.uid, dateText(project.deadlineAt)) {
-                        projectSearchRequest = 0
-                        vm.select(project.id)
-                    }
+                else ProjectList(state, vm.uid, projectQuery, dateText) { id ->
+                    projectSearchRequest = 0
+                    vm.select(id)
                 }
                 Text(strings.getString(R.string.project_member_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(AppSpacing.medium))
@@ -485,29 +478,13 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
     if (editor == "detail" && task != null && workspace != null) {
         val live = workspace.tasks.firstOrNull { it.id == task!!.id }
         if (live == null) LaunchedEffect(Unit) { editor = null }
-        else ProjectPopup(live.title, dismiss = { editor = null }, footer = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { editor = null }) { Text(strings.getString(R.string.common_close)) }
-            }
-        }) {
-                Text(live.description.ifBlank { strings.getString(R.string.project_no_description) }); Text(strings.getString(R.string.project_status_label, live.status.uiLabel()))
-                Text(strings.getString(R.string.project_assignee_label, workspace.members.firstOrNull { it.uid == live.assigneeUid }?.email ?: strings.getString(R.string.project_unassigned)))
-                Text(strings.getString(R.string.project_due_label, dateText(live.dueAt).ifBlank { strings.getString(R.string.project_no_deadline) }))
-                live.checklist.forEach { Text("${if (it.done) "✓" else "○"} ${it.title}") }
-                if (!state.p1Loading && state.p1Error == null) TaskCollaboration(vm, state, workspace, live, manager)
-                else state.p1Error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error) }
-                if ((manager || live.assigneeUid == vm.uid) && !(live.reviewRequired && live.status == TaskStatus.REVIEW)) Button(shape = RoundedCornerShape(8.dp), onClick = { task = live; editor = "task" }, enabled = !state.busy) { Text(strings.getString(R.string.project_update_task)) }
-                if (manager) TextButton(onClick = { editor = null; confirmation = Confirmation(strings.getString(R.string.project_delete_task_confirm, live.title), "deleteTask", mapOf("id" to live.id, "version" to live.version)) }, enabled = !state.busy) { Text(strings.getString(R.string.project_delete_task)) }
-                Text(strings.getString(R.string.project_recent_history), style = MaterialTheme.typography.titleMedium)
-                workspace.history.filter { it.taskId == live.id }.take(15).forEach { log ->
-                    val previous = TaskStatus.entries.firstOrNull { it.name == log.previousStatus }?.uiLabel() ?: strings.getString(R.string.project_new)
-                    val next = TaskStatus.entries.firstOrNull { it.name == log.nextStatus }?.uiLabel()
-                        ?: strings.getString(if (log.action == "deleteTask") R.string.project_history_deleted else R.string.project_history_updated)
-                    val actor = workspace.members.firstOrNull { it.uid == log.actorUid }?.email?.takeIf { it.isNotBlank() }
-                        ?: strings.getString(R.string.project_former_member)
-                    Text("${dateText(log.at)} · $actor\n$previous → $next")
-                }
-        }
+        else TaskDetailsPopup(vm, state, workspace, live, manager, dateText, close = { editor = null },
+            edit = { task = live; editor = "task" },
+            delete = {
+                editor = null
+                confirmation = Confirmation(strings.getString(R.string.project_delete_task_confirm, live.title), "deleteTask",
+                    mapOf("id" to live.id, "version" to live.version))
+            })
     }
     val activity = LocalActivity.current
     val biometricScope = rememberCoroutineScope()

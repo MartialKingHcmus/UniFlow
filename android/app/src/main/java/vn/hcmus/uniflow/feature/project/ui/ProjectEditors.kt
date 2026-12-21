@@ -47,9 +47,10 @@ import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 
 @Composable
 internal fun ProjectPopup(title: String, dismiss: () -> Unit, busy: Boolean = false,
+    compact: Boolean = false, navigation: (@Composable () -> Unit)? = null, scrollKey: Any? = null,
     footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val inset = if (LocalUserSettings.current.density == DisplayDensity.COMPACT) 11.dp else 15.dp
+    val inset = if (compact || LocalUserSettings.current.density == DisplayDensity.COMPACT) 11.dp else 15.dp
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false,
         dismissOnBackPress = !busy, dismissOnClickOutside = !busy)) {
         DialogSystemBars(dimAmount = 0.27f)
@@ -58,15 +59,17 @@ internal fun ProjectPopup(title: String, dismiss: () -> Unit, busy: Boolean = fa
             Surface(Modifier.fillMaxWidth().heightIn(max = maxHeight),
                 shape = if (frostedAppearance) RoundedCornerShape(23.dp) else MaterialTheme.shapes.large,
                 color = colors.surfaceContainerHigh, border = BorderStroke(1.dp, colors.outlineVariant)) {
-                Column(Modifier.padding(inset), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.padding(inset), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 7.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         IconButton(onClick = dismiss, enabled = !busy, modifier = Modifier.size(36.dp)) {
                             Icon(UniFlowIcons.Close, LocalResources.current.getString(R.string.common_close), Modifier.size(17.dp))
                         }
                     }
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(if (LocalUserSettings.current.density == DisplayDensity.COMPACT) 5.dp else 8.dp),
+                    navigation?.invoke()
+                    val scroll = key(scrollKey) { rememberScrollState() }
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll),
+                        verticalArrangement = Arrangement.spacedBy(if (compact || LocalUserSettings.current.density == DisplayDensity.COMPACT) 5.dp else 8.dp),
                         content = content)
                     HorizontalDivider(color = colors.outlineVariant)
                     footer()
@@ -78,13 +81,13 @@ internal fun ProjectPopup(title: String, dismiss: () -> Unit, busy: Boolean = fa
 
 @Composable
 private fun Editor(title: String, state: ProjectState, valid: Boolean, dirty: Boolean,
-    dismiss: () -> Unit, saveLabel: String, save: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    dismiss: () -> Unit, saveLabel: String, save: () -> Unit, compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val strings = LocalResources.current
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val tryDismiss = { if (!state.busy) { if (dirty) confirmDiscard = true else dismiss() } }
-    ProjectPopup(title, tryDismiss, state.busy, footer = {
+    ProjectPopup(title, tryDismiss, state.busy, compact = compact, footer = {
         state.error?.let { Text(strings.getString(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = tryDismiss, enabled = !state.busy, contentPadding = ProjectButtonPadding) {
@@ -372,33 +375,53 @@ internal fun TaskEditor(state: ProjectState, task: ProjectTask, workspace: Works
                 "assigneeUid" to assignee.takeIf { targetSlot == null }, "assigneeSlotId" to targetSlot, "milestoneId" to milestone, "dueAt" to retainedDate(due, task.dueAt), "estimatedHours" to ProjectInput.hours(hours)))
             save(payload)
         }
-    }) {
+    }, compact = true) {
         if (stale) Text(strings.getString(R.string.editor_task_stale), color = MaterialTheme.colorScheme.error)
         if (roleChanged) Text(strings.getString(R.string.editor_role_changed), color = MaterialTheme.colorScheme.error)
         if (!permitted) Text(strings.getString(R.string.editor_task_denied), color = MaterialTheme.colorScheme.error)
         Field(strings.getString(R.string.editor_task_name), title, { title = it }, "task-title", titleError, enabled = manager && !state.busy, required = true, maxLength = ProjectInput.TITLE_LIMIT)
-        Field(strings.getString(R.string.editor_task_description), description, { description = it }, "task-description", descriptionError, enabled = manager && !state.busy, lines = 3, maxLength = ProjectInput.DESCRIPTION_LIMIT)
+        Field(strings.getString(R.string.editor_task_description), description, { description = it }, "task-description", descriptionError, enabled = manager && !state.busy, lines = 2, maxLength = ProjectInput.DESCRIPTION_LIMIT)
         val statuses = TaskStatus.entries.filter { next ->
             !task.reviewRequired || if (!manager && task.status == TaskStatus.DONE) next == TaskStatus.DONE
             else (next != TaskStatus.DONE || task.status == TaskStatus.DONE) && (next != TaskStatus.REVIEW || task.status == TaskStatus.REVIEW)
         }
-        Choice(strings.getString(R.string.project_status_choose), status, statuses.map { it.name to it.uiLabel() }, { status = it!! }, enabled = !state.busy && permitted)
+        val statusOptions = statuses.map { it.name to it.uiLabel() }
         if (manager) {
-            Choice(strings.getString(R.string.editor_priority), priority, listOf("LOW" to strings.getString(R.string.editor_low), "MEDIUM" to strings.getString(R.string.editor_medium), "HIGH" to strings.getString(R.string.editor_high)), { priority = it!! }, enabled = !state.busy)
-            Choice(strings.getString(R.string.editor_assign), assignee, listOf(null to strings.getString(R.string.project_unassigned)) + workspace.assignmentChoices(), { assignee = it }, !state.busy, assigneeError)
-            Choice(strings.getString(R.string.project_milestones), milestone, listOf(null to strings.getString(R.string.editor_milestone_none)) + workspace.milestones.map { it.id to it.title }, { milestone = it }, !state.busy, milestoneError)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.weight(1f)) {
+                    Choice(strings.getString(R.string.project_status_choose), status, statusOptions, { status = it!! }, enabled = !state.busy && permitted)
+                }
+                Box(Modifier.weight(1f)) {
+                    Choice(strings.getString(R.string.editor_priority), priority, listOf(
+                        "LOW" to strings.getString(R.string.editor_low), "MEDIUM" to strings.getString(R.string.editor_medium),
+                        "HIGH" to strings.getString(R.string.editor_high)), { priority = it!! }, enabled = !state.busy)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.weight(1f)) {
+                    Choice(strings.getString(R.string.editor_assign), assignee,
+                        listOf(null to strings.getString(R.string.project_unassigned)) + workspace.assignmentChoices(),
+                        { assignee = it }, !state.busy, assigneeError)
+                }
+                Box(Modifier.weight(1f)) {
+                    Choice(strings.getString(R.string.project_milestones), milestone,
+                        listOf(null to strings.getString(R.string.editor_milestone_none)) + workspace.milestones.map { it.id to it.title },
+                        { milestone = it }, !state.busy, milestoneError)
+                }
+            }
             DeadlineField(due, { due = it }, !state.busy, workspace.project.deadlineAt)
             Field(strings.getString(R.string.editor_hours), hours, { hours = it }, "task-hours", hoursError, enabled = !state.busy, required = true, keyboard = KeyboardType.Decimal,
                 hint = strings.getString(R.string.editor_hours_hint), inputBudget = 512)
-        }
+        } else Choice(strings.getString(R.string.project_status_choose), status, statusOptions, { status = it!! }, enabled = !state.busy && permitted)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(strings.getString(R.string.editor_checklist, effectiveItems.size, ProjectInput.CHECKLIST_LIMIT), style = MaterialTheme.typography.titleMedium)
         if (items.isEmpty()) Text(strings.getString(R.string.editor_checklist_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         items.forEachIndexed { index, item ->
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(item.done, { checked -> items = ArrayList(items.mapIndexed { i, v -> if (i == index) v.copy(done = checked) else v }) }, enabled = !state.busy && permitted)
-                Text(item.title, Modifier.weight(1f).padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium)
-                if (manager) TextButton(onClick = { items = ArrayList(items.filterIndexed { i, _ -> i != index }) }, enabled = !state.busy) { Text(strings.getString(R.string.common_delete)) }
+                Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                if (manager) TextButton(onClick = { items = ArrayList(items.filterIndexed { i, _ -> i != index }) },
+                    enabled = !state.busy, contentPadding = ProjectButtonPadding) { Text(strings.getString(R.string.common_delete)) }
             }
         }
         if (manager && items.size < ProjectInput.CHECKLIST_LIMIT) {
