@@ -47,12 +47,46 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     const command = (user: any, action: string, payload: unknown, expected?: string) => invoke(user, "projectCommand", { projectId: pid, action, payload, requestId: randomUUID() }, expected);
     await command(null, "createProject", { title: "Denied" }, "UNAUTHENTICATED");
     await invoke({ idToken: "not-a-firebase-token" }, "projectCommand", {}, "UNAUTHENTICATED");
-    await command(owner, "createProject", { title: "Supabase adapter test" });
+    await command(owner, "createProject", { title: "Supabase adapter test", slots: [
+      { name: "Implementation", role: "MEMBER" }, { name: "Testing", role: "MEMBER" }
+    ] });
     const db = getFirestore(), project = db.doc(`projects/${pid}`), doc = project.collection("documents").doc(did);
     assert.equal((await project.get()).get("ownerUid"), owner.localId);
+    await command(owner, "claimOwnerSlot", { slotId: "slot-1", version: 1 });
+    await command(owner, "updateProject", { title: "Supabase adapter test", courseName: "Software Engineering", version: 2 });
+    assert.equal((await project.get()).get("courseName"), "Software Engineering");
     const invite = await command(owner, "createInvite", { hours: 1 });
-    await invoke(member, "projectCommand", { projectId: "", action: "requestJoin", payload: { code: invite.code }, requestId: randomUUID() });
+    await invoke(member, "projectCommand", { projectId: "", action: "requestJoin", payload: { code: invite.code, slotId: "slot-2" }, requestId: randomUUID() });
     await command(owner, "respondInvite", { uid: member.localId, accept: true });
+    await command(owner, "swapMemberSlots", { firstSlotId: "slot-1", secondSlotId: "slot-2", version: 4 });
+    assert.equal((await project.collection("members").doc(owner.localId).get()).get("role"), "OWNER");
+    assert.equal((await project.get()).get("slots")[1].memberUid, owner.localId);
+    const p1 = (action: string, payload: unknown, expected?: string, user = owner) => invoke(user, "projectP1Command",
+      { projectId: pid, action, payload, requestId: randomUUID() }, expected);
+    const plan = await p1("commitPlan", { confirmed: true, milestones: [{ title: "Prototype" }], tasks: [
+      { title: "Build a screen", estimatedHours: 2, priority: "MEDIUM", milestoneIndex: 0, assigneeSlotId: "slot-2" }
+    ] });
+    const milestone = { id: plan.milestoneIds[0], version: 1 };
+    await command(owner, "deleteMilestone", milestone, "FAILED_PRECONDITION");
+    await command(owner, "deleteMilestone", { ...milestone, confirmed: true, taskIds: [] }, "ABORTED");
+    const link = await p1("saveResource", { title: "Reference", url: "https://example.com/spec", taskId: plan.taskIds[0], version: 0 });
+    await command(owner, "deleteMilestone", { ...milestone, confirmed: true, taskIds: plan.taskIds });
+    assert.equal((await project.collection("tasks").doc(plan.taskIds[0]).get()).exists, false);
+    assert.equal((await project.collection("milestones").doc(milestone.id).get()).exists, false);
+    assert.equal((await project.collection("resources").doc(link.id).get()).get("taskId"), null);
+
+    const day = Math.floor(Date.now() / 86400000) * 86400000 + 2 * 86400000;
+    const hour = 3600000;
+    await p1("saveAvailability", { version: 0, consented: true, timeZone: "UTC",
+      windows: [{ startAt: day, endAt: day + 8 * hour, free: false }] }, undefined, member);
+    const meeting = await p1("createMeeting", { title: "Project review", startAt: day + 2 * hour, endAt: day + 2.5 * hour });
+    await p1("rescheduleMeeting", { version: 1, meetingId: meeting.id, timeZone: "UTC" }, "PERMISSION_DENIED", member);
+    const rescheduled = await p1("rescheduleMeeting", { version: 1, meetingId: meeting.id, timeZone: "UTC" });
+    assert.equal(rescheduled.startAt, day + 8 * hour);
+    assert.equal(rescheduled.endAt, day + 8.5 * hour);
+    const auto = await p1("createMeeting", { title: "Follow-up", startAt: day + 2 * hour, endAt: day + 2.5 * hour,
+      autoSchedule: true, timeZone: "UTC" });
+    assert.equal((await project.collection("meetings").doc(auto.id).get()).get("startAt").toMillis(), day + 8.5 * hour);
     const bytes = new TextEncoder().encode("%PDF-1.4\nSynthetic project test\n%%EOF\n");
     const file = { fileName: "test.pdf", mimeType: "application/pdf", sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
     const cmd = (user: any, action: string, expected?: string, details = file) => invoke(user, "projectFileCommand", { projectId: pid, documentId: did, action, file: details }, expected);
@@ -78,7 +112,6 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     assert.equal(saved.headers.get("cache-control"), "private, no-store");
     assert.deepEqual(new Uint8Array(await saved.arrayBuffer()), bytes);
     assert.equal((await download(null)).status, 401); assert.equal((await download(outsider)).status, 403);
-    const p1 = (action: string, payload: unknown, expected?: string) => invoke(owner, "projectP1Command", { projectId: pid, action, payload, requestId: randomUUID() }, expected);
     const resource = await p1("saveResource", { title: "PDF", documentId: did, version: 0 });
     await cmd(owner, "delete", "FAILED_PRECONDITION");
     await p1("deleteResource", { id: resource.id, version: 1 });
@@ -95,7 +128,7 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     await cmd(owner, "finalize");
     await cmd(owner, "delete");
     await cmd(owner, "prepare");
-    await command(owner, "deleteProject", { version: 1 });
+    await command(owner, "deleteProject", { version: (await project.get()).get("version") });
     assert.equal((await upload(owner, bytes)).error.status, "NOT_FOUND");
     await cmd(owner, "prepare", "NOT_FOUND");
     assert.equal((await download(owner)).status, 404);
@@ -115,6 +148,20 @@ Deno.test("bounded file input rejects oversized streams without trusting content
   await assert.rejects(() => boundedBody(request, 6), /too large/);
 });
 
+Deno.test("automatic scheduling respects each member's local sleep and exact availability boundaries", async () => {
+  const { meetingCalendar } = await import("../functions/project-api/_shared/project/meetingAvailability.ts");
+  const hour = 3_600_000;
+  const day = Date.UTC(2026, 11, 21);
+  const afterSleep = day + 7 * hour;
+  const awake = meetingCalendar([{}], "UTC", []);
+  assert.equal(awake.next(day + hour, day + 12 * hour, hour)?.startAt, afterSleep);
+  const edge = day + 12 * hour + 7 * 60_000;
+  const member = meetingCalendar([{ consented: true, timeZone: "America/New_York",
+    windows: [{ startAt: edge, endAt: edge + hour, free: true }] }], "UTC", []);
+  assert.equal(member.hasConflict({ startAt: edge - 1, endAt: edge + hour }), true);
+  assert.equal(member.next(day + 10 * hour, edge + hour, hour)?.startAt, edge);
+});
+
 Deno.test("AI project blueprint can ask a question, then validate a complete plan without calling Gemini", async () => {
   assert.equal(Deno.env.get("UNIFLOW_LOCAL_TEST"), "true");
   const { runNewProjectDraft } = await import("../functions/project-api/_shared/ai/draftNewProject.ts");
@@ -129,10 +176,10 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
     assert.equal(input.weekCount, 2);
     assert.equal(input.placeholderCount, 1);
     const week = { milestone: "Prototype", meetingTitle: "Progress review", purpose: "Identify what blocks the next delivery",
-      tasks: [{ title: "Draft a screen", description: "Prepare the sketch", assignee: 1, hours: 2 }] };
+      tasks: [{ title: "Draft a screen", description: "Prepare the sketch", assignee: 1, hours: 2, checklist: ["Sketch the empty state"] }] };
     const answer = input.clarify
       ? { questions: ["What are the required screens?"], slots: [], weeks: [] }
-      : { questions: [], slots: [{ name: "Designer", role: "MEMBER" }, { name: "Extra", role: "MEMBER" }],
+      : { questions: [], ownerRole: "Project coordination", slots: [{ name: "Design", role: "MEMBER" }, { name: "Extra", role: "MEMBER" }],
         weeks: [week, { ...week, tasks: [{ ...week.tasks[0], assignee: 2 }] }] };
     return Promise.resolve(Response.json({ candidates: [{ finishReason: "STOP",
       content: { parts: [{ text: JSON.stringify(answer) }] } }] }));
@@ -147,5 +194,7 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
   assert.equal(complete.weeks?.at(0)?.tasks.at(0)?.assignee, 1);
   assert.equal(complete.weeks?.at(1)?.tasks.at(0)?.assignee, 0);
   assert.equal(complete.slots?.length, 1);
+  assert.equal(complete.ownerRole, "Project coordination");
+  assert.deepEqual(complete.weeks?.[0].tasks[0].checklist, ["Sketch the empty state"]);
   assert.equal(calls, 2);
 });

@@ -4,6 +4,9 @@ import { check, date, text } from "./validation";
 
 const weekMs = 7 * 86_400_000;
 export const maxBlueprintWeeks = 52;
+export const maxBlueprintTasksPerWeek = 6;
+export const minimumBlueprintTasks = (weeks: number) => weeks <= 12 ? 3 : 1;
+export const blueprintTaskLimit = (weeks: number) => weeks <= 12 ? maxBlueprintTasksPerWeek : 4;
 
 export function blueprintDates(startAt: number, deadlineAt: number) {
   const count = Math.ceil((deadlineAt - startAt) / weekMs);
@@ -33,7 +36,7 @@ export function blueprintContent(value: unknown, teamSize: number, numberOfWeeks
     slots,
     weeks: weeks.map(value => {
       const week = object(value);
-      const tasks = list(week.tasks, 3);
+      const tasks = list(week.tasks, blueprintTaskLimit(numberOfWeeks));
       check(tasks.length > 0, "Add at least one task in each week");
       return {
         milestone: text(week.milestone, "Milestone"),
@@ -44,8 +47,9 @@ export function blueprintContent(value: unknown, teamSize: number, numberOfWeeks
           check(typeof task.assignee === "number" && Number.isInteger(task.assignee) && task.assignee >= 0 && task.assignee < teamSize,
             "Assign the task to the owner or an available placeholder");
           check(typeof task.hours === "number" && Number.isFinite(task.hours) && task.hours >= 0 && task.hours <= 1000, "Invalid estimated hours");
-          return { title: text(task.title, "Task title"), description: text(task.description ?? "", "Task description", 500, true),
-            assignee: task.assignee, estimatedHours: task.hours };
+          return { title: text(task.title, "Task title"), description: text(task.description ?? "", "Task description", 1200, true),
+            assignee: task.assignee, estimatedHours: task.hours, checklist: list(task.checklist ?? [], 6).map(title =>
+              ({ title: text(title, "Checklist step"), done: false })) };
         })
       };
     })
@@ -60,5 +64,12 @@ export function blueprintCommit(raw: unknown, deadlineAt: number, now: number) {
   const dates = blueprintDates(startAt, deadlineAt);
   check(dates.every(week => week.meetingStart > now), "A proposed meeting already started. Generate a fresh plan.");
   const plan = blueprintContent(input, blueprintTeamSize(input.teamSize), dates.length);
-  return { slots: plan.slots, weeks: plan.weeks.map((week, index) => ({ ...week, ...dates[index] })) };
+  const ownerRole = input.ownerRole == null ? null : text(input.ownerRole, "Owner's project role", 80);
+  const slots = ownerRole == null ? plan.slots : [{ id: "slot-owner", name: ownerRole, role: "MEMBER" as const, memberUid: null }, ...plan.slots];
+  const ownerSlotId = input.ownerSlotId ?? (ownerRole == null ? null : "slot-owner");
+  check(ownerSlotId == null || slots.some(slot => slot.id === ownerSlotId), "Choose a valid owner placeholder");
+  return {
+    slots, ownerSlotId, ownerRole,
+    weeks: plan.weeks.map((week, index) => ({ ...week, ...dates[index] }))
+  };
 }

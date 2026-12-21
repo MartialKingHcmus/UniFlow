@@ -18,9 +18,9 @@ export function slotDetails(value: { name?: unknown; role?: unknown }): Pick<Mem
   return { name, role };
 }
 
-export function initialSlots(value: unknown): MemberSlot[] {
+export function initialSlots(value: unknown, limit = 29): MemberSlot[] {
   if (value == null) return [];
-  check(Array.isArray(value) && value.length <= 29, "Use up to 29 member placeholders");
+  check(Array.isArray(value) && value.length <= limit, `Use up to ${limit} member placeholders`);
   return value.map((entry, index) => {
     check(entry && typeof entry === "object" && !Array.isArray(entry), "Invalid member placeholder");
     return { id: `slot-${index + 1}`, ...slotDetails(entry), memberUid: null };

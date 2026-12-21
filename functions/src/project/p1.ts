@@ -7,6 +7,7 @@ import { defineSecret } from "firebase-functions/params";
 import { check, text, id, date } from "./validation";
 import { object, list, lines, interval, url, minutes, batch } from "./p1Validation";
 import { ProjectGeminiClient } from "../ai/projectGemini";
+import { availabilityWindows, meetingCalendar, meetingTimeZone } from "./meetingAvailability";
 
 if (!getApps().length) initializeApp();
 const geminiKey = defineSecret("GEMINI_API_KEY");
@@ -40,7 +41,8 @@ export async function runProjectDraft(request: Request, kind: "assignment" | "mi
     tx.set(quota, { count: (q.get("count") ?? 0) + 1, expiresAt: Timestamp.fromMillis(Date.now() + 2 * 86400000) });
   });
   const result = await new ProjectGeminiClient(apiKey).generate({ operation: "PROJECT_ANALYZER", uid, input: source,
-    promptVersion: kind === "assignment" ? "project-assignment-v1" : "project-minutes-v1" });
+    promptVersion: kind === "minutes" ? "project-minutes-v1"
+      : data.singleMilestone === true ? "project-milestone-v1" : "project-assignment-v1" });
   // Roles may change while the provider runs; do not return a draft after revocation.
   const [p, me] = await db.getAll(project, project.collection("members").doc(uid));
   if (!p.exists || p.get("deleted") || !manager(me.get("role"))) denied();
@@ -70,6 +72,25 @@ export async function runP1Command(request: Request) {
     const members = await tx.get(project.collection("members")), memberIds = members.docs.map(m => m.id);
     const canManage = manager(me.get("role")), now = Timestamp.now();
     const manage = () => { if (!canManage) denied(); };
+    const findMeetingTime = async (desired: ReturnType<typeof interval>, excluding?: string) => {
+      const zone = meetingTimeZone(p.timeZone);
+      const from = Math.max(desired.startAt, now.toMillis() + 60_000);
+      const horizon = from + 14 * 86400000;
+      const deadline = root.get("deadlineAt") as Timestamp | null | undefined;
+      const to = Math.min(horizon, deadline?.toMillis() ?? horizon);
+      const [schedules, meetings] = await Promise.all([
+        tx.get(project.collection("availability")),
+        tx.get(project.collection("meetings").where("endAt", ">=", stamp(from)))
+      ]);
+      const booked = meetings.docs.filter(doc => doc.id !== excluding).map(doc => ({
+        startAt: (doc.get("startAt") as Timestamp).toMillis(), endAt: (doc.get("endAt") as Timestamp).toMillis()
+      }));
+      const availability = new Map(schedules.docs.map(doc => [doc.id, doc.data()]));
+      const next = meetingCalendar(memberIds.map(member => availability.get(member) ?? {}), zone, booked)
+        .next(from, to, desired.endAt - desired.startAt);
+      if (!next) throw new HttpsError("failed-precondition", "No common time before the project deadline in the next 14 days.");
+      return next;
+    };
     const attachment = async () => {
       const documentId = p.documentId == null ? null : id(p.documentId);
       if (!documentId) return { url: url(p.url), documentId: null, fileName: null, sha256: null };
@@ -111,6 +132,12 @@ export async function runP1Command(request: Request) {
       case "saveAvailability": {
         const ref = project.collection("availability").doc(uid), old = await tx.get(ref);
         stale(p, old.data()); check(typeof p.consented === "boolean", "Choose sharing consent");
+        if ("windows" in p) {
+          const timeZone = meetingTimeZone(p.timeZone);
+          const windows = p.consented ? availabilityWindows(p.windows, timeZone) : [];
+          tx.set(ref, { windows, timeZone, consented: p.consented, updatedAt: now, version: (old.get("version") ?? 0) + 1 });
+          break;
+        }
         const range = interval(p), intervals = p.consented ? list(p.intervals, 30).map(interval) : [];
         check(intervals.every(i => i.startAt >= range.startAt && i.endAt <= range.endAt), "Free intervals must be inside the shared range");
         // Only explicitly supplied free intervals, scoped to this range. Missing data is UNKNOWN.
@@ -139,11 +166,34 @@ export async function runP1Command(request: Request) {
         if (!poll.exists) absent(); stale(p, poll.data());
         check(poll.get("status") === "OPEN", "Poll is closed");
         const options = poll.get("options"); check(Number.isInteger(p.optionIndex) && p.optionIndex >= 0 && p.optionIndex < options.length, "Invalid option");
-        const selected = options[p.optionIndex]; check(selected.startAt > now.toMillis(), "Meeting time expired");
+        const option = options[p.optionIndex]; check(option.startAt > now.toMillis(), "Meeting time expired");
+        const selected = p.autoSchedule === true ? await findMeetingTime(interval(option), pollId) : option;
         tx.create(project.collection("meetings").doc(pollId), { title: poll.get("title"), purpose: poll.get("purpose") ?? "", startAt: stamp(selected.startAt), endAt: stamp(selected.endAt),
           meetUrl: url(p.meetUrl ?? "", true) || null, confirmedByUid: uid, createdAt: now, version: 1 });
         tx.update(ref, { status: "CONFIRMED", version: poll.get("version") + 1, selectedIndex: p.optionIndex });
         result.id = pollId; break;
+      }
+      case "createMeeting": {
+        manage();
+        const desired = interval(p);
+        check(desired.startAt > now.toMillis(), "Choose a future meeting");
+        const selected = p.autoSchedule === true ? await findMeetingTime(desired) : desired;
+        tx.create(project.collection("meetings").doc(generatedId), {
+          title: text(p.title, "Meeting title"), purpose: text(p.purpose ?? "", "Meeting purpose", 600, true),
+          startAt: stamp(selected.startAt), endAt: stamp(selected.endAt), meetUrl: url(p.meetUrl ?? "", true) || null,
+          confirmedByUid: uid, createdAt: now, version: 1
+        });
+        result.id = generatedId; break;
+      }
+      case "rescheduleMeeting": {
+        manage(); const ref = project.collection("meetings").doc(id(p.meetingId)), old = await tx.get(ref);
+        if (!old.exists) absent(); stale(p, old.data());
+        const desired = interval({ startAt: old.get("startAt").toMillis(), endAt: old.get("endAt").toMillis() });
+        check(desired.startAt > now.toMillis(), "Choose an upcoming meeting");
+        const shift = 60_000;
+        const selected = await findMeetingTime({ startAt: desired.startAt + shift, endAt: desired.endAt + shift }, ref.id);
+        tx.update(ref, { startAt: stamp(selected.startAt), endAt: stamp(selected.endAt), updatedAt: now, version: old.get("version") + 1 });
+        result = { projectId, id: ref.id, ...selected }; break;
       }
       case "updateMeetLink": {
         manage(); const ref = project.collection("meetings").doc(id(p.meetingId)), old = await tx.get(ref);

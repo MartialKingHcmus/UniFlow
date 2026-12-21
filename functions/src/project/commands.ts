@@ -72,6 +72,7 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       icon: p.icon ?? "folder", iconColor: p.iconColor ?? "theme" });
     const saveSlots = (updated: typeof slots) => tx.update(projectRef, { slots: updated, version: project!.version + 1, updatedAt: now });
     const setRole = (target: string, role: string) => {
+      if (target === project!.ownerUid) return;
       tx.update(memberRef(target), { role });
       tx.set(userRef(target), summary(project!, role));
     };
@@ -84,8 +85,11 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       const deadline = stamp(payload.deadlineAt);
       check(payload.blueprint == null || deadline != null, "The AI plan needs a deadline");
       const blueprint = payload.blueprint == null ? null : blueprintCommit(payload.blueprint, deadline!.toMillis(), now.toMillis());
+      const placeholders = blueprint?.slots ?? initialSlots(payload.slots);
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-        courseId, ...projectAppearance(payload), slots: blueprint?.slots ?? initialSlots(payload.slots), deadlineAt: deadline, createdAt: now, updatedAt: now, version: 1, deleted: false };
+        courseId, courseName: text(payload.courseName ?? "", "Course name", 120, true), ...projectAppearance(payload),
+        slots: placeholders.map(slot => slot.id === blueprint?.ownerSlotId ? { ...slot, memberUid: uid } : slot),
+        deadlineAt: deadline, createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
       tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
       tx.create(userRef(uid), summary(p, "OWNER"));
@@ -97,10 +101,11 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         });
         week.tasks.forEach((task, offset) => {
           const { assignee, ...work } = task;
+          const assigneeSlotId = assignee > 0 ? `slot-${assignee}` : blueprint.ownerRole ? "slot-owner" : null;
           tx.create(projectRef.collection("tasks").doc(`${milestoneId}-task-${offset + 1}`), {
-            ...work, milestoneId, assigneeUid: assignee === 0 ? uid : null,
-            ...(assignee === 0 ? {} : { assigneeSlotId: blueprint.slots[assignee - 1].id }),
-            dueAt, originalDueAt: dueAt, status: "TODO", priority: "MEDIUM", checklist: [], completedAt: null,
+            ...work, milestoneId, assigneeUid: assigneeSlotId == null ? uid : null,
+            ...(assigneeSlotId == null ? {} : { assigneeSlotId }),
+            dueAt, originalDueAt: dueAt, status: "TODO", priority: "MEDIUM", completedAt: null,
             createdAt: now, updatedAt: now, version: 1
           });
         });
@@ -135,10 +140,11 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       case "updateProject": {
         if (!manager) denied();
         revision(payload, project!);
-        const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
+        const courseId = !("courseId" in payload) ? project!.courseId ?? null : payload.courseId == null ? null : id(payload.courseId, "courseId");
         if (courseId && !(await tx.get(db.doc(`users/${project!.ownerUid}/courses/${courseId}`))).exists) denied("Course must belong to the project owner");
         const changes = { title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-          courseId, ...projectAppearance(payload, project), deadlineAt: stamp(payload.deadlineAt), updatedAt: now, version: project!.version + 1 };
+          courseId, courseName: text(payload.courseName ?? project!.courseName ?? "", "Course name", 120, true),
+          ...projectAppearance(payload, project), deadlineAt: stamp(payload.deadlineAt), updatedAt: now, version: project!.version + 1 };
         tx.update(projectRef, changes);
         members.docs.forEach((member) => tx.set(userRef(member.id), summary({ ...project, ...changes }, member.get("role"))));
         break;
@@ -195,12 +201,23 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         const details = slotDetails(payload);
         if (me.role !== "OWNER" && (details.role === "LEADER" || existing?.role === "LEADER")) denied();
         if (!existing) {
-          check(slots.length < 29, "Use up to 29 member placeholders");
+          check(slots.length < (slots.some(slot => slot.memberUid === project.ownerUid || slot.id === "slot-owner") ? 30 : 29),
+            "No more member placeholders can be added");
           saveSlots([...slots, { id: generatedId, ...details, memberUid: null }]);
         } else {
           saveSlots(slots.map(slot => slot.id === existing.id ? { ...slot, ...details } : slot));
           if (existing.memberUid && existing.role !== details.role) setRole(existing.memberUid, details.role);
         }
+        break;
+      }
+      case "claimOwnerSlot": {
+        if (me.role !== "OWNER") denied();
+        revision(payload, project!);
+        const slotId = payload.slotId == null ? null : id(payload.slotId, "slotId");
+        check(slotId == null || slots.some(slot => slot.id === slotId && (slot.memberUid == null || slot.memberUid === uid)),
+          "Choose a vacant placeholder");
+        saveSlots(slots.map(slot => slot.id === slotId ? { ...slot, memberUid: uid }
+          : slot.memberUid === uid ? { ...slot, memberUid: null } : slot));
         break;
       }
       case "swapMemberSlots": {
@@ -209,7 +226,8 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         const first = slots.find(slot => slot.id === id(payload.firstSlotId, "firstSlotId"));
         const second = slots.find(slot => slot.id === id(payload.secondSlotId, "secondSlotId"));
         check(first && second && first.id !== second.id && first.memberUid && second.memberUid, "Choose two occupied placeholders");
-        if (me.role !== "OWNER" && (first.role === "LEADER" || second.role === "LEADER")) denied();
+        if (me.role !== "OWNER" && (first.role === "LEADER" || second.role === "LEADER" ||
+            first.memberUid === project.ownerUid || second.memberUid === project.ownerUid)) denied();
         saveSlots(slots.map(slot => slot.id === first.id ? { ...slot, memberUid: second.memberUid }
           : slot.id === second.id ? { ...slot, memberUid: first.memberUid } : slot));
         setRole(first.memberUid, second.role);
@@ -313,8 +331,36 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
         if (old.exists) revision(payload, old.data()!);
         if (action === "deleteMilestone") {
           if (!old.exists) missing();
-          const linked = await tx.get(projectRef.collection("tasks").where("milestoneId", "==", milestoneId).limit(1));
-          if (!linked.empty) throw new HttpsError("failed-precondition", "Unlink milestone tasks before deleting it");
+          const linked = await tx.get(projectRef.collection("tasks").where("milestoneId", "==", milestoneId).limit(201));
+          if (!linked.empty) {
+            if (payload.confirmed !== true || !Array.isArray(payload.taskIds)) {
+              throw new HttpsError("failed-precondition", "Confirm deletion of the milestone and its linked tasks");
+            }
+            check(linked.size <= 200, "Unlink some tasks before deleting this milestone");
+            const expected = new Set(payload.taskIds.map((value: unknown) => id(value, "taskId")));
+            if (expected.size !== linked.size || linked.docs.some(task => !expected.has(task.id))) {
+              throw new HttpsError("aborted", "Linked tasks changed. Review the milestone before confirming again.");
+            }
+            const detached = [];
+            for (let offset = 0; offset < linked.size; offset += 30) {
+              const taskIds = linked.docs.slice(offset, offset + 30).map(task => task.id);
+              for (const collection of ["resources", "deliverables"]) {
+                const references = await tx.get(projectRef.collection(collection).where("taskId", "in", taskIds).limit(450));
+                detached.push(...references.docs);
+              }
+            }
+            check(linked.size * 2 + detached.length + 2 <= 450, "Unlink some assets or tasks before deleting this milestone");
+            detached.forEach(asset => tx.update(asset.ref, { taskId: null, updatedAt: now, version: (asset.get("version") ?? 0) + 1 }));
+            linked.docs.forEach(task => {
+              tx.delete(task.ref);
+              tx.create(projectRef.collection("activityLogs").doc(`${task.id}_${requestId}`), {
+                taskId: task.id, actorUid: uid, actorRole: me.role, taskTitle: task.get("title"),
+                action: "deleteTask", previous: task.data(), next: null, createdAt: now
+              });
+            });
+          } else if (Array.isArray(payload.taskIds) && payload.taskIds.length > 0) {
+            throw new HttpsError("aborted", "Linked tasks changed. Review the milestone before confirming again.");
+          }
           tx.delete(ref);
         } else tx.set(ref, { title: text(payload.title, "Milestone title"), dueAt: stamp(payload.dueAt), createdAt: old.get("createdAt") ?? now, updatedAt: now, version: (old.get("version") ?? 0) + 1 });
         result = { projectId, id: milestoneId };
