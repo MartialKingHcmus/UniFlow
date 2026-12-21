@@ -1,6 +1,7 @@
 import { initialSlots } from "./memberSlots";
 import { list, object } from "./p1Validation";
 import { check, date, text } from "./validation";
+import { ProjectTemplateId, projectTemplate, templateLocale, templateStarters } from "./projectTemplates";
 
 const weekMs = 7 * 86_400_000;
 export const maxBlueprintWeeks = 52;
@@ -8,16 +9,23 @@ export const maxBlueprintTasksPerWeek = 6;
 export const minimumBlueprintTasks = (weeks: number) => weeks <= 12 ? 3 : 1;
 export const blueprintTaskLimit = (weeks: number) => weeks <= 12 ? maxBlueprintTasksPerWeek : 4;
 
-export function blueprintDates(startAt: number, deadlineAt: number) {
-  const count = Math.ceil((deadlineAt - startAt) / weekMs);
-  check(count >= 1 && count <= maxBlueprintWeeks, "AI planning supports a future deadline up to 52 weeks away");
+export function blueprintDates(startAt: number, deadlineAt: number, template: ProjectTemplateId = "standard", locale: "en" | "vi" = "en") {
+  const duration = deadlineAt - startAt, weeks = Math.ceil(duration / weekMs);
+  check(weeks >= 1 && weeks <= maxBlueprintWeeks, "AI planning supports a future deadline up to 52 weeks away");
+  const phases = template === "waterfall" ? templateStarters(template, locale) : [];
+  const count = Math.max(weeks, phases.length);
+  const boundary = (index: number) => startAt + (phases.length
+    ? Math.floor(duration * index / count)
+    : Math.min(duration, index * weekMs));
   return Array.from({ length: count }, (_, index) => {
-    const from = startAt + index * weekMs;
-    const dueAt = Math.min(deadlineAt, from + weekMs);
+    const from = boundary(index), dueAt = boundary(index + 1);
     const meetingStart = from + Math.floor((dueAt - from) / 2);
     const meetingEnd = Math.min(dueAt, meetingStart + 30 * 60_000);
     check(meetingStart > from && meetingEnd > meetingStart, "Choose a later project deadline");
-    return { dueAt, meetingStart, meetingEnd };
+    if (!phases.length) return { dueAt, meetingStart, meetingEnd };
+    const phaseIndex = Math.floor(index * phases.length / count);
+    const phaseEnd = Math.ceil((phaseIndex + 1) * count / phases.length);
+    return { dueAt, meetingStart, meetingEnd, phaseIndex, phaseTitle: phases[phaseIndex].title, phaseDueAt: boundary(phaseEnd) };
   });
 }
 
@@ -56,12 +64,14 @@ export function blueprintContent(value: unknown, teamSize: number, numberOfWeeks
   };
 }
 
-export function blueprintCommit(raw: unknown, deadlineAt: number, now: number) {
+export function blueprintCommit(raw: unknown, deadlineAt: number, now: number, template: ProjectTemplateId = "standard", locale: "en" | "vi" = "en") {
   const input = object(raw);
   check(input.confirmed === true, "Review and confirm the AI plan before creating the project");
+  check(projectTemplate(input.templateId) === template && (template === "standard" || templateLocale(input.templateLocale) === locale),
+    "Generate a fresh AI plan for the selected template");
   const startAt = date(input.startAt);
   check(startAt != null && startAt <= now && startAt >= now - 86_400_000 && deadlineAt > now, "This draft expired. Generate a fresh plan.");
-  const dates = blueprintDates(startAt, deadlineAt);
+  const dates = blueprintDates(startAt, deadlineAt, template, locale);
   check(dates.every(week => week.meetingStart > now), "A proposed meeting already started. Generate a fresh plan.");
   const plan = blueprintContent(input, blueprintTeamSize(input.teamSize), dates.length);
   const ownerRole = input.ownerRole == null ? null : text(input.ownerRole, "Owner's project role", 80);

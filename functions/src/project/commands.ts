@@ -4,6 +4,7 @@ import { getFirestore, Timestamp, DocumentData } from "firebase-admin/firestore"
 import { HttpsError, onCall, CallableRequest } from "firebase-functions/v2/https";
 import { check, text, id, date, checklist, statuses, priorities } from "./validation";
 import { blueprintCommit } from "./projectBlueprint";
+import { projectTemplate, templateLocale, templateStarters } from "./projectTemplates";
 import { initialSlots, readSlots, slotDetails, taskAssignee, taskAssignment } from "./memberSlots";
 
 if (!getApps().length) initializeApp();
@@ -71,7 +72,8 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
     const summary = (p: DocumentData, role: string, memberCount = members.size) => ({
       title: p.title, deadlineAt: p.deadlineAt ?? null, role, ownerUid: p.ownerUid,
       icon: p.icon ?? "folder", iconColor: p.iconColor ?? "theme", memberCount,
-      courseId: p.courseId ?? null, courseName: p.courseName ?? "", linkedCourseName: p.linkedCourseName ?? ""
+      courseId: p.courseId ?? null, courseName: p.courseName ?? "", linkedCourseName: p.linkedCourseName ?? "",
+      templateId: p.templateId ?? "standard"
     });
     const updateRosterSummaries = (memberCount: number, departing?: string) => {
       members.docs.filter(member => member.id !== departing).forEach(member =>
@@ -97,33 +99,50 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       const courseId = payload.courseId == null ? null : id(payload.courseId, "courseId");
       const linkedCourseName = await readCourseName(uid, courseId);
       const deadline = stamp(payload.deadlineAt);
+      const templateId = projectTemplate(payload.templateId), locale = templateLocale(payload.templateLocale);
       check(payload.blueprint == null || deadline != null, "The AI plan needs a deadline");
-      const blueprint = payload.blueprint == null ? null : blueprintCommit(payload.blueprint, deadline!.toMillis(), now.toMillis());
+      const blueprint = payload.blueprint == null ? null : blueprintCommit(payload.blueprint, deadline!.toMillis(), now.toMillis(), templateId, locale);
       const placeholders = blueprint?.slots ?? initialSlots(payload.slots);
       const p = { ownerUid: uid, title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),
-        courseId, linkedCourseName, courseName: text(payload.courseName ?? "", "Course name", 120, true), ...projectAppearance(payload),
+        courseId, linkedCourseName, courseName: text(payload.courseName ?? "", "Course name", 120, true), templateId, ...projectAppearance(payload),
         slots: placeholders.map(slot => slot.id === blueprint?.ownerSlotId ? { ...slot, memberUid: uid } : slot),
         deadlineAt: deadline, createdAt: now, updatedAt: now, version: 1, deleted: false };
       tx.create(projectRef, p);
       tx.create(memberRef(uid), { role: "OWNER", email: request.auth?.token.email ?? "", joinedAt: now, projectActive: true });
       tx.create(userRef(uid), summary(p, "OWNER", 1));
-      blueprint?.weeks.forEach((week, index) => {
-        const milestoneId = `plan-week-${index + 1}`;
-        const dueAt = stamp(week.dueAt);
-        tx.create(projectRef.collection("milestones").doc(milestoneId), {
-          title: week.milestone, dueAt, createdAt: now, updatedAt: now, version: 1
+      const milestones = projectRef.collection("milestones"), tasks = projectRef.collection("tasks");
+      const initial = { createdAt: now, updatedAt: now, version: 1 };
+      if (blueprint == null) templateStarters(templateId, locale).forEach((stage, index) => {
+        const milestoneId = `template-${index + 1}`;
+        tx.create(milestones.doc(milestoneId), { ...initial, title: stage.title, dueAt: null });
+        stage.tasks.forEach((title, offset) => {
+          tx.create(tasks.doc(`${milestoneId}-task-${offset + 1}`), {
+            ...initial, title, milestoneId, description: "", assigneeUid: null, dueAt: null, originalDueAt: null,
+            status: "TODO", priority: "MEDIUM", estimatedHours: 0, checklist: [], completedAt: null
+          });
         });
+      });
+      const savedMilestones = new Set<string>();
+      blueprint?.weeks.forEach((week, index) => {
+        const windowId = `plan-week-${index + 1}`;
+        const milestoneId = week.phaseIndex == null ? windowId : `plan-phase-${week.phaseIndex + 1}`;
+        const dueAt = stamp(week.dueAt);
+        if (!savedMilestones.has(milestoneId)) {
+          tx.create(milestones.doc(milestoneId), { ...initial,
+            title: week.phaseTitle ?? week.milestone, dueAt: week.phaseDueAt == null ? dueAt : stamp(week.phaseDueAt)
+          });
+          savedMilestones.add(milestoneId);
+        }
         week.tasks.forEach((task, offset) => {
           const { assignee, ...work } = task;
           const assigneeSlotId = assignee > 0 ? `slot-${assignee}` : blueprint.ownerRole ? "slot-owner" : null;
-          tx.create(projectRef.collection("tasks").doc(`${milestoneId}-task-${offset + 1}`), {
-            ...work, milestoneId, assigneeUid: assigneeSlotId == null ? uid : null,
+          tx.create(tasks.doc(`${windowId}-task-${offset + 1}`), {
+            ...initial, ...work, milestoneId, assigneeUid: assigneeSlotId == null ? uid : null,
             ...(assigneeSlotId == null ? {} : { assigneeSlotId }),
             dueAt, originalDueAt: dueAt, status: "TODO", priority: "MEDIUM", completedAt: null,
-            createdAt: now, updatedAt: now, version: 1
           });
         });
-        tx.create(projectRef.collection("meetingPolls").doc(milestoneId), {
+        tx.create(projectRef.collection("meetingPolls").doc(windowId), {
           title: week.meetingTitle, purpose: week.purpose, status: "OPEN", createdBy: uid, createdAt: now, version: 1,
           options: [{ startAt: week.meetingStart, endAt: week.meetingEnd }]
         });
@@ -157,6 +176,9 @@ export async function runProjectCommand(request: Pick<CallableRequest, "auth" | 
       case "updateProject": {
         if (!manager) denied();
         revision(payload, project!);
+        if ("templateId" in payload && projectTemplate(payload.templateId) !== projectTemplate(project.templateId)) {
+          throw new HttpsError("failed-precondition", "The project template is locked after creation");
+        }
         const courseId = !("courseId" in payload) ? project!.courseId ?? null : payload.courseId == null ? null : id(payload.courseId, "courseId");
         const linkedCourseName = await readCourseName(project!.ownerUid, courseId);
         const changes = { title: text(payload.title, "Project title"), description: text(payload.description ?? "", "Description", 4000, true),

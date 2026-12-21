@@ -45,6 +45,19 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
       return body.result;
     };
     const command = (user: any, action: string, payload: unknown, expected?: string) => invoke(user, "projectCommand", { projectId: pid, action, payload, requestId: randomUUID() }, expected);
+    const templateProject = randomUUID();
+    const templateCommand = (action: string, payload: unknown, expected?: string) =>
+      invoke(owner, "projectCommand", { projectId: templateProject, action, payload, requestId: randomUUID() }, expected);
+    await templateCommand("createProject", { title: "Invalid template", templateId: "invented" }, "INVALID_ARGUMENT");
+    await templateCommand("createProject", { title: "Kanban fixture", templateId: "kanban", templateLocale: "vi" });
+    const templateRoot = getFirestore().doc(`projects/${templateProject}`);
+    assert.equal((await templateRoot.get()).get("templateId"), "kanban");
+    assert.equal((await templateRoot.collection("milestones").doc("template-1").get()).get("title"), "Luồng công việc Kanban");
+    assert.equal((await templateRoot.collection("tasks").get()).size, 3);
+    assert.equal((await getFirestore().doc(`users/${owner.localId}/projectRefs/${templateProject}`).get()).get("templateId"), "kanban");
+    await templateCommand("updateProject", { title: "Forbidden edit", version: 1, templateId: "scrum" }, "FAILED_PRECONDITION");
+    await templateCommand("updateProject", { title: "Renamed Kanban fixture", version: 1 });
+    assert.equal((await templateRoot.get()).get("templateId"), "kanban");
     await command(null, "createProject", { title: "Denied" }, "UNAUTHENTICATED");
     await invoke({ idToken: "not-a-firebase-token" }, "projectCommand", {}, "UNAUTHENTICATED");
     await command(owner, "createProject", { title: "Supabase adapter test", slots: [
@@ -198,7 +211,7 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
   assert.equal(Deno.env.get("UNIFLOW_LOCAL_TEST"), "true");
   const { runNewProjectDraft } = await import("../functions/project-api/_shared/ai/draftNewProject.ts");
   const data = { title: "Student app", idea: "Build a tool for organizing class projects", deadlineAt: Date.now() + 9 * 86400000,
-    teamSize: 2, consent: true, clarify: true };
+    teamSize: 2, consent: true, clarify: true, templateId: "scrum", templateLocale: "vi" };
   const auth = { uid: randomUUID(), token: {} } as any;
   let calls = 0;
   const stub: typeof fetch = (_url, init) => {
@@ -207,6 +220,7 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
     const input = JSON.parse(payload.contents[0].parts[0].text);
     assert.equal(input.weekCount, 2);
     assert.equal(input.placeholderCount, 1);
+    assert.match(payload.systemInstruction.parts[1].text, /Sprint Goal/);
     const week = { milestone: "Prototype", meetingTitle: "Progress review", purpose: "Identify what blocks the next delivery",
       tasks: [{ title: "Draft a screen", description: "Prepare the sketch", assignee: 1, hours: 2, checklist: ["Sketch the empty state"] }] };
     const answer = input.clarify
@@ -227,6 +241,30 @@ Deno.test("AI project blueprint can ask a question, then validate a complete pla
   assert.equal(complete.weeks?.at(1)?.tasks.at(0)?.assignee, 0);
   assert.equal(complete.slots?.length, 1);
   assert.equal(complete.ownerRole, "Project coordination");
+  assert.equal(complete.templateId, "scrum");
   assert.deepEqual(complete.weeks?.[0].tasks[0].checklist, ["Sketch the empty state"]);
   assert.equal(calls, 2);
+});
+
+Deno.test("Waterfall uses ordered milestones across plan windows and rejects drafts from a different template", async () => {
+  const { runProjectCommand } = await import("../functions/project-api/_shared/project/commands.ts");
+  const { blueprintDates, blueprintCommit } = await import("../functions/project-api/_shared/project/projectBlueprint.ts");
+  const day = 86_400_000;
+  const startAt = Date.now() - 1000, deadlineAt = startAt + 42 * day;
+  const windows = blueprintDates(startAt, deadlineAt, "waterfall", "vi");
+  assert.deepEqual(windows.map(window => window.phaseIndex), [0, 0, 1, 2, 3, 4]);
+  const short = blueprintDates(startAt, startAt + 2 * day, "waterfall");
+  assert.deepEqual(short.map(window => window.phaseTitle), ["Requirements", "Design", "Implementation", "Verification", "Release and handoff"]);
+  const draft = { startAt, templateId: "waterfall", templateLocale: "vi", confirmed: true, teamSize: 1, slots: [],
+    weeks: windows.map((_, i) => ({ milestone: `Checkpoint ${i + 1}`, meetingTitle: "Phase review", purpose: "Confirm phase output",
+      tasks: [{ title: "Record and verify the phase output", assignee: 0, hours: 1, checklist: ["Record evidence"] }] })) };
+  assert.throws(() => blueprintCommit(draft, deadlineAt, Date.now(), "scrum", "vi"), /selected template/);
+  const projectId = randomUUID();
+  await runProjectCommand({ auth: { uid: randomUUID(), token: {} } as any, data: { action: "createProject", requestId: randomUUID(), projectId,
+    payload: { title: "Waterfall test", deadlineAt, templateId: "waterfall", templateLocale: "vi", blueprint: draft } } });
+  const root = getFirestore().collection("projects").doc(projectId);
+  assert.equal((await root.collection("milestones").get()).size, 5);
+  assert.equal((await root.collection("milestones").doc("plan-phase-1").get()).get("dueAt").toMillis(), windows[1].dueAt);
+  assert.equal((await root.collection("tasks").doc("plan-week-2-task-1").get()).get("milestoneId"), "plan-phase-1");
+  assert.equal((await root.collection("meetingPolls").get()).size, 6);
 });
