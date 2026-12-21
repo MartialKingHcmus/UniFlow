@@ -15,11 +15,11 @@
 
 ## Run the integration
 
-From the P2 checkout, regenerate shared modules and deploy to the sandbox.
+Start Docker, then regenerate shared modules and deploy from the P2 checkout. The local bundler supports bundles above the server-side bundler's 5 MB limit. [Edge Function limits](https://supabase.com/docs/guides/functions/limits)
 
 ```sh
 node scripts/prepare-supabase.mjs
-npx --yes supabase@3.7.0 functions deploy project-api --remote=qgliufjgjwnldktxftst --no-verify-jwt --use-api
+npx --yes supabase@3.7.0 functions deploy project-api --remote=qgliufjgjwnldktxftst --no-verify-jwt
 cd android
 bash gradlew :app:assembleDebug -PfirebaseEnvironment=cloud -PprojectBackend=supabase -PenableLiveKitMeetings=true
 ```
