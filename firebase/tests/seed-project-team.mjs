@@ -4,12 +4,14 @@ import { createRequire } from 'node:module';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { seedProjectScenarios } from './project-scenarios.mjs';
 
 const hostedProject = 'uniflow-test-c5cb2';
-const args = process.argv.slice(2);
+const scenarios = process.argv.includes('--scenarios');
+const args = process.argv.slice(2).filter(arg => arg !== '--scenarios');
 const hosted = args.length === 3 && args[0] === '--cloud' && args[1] === '--service-account';
-if (args.length > 0 && !hosted) {
-    throw new Error('Usage: node firebase/tests/seed-project-team.mjs [--cloud --service-account /private/admin.json]');
+if ((args.length > 0 || scenarios) && !hosted) {
+    throw new Error('Usage: node firebase/tests/seed-project-team.mjs [--cloud --service-account /private/admin.json [--scenarios]]');
 }
 const project = hosted ? hostedProject : 'demo-uniflow';
 const authBase = hosted ? 'https://identitytoolkit.googleapis.com/v1' : 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
@@ -27,11 +29,11 @@ const weekStart = vietnamMidnight - ((vietnamToday.getUTCDay() + 6) % 7) * 24 * 
 const weekEnd = weekStart + 7 * 24 * hour;
 const thisWeek = offset => Math.min(weekEnd - 60_000, Math.max(weekStart, now + offset * hour));
 
-async function call(url, data, token) {
+async function call(url, data, token, timeout = 30_000) {
     const response = await fetch(url, {
         method: 'POST',
         redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(timeout),
         headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
         body: JSON.stringify(data)
     });
@@ -66,8 +68,11 @@ async function hostedAccounts() {
     const require = createRequire(new URL('../../functions/package.json', import.meta.url));
     const { cert, initializeApp } = require('firebase-admin/app');
     const { getAuth } = require('firebase-admin/auth');
-    const auth = getAuth(initializeApp({ projectId: hostedProject, credential: cert(credentials) }));
-    return { auth, apiKey, password };
+    const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+    const app = initializeApp({ projectId: hostedProject, credential: cert(credentials) });
+    const db = getFirestore(app);
+    db.settings({ preferRest: true });
+    return { auth: getAuth(app), db, Timestamp, apiKey, password };
 }
 
 async function account(role, cloud) {
@@ -115,13 +120,12 @@ const command = (user, action, payload = {}, { p1 = false, target, expected } = 
     invoke(user, p1 ? 'projectP1Command' : 'projectCommand', { action, payload }, expected, action, target);
 const p1 = (user, action, payload) => command(user, action, payload, { p1: true });
 
-async function hostedFile(owner, fileName, content) {
+async function hostedFile(owner, fileName, content, target = projectId, mimeType = 'text/plain') {
     const documentId = randomUUID();
     const bytes = Buffer.from(content);
-    const mimeType = 'text/plain';
     const file = { fileName, sizeBytes: bytes.length, mimeType, sha256: createHash('sha256').update(bytes).digest('hex') };
-    await invoke(owner, 'projectFileCommand', { action: 'prepare', documentId, file }, undefined, `prepare ${fileName}`);
-    const params = new URLSearchParams({ projectId, documentId });
+    await invoke(owner, 'projectFileCommand', { action: 'prepare', documentId, file }, undefined, `prepare ${fileName}`, target);
+    const params = new URLSearchParams({ projectId: target, documentId });
     const response = await fetch(`${functionsBase}/projectFileUpload?${params}`, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000),
         headers: { Authorization: `Bearer ${owner.idToken}`, 'Content-Type': mimeType },
@@ -145,6 +149,18 @@ const cloud = hosted ? await hostedAccounts() : null;
 const [owner, leader, member, teammate, outsider] = await Promise.all(
     ['owner', 'leader', 'member', 'teammate', 'outsider'].map(role => account(role, cloud))
 );
+if (scenarios) {
+    const { db, Timestamp } = cloud;
+    await seedProjectScenarios({
+        accounts: [owner, leader, member, teammate, outsider], command, hostedFile, db, Timestamp,
+        ai: async (user, endpoint, data) => {
+            const { response, result } = await call(`${functionsBase}/${endpoint}`, { data }, user.idToken, 65_000);
+            if (!response.ok || result.error || !result.result) throw new Error(`${endpoint}: ${result.error?.status ?? response.status}`);
+            return result.result;
+        }
+    });
+    process.exitCode = 0;
+} else {
 const title = `[P1 demo] Sprint nhóm · ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(now)}`;
 await command(owner, 'createProject', {
     title, description: 'Dữ liệu thử vai trò, review, tiến độ và lịch họp.', deadlineAt: now + 168 * hour,
@@ -229,3 +245,4 @@ console.log(hosted
     ? 'Build the Cloud sandbox debug app with -PenableCloudMockAccounts=true to expose the role buttons.'
     : 'Use p1-owner, p1-leader, p1-member, p1-teammate and p1-outsider @example.test with the local demo password 12345678.');
 console.log('Try pending/approved reviews, missing role, blocked/overdue/unassigned work, workloads, meeting votes, CSV, and delivery checklist.');
+}
