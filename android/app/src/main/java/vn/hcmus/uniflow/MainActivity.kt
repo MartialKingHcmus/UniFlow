@@ -48,6 +48,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.google.firebase.auth.OAuthProvider
+import vn.hcmus.uniflow.core.auth.awaitResult
 import vn.hcmus.uniflow.core.auth.AuthScreen
 import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
@@ -204,7 +206,13 @@ class MainActivity : AppCompatActivity() {
                                     SessionState.Bootstrapping -> Unit
                                     SessionState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
                                         googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
-                                            ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
+                                            ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null,
+                                        githubSignIn = if (BuildConfig.ENABLE_GITHUB_AUTH && !FirebaseServices.usesEmulator) ({
+                                            val auth = FirebaseServices.auth
+                                            (auth.pendingAuthResult ?: auth.startActivityForSignInWithProvider(
+                                                this@MainActivity, OAuthProvider.newBuilder("github.com").build())).awaitResult()
+                                            Unit
+                                        }) else null)
                                     is SessionState.SignedIn -> key(currentState.uid) {
                                         val target = widgetTask?.takeIf { it.uid == currentState.uid }
                                         LaunchedEffect(target) { if (target != null) settingsOpen = false }

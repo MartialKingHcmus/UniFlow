@@ -42,7 +42,8 @@ fun AuthScreen(
     repository: AuthRepository,
     usesEmulator: Boolean,
     demoPassword: String = if (usesEmulator) "12345678" else BuildConfig.CLOUD_MOCK_PASSWORD,
-    googleSignIn: (suspend () -> String)? = null
+    googleSignIn: (suspend () -> String)? = null,
+    githubSignIn: (suspend () -> Unit)? = null
 ) {
     val strings = LocalResources.current
     var email by rememberSaveable { mutableStateOf("") }
@@ -60,9 +61,9 @@ fun AuthScreen(
     val layout = LocalUserSettings.current
     val emailError = AuthInput.emailError(email).localized()
     val passwordError = AuthInput.passwordError(password, creating).localized()
-    fun submit(google: Boolean = false, demoRole: String? = null) {
+    fun submit(google: Boolean = false, demoRole: String? = null, github: Boolean = false) {
         if (busy) return
-        if (!google && demoRole == null && (emailError != null || passwordError != null)) {
+        if (!google && !github && demoRole == null && (emailError != null || passwordError != null)) {
             emailTouched = true; passwordTouched = true; return
         }
         if (google && googleSignIn == null) return
@@ -73,6 +74,7 @@ fun AuthScreen(
         scope.launch {
             try {
                 when {
+                    github -> githubSignIn?.invoke()
                     google -> repository.signInWithGoogle(googleSignIn!!())
                     register -> repository.signUp(submittedEmail, submittedPassword)
                     else -> repository.signIn(submittedEmail, submittedPassword)
@@ -112,6 +114,8 @@ fun AuthScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-google")) { Text(strings.getString(R.string.auth_google)) }
             if (googleSignIn == null) Text(strings.getString(R.string.auth_google_not_configured),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (githubSignIn != null) OutlinedButton(onClick = { submit(github = true) }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth()) { Text(strings.getString(R.string.auth_github)) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp)); Text(strings.getString(R.string.auth_or), style = MaterialTheme.typography.bodySmall); HorizontalDivider(Modifier.weight(1f).padding(top = 10.dp))
             }

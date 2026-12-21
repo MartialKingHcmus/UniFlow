@@ -75,6 +75,7 @@ android {
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", "\"$firebaseFunctionsRegion\"")
         buildConfigField("boolean", "USE_SUPABASE_PROJECT_BACKEND", (projectBackend == "supabase").toString())
         buildConfigField("String", "SUPABASE_URL", "\"${if (projectBackend == "supabase") supabaseUrl else ""}\"")
+        buildConfigField("boolean", "ENABLE_GITHUB_AUTH", (providers.gradleProperty("enableGithubAuth").orNull == "true").toString())
         buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
         buildConfigField("String", "CLOUD_MOCK_PASSWORD", "\"\"")
 

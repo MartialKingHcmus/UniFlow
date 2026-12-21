@@ -31,6 +31,7 @@ interface ProjectRepository {
     fun observeWorkspace(id: String): Flow<Workspace>
     suspend fun command(action: String, projectId: String, payload: Map<String, Any?>, requestId: String): Map<String, Any?>
     suspend fun githubCommand(action: String, projectId: String, payload: Map<String, Any?>): Map<String, Any?> = error("GitHub integration unavailable")
+    suspend fun discordCommand(action: String, projectId: String, payload: Map<String, Any?>): Map<String, Any?> = error("Discord integration unavailable")
     fun observeP1(id: String): Flow<P1Workspace> = flowOf(P1Workspace())
     fun observeComments(id: String, taskId: String): Flow<List<P1Record>> = flowOf(emptyList())
     suspend fun draftNewProject(payload: Map<String, Any?>): Map<String, Any?> = error("AI unavailable")
@@ -126,6 +127,13 @@ class FirebaseProjectRepository(private val db: FirebaseFirestore, private val f
         val result = functions.projectCallable("projectGithubCommand").apply { setTimeout(30, TimeUnit.SECONDS) }
             .call(mapOf("action" to action, "projectId" to projectId, "payload" to payload)).await()
         return result.data as? Map<String, Any?> ?: error("Invalid GitHub response")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override suspend fun discordCommand(action: String, projectId: String, payload: Map<String, Any?>): Map<String, Any?> {
+        val result = functions.projectCallable("projectDiscordCommand").apply { setTimeout(30, TimeUnit.SECONDS) }
+            .call(mapOf("action" to action, "projectId" to projectId, "payload" to payload)).await()
+        return result.data as? Map<String, Any?> ?: error("Invalid Discord response")
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

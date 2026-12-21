@@ -2,6 +2,11 @@ package vn.hcmus.uniflow.feature.project.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
+import com.google.firebase.auth.OAuthProvider
+import vn.hcmus.uniflow.BuildConfig
+import vn.hcmus.uniflow.core.auth.awaitResult
+import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,10 +94,17 @@ internal fun ProjectGithubPanel(
     runCommand: suspend (String, Map<String, Any?>) -> Map<String, Any?>,
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     var repositoryUrl by rememberSaveable(projectId) { mutableStateOf("") }
     var confirmUnlink by rememberSaveable(projectId) { mutableStateOf(false) }
     var state by remember(projectId) { mutableStateOf(GithubPanelState()) }
+
+    var linking by remember { mutableStateOf(false) }
+    var linkError by remember { mutableStateOf(false) }
+    var linkedAccount by remember {
+        mutableStateOf(FirebaseServices.auth.currentUser?.providerData?.any { it.providerId == "github.com" } == true)
+    }
 
     fun refresh() {
         scope.launch {
@@ -167,6 +179,26 @@ internal fun ProjectGithubPanel(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (BuildConfig.ENABLE_GITHUB_AUTH && !FirebaseServices.usesEmulator && activity != null) {
+            if (linkedAccount) Text(stringResource(R.string.auth_github_linked), style = MaterialTheme.typography.bodySmall)
+            else OutlinedButton(enabled = !linking, onClick = {
+                val user = FirebaseServices.auth.currentUser ?: return@OutlinedButton
+                linking = true
+                linkError = false
+                scope.launch {
+                    try {
+                        user.startActivityForLinkWithProvider(activity, OAuthProvider.newBuilder("github.com").build()).awaitResult()
+                        linkedAccount = FirebaseServices.auth.currentUser?.uid == user.uid
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        linkError = true
+                    } finally {
+                        linking = false
+                    }
+                }
+            }) { Text(stringResource(R.string.auth_github_link)) }
+            if (linkError) Text(stringResource(R.string.auth_github_link_error), color = MaterialTheme.colorScheme.error)
+        }
         Text(stringResource(R.string.project_github_public_only), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 

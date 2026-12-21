@@ -11,6 +11,9 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
   const objects = new Map<string, Uint8Array>(); let calls = 0;
   let privateRepo = false;
   let githubRequests = 0;
+  let discordRequests = 0;
+  let discordStatus = 204;
+  const discordBodies: Record<string, unknown>[] = [];
   const storage = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} }, async request => {
     calls++;
     assert.equal(request.headers.get("authorization"), "Bearer local-storage-fixture");
@@ -29,8 +32,13 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     return bytes ? new Response(new Uint8Array(bytes)) : Response.json({ statusCode: "404" }, { status: 400 });
   });
   try {
-    const githubFetch: typeof fetch = async input => {
+    const githubFetch: typeof fetch = async (input, init) => {
       const url = new URL(String(input));
+      if (url.origin === "https://discord.com") {
+        discordRequests++;
+        discordBodies.push(JSON.parse(String(init?.body)));
+        return new Response(null, { status: discordStatus, headers: discordStatus === 429 ? { "retry-after": "12" } : {} });
+      }
       githubRequests++;
       assert.equal(url.origin, "https://api.github.com");
       if (url.pathname === "/repos/limited/repo") {
@@ -112,6 +120,8 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     assert.equal(joinedSummary.get("linkedCourseName"), "Software Engineering");
     const github = (user: any, action: string, payload: unknown = {}, expected?: string) =>
       invoke(user, "projectGithubCommand", { projectId: pid, action, payload }, expected);
+    const discord = (user: any, action: string, payload: unknown = {}, expected?: string) =>
+      invoke(user, "projectDiscordCommand", { projectId: pid, action, payload }, expected);
     await github(null, "readActivity", {}, "UNAUTHENTICATED");
     await github(outsider, "readActivity", {}, "PERMISSION_DENIED");
     await github(member, "linkPublicRepo", { url: "https://github.com/example/repo" }, "PERMISSION_DENIED");
@@ -131,6 +141,69 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     assert.equal(activity.hasMoreIssues, true);
     assert.equal(activity.hasMorePullRequests, true);
     assert.equal((await github(member, "readActivity", { page: 2 })).issues[0].title, "Issue page 2");
+
+    Deno.env.set("DISCORD_WEBHOOK_ENCRYPTION_KEY", btoa("0123456789abcdef0123456789abcdef"));
+    Deno.env.set("DISCORD_DISPATCH_SECRET", "test-only-server-secret");
+    const webhookUrl = "https://discord.com/api/webhooks/123456789012345678/Abcdefghijklmnopqrstuvwx12345678";
+    await discord(outsider, "readSettings", {}, "PERMISSION_DENIED");
+    await discord(member, "configure", { url: webhookUrl }, "PERMISSION_DENIED");
+    await discord(owner, "configure", { url: "https://discord.com.attacker.invalid/api/webhooks/123456789012345678/Abcdefghijklmnopqrstuvwx12345678" }, "INVALID_ARGUMENT");
+    const savedDiscord = await discord(owner, "configure", { url: webhookUrl });
+    assert.equal(savedDiscord.connected, true);
+    assert.equal(Object.values(savedDiscord.events).some(Boolean), false);
+    const discordSecret = await db.doc(`projectDiscordIntegrations/${pid}`).get();
+    assert.notEqual(discordSecret.get("ciphertext"), webhookUrl);
+    assert.equal(JSON.stringify(discordSecret.data()).includes("Abcdefghijklmnopqrstuvwx12345678"), false);
+    const memberDiscord = await discord(member, "readSettings");
+    assert.equal(memberDiscord.connected, true);
+    assert.equal(memberDiscord.maskedWebhook.includes("Abcdefghijklmnopqrstuvwx12345678"), false);
+    await discord(member, "updateEvents", { events: { meetingConfirmed: true } }, "PERMISSION_DENIED");
+    await discord(member, "disconnect", {}, "PERMISSION_DENIED");
+    const allDiscordEvents = { meetingConfirmed: true, meetingRescheduled: true, submissionPendingReview: true,
+      submissionApproved: true, submissionChangesRequested: true };
+    await discord(owner, "updateEvents", { events: allDiscordEvents });
+    await project.collection("members").doc(member.localId).update({ role: "LEADER" });
+    await discord(member, "updateEvents", { events: { meetingConfirmed: false } });
+    await project.collection("members").doc(member.localId).update({ role: "MEMBER" });
+    await discord(owner, "updateEvents", { events: allDiscordEvents });
+    assert.equal((await discord(member, "readSettings")).events.meetingConfirmed, true);
+    assert.equal((await discord(owner, "test")).tested, true);
+    assert.deepEqual(discordBodies.at(-1)?.allowed_mentions, { parse: [] });
+    discordStatus = 429;
+    await discord(owner, "test", {}, "RESOURCE_EXHAUSTED");
+    discordStatus = 404;
+    await discord(owner, "test", {}, "FAILED_PRECONDITION");
+    assert.equal((await discord(owner, "readSettings")).invalid, true);
+    discordStatus = 204;
+    await discord(owner, "configure", { url: webhookUrl });
+
+    const dispatch = async (eventId?: string, secret = "test-only-server-secret") => handler(new Request(
+      "http://localhost/functions/v1/project-api/projectDiscordDispatch", { method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` }, body: JSON.stringify({ eventId }) }));
+    const deliveredEvent = db.doc("projectDiscordOutbox/test-discord-delivery");
+    await deliveredEvent.set({ projectId: pid, eventType: "meetingConfirmed", state: "PENDING", attempts: 0,
+      nextAttemptAt: Timestamp.fromMillis(Date.now() - 1000) });
+    assert.equal((await dispatch(deliveredEvent.id, "wrong-secret")).status, 401);
+    const sentCount = discordRequests;
+    const sent = await dispatch(deliveredEvent.id);
+    assert.equal((await sent.json()).result.state, "SENT");
+    assert.equal((await deliveredEvent.get()).get("state"), "SENT");
+    assert.equal((await dispatch(deliveredEvent.id)).status, 200);
+    assert.equal(discordRequests, sentCount + 1);
+
+    const retryEvent = db.doc("projectDiscordOutbox/test-discord-retry");
+    await retryEvent.set({ projectId: pid, eventType: "submissionPendingReview", state: "PENDING", attempts: 0,
+      nextAttemptAt: Timestamp.fromMillis(Date.now() - 1000) });
+    discordStatus = 429;
+    const retryResponse = await dispatch(retryEvent.id);
+    assert.equal((await retryResponse.json()).result.retryAfterSeconds, 12);
+    assert.equal((await retryEvent.get()).get("state"), "RETRY");
+    assert.ok((await retryEvent.get()).get("nextAttemptAt").toMillis() > Date.now());
+    await retryEvent.update({ nextAttemptAt: Timestamp.fromMillis(Date.now() - 1000) });
+    discordStatus = 204;
+    assert.equal((await (await dispatch(retryEvent.id)).json()).result.state, "SENT");
+    assert.equal((await retryEvent.get()).get("state"), "SENT");
+
     await project.collection("members").doc(member.localId).update({ role: "LEADER" });
     await github(member, "unlinkRepo");
     await github(member, "linkPublicRepo", { url: "https://github.com/example/repo" });
@@ -193,6 +266,37 @@ Deno.test("Supabase gateway: Firebase identity, existing commands, private file 
     const auto = await p1("createMeeting", { title: "Follow-up", startAt: day + 2 * hour, endAt: day + 2.5 * hour,
       autoSchedule: true, timeZone: "UTC" });
     assert.equal((await project.collection("meetings").doc(auto.id).get()).get("startAt").toMillis(), day + 8.5 * hour);
+    const outbox = await db.collection("projectDiscordOutbox").get();
+    const projectEvents = outbox.docs.filter(event => event.get("projectId") === pid && event.get("state") === "PENDING")
+      .map(event => event.get("eventType"));
+    assert.equal(projectEvents.filter(event => event === "meetingConfirmed").length, 2);
+    assert.equal(projectEvents.filter(event => event === "meetingRescheduled").length, 1);
+    await existing.update({ assigneeSlotId: null, assigneeUid: member.localId });
+    const submitted = await p1("submitTask", { taskId: existingTask, version: 3, url: "https://example.com/submission", note: "Ready for review" }, undefined, member);
+    const pendingOutbox = await db.collection("projectDiscordOutbox").get();
+    const pending = pendingOutbox.docs.find(event => event.get("eventType") === "submissionPendingReview" &&
+      event.get("projectId") === pid && event.get("state") === "PENDING");
+    assert.ok(pending);
+    await p1("reviewSubmission", { submissionId: submitted.id, version: 1, approve: true, comment: "Looks good" });
+    const approvedOutbox = await db.collection("projectDiscordOutbox").get();
+    assert.equal(approvedOutbox.docs.filter(event => event.get("projectId") === pid && event.get("eventType") === "submissionApproved").length, 1);
+    const changesTask = project.collection("tasks").doc("discord-review-changes");
+    await changesTask.set({ title: "Review changes fixture", status: "TODO", version: 1,
+      assigneeUid: member.localId, assigneeSlotId: null, estimatedHours: 1 });
+    const changesSubmission = await p1("submitTask", { taskId: changesTask.id, version: 1,
+      url: "https://example.com/submission", note: "Ready for review" }, undefined, member);
+    await p1("reviewSubmission", { submissionId: changesSubmission.id, version: 1, approve: false, comment: "Please revise the details" });
+    const reviewedOutbox = await db.collection("projectDiscordOutbox").get();
+    assert.equal(reviewedOutbox.docs.filter(event => event.get("projectId") === pid && event.get("eventType") === "submissionChangesRequested").length, 1);
+    const batchResponse = await dispatch();
+    assert.equal(batchResponse.status, 200);
+    const batch = (await batchResponse.json()).result;
+    assert.equal(batch.errors, 0);
+    assert.ok(batch.processed >= 5);
+    assert.equal((await pending.ref.get()).get("state"), "SENT");
+    assert.equal((await pending.ref.get()).get("dispatchAt"), undefined);
+    await existing.update({ assigneeUid: owner.localId });
+    await changesTask.update({ assigneeUid: owner.localId });
     const bytes = new TextEncoder().encode("%PDF-1.4\nSynthetic project test\n%%EOF\n");
     const file = { fileName: "test.pdf", mimeType: "application/pdf", sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
     const cmd = (user: any, action: string, expected?: string, details = file) => invoke(user, "projectFileCommand", { projectId: pid, documentId: did, action, file: details }, expected);

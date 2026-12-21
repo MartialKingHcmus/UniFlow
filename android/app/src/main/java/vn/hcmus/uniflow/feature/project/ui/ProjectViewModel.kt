@@ -87,6 +87,8 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     fun comments(taskId: String) = repository.observeComments(state.value.selected.orEmpty(), taskId)
     suspend fun githubCommand(action: String, projectId: String, payload: Map<String, Any?>) =
         repository.githubCommand(action, projectId, payload)
+    suspend fun discordCommand(action: String, projectId: String, payload: Map<String, Any?>) =
+        repository.discordCommand(action, projectId, payload)
     fun requestNewProjectDraft(payload: Map<String, Any?>, onDraft: (Map<String, Any?>) -> Unit) {
         if (state.value.busy) return
         mutable.update { it.copy(busy = true, error = null) }

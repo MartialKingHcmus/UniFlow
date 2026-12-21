@@ -362,6 +362,9 @@ private fun ProjectContent(vm: ProjectViewModel, openSettings: () -> Unit,
                         P1Section(strings.getString(R.string.project_github_title)) {
                             ProjectGithubPanel(pid, manager) { action, payload -> vm.githubCommand(action, pid, payload) }
                         }
+                        P1Section(strings.getString(R.string.project_discord_title)) {
+                            ProjectDiscordPanel(pid, manager) { action, payload -> vm.discordCommand(action, pid, payload) }
+                        }
                         if (role == "OWNER") P1Section(strings.getString(R.string.project_danger_zone)) {
                             Text(strings.getString(R.string.project_delete_hint), style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(onClick = { confirmation = Confirmation(strings.getString(R.string.project_delete_confirm),

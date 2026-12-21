@@ -56,7 +56,7 @@ internal fun isRejectedAuthResponse(code: String?, message: String?): Boolean =
     code in setOf("ERROR_USER_TOKEN_EXPIRED", "ERROR_INVALID_USER_TOKEN", "ERROR_USER_DISABLED", "ERROR_USER_NOT_FOUND") ||
         message?.contains("[ INVALID_REFRESH_TOKEN ]") == true
 
-private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
+internal suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->
         if (continuation.isActive) {
             if (task.isSuccessful) continuation.resume(task.result)

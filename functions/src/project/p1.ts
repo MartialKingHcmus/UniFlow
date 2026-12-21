@@ -71,6 +71,12 @@ export async function runP1Command(request: Request) {
     }
     const members = await tx.get(project.collection("members")), memberIds = members.docs.map(m => m.id);
     const canManage = manager(me.get("role")), now = Timestamp.now();
+    const discordEvent = action === "createMeeting" || action === "confirmMeeting" ? "meetingConfirmed"
+      : action === "rescheduleMeeting" ? "meetingRescheduled"
+      : action === "submitTask" ? "submissionPendingReview"
+      : action === "reviewSubmission" ? (p.approve === true ? "submissionApproved" : "submissionChangesRequested")
+      : null;
+    const discord = discordEvent ? await tx.get(db.doc(`projectDiscordIntegrations/${projectId}`)) : null;
     const manage = () => { if (!canManage) denied(); };
     const findMeetingTime = async (desired: ReturnType<typeof interval>, excluding?: string) => {
       const zone = meetingTimeZone(p.timeZone);
@@ -267,6 +273,12 @@ export async function runP1Command(request: Request) {
         manage(); const ref = project.collection("deliverables").doc(id(p.id)), old = await tx.get(ref); if (!old.exists) absent(); stale(p, old.data()); tx.delete(ref); break;
       }
       default: check(false, "Unknown P1 action");
+    }
+    if (discordEvent && discord?.get("status") === "ACTIVE" && discord.get("events")?.[discordEvent] === true) {
+      tx.create(db.collection("projectDiscordOutbox").doc(digest(`${uid}_${requestId}`)), {
+        projectId, eventType: discordEvent, connectionId: discord.get("connectionId") ?? null,
+        state: "PENDING", attempts: 0, dispatchAt: now, createdAt: now
+      });
     }
     tx.create(receipt, { uid, fingerprint, result, createdAt: now, expiresAt: Timestamp.fromMillis(now.toMillis() + 30 * 86400000) });
     return result;

@@ -1,25 +1,17 @@
-# Project Integrations
+# Project integrations
 
 ## GitHub
 
-The current milestone supports public repositories only. In Project Settings, an Owner or Leader can link a repository using its `https://github.com/owner/repository` URL or disconnect it. Project members can read the repository's recent issues and pull requests. This visibility is explicit in the UI because linked public activity is shared with every project member.
+An Owner or Leader can link a public GitHub repository in Project Settings. Project members can open the repo and read its recent issues and pull requests. The Edge Function rechecks repository identity and public visibility when loading activity. Reads use the fixed GitHub REST API host and return ten entries per page.
 
-The integration uses the existing Firebase ID token and Firestore membership record. It does not add a Firebase sign-in provider, change the Firebase UID, or request GitHub credentials. Public repository metadata, issues, and pull requests are read from the fixed GitHub REST API host. The server verifies that the repository remains public when loading activity, bounds each page to ten entries, excludes pull requests from the issue list, and surfaces GitHub rate-limit errors. It does not write to GitHub.
+To enable GitHub sign-in and account linking in the sandbox, register a GitHub OAuth app and enable the GitHub provider in Firebase Authentication for `uniflow-test-c5cb2`. Copy the callback URL displayed by Firebase into the OAuth app settings, then enter the OAuth client ID and secret in Firebase. Build Android with `-PenableGithubAuth=true`. An existing user can sign in with Google and link GitHub from Project Settings to keep their Firebase UID. Test both sign-in methods with that account. [Firebase GitHub setup](https://firebase.google.com/docs/auth/android/github-auth)
 
-Private repositories are rejected and must remain disabled until the project owner approves a sharing policy. No GitHub App credentials or private keys are required for the public-only flow.
-
-If private repository support is later approved, create a GitHub App rather than putting an OAuth secret or token in the Android app. For the current read endpoints, GitHub's permissions reference lists these minimum repository permissions: `Metadata: read`, `Issues: read`, and `Pull requests: read`. Install the App using **Only select repositories** where possible. Store the App private key and generated installation credentials in server-side secret storage. Never add them to the APK, Firestore project data, logs, or committed files. Revalidate installation access and the requesting user's GitHub authorization before returning private data; do not make private repository data visible to project members without an explicit sharing decision.
+Private repo access and GitHub event notifications are future milestones. A GitHub App can grant read access to selected repositories. Decide which UniFlow members may see private activity before adding that path. [GitHub App permissions](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app)
 
 ## Discord
 
-Discord delivery is not enabled in the current GitHub milestone. Do not configure or send a webhook until the Discord milestone and server-side secret storage are implemented.
+Set a base64 encoded 32-byte random key in the Edge Function secret `DISCORD_WEBHOOK_ENCRYPTION_KEY`. Set a separate random secret in `DISCORD_DISPATCH_SECRET`. Keep the encryption key stable across deployments so saved webhooks stay usable.
 
-## Official References
+In a Discord test channel, create an incoming webhook under Server Settings → Integrations. An Owner or Leader can paste the URL into Project Settings → Discord, save it, and deliberately send a test message. The app displays a masked URL. The backend encrypts the credential and keeps it in a server-only Firestore collection.
 
-- [Firebase account linking on Android](https://firebase.google.com/docs/auth/android/account-linking)
-- [GitHub REST API: Get a repository](https://docs.github.com/en/rest/repos/repos#get-a-repository)
-- [GitHub REST API: List repository issues](https://docs.github.com/en/rest/issues/issues#list-repository-issues)
-- [GitHub REST API: List pull requests](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests)
-- [GitHub App permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)
-- [Install a GitHub App](https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app)
-- [GitHub REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+Enable the desired meeting and submission events in Project Settings. The Project transaction queues a notification alongside the change. In Supabase Cron, configure a recurring POST to `/functions/v1/project-api/projectDiscordDispatch` with JSON body `{}` and `Authorization: Bearer <DISCORD_DISPATCH_SECRET>`. Store the credential in Vault. The dispatcher checks the project and webhook connection, retries explicit rate limits, and records uncertain deliveries without retrying them automatically. When disconnecting or replacing a webhook, pending notifications for the old connection are skipped. [Supabase Cron](https://supabase.com/docs/guides/functions/schedule-functions) · [Discord webhook setup](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks)
