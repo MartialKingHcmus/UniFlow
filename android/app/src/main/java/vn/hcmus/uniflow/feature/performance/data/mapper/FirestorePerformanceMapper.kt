@@ -14,6 +14,10 @@ import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassificatio
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlockRule
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportMissingItem
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
@@ -300,4 +304,53 @@ object FirestorePerformanceMapper {
         "totalRequiredCredits" to report.totalRequiredCredits,
         "computedAtEpochMs" to report.computedAtEpochMs
     )
+
+    fun reportVersionToMap(version: ReportVersion): Map<String, Any?> = mapOf(
+        "title" to version.title,
+        "fromSemester" to version.fromSemester,
+        "toSemester" to version.toSemester,
+        "includedSections" to version.includedSections.map { it.name },
+        "includeSimulation" to version.includeSimulation,
+        "chartSelections" to version.chartSelections.map { it.name },
+        "commentary" to version.commentary,
+        "missingDataSnapshot" to version.missingDataSnapshot.map { item ->
+            mapOf("code" to item.code, "label" to item.label)
+        },
+        "pageCount" to version.pageCount,
+        "versionNumber" to version.versionNumber,
+        "createdAtEpochMs" to version.createdAtEpochMs
+    )
+
+    fun mapReportVersion(id: String, data: Map<String, Any?>?): ReportVersion? {
+        val map = data ?: return null
+        val title = (map["title"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val sections = ((map["includedSections"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val name = raw as? String ?: return@mapNotNull null
+            ReportSectionKind.entries.firstOrNull { it.name == name }
+        }
+        val charts = ((map["chartSelections"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val name = raw as? String ?: return@mapNotNull null
+            ReportChartKind.entries.firstOrNull { it.name == name }
+        }
+        val missing = ((map["missingDataSnapshot"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val m = raw as? Map<*, *> ?: return@mapNotNull null
+            val code = (m["code"] as? String) ?: return@mapNotNull null
+            val label = (m["label"] as? String) ?: code
+            ReportMissingItem(code, label)
+        }
+        return ReportVersion(
+            id = id,
+            title = title,
+            fromSemester = (map["fromSemester"] as? String) ?: "",
+            toSemester = (map["toSemester"] as? String) ?: "",
+            includedSections = sections,
+            includeSimulation = (map["includeSimulation"] as? Boolean) ?: false,
+            chartSelections = charts,
+            commentary = (map["commentary"] as? String) ?: "",
+            missingDataSnapshot = missing,
+            pageCount = (map["pageCount"] as? Number)?.toInt() ?: 1,
+            versionNumber = (map["versionNumber"] as? Number)?.toInt() ?: 1,
+            createdAtEpochMs = (map["createdAtEpochMs"] as? Number)?.toLong() ?: 0L
+        )
+    }
 }

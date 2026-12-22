@@ -26,6 +26,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
@@ -290,6 +291,25 @@ class FirestorePerformanceRepository(
         }
     }
 
+    override fun observeReportVersions(): Flow<List<ReportVersion>> = observeCollection(
+        col = reportVersionsCol(),
+        fallbackOnDenied = emptyList()
+    ) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapReportVersion(doc.id, doc.data)
+        }.sortedByDescending { it.versionNumber }
+    }
+
+    override suspend fun saveReportVersion(version: ReportVersion) {
+        mutex.withLock {
+            requireOwner()
+            reportVersionsCol().document(version.id).set(
+                FirestorePerformanceMapper.reportVersionToMap(version) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+        }
+    }
+
     private fun <T> observeCollection(
         col: CollectionReference,
         fallbackOnDenied: T? = null,
@@ -320,6 +340,7 @@ class FirestorePerformanceRepository(
     private fun policiesCol() = userDoc().collection("gradingPolicies")
     private fun conductTermsCol() = userDoc().collection("conductTerms")
     private fun curriculumVersionsCol() = userDoc().collection("curricula").document("default").collection("versions")
+    private fun reportVersionsCol() = userDoc().collection("reportVersions")
 
     private fun requireOwner() {
         check(ownerUid.isNotBlank() && auth.currentUid() == ownerUid) {

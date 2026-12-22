@@ -15,6 +15,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
@@ -37,6 +38,7 @@ class FakePerformanceRepository(
     private val policyFlow = MutableStateFlow(GradingPolicy())
     private val curriculumVersionsFlow = MutableStateFlow<List<CurriculumVersion>>(emptyList())
     private val latestAuditFlow = MutableStateFlow<DegreeAuditReport?>(null)
+    private val reportVersionsFlow = MutableStateFlow<List<ReportVersion>>(emptyList())
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
@@ -141,6 +143,14 @@ class FakePerformanceRepository(
 
     override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) {
         latestAuditFlow.value = report
+    }
+
+    override fun observeReportVersions(): Flow<List<ReportVersion>> = reportVersionsFlow.asStateFlow()
+
+    override suspend fun saveReportVersion(version: ReportVersion) {
+        reportVersionsFlow.update { current ->
+            listOf(version) + current.filterNot { it.id == version.id }
+        }
     }
 
     companion object {

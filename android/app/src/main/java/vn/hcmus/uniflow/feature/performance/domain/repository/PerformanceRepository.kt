@@ -9,6 +9,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
 interface PerformanceRepository {
@@ -31,4 +32,6 @@ interface PerformanceRepository {
     suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean = true)
     fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?>
     suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport)
+    fun observeReportVersions(): Flow<List<ReportVersion>>
+    suspend fun saveReportVersion(version: ReportVersion)
 }

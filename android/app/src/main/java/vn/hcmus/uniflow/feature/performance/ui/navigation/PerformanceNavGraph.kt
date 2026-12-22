@@ -27,6 +27,8 @@ import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductScoreScreen
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
 import vn.hcmus.uniflow.feature.performance.ui.planner.GraduationProgressScreen
 import vn.hcmus.uniflow.feature.performance.ui.planner.ProgressViewModel
+import vn.hcmus.uniflow.feature.performance.ui.report.ReportBuilderScreen
+import vn.hcmus.uniflow.feature.performance.ui.report.ReportViewModel
 import vn.hcmus.uniflow.feature.performance.ui.roadmap.AcademicRoadmapScreen
 import vn.hcmus.uniflow.feature.performance.ui.roadmap.RoadmapViewModel
 import vn.hcmus.uniflow.feature.performance.ui.simulator.GpaSimulatorScreen
@@ -39,7 +41,8 @@ private enum class PerformanceDestination(val label: String) {
     RESULTS("4.2 Điểm môn"),
     SIMULATOR("4.3 Mục tiêu"),
     CONDUCT("4.4 Rèn luyện"),
-    PROGRESS("4.5 Tiến độ")
+    PROGRESS("4.5 Tiến độ"),
+    REPORT("4.6 Báo cáo")
 }
 
 fun NavGraphBuilder.performanceNavGraph(navController: NavController) {
@@ -83,6 +86,9 @@ fun PerformanceHubScreen() {
                     )
                     PerformanceDestination.PROGRESS -> GraduationProgressScreen(
                         viewModel = remember(repository) { ProgressViewModel(repository) }
+                    )
+                    PerformanceDestination.REPORT -> ReportBuilderScreen(
+                        viewModel = remember(repository) { ReportViewModel(repository) }
                     )
                 }
             }
