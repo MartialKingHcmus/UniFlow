@@ -21,6 +21,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
@@ -231,6 +232,46 @@ class FirestorePerformanceRepository(
         }
     }
 
+    override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> =
+        observeCollection(curriculumVersionsCol(), fallbackOnDenied = emptyList()) { snapshot ->
+            snapshot.documents.mapNotNull { doc ->
+                FirestorePerformanceMapper.mapCurriculumVersion(doc.id, doc.data)
+            }.sortedByDescending { it.versionNumber }
+        }
+
+    override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) {
+        mutex.withLock {
+            requireOwner()
+            curriculumVersionsCol().document(version.id).set(
+                FirestorePerformanceMapper.curriculumVersionToMap(version) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+
+            if (replaceCourses && version.items.isNotEmpty()) {
+                val batch = db.batch()
+                val seenSemesters = mutableSetOf<String>()
+                for (course in version.items) {
+                    val semId = course.semester.trim()
+                    if (seenSemesters.add(semId)) {
+                        batch.set(
+                            semestersCol().document(semId),
+                            FirestorePerformanceMapper.semesterToMap(semId, course.semesterNumber) +
+                                ("updatedAt" to FieldValue.serverTimestamp()),
+                            SetOptions.merge()
+                        )
+                    }
+                    batch.set(
+                        coursesCol().document(course.id),
+                        FirestorePerformanceMapper.courseToMap(course) +
+                            ("updatedAt" to FieldValue.serverTimestamp()),
+                        SetOptions.merge()
+                    )
+                }
+                batch.commit().awaitResult()
+            }
+        }
+    }
+
     private fun <T> observeCollection(
         col: CollectionReference,
         fallbackOnDenied: T? = null,
@@ -260,6 +301,7 @@ class FirestorePerformanceRepository(
     private fun scenariosCol() = userDoc().collection("gpaScenarios")
     private fun policiesCol() = userDoc().collection("gradingPolicies")
     private fun conductTermsCol() = userDoc().collection("conductTerms")
+    private fun curriculumVersionsCol() = userDoc().collection("curricula").document("default").collection("versions")
 
     private fun requireOwner() {
         check(ownerUid.isNotBlank() && auth.currentUid() == ownerUid) {

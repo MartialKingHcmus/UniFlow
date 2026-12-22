@@ -4,11 +4,15 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseEquivalence
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumSourceType
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlockRule
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
@@ -199,6 +203,88 @@ object FirestorePerformanceMapper {
             studyScore = study,
             communityScore = community,
             movementScore = movement
+        )
+    }
+
+    fun curriculumVersionToMap(version: CurriculumVersion): Map<String, Any?> = mapOf(
+        "major" to version.major,
+        "cohort" to version.cohort,
+        "versionNumber" to version.versionNumber,
+        "sourceFileId" to version.sourceFileId,
+        "sourceType" to version.sourceType.name,
+        "retakePolicy" to version.retakePolicy.name,
+        "allowSplitCourseCredits" to version.allowSplitCourseCredits,
+        "equivalences" to version.equivalences.map { eq ->
+            mapOf("equivalenceGroupId" to eq.equivalenceGroupId, "courseCodes" to eq.courseCodes)
+        },
+        "blocks" to version.blocks.map { b ->
+            mapOf(
+                "id" to b.id,
+                "name" to b.name,
+                "block" to b.block.name,
+                "requiredCredits" to b.requiredCredits,
+                "strictCap" to b.strictCap,
+                "hasUnknownRule" to b.hasUnknownRule,
+                "eligibleCourseCodes" to b.eligibleCourseCodes
+            )
+        },
+        "items" to version.items.map { c -> courseToMap(c) + ("id" to c.id) },
+        "confirmedAtEpochMs" to version.confirmedAtEpochMs
+    )
+
+    fun mapCurriculumVersion(id: String, data: Map<String, Any?>?): CurriculumVersion? {
+        val map = data ?: return null
+        val major = (map["major"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val cohort = (map["cohort"] as? String)?.trim().orEmpty()
+        val versionNum = (map["versionNumber"] as? Number)?.toInt() ?: 1
+        val sourceType = CurriculumSourceType.entries.firstOrNull {
+            it.name == (map["sourceType"] as? String)
+        } ?: CurriculumSourceType.CSV
+        val retakePolicy = RetakePolicy.entries.firstOrNull {
+            it.name == (map["retakePolicy"] as? String)
+        } ?: RetakePolicy.BEST
+        val allowSplit = (map["allowSplitCourseCredits"] as? Boolean) ?: false
+        val eqs = ((map["equivalences"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val eqMap = raw as? Map<*, *> ?: return@mapNotNull null
+            val gId = (eqMap["equivalenceGroupId"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val codes = (eqMap["courseCodes"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+            CourseEquivalence(gId, codes)
+        }
+        val blocks = ((map["blocks"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val bMap = raw as? Map<*, *> ?: return@mapNotNull null
+            val bId = (bMap["id"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val bName = (bMap["name"] as? String) ?: bId
+            val block = KnowledgeBlock.entries.firstOrNull { it.name == (bMap["block"] as? String) }
+                ?: KnowledgeBlock.FOUNDATION
+            KnowledgeBlockRule(
+                id = bId,
+                name = bName,
+                block = block,
+                requiredCredits = (bMap["requiredCredits"] as? Number)?.toInt() ?: 0,
+                strictCap = (bMap["strictCap"] as? Boolean) ?: true,
+                hasUnknownRule = (bMap["hasUnknownRule"] as? Boolean) ?: false,
+                eligibleCourseCodes = (bMap["eligibleCourseCodes"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+            )
+        }
+        val items = ((map["items"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val cMap = raw as? Map<*, *> ?: return@mapNotNull null
+            val typedMap = cMap.entries.mapNotNull { (k, v) -> (k as? String)?.let { it to v } }.toMap()
+            val cId = (typedMap["id"] as? String) ?: (typedMap["code"] as? String) ?: return@mapNotNull null
+            mapCourse(cId, typedMap)
+        }
+        return CurriculumVersion(
+            id = id,
+            major = major,
+            cohort = cohort,
+            versionNumber = versionNum,
+            sourceFileId = map["sourceFileId"] as? String,
+            sourceType = sourceType,
+            retakePolicy = retakePolicy,
+            allowSplitCourseCredits = allowSplit,
+            equivalences = eqs,
+            blocks = blocks,
+            items = items,
+            confirmedAtEpochMs = (map["confirmedAtEpochMs"] as? Number)?.toLong() ?: 0L
         )
     }
 }

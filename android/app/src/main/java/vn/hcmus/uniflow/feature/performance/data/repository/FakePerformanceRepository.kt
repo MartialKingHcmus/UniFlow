@@ -8,6 +8,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
@@ -33,6 +34,7 @@ class FakePerformanceRepository(
     private val conductFlow = MutableStateFlow(seedConductRecords())
     private val scenariosFlow = MutableStateFlow(seedScenarios())
     private val policyFlow = MutableStateFlow(GradingPolicy())
+    private val curriculumVersionsFlow = MutableStateFlow<List<CurriculumVersion>>(emptyList())
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
@@ -122,6 +124,15 @@ class FakePerformanceRepository(
 
     override suspend fun updateGradingPolicy(policy: GradingPolicy) {
         policyFlow.value = policy
+    }
+
+    override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = curriculumVersionsFlow.asStateFlow()
+
+    override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) {
+        curriculumVersionsFlow.update { list -> list.filterNot { it.id == version.id } + version }
+        if (replaceCourses && version.items.isNotEmpty()) {
+            coursesFlow.value = version.items
+        }
     }
 
     companion object {

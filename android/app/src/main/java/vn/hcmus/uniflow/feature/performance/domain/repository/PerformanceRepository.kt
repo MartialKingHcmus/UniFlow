@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
@@ -25,4 +26,6 @@ interface PerformanceRepository {
     suspend fun deleteScenario(scenarioId: String)
     fun observeGradingPolicy(): Flow<GradingPolicy>
     suspend fun updateGradingPolicy(policy: GradingPolicy)
+    fun observeCurriculumVersions(): Flow<List<CurriculumVersion>>
+    suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean = true)
 }
