@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -41,8 +42,16 @@ class AssessmentViewModel(
                 targetScore10,
                 combine(feedbackMessage, validationError) { f, e -> f to e }
             ) { courses, attempts, expandedId, target, (feedback, error) ->
+                val unstartedCount = courses.count { c -> attempts.none { it.courseId == c.id } }
                 if (attempts.isEmpty()) {
-                    AssessmentUiState.Empty("Chưa có kết quả môn học nào.")
+                    AssessmentUiState.Empty(
+                        message = if (courses.isEmpty()) {
+                            "Chưa có kết quả môn học nào."
+                        } else {
+                            "Đã có ${courses.size} môn trong CTĐT nhưng chưa khởi tạo lượt học."
+                        },
+                        availableCourseCount = unstartedCount
+                    )
                 } else {
                     val courseMap = courses.associateBy { it.id }
                     val rows = attempts.mapNotNull { attempt ->
@@ -58,13 +67,17 @@ class AssessmentViewModel(
                         )
                     }
                     if (rows.isEmpty()) {
-                        AssessmentUiState.Empty("Chưa có môn học khớp với bảng điểm.")
+                        AssessmentUiState.Empty(
+                            message = "Chưa có môn học khớp với bảng điểm.",
+                            availableCourseCount = unstartedCount
+                        )
                     } else {
                         AssessmentUiState.Success(
                             AssessmentContent(
                                 rows = rows,
                                 expandedAttemptId = expandedId ?: rows.first().attempt.id,
                                 targetScore10 = target,
+                                unstartedCourseCount = unstartedCount,
                                 feedbackMessage = feedback,
                                 validationError = error
                             )
@@ -130,6 +143,21 @@ class AssessmentViewModel(
         scope.launch {
             repository.addRetakeAttempt(courseId)
             feedbackMessage.value = "Đã thêm lần học cải thiện / học lại."
+        }
+    }
+
+    fun initializeMissingAttempts() {
+        validationError.value = null
+        scope.launch {
+            val courses = repository.observeCourses().first()
+            val startedIds = repository.observeCourseAttempts().first().map { it.courseId }.toSet()
+            val missing = courses.filter { it.id !in startedIds }
+            missing.forEach { course ->
+                repository.addRetakeAttempt(course.id)
+            }
+            if (missing.isNotEmpty()) {
+                feedbackMessage.value = "Đã khởi tạo bảng điểm cho ${missing.size} môn học."
+            }
         }
     }
 

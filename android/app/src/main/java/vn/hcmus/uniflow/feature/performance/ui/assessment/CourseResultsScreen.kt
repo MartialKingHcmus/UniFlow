@@ -75,18 +75,25 @@ fun CourseResultsScreen(
                 }
             }
             is AssessmentUiState.Empty -> {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .padding(24.dp),
-                    contentAlignment = Alignment.Center
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = currentState.message,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (currentState.availableCourseCount > 0) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = { viewModel.initializeMissingAttempts() }) {
+                            Text("Khởi tạo bảng điểm (${currentState.availableCourseCount} môn)")
+                        }
+                    }
                 }
             }
             is AssessmentUiState.Error -> {
@@ -124,6 +131,14 @@ fun CourseResultsScreen(
                                 onClick = { viewModel.clearFeedback() },
                                 label = { Text("$msg (Chạm để ẩn)") }
                             )
+                        }
+                    }
+
+                    if (data.unstartedCourseCount > 0) {
+                        item {
+                            OutlinedButton(onClick = { viewModel.initializeMissingAttempts() }) {
+                                Text("+ Khởi tạo ${data.unstartedCourseCount} môn chưa có lượt học")
+                            }
                         }
                     }
 

@@ -14,13 +14,14 @@ data class AssessmentContent(
     val rows: List<CourseResultRow>,
     val expandedAttemptId: String?,
     val targetScore10: Double = 8.0,
+    val unstartedCourseCount: Int = 0,
     val feedbackMessage: String? = null,
     val validationError: String? = null
 )
 
 sealed interface AssessmentUiState {
     data object Loading : AssessmentUiState
-    data class Empty(val message: String) : AssessmentUiState
+    data class Empty(val message: String, val availableCourseCount: Int = 0) : AssessmentUiState
     data class Error(val message: String) : AssessmentUiState
     data class Success(val data: AssessmentContent) : AssessmentUiState
 }
