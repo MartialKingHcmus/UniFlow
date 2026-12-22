@@ -7,6 +7,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseEquivalence
 import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumSourceType
 import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
@@ -287,4 +288,16 @@ object FirestorePerformanceMapper {
             confirmedAtEpochMs = (map["confirmedAtEpochMs"] as? Number)?.toLong() ?: 0L
         )
     }
+
+    fun degreeAuditToMap(report: DegreeAuditReport): Map<String, Any?> = mapOf(
+        "curriculumVersionId" to report.curriculumVersionId,
+        "algorithmVersion" to report.algorithmVersion,
+        "allocationStatus" to report.allocationStatus.name,
+        "maxExpandedStates" to report.maxExpandedStates,
+        "maxTimeMs" to report.maxTimeMs,
+        "allocationResult" to report.allocationResult,
+        "totalEarnedCredits" to report.totalEarnedCredits,
+        "totalRequiredCredits" to report.totalRequiredCredits,
+        "computedAtEpochMs" to report.computedAtEpochMs
+    )
 }

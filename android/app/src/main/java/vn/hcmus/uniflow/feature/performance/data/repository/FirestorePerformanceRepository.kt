@@ -22,6 +22,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
@@ -269,6 +270,23 @@ class FirestorePerformanceRepository(
                 }
                 batch.commit().awaitResult()
             }
+        }
+    }
+
+    override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = callbackFlow {
+        requireOwner()
+        // Snapshots are saved to users/{uid}/degreeAudits; latest computation runs locally on live attempts.
+        trySend(null)
+        awaitClose { }
+    }
+
+    override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) {
+        mutex.withLock {
+            requireOwner()
+            userDoc().collection("degreeAudits").document(report.id).set(
+                FirestorePerformanceMapper.degreeAuditToMap(report) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
         }
     }
 

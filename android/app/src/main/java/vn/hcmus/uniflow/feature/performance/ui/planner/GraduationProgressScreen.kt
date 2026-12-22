@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.BlockAuditStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +53,7 @@ fun GraduationProgressScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Tiến độ tốt nghiệp",
+                        text = "Tiến độ & Degree Audit",
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -104,6 +108,7 @@ fun GraduationProgressScreen(
             }
             is ProgressUiState.Success -> {
                 val summary = currentState.summary
+                val audit = currentState.degreeAudit
                 val overallPct = (summary.overallPercent * 100).roundToInt()
 
                 LazyColumn(
@@ -113,6 +118,15 @@ fun GraduationProgressScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    currentState.feedbackMessage?.let { msg ->
+                        item {
+                            AssistChip(
+                                onClick = { viewModel.clearFeedback() },
+                                label = { Text("$msg (Chạm để ẩn)") }
+                            )
+                        }
+                    }
+
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -133,8 +147,40 @@ fun GraduationProgressScreen(
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "GPA tích lũy: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc chưa qua",
+                                    text = "GPA thật: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc",
                                     style = MaterialTheme.typography.bodySmall
+                                )
+                                if (audit != null) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Kiểm toán MRV: ${audit.allocationStatus.name}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        OutlinedButton(onClick = { viewModel.saveAuditSnapshot() }) {
+                                            Text("Lưu snapshot")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (audit != null && audit.allocationStatus == AuditAllocationStatus.HEURISTIC_FALLBACK_BOUNDED) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                            ) {
+                                Text(
+                                    text = "Chạm giới hạn tìm kiếm (${audit.maxExpandedStates} trạng thái): đang hiển thị phân bổ tốt nhất và cho phép đối chiếu tay.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(12.dp)
                                 )
                             }
                         }
@@ -142,33 +188,94 @@ fun GraduationProgressScreen(
 
                     item {
                         Text(
-                            text = "Tiến độ theo khối kiến thức",
+                            text = "Đối chiếu theo khối kiến thức (Degree Audit)",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
 
-                    items(summary.blockProgress, key = { it.block.name }) { block ->
-                        val blockPct = (block.progressPercent * 100).roundToInt()
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
+                    if (audit != null) {
+                        items(audit.blockSummaries, key = { it.blockId }) { block ->
+                            val statusColor = when (block.status) {
+                                BlockAuditStatus.PASSED -> MaterialTheme.colorScheme.primary
+                                BlockAuditStatus.NOT_MET -> MaterialTheme.colorScheme.error
+                                BlockAuditStatus.UNKNOWN_RULE -> MaterialTheme.colorScheme.tertiary
+                            }
+                            Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                             ) {
-                                Text(block.block.displayName, style = MaterialTheme.typography.bodySmall)
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = block.blockName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "${block.status.label} · ${block.earnedCredits}/${block.requiredCredits} TC",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = statusColor,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { block.progressPercent },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                    )
+                                    Text(
+                                        text = block.explanation,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        val unmatched = audit.allocationResult.filterValues { it == "UNMATCHED" }.keys.toList()
+                        if (unmatched.isNotEmpty()) {
+                            item {
                                 Text(
-                                    text = "${block.earnedCredits}/${block.requiredCredits} TC ($blockPct%)",
+                                    text = "Môn dư / chưa khớp khối (${unmatched.size}): ${unmatched.joinToString(", ")}",
                                     style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                        }
+
+                        if (audit.unknownRules.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = "Điều kiện cần đối chiếu thêm",
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            LinearProgressIndicator(
-                                progress = { block.progressPercent },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                            )
+                            items(audit.unknownRules, key = { it.ruleId }) { rule ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(
+                                            text = "${rule.title} (Chưa rõ quy chế)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.tertiary
+                                        )
+                                        Text(
+                                            text = rule.reason,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
