@@ -36,6 +36,13 @@ class UserSettingsTest {
         assertEquals("", f.dateTime(null))
         assertEquals(instant(20), moment)
     }
+    @Test fun appearanceDefaultsAndInvalidStoredValuesRemainIndependentOfBrightness() {
+        val current = UserSettings(theme = ThemeMode.DARK, reduceMotion = true)
+        assertEquals(AppearanceStyle.FROSTED, current.appearance)
+        assertEquals(AppearanceStyle.FROSTED, enumValue("future-style", AppearanceStyle.FROSTED))
+        assertEquals(ThemeMode.DARK, current.copy(appearance = AppearanceStyle.CLASSIC).theme)
+        assertTrue(current.copy(appearance = AppearanceStyle.CLASSIC).reduceMotion)
+    }
     @Test fun futureOrInvalidStoredValuesFallBackSafely() {
         assertEquals(ThemeMode.SYSTEM, enumValue("unknown", ThemeMode.SYSTEM))
         assertEquals(DisplayDensity.COMPACT, enumValue(null, DisplayDensity.COMPACT))

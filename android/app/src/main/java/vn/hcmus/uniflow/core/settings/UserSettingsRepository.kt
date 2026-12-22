@@ -22,12 +22,15 @@ class UserSettingsRepository(context: Context) {
     private val density = stringPreferencesKey("density")
     private val date = stringPreferencesKey("date_style")
     private val time = stringPreferencesKey("time_style")
+    private val appearance = stringPreferencesKey("appearance_style")
+    private val reduceMotion = booleanPreferencesKey("reduce_motion")
     // Application lifetime: Activity recreation must not reset the current theme to SYSTEM.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val currentSettings: StateFlow<UserSettings?> = store.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
     }.map { p -> UserSettings(enumValue(p[theme], ThemeMode.SYSTEM), enumValue(p[density], DisplayDensity.COMPACT),
-        enumValue(p[date], DateStyle.SYSTEM), enumValue(p[time], TimeStyle.SYSTEM)) }
+        enumValue(p[date], DateStyle.SYSTEM), enumValue(p[time], TimeStyle.SYSTEM),
+        enumValue(p[appearance], AppearanceStyle.FROSTED), p[reduceMotion] ?: false) }
         .stateIn(scope, SharingStarted.Eagerly, null)
     val settings = currentSettings.filterNotNull()
 
@@ -35,6 +38,8 @@ class UserSettingsRepository(context: Context) {
     suspend fun setDensity(value: DisplayDensity) { store.edit { it[density] = value.name } }
     suspend fun setDate(value: DateStyle) { store.edit { it[date] = value.name } }
     suspend fun setTime(value: TimeStyle) { store.edit { it[time] = value.name } }
+    suspend fun setAppearance(value: AppearanceStyle) { store.edit { it[appearance] = value.name } }
+    suspend fun setReduceMotion(value: Boolean) { store.edit { it[reduceMotion] = value } }
 }
 
 internal inline fun <reified T : Enum<T>> enumValue(value: String?, fallback: T): T =

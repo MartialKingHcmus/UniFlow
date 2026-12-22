@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.ui.roadmap
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,13 +66,11 @@ fun AcademicRoadmapScreen(
     var blockInput by remember { mutableStateOf(KnowledgeBlock.SPECIALIZED) }
 
     Scaffold(
+        containerColor = pageContainerColor,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
-                    Text(
-                        text = "Khung CTĐT & Lộ trình 8 kỳ",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    AppPageTitle("Khung CTĐT & Lộ trình 8 kỳ")
                 }
             )
         }

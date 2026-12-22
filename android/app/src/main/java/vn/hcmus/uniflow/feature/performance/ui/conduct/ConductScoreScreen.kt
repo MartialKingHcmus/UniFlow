@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,13 +56,11 @@ fun ConductScoreScreen(
     var movementInput by remember { mutableStateOf("28") }
 
     Scaffold(
+        containerColor = pageContainerColor,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
-                    Text(
-                        text = "Điểm rèn luyện",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    AppPageTitle("Điểm rèn luyện")
                 }
             )
         }

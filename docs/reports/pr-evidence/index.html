@@ -488,6 +488,71 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article class="text-only" id="tv3-p1-develop-merge-5c3abc7">
+        <div>
+          <h3>P1 · Đồng bộ develop và kiểm tra tích hợp · 5c3abc7</h3>
+          <dl class="details">
+            <div><dt>Source và môi trường</dt><dd>Merge commit <code>5c3abc779159adb73d34cfbb5b863f4125de796f</code> tích hợp <code>develop 6460d7a</code>; Linux, OpenJDK 17.0.21.0.3, Gradle 9.6.0 và Android SDK cục bộ.</dd></div>
+            <div><dt>Xung đột đã xử lý</dt><dd><code>MainActivity</code> dùng <code>SessionCoordinator</code> để giữ session scope của develop, đồng thời giữ Settings/avatar/splash và dock appearance của PR. Learning placeholder giữ shared top bar, course/document IDs và nội dung riêng cho thư viện/trình xem bằng tài nguyên Việt/Anh. Cập nhật test Settings theo API hiện tại.</dd></div>
+            <div><dt>Android kiểm tra</dt><dd><code>cd android &amp;&amp; ./gradlew clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --no-daemon --max-workers=1</code> — BUILD SUCCESSFUL: APK build, JVM unit tests, lint và instrumentation-test compilation đều qua. Instrumentation chưa chạy trên device/AVD.</dd></div>
+            <div><dt>Storage Rules</dt><dd><code>npx --yes firebase-tools@14.14.0 emulators:exec --config firebase/firebase.json --only auth,storage --project demo-uniflow "node firebase/tests/storage-smoke.mjs"</code> — 15 checks passed. Chưa deploy lên Cloud.</dd></div>
+            <div><dt>UI runtime và ảnh</dt><dd>Chưa có thiết bị ADB hoặc Android Emulator trong môi trường; chưa chụp UI từ merge candidate. Ảnh lịch sử ở các mục P1 khác không đại diện cho commit này.</dd></div>
+            <div><dt>Kết quả</dt><dd>Không còn xung đột; Android build/unit/lint/test compilation và Storage Rules Emulator qua. UI trực tiếp, upload avatar qua Firebase SDK và Cloud chưa được xác nhận.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-p1-pr-validation-e9993f8">
+        <div>
+          <h3>P1 · Workspace, appearance và profile · candidate e9993f8</h3>
+          <dl class="details">
+            <div><dt>Source và môi trường</dt><dd>Commit <code>e9993f8edf9771bbeb18dd48b9c3bada8f8b2bdd</code>; Linux, OpenJDK 17.0.21.0.3, Gradle 9.6.0, Android SDK đã cấu hình cục bộ. Storage Emulator dùng Node 26.12.1/Firebase Tools 14.14.0 và demo project <code>demo-uniflow</code>; không dùng Cloud hay dữ liệu cá nhân.</dd></div>
+            <div><dt>Build, unit và lint</dt><dd><code>cd android &amp;&amp; ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --no-daemon --max-workers=1</code> — BUILD SUCCESSFUL. Android instrumentation test được biên dịch, không chạy trên thiết bị.</dd></div>
+            <div><dt>Storage Rules</dt><dd><code>npx --yes firebase-tools@14.14.0 emulators:exec --config firebase/firebase.json --only auth,storage --project demo-uniflow "node firebase/tests/storage-smoke.mjs"</code> — 15 checks passed, gồm upload/read/delete avatar, từ chối UID khác, MIME không hợp lệ và file đạt giới hạn 5 MiB. Firebase CLI phát cảnh báo Node 26 nằm ngoài engine đã khai báo của một dependency, nhưng Emulator và test hoàn tất thành công.</dd></div>
+            <div><dt>UI runtime và ảnh</dt><dd>Chưa kiểm tra UI runtime/chưa có ảnh của candidate này: <code>adb devices -l</code> không liệt kê thiết bị và Android Emulator không có sẵn trong môi trường. Ảnh P1 ở các mục bên dưới thuộc các commit 17bb74a/65b14f1, không dùng làm minh chứng cho candidate e9993f8.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Workspace/theme/settings/avatar hiển thị và thao tác đúng trên thiết bị; cần reviewer kiểm tra dock, dark spotlights, profile/avatar và các trang dùng shared title trên máy thật hoặc AVD.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build, unit tests, lint, compile instrumentation và Storage Rules Emulator đã qua. Hành vi UI trực tiếp, upload avatar qua Firebase SDK và hiển thị trên điện thoại chưa được xác nhận.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv3-p1-gradient">
+        <figure><a href="images/tv3/p1-gradient-2026-12-18/workspace-overview-light.png"><img src="images/tv3/p1-gradient-2026-12-18/workspace-overview-light.png" alt="P1 light: gradient xanh olive đào, thẻ kính trắng và dock tối nối liền khung nội dung" loading="lazy"></a><figcaption>Ảnh runtime gốc · source 65b14f1 · 18/12/2026.</figcaption></figure>
+        <div><h3>P1 · Light theme sát mẫu hơn</h3><dl class="details">
+          <div><dt>Môi trường</dt><dd>tv3-p1, source 65b14f1. AVD Android 15/API 35, 540×1080, KVM; fixture tổng hợp example.test qua SDK Auth/Firestore/Functions Emulator. Không dùng Cloud hoặc dữ liệu cá nhân.</dd></div>
+          <div><dt>Thay đổi</dt><dd>Gradient xanh/olive/đào rõ hơn, card trắng trong mờ và viền trắng. Bỏ header UniFlow riêng ở Project light, dùng nút Settings/tìm kiếm tròn. Gradient vẽ sau status bar; dock charcoal phủ tới navigation area. Thanh tiến độ chuyển màu hồng/vàng/xanh biểu diễn 1/4 task hoàn thành = 25%.</dd></div>
+          <div><dt>Kiểm tra cuối</dt><dd>Build app/test APK, lint và 79 JVM tests qua, không failure/error/skip. 1 style flow + 16 regression UI tests qua, không skip; gồm tìm kiếm/không kết quả/xóa query, chuyển công cụ giữ draft, lịch tháng, theme/locale và mở Settings ở root tab khác. Một lượt sơ bộ timeout local callable lúc build/startup; lượt cuối qua khi dịch vụ sẵn sàng.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/p1-gradient-2026-12-18/workspace-list-light.png">Danh sách light</a> · <a href="images/tv3/p1-gradient-2026-12-18/meetings-light.png">Lịch họp light</a> · <a href="images/tv3/p1-gradient-2026-12-18/workspace-overview-dark.png">Overview dark regression</a>. Giữ nguyên PNG từ runtime.</dd></div>
+          <div><dt>Điện thoại/phạm vi</dt><dd>APK cuối đã cài và mở trên Realme RMX5062, Status: ok; SHA-256 bản cài khớp bản đã kiểm tra (ghi trong <a href="../../development/TV3_P1.md">nhật ký P1</a>). Không tự động đổi theme/locale trên máy thật. Shared header/insets cần Khoa review; không sửa package feature của thành viên khác, chưa merge develop mới, deploy Cloud hoặc bật upload.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-p1-style">
+        <figure><a href="images/tv3/p1-style-2026-12-18/workspace-overview-light.png"><img src="images/tv3/p1-style-2026-12-18/workspace-overview-light.png" alt="P1 Overview với tiến độ thực 25%, thẻ bo tròn và thanh điều hướng tối" loading="lazy"></a><figcaption>Ảnh runtime nguyên bản trên AVD, không chỉnh nội dung.</figcaption></figure>
+        <div><h3>P1 · Workspace theo mẫu thiết kế · 18/12/2026</h3><dl class="details">
+          <div><dt>Nguồn và môi trường</dt><dd>tv3-p1, source 17bb74a gồm visual milestone bce5f68. Android 15/API 35 AVD, 540×1080, KVM; SDK Auth/Firestore/Functions Emulator, fixture tổng hợp example.test. Không dùng dữ liệu cá nhân hay Cloud.</dd></div>
+          <div><dt>Thay đổi</dt><dd>Nền xanh/kem nhẹ, thẻ trong mờ, chữ mực và dock tối có pill đang chọn. Overview mở nhanh Planning/Meetings/Delivery/Insights. Tiến độ 1/4 task Done = 25%; không dựng lịch sử hiệu suất hay bảng xếp hạng giả. Đổi công cụ mở đầu trang và giữ bản nháp theo tài khoản/dự án.</dd></div>
+          <div><dt>Kiểm chứng</dt><dd>Build app/test APK và lint qua; 79 JVM tests không failure/error/skip. 1 style flow + 16 Auth/Settings/Project regression UI tests qua, không skip. Style flow kiểm tra shortcut, lịch tháng và giữ nội dung đã nhập khi rời/quay lại Planning.</dd></div>
+          <div><dt>Theme/ngôn ngữ/font</dt><dd>Ảnh English/light, English/dark và Vietnamese/dark. Kiểm tra thủ công font hệ thống 150% chỉ trên danh sách dự án và dock; chưa nghiệm thu toàn bộ form ở mọi cỡ chữ. Theme/locale automation chỉ chạy AVD.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/p1-style-2026-12-18/workspace-list-light.png">Danh sách</a> · <a href="images/tv3/p1-style-2026-12-18/planning-light.png">Planning</a> · <a href="images/tv3/p1-style-2026-12-18/delivery-light.png">Delivery</a> · <a href="images/tv3/p1-style-2026-12-18/board-light.png">Board</a> · <a href="images/tv3/p1-style-2026-12-18/insights-light.png">Insights</a> · <a href="images/tv3/p1-style-2026-12-18/workspace-overview-dark.png">Overview tối</a> · <a href="images/tv3/p1-style-2026-12-18/planning-vi-dark.png">Planning Việt/tối</a> · <a href="images/tv3/p1-style-2026-12-18/workspace-large-text.png">Danh sách font 150%</a></dd></div>
+          <div><dt>Phạm vi/review</dt><dd>Shared RootNavGraph đổi diện mạo có chủ ý, cần Khoa review. Đợt refresh không sửa package Academic/Learning/Performance/Career so với baseline 40b0856 (develop đã tích hợp e3d851e); develop 6460d7a mới hơn chưa được merge trong đợt này. APK đã cài trên Realme RMX5062; không tự động đổi theme/ngôn ngữ trên điện thoại. Chưa deploy Cloud, đổi storage hoặc hoàn tất mọi tích hợp P1. <a href="../../development/PROJECT_UPLOAD_OPTIONS.md">Đề xuất upload</a>.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-p1-style-calendar">
+        <figure><a href="images/tv3/p1-style-2026-12-18/meetings-light.png"><img src="images/tv3/p1-style-2026-12-18/meetings-light.png" alt="Lịch tháng và cuộc họp Weekly check-in đã được xác nhận trong dự án" loading="lazy"></a><figcaption>Ảnh gốc của cùng lượt style flow, source 17bb74a.</figcaption></figure>
+        <div><h3>P1 · Lịch họp đã xác nhận</h3><p>Lưới tháng lấy cuộc họp đã chốt của dự án, đánh dấu ngày và có nút tháng trước/sau. Test tạo Weekly check-in qua SDK callable, mở Meetings và thao tác hai nút tháng. Không đọc lịch cá nhân hay thay phần đồng bộ calendar của TV1.</p></div>
+      </article>
+      <article class="text-only" id="tv3-p1">
+        <div>
+          <h3>P1 · Kế hoạch, họp nhóm, bàn giao và báo cáo</h3>
+          <dl class="details">
+            <div><dt>Nguồn và môi trường</dt><dd>Nhánh tv3-p1 từ feature/tv3-project / 514e9b9. Backend 85a0800; Android b8e4b930a1a9a8a7d79efe10f03bbacb5dac542d. Kiểm tra trên nội dung worktree tương ứng trước khi tạo commit, 14/12/2026; Node 22.24.0, JDK 25. Không cài, mở hoặc tự động thao tác điện thoại.</dd></div>
+            <div><dt>Phạm vi</dt><dd>AI đề bài dạng text và kế hoạch batch cần xác nhận; phân công theo kỹ năng/giờ tự khai; giờ rảnh có consent và trạng thái unknown, poll/vote/Meet; bình luận và biên bản cần duyệt; tài nguyên link, nộp và review có phiên bản; workload/risk, CSV và checklist nộp bên ngoài. Bản Việt/Anh theo cài đặt hiện có.</dd></div>
+            <div><dt>Build và unit</dt><dd>Gradle assembleDebug, testDebugUnitTest, lintDebug và assembleDebugAndroidTest với firebaseEnvironment=cloud: BUILD SUCCESSFUL. 58 JVM tests, 0 failure/error/skip; lint còn warnings hiện có. TypeScript build và 10 unit tests backend qua. Build test APK không đồng nghĩa instrumentation đã chạy.</dd></div>
+            <div><dt>Emulator</dt><dd>10 kiểm tra Rules, 58 kiểm tra P0 và 92 assertions P1 qua trên demo-uniflow. Bao gồm batch đồng thời/chống trùng và atomic failure; quyền/thu hồi/stale version; consent/quota trước AI; poll/Meet; biên bản tay, unknown và outsider deny; nộp lại, yêu cầu sửa, chặn tự duyệt và chặn vượt review bằng task editor. Lượt regression cuối không gọi AI thật.</dd></div>
+            <div><dt>PoC Gemini thật</dt><dd>Chạy trong lúc triển khai với cùng source AI/P1 cuối cùng: hai mẫu tiếng Việt tổng hợp, không dữ liệu cá nhân, qua callable có Auth trong Emulator. gemini-3.5-flash-lite trả draft có trích dẫn; tạo 3 task sau xác nhận; ghi chú chưa thống nhất trả 0 quyết định và 0 action item. Không phải bằng chứng đã deploy backend Cloud.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chưa có ảnh runtime hoặc nghiệm thu UI P1 trên thiết bị: locale/theme/font, picker, recreation, realtime hai tài khoản và lưu CSV còn chờ. PDF/ảnh, upload file theo A05/TV2 và đồng bộ lịch/thông báo TV1 còn pending; không dùng fake để tuyên bố đã hoàn tất. Không deploy, đổi billing hay commit API key. Không đánh dấu toàn bộ P1 DONE.</dd></div>
+            <div><dt>Lặp lại</dt><dd><a href="../../development/TV3_P1.md">Hướng dẫn P1</a>: project-dev.sh services/phone/test; project-ai-poc.mjs --live-ai chỉ khi chủ động muốn gọi provider. Root .env và Functions .secret.local được Git bỏ qua. Cần Khoa, peer và producer/consumer liên quan review trước tích hợp.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article class="text-only" id="tv3-pr16-review"><div><h3>PR #16 · Xử lý review và runtime 17/12</h3><p>Đã đồng bộ develop e3d851e và gỡ toàn bộ diff trong package Academic/Learning/Performance/Career. Shared Auth/Settings/Project vẫn cần Khoa review. Build/lint, 73 JVM, 4 unit backend, 10 Rules, 58 kiểm tra Project Emulator và 17 instrumentation tests (1 full runtime + 16 regression) qua. Bản này đã cài và mở trên Realme RMX5062; automation và ảnh dưới đây chỉ chạy trên AVD.</p><p>Đã sửa hai lỗi phát hiện khi chạy thật: SDK Functions kiểm tra định dạng key demo, và Settings tạo lại Activity liên tục khi đổi theme. Khóa demo là giả; root .env/.secret.local không commit. Các hạn chế runtime trong mục 14/12 là kết quả lịch sử, được thay bằng kết quả có phạm vi ở đây; không tuyên bố Cloud backend đã deploy.</p></div></article>
       <article id="tv3-pr16-workspace">
         <figure><a href="images/tv3/review-2026-12-17/project-list.png"><img src="images/tv3/review-2026-12-17/project-list.png" alt="Project Workspace · F3.01/F3.14 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>

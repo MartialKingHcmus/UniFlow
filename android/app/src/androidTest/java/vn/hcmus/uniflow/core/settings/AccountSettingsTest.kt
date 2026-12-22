@@ -15,8 +15,31 @@ class AccountSettingsTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
     @Test fun signOutRequiresConfirmationAndCancelPreservesSession() {
         var signOuts = 0
-        compose.setContent { UniFlowTheme { SettingsScreen(UserSettings(), "demo@example.test", true, false, false,
-            {}, { signOuts++ }, {}, {}, {}, {}) } }
+        compose.setContent {
+            UniFlowTheme {
+                SettingsScreen(
+                    settings = UserSettings(),
+                    email = "demo@example.test",
+                    displayName = null,
+                    avatarUrl = null,
+                    signedIn = true,
+                    passwordProvider = false,
+                    busy = false,
+                    error = false,
+                    dismiss = {},
+                    signOut = { signOuts++ },
+                    updateAccount = { _, _, _, _ -> },
+                    pickAvatar = {},
+                    openNotifications = {},
+                    theme = {},
+                    density = {},
+                    date = {},
+                    time = {},
+                    appearance = {},
+                    reduceMotion = {},
+                )
+            }
+        }
         compose.onNodeWithTag("setting-account").performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.settings_sign_out)).performClick()
         compose.onNodeWithText(text(R.string.settings_sign_out_title)).assertExists()

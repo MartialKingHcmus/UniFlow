@@ -14,13 +14,13 @@ import vn.hcmus.uniflow.feature.project.ui.ProjectViewModel
 
 const val PROJECT_ROUTE = "project"
 
-fun NavGraphBuilder.projectNavGraph(navController: NavController) {
+fun NavGraphBuilder.projectNavGraph(navController: NavController, openSettings: () -> Unit = {}) {
     composable(route = PROJECT_ROUTE) {
         val uid = FirebaseServices.authRepository.currentUid() ?: return@composable
         val vm: ProjectViewModel = viewModel(key = uid, factory = viewModelFactory {
             initializer { ProjectViewModel(uid, FirebaseProjectRepository(FirebaseServices.firestore, FirebaseServices.functions),
                 FirebaseServices.courseRepository, createSavedStateHandle()) }
         })
-        ProjectScreen(vm)
+        ProjectScreen(vm, openSettings)
     }
 }

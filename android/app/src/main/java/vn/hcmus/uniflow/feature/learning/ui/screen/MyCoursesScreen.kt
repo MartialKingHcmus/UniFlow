@@ -1,5 +1,9 @@
 package vn.hcmus.uniflow.feature.learning.ui.screen
 
+import vn.hcmus.uniflow.core.designsystem.frostedAppearance
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,18 +95,16 @@ fun MyCoursesScreen(
     }
 
     Scaffold(
+        containerColor = pageContainerColor,
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { dismissKeyboard() })
             },
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
-                    Text(
-                        text = "Môn học của tôi",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+                    AppPageTitle("Môn học của tôi")
                 },
             )
         },
@@ -164,7 +166,7 @@ fun MyCoursesScreen(
 
                     is MyCoursesUiState.Success -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 164.dp),
+                            columns = GridCells.Adaptive(minSize = if (frostedAppearance) 144.dp else 164.dp),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -207,7 +209,7 @@ fun MyCoursesScreen(
 @Composable
 private fun LoadingCoursesGrid() {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 164.dp),
+        columns = GridCells.Adaptive(minSize = if (frostedAppearance) 144.dp else 164.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

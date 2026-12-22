@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.ui.simulator
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,13 +44,11 @@ fun GpaSimulatorScreen(
     val state by viewModel.uiState.collectAsState()
 
     Scaffold(
+        containerColor = pageContainerColor,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
-                    Text(
-                        text = "GPA & Mục tiêu tốt nghiệp",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    AppPageTitle("GPA & Mục tiêu tốt nghiệp")
                 }
             )
         }
@@ -250,4 +251,3 @@ fun GpaSimulatorScreen(
         }
     }
 }
-

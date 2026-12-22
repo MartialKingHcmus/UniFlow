@@ -23,7 +23,9 @@ import androidx.annotation.StringRes
 data class ProjectState(val projects: List<Project> = emptyList(), val courses: List<CourseRef> = emptyList(),
     val coursesLoading: Boolean = true, @get:StringRes val coursesError: Int? = null,
     val selected: String? = null, val workspace: Workspace? = null, val loading: Boolean = true,
-    val busy: Boolean = false, @get:StringRes val error: Int? = null, @get:StringRes val notice: Int? = null, val inviteCode: String? = null)
+    val busy: Boolean = false, @get:StringRes val error: Int? = null, @get:StringRes val notice: Int? = null, val inviteCode: String? = null,
+    val p1: P1Workspace = P1Workspace(), val p1Loading: Boolean = false, @get:StringRes val p1Error: Int? = null,
+    val aiDraft: AiDraft? = null, val aiBusy: Boolean = false, @get:StringRes val aiError: Int? = null)
 private data class Command(val action: String, val projectId: String, val payload: Map<String, Any?>, val requestId: String = UUID.randomUUID().toString())
 
 class ProjectViewModel(val uid: String, private val repository: ProjectRepository, private val courses: CourseRepository,
@@ -33,6 +35,8 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     private var detailJob: Job? = null
     private var projectsJob: Job? = null
     private var coursesJob: Job? = null
+    private var p1Job: Job? = null
+    private var aiJob: Job? = null
     private var failed: Command? = null
     init {
         refreshProjects()
@@ -55,8 +59,15 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     }
     fun select(id: String?) {
         detailJob?.cancel()
+        p1Job?.cancel()
+        aiJob?.cancel()
         savedState["selectedProject"] = id
-        mutable.update { it.copy(selected = id, workspace = null, loading = id != null, error = null, inviteCode = null, notice = null) }
+        mutable.update { it.copy(selected = id, workspace = null, loading = id != null, error = null, inviteCode = null, notice = null,
+            p1 = P1Workspace(), p1Loading = id != null, p1Error = null, aiDraft = null, aiBusy = false, aiError = null) }
+        if (id != null) p1Job = viewModelScope.launch {
+            repository.observeP1(id).catch { error -> mutable.update { it.copy(p1Loading = false, p1Error = message(error)) } }
+                .collect { data -> mutable.update { it.copy(p1 = data, p1Loading = false, p1Error = null) } }
+        }
         if (id != null) detailJob = viewModelScope.launch {
             repository.observeWorkspace(id).catch { error -> mutable.update { it.copy(loading = false, error = message(error)) } }
                 .collect { workspace -> mutable.update { it.copy(workspace = workspace, loading = false) } }
@@ -66,6 +77,22 @@ class ProjectViewModel(val uid: String, private val repository: ProjectRepositor
     fun retryCourses() = refreshCourses()
     fun clearError() { mutable.update { it.copy(error = null) } }
     fun clearNotice() { mutable.update { it.copy(notice = null, inviteCode = null) } }
+    fun comments(taskId: String) = repository.observeComments(state.value.selected.orEmpty(), taskId)
+    fun clearDraft() { mutable.update { it.copy(aiDraft = null, aiError = null) } }
+    fun generateDraft(kind: String, source: String, consent: Boolean, meetingId: String? = null) {
+        val projectId = state.value.selected ?: return
+        if (state.value.aiBusy || state.value.busy) return
+        mutable.update { it.copy(aiBusy = true, aiDraft = null, aiError = null) }
+        aiJob = viewModelScope.launch {
+            try {
+                val draft = repository.draft(kind, projectId, source, consent, meetingId)
+                mutable.update { it.copy(aiBusy = false, aiDraft = draft) }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                mutable.update { it.copy(aiBusy = false, aiError = if ((error as? FirebaseFunctionsException)?.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) R.string.p1_ai_quota else R.string.p1_ai_failed) }
+            }
+        }
+    }
     fun submit(action: String, projectId: String, payload: Map<String, Any?>, success: () -> Unit = {}) {
         if (state.value.busy) return
         val previous = failed
