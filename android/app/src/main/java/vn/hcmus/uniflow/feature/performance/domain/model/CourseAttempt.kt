@@ -23,6 +23,7 @@ data class CourseAttempt(
     val letterGrade: String? = null,
     val isPassed: Boolean = false,
     val countsTowardGpa: Boolean = true,
+    val countsAsEarned: Boolean = true,
     val attemptNumber: Int = 1,
     val status: CourseStatus = when {
         isPassed -> CourseStatus.PASSED

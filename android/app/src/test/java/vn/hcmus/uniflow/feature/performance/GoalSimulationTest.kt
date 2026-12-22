@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
@@ -120,5 +121,30 @@ class GoalSimulationTest {
         )
         assertFalse(infeasible.isFeasible)
         assertEquals(0, infeasible.remainingCredits)
+    }
+
+    @Test
+    fun `handles zero-over-zero guard, maxPossibleGpa, and alreadyAchieved`() {
+        val empty = simulateUseCase.calculateRequiredAverage(
+            targetGpa = 3.20,
+            totalRequiredCredits = 0,
+            currentQualityPoints = 0.0,
+            gpaCredits = 0,
+            earnedCredits = 0
+        )
+        assertNull(empty.nullableCurrentGpa)
+        assertNull(empty.maxPossibleGpa)
+
+        val alreadyMet = simulateUseCase.calculateRequiredAverage(
+            targetGpa = 2.00,
+            totalRequiredCredits = 100,
+            currentQualityPoints = 80 * 3.80,
+            gpaCredits = 80,
+            earnedCredits = 80
+        )
+        assertTrue(alreadyMet.alreadyAchieved)
+        assertTrue(alreadyMet.isFeasible)
+        assertEquals(0.0, alreadyMet.requiredAverage, 0.01)
+        assertEquals(3.84, alreadyMet.maxPossibleGpa!!, 0.01)
     }
 }

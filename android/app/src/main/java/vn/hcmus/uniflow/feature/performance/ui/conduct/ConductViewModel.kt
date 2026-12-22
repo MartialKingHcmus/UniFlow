@@ -13,13 +13,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConductViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository()
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val feedbackMessage = MutableStateFlow<String?>(null)

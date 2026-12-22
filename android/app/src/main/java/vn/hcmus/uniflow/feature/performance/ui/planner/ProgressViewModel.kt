@@ -13,13 +13,13 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateProgressUseCase
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgressViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance,
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
     private val progressUseCase: CalculateProgressUseCase = CalculateProgressUseCase(),
     dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {

@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.assessment
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,18 +14,20 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AssessmentViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance,
-    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
+    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val expandedAttemptId = MutableStateFlow<String?>(null)
+    private val targetScore10 = MutableStateFlow(8.0)
     private val feedbackMessage = MutableStateFlow<String?>(null)
     private val validationError = MutableStateFlow<String?>(null)
     private val retryTrigger = MutableStateFlow(0)
@@ -35,16 +38,24 @@ class AssessmentViewModel(
                 repository.observeCourses(),
                 repository.observeCourseAttempts(),
                 expandedAttemptId,
-                feedbackMessage,
-                validationError
-            ) { courses, attempts, expandedId, feedback, error ->
+                targetScore10,
+                combine(feedbackMessage, validationError) { f, e -> f to e }
+            ) { courses, attempts, expandedId, target, (feedback, error) ->
                 if (attempts.isEmpty()) {
                     AssessmentUiState.Empty("Chưa có kết quả môn học nào.")
                 } else {
                     val courseMap = courses.associateBy { it.id }
                     val rows = attempts.mapNotNull { attempt ->
                         val course = courseMap[attempt.courseId] ?: return@mapNotNull null
-                        CourseResultRow(course = course, attempt = attempt)
+                        val targetResult = gpaUseCase.calculateNeededAverageForTarget(
+                            assessments = attempt.assessments,
+                            targetScore10 = target
+                        )
+                        CourseResultRow(
+                            course = course,
+                            attempt = attempt,
+                            targetResult = targetResult
+                        )
                     }
                     if (rows.isEmpty()) {
                         AssessmentUiState.Empty("Chưa có môn học khớp với bảng điểm.")
@@ -53,6 +64,7 @@ class AssessmentViewModel(
                             AssessmentContent(
                                 rows = rows,
                                 expandedAttemptId = expandedId ?: rows.first().attempt.id,
+                                targetScore10 = target,
                                 feedbackMessage = feedback,
                                 validationError = error
                             )
@@ -66,6 +78,12 @@ class AssessmentViewModel(
     fun toggleExpanded(attemptId: String) {
         validationError.value = null
         expandedAttemptId.value = if (expandedAttemptId.value == attemptId) null else attemptId
+    }
+
+    fun setTargetScore(score10: Double) {
+        if (score10 in 0.0..10.0) {
+            targetScore10.value = score10
+        }
     }
 
     fun saveAssessmentDraft(

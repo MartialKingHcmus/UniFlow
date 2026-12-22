@@ -8,6 +8,8 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
@@ -29,6 +31,8 @@ class FakePerformanceRepository(
         )
     )
     private val conductFlow = MutableStateFlow(seedConductRecords())
+    private val scenariosFlow = MutableStateFlow(seedScenarios())
+    private val policyFlow = MutableStateFlow(GradingPolicy())
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
@@ -101,8 +105,37 @@ class FakePerformanceRepository(
         }
     }
 
+    override fun observeScenarios(): Flow<List<GpaScenario>> = scenariosFlow.asStateFlow()
+
+    override suspend fun saveScenario(scenario: GpaScenario) {
+        scenariosFlow.update { list ->
+            val exists = list.any { it.id == scenario.id }
+            if (exists) list.map { if (it.id == scenario.id) scenario else it } else list + scenario
+        }
+    }
+
+    override suspend fun deleteScenario(scenarioId: String) {
+        scenariosFlow.update { list -> list.filterNot { it.id == scenarioId } }
+    }
+
+    override fun observeGradingPolicy(): Flow<GradingPolicy> = policyFlow.asStateFlow()
+
+    override suspend fun updateGradingPolicy(policy: GradingPolicy) {
+        policyFlow.value = policy
+    }
+
     companion object {
         val instance: FakePerformanceRepository by lazy { FakePerformanceRepository() }
+
+        private fun seedScenarios(): List<GpaScenario> = listOf(
+            GpaScenario(
+                id = "sc_retake_ctdl",
+                name = "Cải thiện CTDL lên B+ (3.5)",
+                courseScoreOverrides4 = mapOf("c_ctdl" to 3.5),
+                simulatedGpa = 3.5,
+                createdAtEpochMs = 1L
+            )
+        )
 
         private fun seedCourses(): List<Course> = listOf(
             Course("c_nmlt", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION),

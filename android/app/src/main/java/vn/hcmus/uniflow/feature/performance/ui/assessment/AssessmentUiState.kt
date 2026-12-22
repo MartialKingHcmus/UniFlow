@@ -2,15 +2,18 @@ package vn.hcmus.uniflow.feature.performance.ui.assessment
 
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.usecase.TargetCourseScoreResult
 
 data class CourseResultRow(
     val course: Course,
-    val attempt: CourseAttempt
+    val attempt: CourseAttempt,
+    val targetResult: TargetCourseScoreResult
 )
 
 data class AssessmentContent(
     val rows: List<CourseResultRow>,
     val expandedAttemptId: String?,
+    val targetScore10: Double = 8.0,
     val feedbackMessage: String? = null,
     val validationError: String? = null
 )

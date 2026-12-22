@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
@@ -23,7 +23,7 @@ import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceReposit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoadmapViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance,
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
     dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)

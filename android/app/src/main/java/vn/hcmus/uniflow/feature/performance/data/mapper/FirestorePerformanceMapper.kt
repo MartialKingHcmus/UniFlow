@@ -1,0 +1,204 @@
+package vn.hcmus.uniflow.feature.performance.data.mapper
+
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
+import vn.hcmus.uniflow.feature.performance.domain.model.Course
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
+import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
+import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
+
+/**
+ * Pure Kotlin Firestore mappers for TV4 (`16`–`20`), keeping compatibility with
+ * shared cross-feature contracts (`courseName`, `semesterId` on `courses`; `label` on `semesters`).
+ */
+object FirestorePerformanceMapper {
+
+    fun courseToMap(course: Course): Map<String, Any> = mapOf(
+        "code" to course.code.trim().uppercase(),
+        "name" to course.name.trim(),
+        "courseName" to course.name.trim(), // required by core/firebase/FirestoreCourseRepository
+        "credits" to course.credits,
+        "semester" to course.semester.trim(),
+        "semesterId" to course.semester.trim(), // required by core/firebase/FirestoreCourseRepository
+        "semesterNumber" to course.semesterNumber,
+        "isRequired" to course.isRequired,
+        "knowledgeBlock" to course.knowledgeBlock.name,
+        "prereqCodes" to course.prereqCodes
+    )
+
+    fun semesterToMap(semesterId: String, semesterNumber: Int): Map<String, Any> = mapOf(
+        "label" to semesterId.replace('_', ' '),
+        "order" to semesterNumber
+    )
+
+    fun mapCourse(id: String, data: Map<String, Any?>?): Course? {
+        val map = data ?: return null
+        val cleanId = id.trim().takeIf { it.isNotEmpty() } ?: return null
+        val name = ((map["name"] as? String) ?: (map["courseName"] as? String))
+            ?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val code = ((map["code"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: cleanId).uppercase()
+        val credits = (map["credits"] as? Number)?.toInt()?.takeIf { it > 0 } ?: 4
+        val semester = ((map["semesterId"] as? String) ?: (map["semester"] as? String))
+            ?.trim()?.takeIf { it.isNotEmpty() } ?: "HK1"
+        val semesterNumber = (map["semesterNumber"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1
+        val isRequired = (map["isRequired"] as? Boolean) ?: true
+        val blockName = (map["knowledgeBlock"] as? String)?.trim()
+        val block = KnowledgeBlock.entries.firstOrNull { it.name == blockName } ?: KnowledgeBlock.FOUNDATION
+        val prereqs = (map["prereqCodes"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+
+        return Course(
+            id = cleanId,
+            code = code,
+            name = name,
+            credits = credits,
+            semester = semester,
+            semesterNumber = semesterNumber,
+            isRequired = isRequired,
+            knowledgeBlock = block,
+            prereqCodes = prereqs
+        )
+    }
+
+    fun attemptToMap(attempt: CourseAttempt): Map<String, Any?> = mapOf(
+        "userId" to attempt.userId,
+        "courseId" to attempt.courseId,
+        "score10" to attempt.score10,
+        "score4" to attempt.score4,
+        "letterGrade" to attempt.letterGrade,
+        "isPassed" to attempt.isPassed,
+        "countsTowardGpa" to attempt.countsTowardGpa,
+        "countsAsEarned" to attempt.countsAsEarned,
+        "attemptNumber" to attempt.attemptNumber,
+        "status" to attempt.status.name,
+        "assessments" to attempt.assessments.map { item ->
+            mapOf(
+                "name" to item.name,
+                "weightPercent" to item.weightPercent,
+                "score10" to item.score10
+            )
+        }
+    )
+
+    fun mapAttempt(id: String, uid: String, data: Map<String, Any?>?): CourseAttempt? {
+        val map = data ?: return null
+        val cleanId = id.trim().takeIf { it.isNotEmpty() } ?: return null
+        val courseId = (map["courseId"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val score10 = (map["score10"] as? Number)?.toDouble()
+        val score4 = (map["score4"] as? Number)?.toDouble()
+        val letter = (map["letterGrade"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        val isPassed = (map["isPassed"] as? Boolean) ?: false
+        val countsGpa = (map["countsTowardGpa"] as? Boolean) ?: (score4 != null || score10 != null)
+        val countsEarned = (map["countsAsEarned"] as? Boolean) ?: true
+        val attemptNum = (map["attemptNumber"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1
+        val rawStatus = (map["status"] as? String)?.trim()
+        val status = CourseStatus.entries.firstOrNull { it.name == rawStatus } ?: when {
+            isPassed -> CourseStatus.PASSED
+            score10 != null -> CourseStatus.FAILED
+            else -> CourseStatus.PLANNED
+        }
+        val rawAssessments = (map["assessments"] as? List<*>) ?: emptyList<Any?>()
+        val assessments = rawAssessments.mapNotNull { entry ->
+            val aMap = entry as? Map<*, *> ?: return@mapNotNull null
+            val name = (aMap["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val weight = (aMap["weightPercent"] as? Number)?.toDouble() ?: return@mapNotNull null
+            val score = (aMap["score10"] as? Number)?.toDouble()
+            AssessmentScore(name = name, weightPercent = weight, score10 = score)
+        }
+        return CourseAttempt(
+            id = cleanId,
+            userId = uid,
+            courseId = courseId,
+            score10 = score10,
+            score4 = score4,
+            letterGrade = letter,
+            isPassed = isPassed,
+            countsTowardGpa = countsGpa,
+            countsAsEarned = countsEarned,
+            attemptNumber = attemptNum,
+            status = status,
+            assessments = assessments
+        )
+    }
+
+    fun scenarioToMap(scenario: GpaScenario): Map<String, Any?> = mapOf(
+        "name" to scenario.name,
+        "courseScoreOverrides4" to scenario.courseScoreOverrides4,
+        "simulatedGpa" to scenario.simulatedGpa,
+        "createdAtEpochMs" to scenario.createdAtEpochMs
+    )
+
+    fun mapScenario(id: String, data: Map<String, Any?>?): GpaScenario? {
+        val map = data ?: return null
+        val name = (map["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val rawOverrides = (map["courseScoreOverrides4"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()
+        val overrides = rawOverrides.entries.mapNotNull { (k, v) ->
+            val key = k as? String ?: return@mapNotNull null
+            val num = (v as? Number)?.toDouble() ?: return@mapNotNull null
+            key to num
+        }.toMap()
+        return GpaScenario(
+            id = id,
+            name = name,
+            courseScoreOverrides4 = overrides,
+            simulatedGpa = (map["simulatedGpa"] as? Number)?.toDouble(),
+            createdAtEpochMs = (map["createdAtEpochMs"] as? Number)?.toLong() ?: 0L
+        )
+    }
+
+    fun policyToMap(policy: GradingPolicy): Map<String, Any> = mapOf(
+        "retakePolicy" to policy.retakePolicy.name,
+        "verifiedWithUniversity" to policy.verifiedWithUniversity
+    )
+
+    fun mapPolicy(id: String, data: Map<String, Any?>?): GradingPolicy {
+        if (data == null) return GradingPolicy(id = id)
+        val rawRetake = (data["retakePolicy"] as? String)?.trim()
+        val policy = RetakePolicy.entries.firstOrNull { it.name == rawRetake } ?: RetakePolicy.BEST
+        val verified = (data["verifiedWithUniversity"] as? Boolean) ?: false
+        return GradingPolicy(id = id, retakePolicy = policy, verifiedWithUniversity = verified)
+    }
+
+    fun goalToMap(goal: GraduationGoal): Map<String, Any> = mapOf(
+        "classification" to goal.classification.name,
+        "targetGpa" to goal.targetGpa,
+        "totalRequiredCredits" to goal.totalRequiredCredits
+    )
+
+    fun mapGoal(data: Map<String, Any?>?): GraduationGoal {
+        if (data == null) return GraduationGoal()
+        val clsName = (data["classification"] as? String)?.trim()
+        val cls = GraduationClassification.entries.firstOrNull { it.name == clsName }
+            ?: GraduationClassification.GOOD
+        val targetGpa = (data["targetGpa"] as? Number)?.toDouble() ?: cls.minGpa
+        val credits = (data["totalRequiredCredits"] as? Number)?.toInt()?.takeIf { it > 0 } ?: 138
+        return GraduationGoal(classification = cls, targetGpa = targetGpa, totalRequiredCredits = credits)
+    }
+
+    fun conductToMap(record: ConductRecord): Map<String, Any> = mapOf(
+        "semesterCode" to record.semesterCode,
+        "studyScore" to record.studyScore,
+        "communityScore" to record.communityScore,
+        "movementScore" to record.movementScore,
+        "selfAssessedScore" to record.totalScore
+    )
+
+    fun mapConduct(id: String, data: Map<String, Any?>?): ConductRecord? {
+        val map = data ?: return null
+        val sem = (map["semesterCode"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val study = (map["studyScore"] as? Number)?.toInt() ?: 0
+        val community = (map["communityScore"] as? Number)?.toInt() ?: 0
+        val movement = (map["movementScore"] as? Number)?.toInt() ?: 0
+        return ConductRecord(
+            id = id,
+            semesterCode = sem,
+            studyScore = study,
+            communityScore = community,
+            movementScore = movement
+        )
+    }
+}
