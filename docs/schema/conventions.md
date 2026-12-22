@@ -1,5 +1,7 @@
 # Firestore Data Conventions
 
+> **Schema nền v0 (lịch sử):** Quy ước V2 chuẩn (UTC, `null != 0`, `expectedVersion`, `Idempotency-Key`, không atomic cross-service) xem **[SCHEMA_V2.md](SCHEMA_V2.md)** và [UNIFLOW_ENGINEERING_V2.html](../UNIFLOW_ENGINEERING_V2.html#api-contracts).
+
 ## Identity và IDs
 - Firebase Auth UID là user identity duy nhất.
 - Không dùng email làm document ID hoặc quyền sở hữu.

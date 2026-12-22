@@ -1,5 +1,7 @@
 # UNIFLOW — PROJECT SCOPE & DEVELOPMENT GUIDE
 
+> **Tài liệu lịch sử (Baseline v3.1).** [Scope hiện hành](docs/UNIFLOW_SCOPE.md), [kế hoạch hiện hành](docs/UNIFLOW_PLAN_CURRENT.html) và [đặc tả kỹ thuật V2](docs/UNIFLOW_ENGINEERING_V2.html) thay thế phạm vi 74 mã, nền tảng triển khai Firebase Blaze và cách đánh mã nghiệp vụ của bản này. Giữ lại để truy vết và tra cứu kỹ thuật cũ.
+
 **KHOA CÔNG NGHỆ THÔNG TIN — TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN**  
 **CSC13009 – Mobile Application Development**  
 **Group ID:** 08 | **Group name:** TabToCode  

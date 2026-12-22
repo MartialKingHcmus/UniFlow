@@ -1,5 +1,7 @@
 # TV2 Huỳnh Vĩnh An — start here
 
+> **[Đặc tả TV2 hiện hành](../../members/tv2-learning.html#scope-update)** · [SCHEMA_V2.md](../schema/SCHEMA_V2.md) gồm đúng 5 nghiệp vụ cốt lõi: `06` Workspace tài liệu app/web · `07` Ghi chú liên kết nguồn · `08` AI tutor và tự giải thích · `09` Kiểm tra và knowledge gap · `10` Gói ôn tập và chia sẻ (AI dùng tại `08`, `09`). Nội dung bên dưới là ghi chú bàn giao lịch sử baseline v3.1 để truy vết mã cũ.
+
 Business owner and editable area: `feature.learning; web-upload/; document contract proposals`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv2-learning.html). Full feature IDs, screens, priority and acceptance stay there.
 
 - **P0 first:** F2.01 My Courses, F2.02 Library, F2.03 mobile upload, F2.04 Web Upload, F2.05 viewer, F2.08 Notes.

@@ -1,5 +1,7 @@
 # Definition of Ready
 
+> Xem [roadmap, PoC còn mở](../UNIFLOW_PLAN_CURRENT.html#roadmap), [SCHEMA_V2.md](../schema/SCHEMA_V2.md) và [đặc tả 15 mục cho từng nghiệp vụ](../UNIFLOW_ENGINEERING_V2.html#open-decisions) trước khi áp dụng tiêu chí baseline v3.1 bên dưới.
+
 A feature can start independent work when its owner and planned integration point can answer each item.
 
 - Feature ID, priority, linked screen, feature package and route are identified. For shared work, record the Foundation milestone and technical/contract owner.

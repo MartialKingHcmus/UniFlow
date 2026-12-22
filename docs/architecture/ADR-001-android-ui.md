@@ -1,5 +1,7 @@
 # ADR-001 — Android architecture and UI
 
+> **Ghi chú cập nhật:** Kế hoạch hiện hành 25 nghiệp vụ đã chốt stack **Kotlin + Jetpack Compose + Material 3** trên Android native. Xem [quyết định UX & điều hướng hiện hành](../UNIFLOW_PLAN_CURRENT.html#ux) và [bảng thư viện đối chiếu Gradle](../UNIFLOW_ENGINEERING_V2.html#libraries-matrix). Nội dung bên dưới giữ lại ngữ cảnh quyết định trước đó.
+
 **Status: Accepted for UniFlow engineering by Tech Lead Võ Minh Khoa in A02.** UniFlow keeps Kotlin, Jetpack Compose with Material 3, Navigation Compose, MVVM, the Repository Pattern, Kotlin coroutines, Flow/StateFlow and Firebase BaaS. One Gradle `app` module contains the existing feature packages. Baseline v3.1 remains the business scope. Any separate course-level UI requirement remains subject to confirmation.
 
 ## Package boundaries and dependency wiring

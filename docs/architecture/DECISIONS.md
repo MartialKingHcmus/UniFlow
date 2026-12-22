@@ -1,5 +1,7 @@
 # Architecture and Foundation decisions
 
+> **Ghi chú cập nhật:** Bảng bên dưới ghi nhận các quyết định mở của baseline v3.1. Đối với kế hoạch 25 nghiệp vụ trên kiến trúc Firebase Spark + Supabase Free, xem [SCHEMA_V2.md](../schema/SCHEMA_V2.md), [trạng thái quyết định kiến trúc](../UNIFLOW_PLAN_CURRENT.html#architecture) và [danh sách PoC & quyết định cần trưởng nhóm xác nhận](../UNIFLOW_ENGINEERING_V2.html#open-decisions).
+
 > A02 decision history. See the [Decision Register](DECISION_REGISTER.md) for v1.0 decisions and their merge condition. Historical statuses below apply to the A02 snapshot.
 
 ## Confirmed in A02

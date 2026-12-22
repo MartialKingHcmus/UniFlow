@@ -16,6 +16,45 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- scope-style:start -->
+<style>
+.scope-update { margin-top: 2rem; }
+.scope-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0 1.25rem; }
+.scope-jump-card { display: block; padding: 0.75rem 0.9rem; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); text-decoration: none; color: inherit; transition: border-color .15s ease; }
+.scope-jump-card:hover { border-color: var(--accent-brand); }
+.scope-jump-card strong { color: var(--text-main); display: block; font-size: 0.92rem; margin-bottom: 0.25rem; }
+.scope-jump-card span { color: var(--text-muted); font-size: 0.78rem; }
+.scope-feature { margin-block: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); scroll-margin-top: 5rem; }
+.scope-feature-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; margin-bottom: 0.9rem; }
+.scope-feature-head h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+.scope-badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); color: var(--text-secondary); }
+.scope-summary-p { color: var(--text-secondary); margin: 0 0 1rem; font-size: 0.95rem; }
+.spec-grid { display: grid; gap: 0.85rem; }
+.spec-block { padding: 0.8rem 0.95rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-canvas); }
+.spec-block h4 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--text-main); font-weight: 700; }
+.spec-block p, .spec-block li { margin: 0.2rem 0; font-size: 0.89rem; line-height: 1.6; color: var(--text-secondary); }
+.spec-block ul { margin: 0.25rem 0; padding-inline-start: 1.2rem; }
+.spec-block pre { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; margin: 0.4rem 0 0; }
+.spec-block code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.84em; }
+.scope-update .plan-table { overflow-x: auto; margin-top: 0.45rem; }
+.scope-update table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.scope-update td, .scope-update th { padding: .5rem .6rem; text-align: start; vertical-align: top; border: 1px solid var(--border-default); }
+.scope-update th { background: var(--bg-surface-elevated); color: var(--text-main); }
+.scope-update td { color: var(--text-secondary); }
+.scope-banner-top { background: var(--bg-surface); border: 1px solid var(--accent-brand); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.scope-banner-top h2 { margin: 0 0 0.4rem; font-size: 1.05rem; color: var(--text-main); }
+.scope-banner-top p { margin: 0.25rem 0; font-size: 0.9rem; color: var(--text-secondary); }
+.scope-banner-links { display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; margin-top: 0.65rem; font-size: 0.86rem; }
+.scope-banner-links a { color: var(--accent-brand); font-weight: 600; text-decoration: none; }
+.scope-banner-links a:hover { text-decoration: underline; }
+
+
+.v31-divider { margin: 2rem 0 1.25rem; padding: 0.9rem 1.2rem; border-left: 4px solid #f59e0b; border-top: 1px solid var(--border-default); border-right: 1px solid var(--border-default); border-bottom: 1px solid var(--border-default); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--bg-surface); scroll-margin-top: 5rem; }
+.v31-divider h2 { margin: 0 0 0.25rem; font-size: 1.05rem; color: var(--text-main); }
+.v31-divider p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+
+</style>
+<!-- scope-style:end -->
 </head>
 <body id="top">
 <div class="app-wrapper">
@@ -47,7 +86,7 @@
 <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="color: #10b981" viewbox="0 0 24 24" width="12">
 <polyline points="20 6 9 17 4 12"></polyline>
 </svg>
-          Baseline v3.1
+          Kế hoạch 25 nghiệp vụ · v2
         </span>
 <button class="search-trigger-btn" id="search-trigger-btn" title="Tìm kiếm (Ctrl+K)">
 <svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="15">
@@ -78,7 +117,7 @@
 </svg>
                 Overview
               </span>
-<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">74</span>
+<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">25</span>
 </a>
 </li>
 </ul>
@@ -89,35 +128,35 @@
 <a class="sidebar-member-card tv1" href="../members/tv1-academic.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV1 – Khoa</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">11 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Planner &amp; Schedule</span>
 </a>
 <a class="sidebar-member-card tv2" href="../members/tv2-learning.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV2 – An</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">12 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">AI Learning &amp; Web Upload</span>
 </a>
 <a class="sidebar-member-card tv3" href="../members/tv3-project.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV3 – Nam</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">18 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Project &amp; Team Kanban</span>
 </a>
 <a class="sidebar-member-card tv4 active" href="../members/tv4-performance.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV4 – Hoàng</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">16 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Performance &amp; GPA</span>
 </a>
 <a class="sidebar-member-card tv5" href="../members/tv5-career.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV5 – Đạt</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">17 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Student Growth &amp; Opportunity</span>
 </a>
@@ -153,14 +192,27 @@
 </div>
 </div>
 </div>
-<p class="callout"><strong>Development status:</strong> Android feature hiện là skeleton. Xem <a href="../docs/development/tv4-performance.md">Start Here của thành viên</a>, <a href="../docs/development/CONTRACT_MATRIX.md">shared contracts</a> và <a href="../REPOSITORY_READINESS_REPORT.md">readiness report</a> trước khi code P0.</p>
+<div class="callout callout-warning">
+<div class="callout-icon">ℹ️</div>
+<div class="callout-body">
+<div class="callout-title">Trạng thái mã nguồn thực tế</div>
+<p style="margin: 0;">Trên nhánh <code>origin/develop</code> (<code>6460d7a</code>) đã có các màn hình &amp; use case khung: <code>CourseResultsScreen.kt</code>, <code>GpaSimulatorScreen.kt</code>, <code>GraduationProgressScreen.kt</code>, <code>AcademicRoadmapScreen.kt</code>, <code>ConductScoreScreen.kt</code>, <code>CalculateGpaUseCase.kt</code> (có cả ở <code>HEAD d77bbf0</code>), <code>CalculateProgressUseCase.kt</code>, <code>SimulateGraduationUseCase.kt</code> — <strong>nhưng đang dùng <code>FakePerformanceRepository</code></strong>. Chưa có Firestore persistence thật, nhập CTĐT CSV/AI (<code>17</code>), Report Builder A4 phân trang (<code>19</code>) và CameraX nén ảnh minh chứng (<code>20</code>). Xem <a href="../docs/development/tv4-performance.md">Start Here của TV4</a>, <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Ma trận thư viện</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">Bằng chứng reuse</a>.</p>
+</div>
+</div>
 <!-- Quick Nav Pills -->
 <div class="member-nav-pills">
-<a class="pill-btn active" href="#member-overview">Overview</a>
-<a class="pill-btn" href="#features-list">Features (16)</a>
-<a class="pill-btn" href="#screens-spec">5 Screens Spec</a>
-<a class="pill-btn" href="#formulas-guide" style="border-color: var(--color-tv4); color: var(--color-tv4-light);">★ GPA Formulas Guide</a>
-<a class="pill-btn" href="#non-ai-strategy">Non-AI Strategy</a>
+<a class="pill-btn active" href="#member-overview">Tổng quan</a>
+<a class="pill-btn" href="#scope-update">5 Nghiệp vụ cốt lõi</a>
+<a class="pill-btn" href="#uf-16">16 · Điểm & GPA</a>
+<a class="pill-btn" href="#uf-17">17 · Nhập CTĐT</a>
+<a class="pill-btn" href="#uf-18">18 · Degree Audit</a>
+<a class="pill-btn" href="#uf-19">19 · Report Builder</a>
+<a class="pill-btn" href="#uf-20">20 · Rèn luyện</a>
+<a class="pill-btn" href="#scope-legacy-map">Ánh xạ mã cũ</a>
+<a class="pill-btn" href="#scope-acceptance">Nghiệm thu</a>
+<a class="pill-btn" href="../docs/UNIFLOW_ENGINEERING_V2.html#algorithms-catalog">Công thức & Test ↗</a>
+<a class="pill-btn" href="#screens-spec">Mockup &amp; Màn hình</a>
+<a class="pill-btn" href="#implementation-guide">Implementation</a>
 <a class="pill-btn" href="#module-structure">Folder Structure</a>
 <a class="pill-btn" href="#data-contracts">Data Contracts</a>
 <a class="pill-btn" href="#testing">Testing</a>
@@ -168,13 +220,12 @@
 <div class="callout callout-info">
 <div class="callout-icon">🎯</div>
 <div class="callout-body">
-<div class="callout-title">Mục tiêu nghiệp vụ của TV4</div>
-<p style="margin: 0;">
-            Giúp sinh viên nắm rõ lộ trình đào tạo, chủ động tính toán điểm số cần đạt ở các bài thi và <strong>mô phỏng kịch bản GPA để tốt nghiệp đúng hạn với tấm bằng Giỏi / Xuất sắc</strong>.
-            Quản lý độc lập kết quả học tập và điểm rèn luyện, đóng vai trò <strong>trung tâm cung cấp dữ liệu môn học (`courses`) cho TV1, TV2, TV3</strong> và dữ liệu học vụ cho <strong>TV5 kiểm tra điều kiện ứng tuyển học bổng</strong>.
-          </p>
+<div class="callout-title">Mục tiêu nghiệp vụ của TV4 (Kế hoạch hiện hành · AI chỉ PDF/ảnh tại 17)</div>
+<p style="margin: 0;">Quản lý dữ liệu học vụ chuẩn xác và trung thực: phân tích điểm thành phần, mục tiêu khả thi &amp; mô phỏng GPA tách biệt điểm thật (<code>16</code>), nhập chương trình đào tạo từ CSV offline hoặc PDF/ảnh có AI hỗ trợ (<code>17</code>), Degree Audit phân bổ tín chỉ chống tính trùng (<code>18</code>), quy trình biên soạn báo cáo học tập A4 phân trang (<code>19</code>), và tự đánh giá rèn luyện kèm minh chứng CameraX/nén ảnh (<code>20</code>). Cung cấp nguồn <code>Course</code>/<code>Semester</code> và <code>AcademicSummary</code> cho toàn app.</p>
 </div>
 </div>
+
+
 <!-- Diagram Overview -->
 <div class="diagram-card">
 <div class="diagram-header">
@@ -198,6 +249,304 @@
         </div>
 </div>
 </section>
+<!-- scope-supplement:start -->
+<section class="doc-section scope-update" id="scope-update">
+  <div class="doc-section-title">
+    <span>Đặc tả chi tiết hiện hành · TV4 (Kết quả học tập và Tiến độ tốt nghiệp) · 5 nghiệp vụ cốt lõi</span>
+    <span class="badge badge-confirmed">Vòng 2 · Đủ 15 mục</span>
+  </div>
+  <p>Phụ trách: <strong>Trương Lê Vũ Hoàng</strong> (MSSV: <code>24120056</code> · package <code>vn.hcmus.uniflow.feature.performance</code>). AI chỉ được sử dụng cho nhánh trích xuất PDF/ảnh chương trình đào tạo tại nghiệp vụ 17 (qua Supabase Edge). Các nghiệp vụ 16, 18, 19, 20 tuyệt đối không dùng Generative AI.</p>
+  <p>Liên kết kiến trúc dùng chung: <a href="../docs/UNIFLOW_ENGINEERING_V2.html#firebase-supabase-auth">Xác thực Firebase JWT ↔ Supabase</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#storage-lifecycle">Storage Private &amp; Vòng đời Upload</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#api-contracts">Hợp đồng API Edge</a> · <a href="../docs/schema/SCHEMA_V2.md">Schema V2 thống nhất</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Thư viện Gradle thực tế</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Contract liên phân hệ</a>.</p>
+  <div class="scope-summary-grid">
+    <a class="scope-jump-card" href="#uf-16"><strong>16 · Phân tích kết quả học tập, mục tiêu điểm và mô phỏng GPA</strong><span>Không AI · Gộp F4.05/F4.06/F4.08–F4.11</span></a>
+    <a class="scope-jump-card" href="#uf-17"><strong>17 · Nhập và chuẩn hóa chương trình đào tạo từ tài liệu</strong><span>CÓ AI (chỉ PDF/ảnh qua Edge)</span></a>
+    <a class="scope-jump-card" href="#uf-18"><strong>18 · Đối chiếu tiến độ chương trình và điều kiện tốt nghiệp (Degree Audit)</strong><span>Không AI · Nâng cấp F4.03/F4.04/F4.15</span></a>
+    <a class="scope-jump-card" href="#uf-19"><strong>19 · Biên soạn báo cáo học tập và tiến độ tốt nghiệp</strong><span>Không AI · Nâng cấp F4.16 (thay vị trí F4.14)</span></a>
+    <a class="scope-jump-card" href="#uf-20"><strong>20 · Tự đánh giá rèn luyện và quản lý minh chứng hoạt động</strong><span>Không AI · Nâng cấp F4.12/F4.13</span></a>
+  </div>
+  <article class="scope-feature" id="uf-16" data-core-id="16">
+  <span id="16"></span>
+  <div class="scope-feature-head">
+    <h3>16. Phân tích kết quả học tập, mục tiêu điểm và mô phỏng GPA</h3>
+    <span class="scope-badge">Không AI · Gộp F4.05/F4.06/F4.08–F4.11</span>
+  </div>
+  <p class="scope-summary-p">Gộp phân tích điểm môn & mô phỏng GPA; phân biệt chưa có điểm (null) khác 0.0, tính điểm tối thiểu cần đạt & khả thi, tạo/so sánh nhiều kịch bản, GPA học kỳ/tích lũy/tối đa, cấu hình học cải thiện & tín chỉ GPA khác tín chỉ tích lũy.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Sinh viên thường nhầm điểm chưa nhập thành 0 hoặc không biết phải đạt bao nhiêu điểm cuối kỳ để giữ học bổng/tốt nghiệp loại Giỏi. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn nhập điểm thành phần theo trọng số, biết ngay điểm còn thiếu để đạt mục tiêu môn/GPA, mô phỏng nhiều kịch bản học cải thiện tách biệt với điểm thật và chuyển mục tiêu học sang Kế hoạch. <strong>Tiền điều kiện:</strong> Có danh sách môn &amp; học kỳ; cấu hình quy chế quy đổi (ghi rõ phiên bản/cần xác minh khóa HCMUS). <strong>Đầu vào:</strong> thành phần điểm (<code>score?</code>, <code>weight</code>), điểm mục tiêu, kịch bản giả định, chính sách học lại (<code>BEST</code> / <code>LATEST</code>). <strong>Đầu ra:</strong> điểm trung bình hiện tại (chỉ tính phần đã có), điểm tối thiểu cần đạt &amp; cờ khả thi, GPA kỳ/tích lũy/trần tối đa, bảng so sánh nhiều kịch bản.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở môn học → nhập điểm thành phần (để trống = <code>null</code>, gõ <code>0</code> = điểm 0 thật) → (2) Chọn điểm mục tiêu → xem điểm tối thiểu cần đạt ở phần còn lại &amp; tính khả thi → (3) Mở tab Mô phỏng GPA → tạo Kịch bản A / B (chỉnh slider điểm dự kiến, đánh dấu môn học cải thiện) → (4) So sánh trực quan với điểm thật (tách badge <code>THỰC TẾ</code> vs <code>MÔ PHỎNG</code>) → (5) Gửi mục tiêu học sang TV1 (<code>02</code>). <strong>Ngoại lệ:</strong> Tổng trọng số ≠ 100% → cảnh báo validation trước khi chốt; điểm cần đạt &gt; thang tối đa → báo <code>KHÔNG KHẢ THI</code> và gợi ý mức cao nhất có thể đạt.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Chi tiết điểm môn &amp; Trọng số</strong>; (2) <strong>Bộ tính mục tiêu tương tác</strong> (slider + thông điệp khả thi); (3) <strong>Bảng GPA kỳ / tích lũy / tối đa</strong>; (4) <strong>So sánh nhiều kịch bản mô phỏng</strong> (phân tách màu &amp; nhãn rõ với dữ liệu thật) + nút gửi mục tiêu sang TV1.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Skeleton danh sách môn &amp; thẻ GPA.</li><li><strong>Empty:</strong> "Chưa có điểm học kỳ này" + CTA Nhập môn/điểm.</li><li><strong>Error:</strong> Báo rõ lỗi trọng số không hợp lệ hoặc xung đột quy chế quy đổi.</li><li><strong>Offline:</strong> Toàn bộ phép tính &amp; mô phỏng chạy 100% cục bộ trên máy.</li><li><strong>Permission:</strong> Owner-only.</li><li><strong>Success:</strong> Cập nhật GPA &amp; mục tiêu tức thời không làm bẩn dữ liệu thật.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Tuyệt đối phân biệt <code>null</code> (chưa có điểm) và <code>0.0</code> (điểm 0 thật). Tách rạch ròi <code>gpaCredits</code> (tín chỉ tính vào mẫu số GPA) và <code>earnedCredits</code> (tín chỉ tích lũy, ví dụ môn đạt P/không tính GPA). Chính sách học lại/cải thiện (<code>BEST</code> hay <code>LATEST</code>) và bảng quy đổi thang 10→4 phải <strong>cấu hình được theo khóa</strong> — không khóa cứng nếu chưa xác minh quy chế HCMUS. Không làm tròn số trung gian quá sớm; chỉ làm tròn khi hiển thị.</p></div>
+    <div class="spec-block" id="uf-16-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// 1) Điểm hiện tại &amp; Điểm cần đạt (phân biệt null vs 0.0)
+known = comps.filter(c =&gt; c.score != null)
+rem   = comps.filter(c =&gt; c.score == null)
+knownW = sum(c.weight for c in known)
+remW   = sum(c.weight for c in rem)
+currentAvg = (knownW == 0) ? null : sum(c.score * c.weight for c in known) / knownW
+neededAvg  = (remW == 0) ? null : (target - sum(c.score * c.weight for c in known)) / remW
+alreadyAchieved = (neededAvg != null and neededAvg &lt;= 0.0)
+feasible   = (neededAvg != null and neededAvg &lt;= maxScale) // &lt;= 0 vẫn khả thi (đã vượt mục tiêu)
+
+// 2) GPA &amp; Giới hạn GPA tối đa (tách tín chỉ GPA vs tích lũy)
+effective = applyRetakePolicy(realAttempts, policy = "BEST" | "LATEST")
+gpaNum = sum(a.grade4 * a.credits for a in effective if a.countsInGpa and a.grade4 != null)
+gpaDen = sum(a.credits for a in effective if a.countsInGpa and a.grade4 != null)
+currentGpa = (gpaDen == 0) ? null : gpaNum / gpaDen
+maxDen = gpaDen + max(0, remainingCredits)
+maxPossibleGpa = (maxDen == 0) ? null : (gpaNum + max(0, remainingCredits) * 4.0) / maxDen</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>GK 40% = <code>null</code>, CK 60% = <code>null</code>; mục tiêu 8.0</td><td>Hiện <code>Chưa có điểm</code> (KHÔNG hiện 0.0); điểm cần đạt TB phần còn lại = <code>8.0</code>.</td></tr><tr><td>GK 40% = <code>6.0</code>, CK 60% = <code>null</code>; mục tiêu 9.0 (thang 10)</td><td><code>neededAvg = (9.0 - 2.4) / 0.6 = 11.0 &gt; 10.0</code> → báo <strong>Không khả thi</strong> (cao nhất chỉ đạt <code>8.4</code>).</td></tr><tr><td>Môn cũ 4TC điểm D, học lại đạt A (policy <code>BEST</code>)</td><td>Chỉ tính 1 lần 4TC điểm A vào GPA &amp; tích lũy (không thành 8TC).</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>users/{uid}/courses/{courseId}</code> (nguồn chung); <code>users/{uid}/courseAttempts/{attemptId}</code> (<code>courseId</code>, <code>semesterId</code>, <code>components[]</code>, <code>finalScore10?</code>, <code>grade4?</code>, <code>credits</code>, <code>countsInGpa</code>, <code>countsAsEarned</code>); <code>users/{uid}/gpaScenarios/{scenarioId}</code> (tách biệt collection khỏi điểm thật); <code>users/{uid}/gradingPolicies/{policyId}</code>. <strong>Quyền:</strong> owner-only.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Firestore SDK trực tiếp</strong>. Không dùng Edge API hay AI.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Canvas (biểu đồ xu hướng GPA), Firestore SDK (<strong>đã có</strong>).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Công thức trọng số giữ chính xác null/0, tính khả thi &amp; GPA tối đa, bộ quản lý nhiều kịch bản tách khỏi dữ liệu thật và cấu hình policy học lại.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>CalculateGpaUseCase.kt</code> (có cả <code>HEAD</code>), <code>SimulateGraduationUseCase.kt</code>, <code>CourseResultsScreen.kt</code>, <code>GpaSimulatorScreen.kt</code>, <code>FakePerformanceRepository.kt</code>. <strong>Cần nâng cấp:</strong> bỏ rounding trung gian, phân biệt <code>null != 0.0</code>, lưu nhiều scenario &amp; chuyển sang Firestore thật.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Producer cho:</strong> TV1 <code>02</code> (gửi mục tiêu học opt-in), TV5 <code>23</code> (<code>AcademicSummaryRepository</code> gồm GPA/tín chỉ thật opt-in), <code>18</code> &amp; <code>19</code> (cung cấp điểm thật + scenario).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test null vs 0.0, không khả thi (&gt;10), học cải thiện <code>BEST</code> vs <code>LATEST</code>, tín chỉ P/NP không vào mẫu GPA. <strong>Acceptance:</strong> Given sinh viên có GK=6.0 (40%) và chưa có CK (60%), When đặt mục tiêu 9.0, Then app báo không khả thi &amp; hiện trần tối đa 8.4, không làm thay đổi điểm thật. <strong>Demo:</strong> Nhập điểm GK → thử mục tiêu khả thi/bất khả thi → tạo 2 kịch bản học lại → so sánh.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-17" data-core-id="17">
+  <span id="17"></span>
+  <div class="scope-feature-head">
+    <h3>17. Nhập và chuẩn hóa chương trình đào tạo từ tài liệu</h3>
+    <span class="scope-badge">CÓ AI (chỉ PDF/ảnh qua Edge)</span>
+  </div>
+  <p class="scope-summary-p">Chọn CSV (offline theo schema) hoặc PDF/ảnh (nhánh AI qua Edge) qua SAF; tạo draft môn/tín chỉ/khối/học kỳ/tiên quyết có nguồn, kiểm tra trùng/thiếu, bắt buộc review trước khi lưu phiên bản ngành/khóa.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Mỗi khóa/ngành có chương trình đào tạo (CTĐT) riêng nên nhập tay hàng chục môn rất tốn công và dễ sai tín chỉ. <strong>Actor:</strong> Sinh viên; Supabase Edge + Gemini Free Tier (chỉ nhánh PDF/ảnh).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn nhập khung CTĐT từ file CSV (hoặc PDF/ảnh có AI gợi ý), sửa lỗi trùng mã/thiếu tín chỉ trong màn duyệt bản nháp rồi lưu thành phiên bản đúng ngành/khóa của mình. <strong>Tiền điều kiện:</strong> Có tệp CTĐT hợp lệ. <strong>Đầu vào:</strong> file CSV/PDF/ảnh qua Android SAF, thông tin ngành/khóa. <strong>Đầu ra:</strong> <code>CurriculumVersion</code> đã chuẩn hóa, giữ liên kết tới tệp nguồn &amp; danh sách môn dùng chung cho Degree Audit (<code>18</code>).</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng A (CSV offline):</strong> SAF chọn file <code>.csv</code> → parse cục bộ theo schema chuẩn → chạy bộ validation → mở Draft Review → Xác nhận lưu phiên bản. <strong>Luồng B (PDF/ảnh có AI):</strong> Upload file nguồn lên Supabase private (qua Edge <code>06</code>) → gọi <code>POST /v1/ai/curriculum-extract</code> → nhận JSON bản nháp kèm cảnh báo → bắt buộc review/sửa tay từng dòng → Xác nhận lưu. <strong>Ngoại lệ:</strong> Thiếu trường, trùng <code>courseCode</code>, tín chỉ ≤ 0, mã tiên quyết không tồn tại, AI lỗi <code>429/503</code> (rơi về mẫu CSV hoặc nhập tay).</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Import CTĐT</strong> (2 thẻ rõ: CSV Offline &amp; tải file mẫu | PDF/Ảnh có AI hỗ trợ); (2) <strong>Processing &amp; Warnings</strong>; (3) <strong>Draft Review &amp; Validation</strong> (tô vàng dòng thiếu/trùng, sửa inline); (4) <strong>Xác nhận lưu phiên bản</strong> (ngành, khóa, số phiên bản, giữ file nguồn).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Progress parse CSV / chờ Edge trích xuất PDF/ảnh.</li><li><strong>Empty:</strong> "Chưa có chương trình đào tạo" + nút Tải mẫu CSV / Import.</li><li><strong>Error:</strong> Hiện chính xác số dòng lỗi CSV (ví dụ dòng 14 trùng mã <code>CSC13009</code>) hoặc lỗi quota AI kèm hướng dẫn fallback CSV.</li><li><strong>Offline:</strong> Nhánh CSV chạy 100% offline; nhánh PDF/ảnh cần mạng.</li><li><strong>Permission:</strong> SAF chỉ đọc tệp user chọn (không xin quyền all-files access).</li><li><strong>Success:</strong> Hiện tổng số môn, tổng tín chỉ theo khối và đánh dấu phiên bản hiện hành.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Schema CSV chuẩn:</strong> <code>courseCode,courseName,credits,knowledgeBlock,isMandatory,recommendedTerm,prereqCodes,notes</code> (ngăn cách nhiều mã tiên quyết bằng dấu <code>;</code>). <strong>Quy tắc tuyệt đối:</strong> Không tự suy diễn môn tiên quyết hay quy chế không có mặt trong tài liệu nguồn. Không lưu phiên bản khi còn dòng lỗi cứng (trùng mã / tín chỉ ≤ 0). <strong>Chú thích:</strong> <em>Nếu không trích xuất được PDF/ảnh bằng AI, dùng file CSV mẫu hoặc nhập thủ công; thống nhất nhóm trước khi đổi phạm vi.</em></p></div>
+    <div class="spec-block" id="uf-17-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function validateCurriculumDraft(rows):
+  seen = set(); errors = []; warnings = []
+  codes = set(r.courseCode.trim().upper() for r in rows if r.courseCode)
+  for (idx, r) in rows.indexed():
+    code = r.courseCode.trim().upper()
+    if not code or not r.courseName: errors.add(idx, "MISSING_REQUIRED_FIELD")
+    if code in seen: errors.add(idx, "DUPLICATE_COURSE_CODE:" + code)
+    seen.add(code)
+    if r.credits &lt;= 0 or r.credits &gt; 20: errors.add(idx, "INVALID_CREDITS")
+    for pre in r.prereqCodes:
+      if pre not in codes: warnings.add(idx, "UNKNOWN_PREREQ_REF:" + pre)
+    if r.knowledgeBlock is blank: warnings.add(idx, "MISSING_BLOCK")
+  if hasPrereqCycle(rows): errors.add(-1, "PREREQUISITE_CYCLE_DETECTED") // Kahn check
+  return ValidationResult(errors, warnings, canCommit = errors.isEmpty())</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Dòng CSV mẫu</th><th>Kết quả kiểm tra</th></tr></thead><tbody><tr><td><code>CSC13009,Phát triển ƯD di động,4,CHUYEN_NGANH,true,6,CSC10002;CSC10006,</code></td><td>Hợp lệ (<code>OK</code>).</td></tr><tr><td>2 dòng đều mang mã <code>CSC10006</code> hoặc <code>credits = 0</code></td><td>Lỗi cứng → chặn lưu cho tới khi sửa/xóa dòng trùng.</td></tr><tr><td><code>prereqCodes = XYZ99999</code> (không có trong file)</td><td>Cảnh báo <code>UNKNOWN_PREREQ_REF</code> (không tự xóa hoặc tự suy diễn).</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>users/{uid}/curricula/{curriculumId}/versions/{versionId}</code> (<code>major</code>, <code>cohort</code>, <code>versionNumber</code>, <code>sourceFileId?</code>, <code>sourceType: CSV|PDF|IMAGE|MANUAL</code>, <code>items[]</code>, <code>blocks[]</code>, <code>confirmedAt</code>). <strong>Supabase path (nếu PDF/ảnh):</strong> <code>users/{uid}/curriculum/{curriculumVersionId}/{fileId}_{safeName}</code>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>CSV: parse cục bộ + Firestore SDK. PDF/ảnh: Supabase Edge <code>POST /v1/files/upload-intent</code> &amp; <code>POST /v1/ai/curriculum-extract</code>.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Android SAF <code>OpenDocument</code> (platform sẵn), parser CSV chuẩn tự viết (xử lý quoted comma &amp; UTF-8 BOM), Gemini Free Tier qua Edge (chỉ PDF/ảnh).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>CSV schema/validator, xử lý UTF-8 tiếng Việt, màn Draft Review inline và quản lý phiên bản theo ngành/khóa.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> Model <code>Course</code> &amp; <code>Semester</code> từ <code>origin/develop</code>. <strong>Mới hoàn toàn:</strong> chưa có code Import CTĐT CSV/AI trong repo.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Cung cấp cho:</strong> <code>18</code> (Degree Audit), TV1/TV2/TV3 (danh sách môn học dùng chung theo <code>courseId</code> chuẩn).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (PoC AI PDF/ảnh CHƯA CHẠY):</strong> Test CSV UTF-8 có dấu phẩy trong tên môn, dòng trùng mã, tín chỉ 0, mã tiên quyết lạ; test fallback khi AI lỗi. <strong>Acceptance:</strong> Given file CSV 10 môn trong đó có 1 dòng trùng mã, When import, Then hệ thống chỉ rõ dòng lỗi, chặn lưu đến khi sửa xong rồi lưu thành phiên bản <code>v1</code> dùng ngay ở <code>18</code>. <strong>Demo:</strong> Import CSV có lỗi → sửa inline → xác nhận lưu → mở <code>18</code> thấy dữ liệu.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-18" data-core-id="18">
+  <span id="18"></span>
+  <div class="scope-feature-head">
+    <h3>18. Đối chiếu tiến độ chương trình và điều kiện tốt nghiệp (Degree Audit)</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F4.03/F4.04/F4.15</span>
+  </div>
+  <p class="scope-summary-p">Đối chiếu kết quả học thật với CTĐT theo môn bắt buộc/tự chọn/nhóm tín chỉ, chống tính trùng môn & lần học lại, trả 3 trạng thái đạt/chưa đạt/chưa rõ kèm giải thích và việc còn thiếu. Không khôi phục lập đăng ký học phần.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Sinh viên khó biết mình còn thiếu bao nhiêu tín chỉ ở đúng từng khối kiến thức hoặc có bị tính trùng môn khi học cải thiện hay không. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn đối chiếu toàn bộ môn đã học với đúng phiên bản CTĐT của khóa mình để biết chính xác khối nào đã đạt, khối nào còn thiếu và quy tắc nào chưa đủ dữ liệu. <strong>Tiền điều kiện:</strong> Có <code>CurriculumVersion</code> (<code>17</code>) và kết quả học thật (<code>16</code>). <strong>Đầu vào:</strong> bản điểm thật, phiên bản CTĐT, quy tắc nhóm tín chỉ. <strong>Đầu ra:</strong> báo cáo kiểm toán từng khối (<code>PASSED / NOT_MET / UNKNOWN_RULE</code>), danh sách môn/tín chỉ còn thiếu, giải thích phân bổ.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Chọn phiên bản CTĐT đang áp dụng → (2) Hệ thống chạy engine phân bổ tín chỉ (bắt buộc → tự chọn hẹp → tự chọn mở → tự do) và khử trùng lần học lại → (3) Xem tổng quan tín chỉ + chi tiết từng khối kèm lý do → (4) Mở danh sách môn còn thiếu / quy tắc chưa rõ. <strong>Phụ trợ (nếu dữ liệu cho phép):</strong> Xem đồ thị tiên quyết giải thích (có kiểm tra chu trình). <strong>Tuyệt đối không khôi phục:</strong> tính năng lập phương án đăng ký học phần độc lập đã bỏ.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Tổng quan Degree Audit</strong> (thanh tiến độ tổng + thẻ từng khối kiến thức); (2) <strong>Chi tiết Khối &amp; Phân bổ môn</strong> (ghi rõ môn nào được tính vào khối nào, lần học nào được chọn); (3) <strong>Checklist Việc cần bổ sung</strong> (môn thiếu, tín chỉ thiếu, mục <code>UNKNOWN_RULE</code> cần sinh viên kiểm tra lại quy chế).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo tính toán nhanh cục bộ.</li><li><strong>Empty:</strong> Chưa có CTĐT → CTA điều hướng sang <code>17</code> Nhập CTĐT.</li><li><strong>Error:</strong> Phát hiện môn học không khớp bất kỳ khối nào trong CTĐT → tách vào nhóm "Chưa phân bổ / Cần đối chiếu tay" thay vì vứt bỏ âm thầm.</li><li><strong>Offline:</strong> Chạy 100% cục bộ.</li><li><strong>Permission:</strong> Owner-only.</li><li><strong>Success:</strong> Hiện rõ từng con số tổng hợp không sai lệch.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ (chống tính trùng &amp; không dùng greedy ngây thơ):</strong> Một mã môn (hoặc nhóm môn tương đương <code>equivalentCourseIds[]</code>) chỉ được gán vào <strong>duy nhất 1 khối tín chỉ</strong>. Nhiều lần học lại của cùng mã môn được gộp về 1 kết quả hiệu lực theo <code>retakePolicy</code> (<code>BEST</code> / <code>LATEST</code> cấu hình theo khóa — <strong>không tự đặt quy chế tốt nghiệp chưa được trường xác nhận</strong>). Nếu dữ liệu quy chế thiếu (ví dụ điều kiện ngoại ngữ, GDQP, giới hạn tự chọn chưa rõ) bắt buộc trả <code>UNKNOWN_RULE</code>. Mặc định <code>allowSplitCourseCredits = false</code> (không xé lẻ tín chỉ 1 môn cho 2 khối trừ khi quy chế trường xác nhận rõ). <strong>Ràng buộc tương thích:</strong> một môn đủ điều kiện thuộc nhiều khối phải được giải bằng <em>bộ phân bổ có ràng buộc</em> (backtracking có cắt tỉa / max-flow khi cho phép tách tín chỉ), không dùng greedy theo thứ tự khối vì greedy có thể cho kết quả thiếu sai.</p></div>
+    <div class="spec-block" id="uf-18-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// Phân bổ tín chỉ có ràng buộc (thay thế greedy ngây thơ)
+// Với allowSplitCourseCredits = false (mặc định):
+//   Mỗi môn đậu (sau khử trùng học lại + gộp tương đương) chỉ gán vào tối đa 1 khối.
+//   Mục tiêu: (1) tối đa số khối đạt yêu cầu, (2) tối đa tổng tín chỉ hợp lệ được sử dụng,
+//             (3) ưu tiên lấp khối chặt trước (MRV: ít môn ứng viên nhất).
+function solveDegreeAudit(curriculum, realAttempts, externalReqs):
+  effective = dedupRetakeAndEquivalences(realAttempts, curriculum.retakePolicy, curriculum.equivalences)
+  passed = [a for a in effective where a.status == "PASSED"]
+  // Khử khối có rule chưa xác nhận khỏi tối ưu cứng, đánh dấu UNKNOWN_RULE
+  definiteBlocks = [b for b in curriculum.blocks if not b.hasUnknownRule]
+  unknownBlocks  = [b for b in curriculum.blocks if b.hasUnknownRule]
+  // Giới hạn thực thi an toàn (chạy trên Dispatchers.Default)
+  maxExpandedStates = 20000; maxTimeMs = 150; expanded = 0; hitLimit = false
+  // 1) Gán thẳng môn chỉ thuộc đúng 1 khối (giảm không gian tìm kiếm)
+  fixedAssign = assignSingleEligibleBlockCourses(passed, definiteBlocks)
+  // 2) Tách thành phần liên thông độc lập; chỉ đưa môn giao đa khối vào backtracking
+  ambiguous = [c for c in passed if c not in fixedAssign and eligibleBlockCount(c, definiteBlocks) &gt; 1]
+  // 3) Seed nghiệm ban đầu bằng heuristic MRV-block greedy (ưu tiên khối ít ứng viên nhất)
+  best = runMrvBlockGreedySeed(definiteBlocks, fixedAssign, ambiguous)
+  candidates = sort(ambiguous, by = eligibleBlockCount(c, definiteBlocks) asc)
+
+  function backtrack(idx, blockEarned, curAssign):
+    expanded += 1
+    if expanded &gt; maxExpandedStates or elapsedMs() &gt; maxTimeMs:
+      hitLimit = true; return // dừng an toàn, giữ best hiện có
+    if idx == len(candidates):
+      met = count(b in definiteBlocks where blockEarned[b.id] &gt;= b.requiredCredits)
+      used = sum(blockEarned.values())
+      if (met &gt; best.metCount) or (met == best.metCount and used &gt; best.totalCreditsUsed):
+        best = { metCount: met, totalCreditsUsed: used, assignment: copy(curAssign) }
+      return
+    // Upper-bound pruning: nếu tổng tín chỉ còn lại không thể vượt best =&gt; cắt nhánh
+    remCredits = sum(c.credits for c in candidates[idx:])
+    if sum(blockEarned.values()) + remCredits &lt; best.totalCreditsUsed and countPossibleMet(blockEarned, candidates[idx:]) &lt;= best.metCount:
+      return
+    c = candidates[idx]
+    for b in eligibleBlocksFor(c, definiteBlocks):
+      if b.strictCap and blockEarned[b.id] &gt;= b.requiredCredits: continue
+      blockEarned[b.id] += c.credits
+      curAssign[c.courseCode] = b.id
+      backtrack(idx + 1, blockEarned, curAssign)
+      delete curAssign[c.courseCode]
+      blockEarned[b.id] -= c.credits
+    // Nhánh không gán môn này (môn dư / không phù hợp khối nào)
+    backtrack(idx + 1, blockEarned, curAssign)
+
+  backtrack(0, initialEarnedFrom(fixedAssign), copy(fixedAssign))
+  allocationStatus = hitLimit ? "HEURISTIC_FALLBACK_BOUNDED" : "OPTIMAL"
+  // Đánh dấu UNMATCHED cho môn không được gán; UNKNOWN_RULE cho khối thiếu quy chế
+  // Nếu HEURISTIC_FALLBACK_BOUNDED =&gt; hiện banner cho phép SV tự điều chỉnh tay
+  return buildAuditReport(definiteBlocks, unknownBlocks, best, passed, externalReqs, allocationStatus)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ phản chứng Greedy &amp; kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Greedy theo thứ tự A → B</th><th>Bộ phân bổ có ràng buộc (đúng)</th></tr></thead><tbody><tr><td><strong>Phản chứng:</strong> Khối A cần 4TC nhận <code>{M1, M2}</code>; Khối B cần 4TC chỉ nhận <code>{M1}</code>. SV đậu cả <code>M1 (4TC)</code> và <code>M2 (4TC)</code></td><td><strong>SAI:</strong> gán <code>M1 → A</code> (đạt 4/4), đến B không còn <code>M1</code> → báo <strong>B thiếu 4TC</strong> (chỉ 1/2 khối đạt)</td><td><strong>ĐÚNG:</strong> <code>M2 → A</code>, <code>M1 → B</code> → <strong>đạt 2/2 khối (8/8TC)</strong></td></tr><tr><td>Môn cũ <code>CSC101</code> (rớt/D) và môn tương đương <code>CSC101E</code> (A) trong cùng bảng <code>equivalences</code></td><td>Có thể cộng trùng nếu chỉ dedup theo mã chuỗi</td><td>Gộp theo <code>equivalenceGroupId</code> → chỉ tính 1 lần theo <code>retakePolicy</code></td></tr><tr><td>Chưa nhập chứng chỉ ngoại ngữ / chưa xác nhận quy chế miễn giảm GDQP</td><td>Không được tự coi là đạt/rớt</td><td>Trả <code>UNKNOWN_RULE</code> kèm lý do cần sinh viên đối chiếu phòng đào tạo</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p>Đọc từ <code>users/{uid}/curricula/{curriculumId}/versions/{versionId}</code> (bổ sung <code>equivalences[]</code>, <code>allowSplitCourseCredits: Boolean = false</code>, <code>blocks[].hasUnknownRule</code>, <code>blocks[].strictCap</code>) và <code>users/{uid}/courseAttempts/{attemptId}</code> thật (<code>16</code>). Lưu snapshot tùy chọn tại <code>users/{uid}/degreeAudits/{auditId}</code> (chứa <code>allocationResult{ courseCode → blockId | UNMATCHED }</code>, <code>allocationStatus: OPTIMAL | HEURISTIC_FALLBACK_BOUNDED</code>, <code>maxExpandedStates: 20000</code>, <code>maxTimeMs: 150</code>, <code>unknownRules[]</code>, <code>algorithmVersion</code>). Xem <a href="../docs/schema/SCHEMA_V2.md">SCHEMA_V2.md</a>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Firestore SDK trực tiếp</strong>; toàn bộ engine chạy thuần Kotlin trong domain layer.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Kotlin thuần, Compose Material3, Canvas (biểu đồ tròn/thanh tiến độ từng khối). Không thêm thư viện graph.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Thuật toán phân bổ tín chỉ ưu tiên chống trùng, xử lý môn không khớp khối, 3 trạng thái <code>PASSED/NOT_MET/UNKNOWN_RULE</code> và kiểm tra chu trình nếu mở xem đồ thị tiên quyết phụ trợ.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>CalculateProgressUseCase.kt</code>, <code>GraduationProgressScreen.kt</code>, <code>AcademicRoadmapScreen.kt</code>. <strong>Cần nâng cấp:</strong> từ đếm danh sách môn đạt cơ bản lên phân bổ nhóm tín chỉ, chống tính trùng và thêm <code>UNKNOWN_RULE</code>.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>16</code> (kết quả thật), <code>17</code> (CTĐT). <strong>Cung cấp cho:</strong> <code>19</code> (khối dữ liệu tiến độ tốt nghiệp trong Report Builder).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> (1) Test phản chứng greedy (<code>M1∈{A,B}, M2∈{A}</code> → <code>OPTIMAL</code>, đạt 2/2 khối); (2) Test môn tương đương <code>CSC101 ≈ CSC101E</code> không tính trùng; (3) Test học lại không cộng đôi; (4) Test môn tràn khỏi <code>strictCap</code> chuyển khối hợp lệ hoặc <code>UNMATCHED</code>; (5) Test thiếu quy chế trả <code>UNKNOWN_RULE</code>; (6) Test chạm trần <code>maxExpandedStates</code> / <code>maxTimeMs</code> dừng an toàn và trả nghiệm tốt nhất kèm <code>HEURISTIC_FALLBACK_BOUNDED</code>; (7) Test hiệu năng biên với 40–60 môn đậu trên <code>Dispatchers.Default</code>. <strong>Acceptance:</strong> Given SV đậu cả M1, M2 với ràng buộc A nhận {M1,M2} và B chỉ nhận {M1}, When chạy Degree Audit, Then engine xếp M2→A và M1→B đạt đủ 8/8TC và giải thích rõ từng dòng phân bổ.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-19" data-core-id="19">
+  <span id="19"></span>
+  <div class="scope-feature-head">
+    <h3>19. Biên soạn báo cáo học tập và tiến độ tốt nghiệp</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F4.16 (thay vị trí F4.14)</span>
+  </div>
+  <p class="scope-summary-p">Quy trình Report Builder thực sự (không chỉ nút Export PDF): chọn kỳ/nội dung, rà soát dữ liệu thiếu, gắn nhãn mô phỏng rõ ràng, chọn biểu đồ/nhận xét, preview/chỉnh/phân trang A4, lưu phiên bản và in/xuất PDF.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Khi trao đổi với cố vấn học tập hoặc gia đình, sinh viên cần một báo cáo học tập mạch lạc, trung thực về dữ liệu thiếu và ghi rõ đâu là mô phỏng thay vì bảng số thô. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn tự biên soạn báo cáo học tập gồm các mục tôi chọn, rà soát dữ liệu thiếu, viết nhận xét, xem trước phân trang A4, lưu lại phiên bản và xuất/in PDF mà không giả làm bảng điểm chính thức của trường. <strong>Tiền điều kiện:</strong> Có dữ liệu học tập từ <code>16</code>/<code>18</code> (và tùy chọn <code>20</code>). <strong>Đầu vào:</strong> phạm vi học kỳ, danh sách section bật/tắt, lựa chọn biểu đồ, nhận xét cá nhân, tùy chọn đính kèm scenario. <strong>Đầu ra:</strong> <code>ReportVersion</code> đã lưu, tệp PDF A4 phân trang sạch có watermark/disclaimer.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính (5 bước Builder):</strong> (1) Chọn học kỳ/khoảng thời gian &amp; các khối nội dung → (2) Chạy <strong>Data Completeness Review</strong> (cảnh báo môn chưa có điểm, tiêu chí <code>UNKNOWN_RULE</code>; nếu đưa kịch bản từ <code>16</code> vào phải bật nhãn <code>[MÔ PHỎNG]</code>) → (3) Chọn biểu đồ &amp; soạn nhận xét cá nhân/mục tiêu kỳ tới → (4) Preview trực tiếp từng trang A4 (tự ngắt trang không cắt đôi bảng/biểu đồ, cho chỉnh tiêu đề/bố cục) → (5) Lưu <code>ReportVersion</code> và chọn In (<code>PrintManager</code>) hoặc Chia sẻ PDF (<code>FileProvider + Sharesheet</code>). <strong>Ngoại lệ:</strong> Thiếu quyền bộ nhớ/in lỗi → fallback lưu vào thư mục app-private &amp; share.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Report Builder Wizard</strong> (cấu hình mục &amp; rà dữ liệu thiếu); (2) <strong>Editor nhận xét &amp; Chọn biểu đồ</strong>; (3) <strong>Preview phân trang A4</strong> (vuốt qua từng trang 1/N, 2/N); (4) <strong>Lịch sử Report Versions</strong>.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Progress khi dựng layout A4 và render preview PDF.</li><li><strong>Empty:</strong> Chưa chọn nội dung → gợi ý template "Tổng kết học kỳ" hoặc "Tiến độ tốt nghiệp".</li><li><strong>Error:</strong> Nếu lỗi render trang N → báo rõ phần quá dài, không xuất PDF rỗng.</li><li><strong>Offline:</strong> Toàn bộ quy trình biên soạn, lưu draft và xuất PDF chạy 100% offline.</li><li><strong>Permission:</strong> Dùng <code>FileProvider</code>/<code>Sharesheet</code>/<code>PrintManager</code> (không xin all-files).</li><li><strong>Success:</strong> Lưu phiên bản mới kèm timestamp &amp; mở chia sẻ PDF.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Mọi trang PDF bắt buộc có footer: <em>"Tài liệu tự tổng hợp từ UniFlow — không có giá trị thay thế bảng điểm chính thức do nhà trường cấp."</em> Dữ liệu kịch bản mô phỏng phải tách bảng riêng kèm badge <code>[MÔ PHỎNG]</code>. <strong>Phân trang:</strong> kiểm tra chiều cao còn lại trước khi vẽ block bảng/biểu đồ; nếu không đủ thì sang trang mới (tránh cắt đôi hàng). <strong>Tiêu chí nghiệm thu nhấn mạnh chiều sâu Builder</strong> — một nút xuất PDF đơn lẻ không đạt.</p></div>
+    <div class="spec-block" id="uf-19-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function paginateA4Report(blocks, page = { w: 595, h: 842, margin: 40, footerH: 28 }):
+  pages = []; curPage = []; cursorY = page.margin
+  usableBottom = page.h - page.margin - page.footerH
+  for b in blocks:
+    h = measureBlockHeight(b, contentWidth = page.w - 2 * page.margin)
+    if b.kind == "TABLE" and cursorY + h &gt; usableBottom:
+      // Tách hàng theo header lặp lại thay vì cắt ngang 1 dòng
+      chunks = splitTableWithRepeatedHeader(b, available = usableBottom - cursorY, fullH = usableBottom - page.margin)
+      for ch in chunks:
+        if cursorY + ch.h &gt; usableBottom and curPage not empty:
+          pages.add(curPage); curPage = []; cursorY = page.margin
+        curPage.add(ch); cursorY += ch.h + b.gapAfter
+    else:
+      fullPageH = usableBottom - page.margin
+      if h &gt; fullPageH:
+        // Khối đơn cao hơn cả 1 trang (ví dụ nhận xét dài / biểu đồ lớn) -&gt; cắt đoạn hoặc scale vừa khung
+        subChunks = splitOversizedBlockOrScale(b, fullPageH)
+        for ch in subChunks:
+          if curPage not empty: pages.add(curPage); curPage = []; cursorY = page.margin
+          pages.add([ch])
+        continue
+      if cursorY + h &gt; usableBottom and curPage not empty:
+        pages.add(curPage); curPage = []; cursorY = page.margin
+      curPage.add(b); cursorY += h + b.gapAfter
+  if curPage not empty: pages.add(curPage)
+  return pages // kèm vẽ số trang "Trang i/N" + disclaimer chính thức</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Báo cáo gồm 28 môn + biểu đồ GPA + kịch bản mô phỏng + nhận xét</td><td>Tự tách 2–3 trang A4, lặp lại header bảng ở trang 2, không cắt đôi dòng, kịch bản gắn nhãn <code>[MÔ PHỎNG]</code>, footer có disclaimer.</td></tr><tr><td>Sinh viên lưu nháp v1, bổ sung nhận xét rồi lưu v2</td><td>Cả <code>v1</code> và <code>v2</code> còn trong lịch sử phiên bản để mở/in lại.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>users/{uid}/reportVersions/{reportId}</code> (<code>title</code>, <code>semesterRange</code>, <code>includedSections[]</code>, <code>includeSimulation</code>, <code>chartSelections[]</code>, <code>commentary</code>, <code>missingDataSnapshot[]</code>, <code>createdAt</code>). Tệp PDF render cục bộ vào cache/app-private.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Android <code>PdfDocument</code> / <code>PrintedPdfDocument</code>, <code>PrintManager</code>, <code>FileProvider</code> + <code>Sharesheet</code> (tất cả platform API sẵn). Firestore SDK lưu cấu hình phiên bản.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p><code>PdfDocument</code> &amp; <code>PrintManager</code> (platform sẵn), Compose Canvas (biểu đồ đồng nhất màn hình &amp; PDF). Không cần thư viện PDF thương mại.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Quy trình 5 bước Builder, bước rà dữ liệu thiếu, engine phân trang A4 lặp header bảng, lưu phiên bản và gắn disclaimer bắt buộc.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> Kết quả từ <code>CalculateGpaUseCase.kt</code> &amp; <code>CalculateProgressUseCase.kt</code>. <strong>Mới hoàn toàn:</strong> chưa có code Report Builder trong repo.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>16</code> (điểm &amp; scenario), <code>18</code> (degree audit), <code>20</code> (tổng điểm rèn luyện tùy chọn).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Test dữ liệu 30 dòng qua 2 trang A4 kiểm header lặp lại &amp; không cắt chữ tiếng Việt có dấu; test có scenario hiện nhãn mô phỏng; test thiếu điểm cảnh báo trước xuất. <strong>Acceptance:</strong> Given báo cáo có 1 kịch bản mô phỏng và 1 môn thiếu điểm, When xem preview A4 và xuất PDF, Then có cảnh báo thiếu dữ liệu, nhãn <code>[MÔ PHỎNG]</code> rõ ràng, số trang &amp; disclaimer đúng. <strong>Demo:</strong> Chọn mục → rà thiếu → thêm nhận xét → preview 2 trang → lưu v1 → chia sẻ PDF.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-20" data-core-id="20">
+  <span id="20"></span>
+  <div class="scope-feature-head">
+    <h3>20. Tự đánh giá rèn luyện và quản lý minh chứng hoạt động</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F4.12/F4.13</span>
+  </div>
+  <p class="scope-summary-p">Rubric điểm rèn luyện có giới hạn điểm từng mục/kỳ, gắn hoạt động (từ TV5 23 sau xác nhận), chụp/chọn ảnh nén & preview, chống cộng trùng trái quy tắc, tách tự đánh giá với điểm chính thức và làm rõ giới hạn timestamp ảnh.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Mỗi kỳ sinh viên phải tự chấm điểm rèn luyện và gom ảnh minh chứng dễ thất lạc hoặc cộng trùng quá trần rubric. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn tự chấm điểm theo đúng bảng rubric kỳ, gắn hoạt động/ảnh minh chứng đã nén, biết mục nào thiếu điểm/minh chứng và không bao giờ cộng vượt trần hay cộng trùng trái quy tắc. <strong>Tiền điều kiện:</strong> Có rubric học kỳ (từ cấu hình mẫu có thể chỉnh theo quy chế trường). <strong>Đầu vào:</strong> hoạt động gắn tiêu chí, ảnh chụp (CameraX) hoặc ảnh chọn (SAF), điểm tự chấm, điểm chính thức (nhập tay để đối chiếu). <strong>Đầu ra:</strong> bảng điểm rèn luyện cắt trần hợp lệ, danh sách mục thiếu minh chứng, kho ảnh nén private trên Supabase.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở Scorecard học kỳ → (2) Chọn tiêu chí (ví dụ Tham gia hoạt động học thuật) → (3) Gắn hoạt động đã có (hoặc nhập từ gợi ý TV5 <code>23</code> sau xác nhận) → (4) Chụp ảnh minh chứng bằng CameraX hoặc chọn ảnh từ SAF → nén ảnh &amp; preview → upload private qua Edge → (5) Hệ thống tự tính điểm theo trần mục/tiểu mục/tổng 100 và chặn cộng trùng → (6) So sánh <code>selfAssessedScore</code> với <code>officialScore</code> (khi trường công bố). <strong>Ngoại lệ:</strong> Từ chối quyền camera → tự rơi về SAF chọn ảnh; ảnh quá nặng → nén lại &amp; báo rõ dung lượng.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Scorecard rèn luyện</strong> (tách 2 số rõ: Tự đánh giá vs Chính thức); (2) <strong>Chi tiết tiêu chí &amp; Trần điểm</strong>; (3) <strong>CameraX / Picker, Nén &amp; Preview minh chứng</strong> (kèm timestamp tùy chọn &amp; cảnh báo không phải xác thực chính thức); (4) <strong>Kế hoạch bổ sung hoạt động</strong> (liên kết sang TV5 <code>23</code>).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo nén ảnh &amp; upload progress.</li><li><strong>Empty:</strong> "Chưa có minh chứng cho mục này" + nút Chụp ảnh / Chọn ảnh.</li><li><strong>Error:</strong> Upload ảnh lỗi giữ bản nén cục bộ kèm nút Retry.</li><li><strong>Offline:</strong> Nhập điểm &amp; chụp/nén ảnh offline; xếp hàng chờ upload khi online.</li><li><strong>Permission:</strong> Không có quyền Camera → dùng SAF bình thường.</li><li><strong>Success:</strong> Báo rõ điểm sau khi áp dụng trần mục và tổng 100.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Chống cộng trùng theo khóa <code>(termId, criterionId, activityRefId)</code>; tôn trọng <code>maxPoints</code> từng tiểu mục, từng mục và tổng kỳ (thường 100). Tách rạch ròi <code>selfAssessedScore</code> và <code>officialScore</code>. <strong>Trung thực kỹ thuật:</strong> <em>Timestamp hiển thị trên ảnh chỉ phục vụ ghi nhớ, KHÔNG phải bằng chứng xác thực chính thức của nhà trường.</em></p></div>
+    <div class="spec-block" id="uf-20-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function computeConductScore(rubric, entries):
+  total = 0
+  seenKeys = set()
+  for section in rubric.sections:
+    secSum = 0
+    for crit in section.criteria:
+      critSum = 0
+      for e in entries.filter(x =&gt; x.criterionId == crit.id):
+        dedupKey = crit.id + "|" + (e.activityRefId ?: e.id)
+        if not crit.allowDuplicateActivity and dedupKey in seenKeys:
+          markWarning(e, "DUPLICATE_ACTIVITY_IGNORED")
+          continue
+        if not isFinite(e.points) or e.points &lt; 0:
+          markWarning(e, "INVALID_POINTS_IGNORED")
+          continue
+        seenKeys.add(dedupKey)
+        critSum += e.points
+      critEffective = min(critSum, crit.maxPoints)
+      secSum += critEffective
+    secEffective = min(secSum, section.maxPoints)
+    total += secEffective
+  return min(total, rubric.maxTotal) // mặc định 100</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Tiểu mục trần 10đ, gắn 3 hoạt động mỗi cái 5đ</td><td>Tính <strong>10đ</strong> (cắt trần, hiện giải thích "đạt trần 10/15đ thô").</td></tr><tr><td>Nhập lại cùng <code>activityRefId</code> từ TV5 2 lần vào cùng tiêu chí</td><td>Lần 2 bị bỏ qua với cảnh báo <code>DUPLICATE_ACTIVITY_IGNORED</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>users/{uid}/conductTerms/{termId}</code> (<code>rubricId</code>, <code>selfAssessedScore</code>, <code>officialScore?</code>); subcollection <code>entries/{entryId}</code> (<code>criterionId</code>, <code>activityRefId?</code>, <code>title</code>, <code>points</code>, <code>evidenceFileRef?</code>, <code>capturedAt?</code>). <strong>Supabase private path:</strong> <code>users/{uid}/conduct/{termId}/{evidenceId}.webp</code>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Firestore SDK cho rubric/entry; Supabase Edge <code>upload-intent/finalize/download-url</code> cho ảnh minh chứng.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>CameraX (<strong>đề xuất</strong>), SAF <code>PickVisualMedia</code> (fallback), nén Bitmap WebP/JPEG (platform sẵn).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Rubric engine cắt trần đa cấp, chống cộng trùng theo <code>activityRefId</code>, quy trình nén/preview ảnh và tách điểm tự chấm với điểm chính thức.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>ConductScoreScreen.kt</code>, <code>ConductViewModel.kt</code>, <code>ConductUiState.kt</code>. <strong>Cần nâng cấp:</strong> bỏ mock data, thêm CameraX/SAF nén ảnh + upload Edge + anti-double-count.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> TV5 <code>23</code> (nhận hoạt động gợi ý sau xác nhận sinh viên). <strong>Cung cấp cho:</strong> TV5 <code>23</code> (<code>AcademicSummaryRepository</code> điểm rèn luyện opt-in) và <code>19</code> (Report Builder).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test vượt trần tiểu mục/mục/tổng 100, nhập trùng cùng <code>activityRefId</code>, tách điểm thật/tự chấm; test nén ảnh từ chối quyền Camera fallback SAF. <strong>Acceptance:</strong> Given tiêu chí trần 10đ, When thêm 2 hoạt động 6đ và thêm lại hoạt động 1 lần nữa, Then điểm chốt đúng 10đ và báo rõ hoạt động trùng. <strong>Demo:</strong> Mở scorecard → chọn ảnh nén → upload → thử cộng trùng bị chặn → xem đối chiếu điểm chính thức.</p></div>
+  </div>
+</article>
+  <section id="scope-legacy-map"><h2>Đối chiếu mã cũ</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Mã v3.1</th><th scope="col">Nghiệp vụ cũ</th><th scope="col">Xử lý</th><th scope="col">Đích hiện hành</th></tr></thead><tbody>
+<tr><td><span>F4.01</span></td><td>Curriculum Management</td><td>Phụ trợ</td><td><a href="#uf-17">Nhập chương trình đào tạo</a></td></tr>
+<tr><td><span>F4.02</span></td><td>Curriculum Import</td><td>Nâng cấp</td><td><a href="#uf-17">Nhập chương trình đào tạo</a></td></tr>
+<tr><td><span>F4.03</span></td><td>Academic Roadmap</td><td>Phụ trợ</td><td><a href="#uf-18">Degree audit</a></td></tr>
+<tr><td><span>F4.04</span></td><td>Course Prerequisite Management</td><td>Phụ trợ</td><td><a href="#uf-18">Degree audit</a></td></tr>
+<tr><td><span>F4.05</span></td><td>Course Result Management</td><td>Gộp</td><td><a href="#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><span>F4.06</span></td><td>Course Assessment Management</td><td>Gộp</td><td><a href="#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><span>F4.07</span></td><td>Syllabus Analyzer</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+<tr><td><span>F4.08</span></td><td>Target Course Score Calculator</td><td>Gộp</td><td><a href="#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><span>F4.09</span></td><td>GPA Tracking</td><td>Gộp</td><td><a href="#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><span>F4.10</span></td><td>Graduation Goal Simulator</td><td>Gộp</td><td><a href="#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><span>F4.11</span></td><td>Grade Scenario Simulation</td><td>Gộp</td><td><a href="#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><span>F4.12</span></td><td>Conduct Score Management</td><td>Nâng cấp</td><td><a href="#uf-20">Rèn luyện và minh chứng</a></td></tr>
+<tr><td><span>F4.13</span></td><td>Activity Evidence Management</td><td>Gộp</td><td><a href="#uf-20">Rèn luyện và minh chứng</a></td></tr>
+<tr><td><span>F4.14</span></td><td>Semester Registration Planner → đăng ký học phần bị loại khỏi scope</td><td>Thay thế</td><td><a href="#uf-19">Biên soạn báo cáo học tập</a></td></tr>
+<tr><td><span>F4.15</span></td><td>Graduation Progress Tracker · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="#uf-18">Degree audit</a></td></tr>
+<tr><td><span>F4.16</span></td><td>Academic Performance Report</td><td>Nâng cấp</td><td><a href="#uf-19">Biên soạn báo cáo học tập</a></td></tr>
+</tbody></table></div>
+</section>
+  <section id="scope-acceptance" style="margin-top:1.25rem;padding:1rem 1.25rem;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-surface);">
+    <h2>Nghiệm thu phân hệ và quy trình đề xuất cải tiến</h2>
+    <p>Chạy kịch bản kiểm thử ở từng nghiệp vụ với persistence thật (phân biệt rõ dữ liệu thật, mô phỏng và mock) và kiểm tra quyền truy cập chéo tài khoản. Mỗi bằng chứng nghiệm thu ghi rõ commit SHA, thiết bị/API Android, môi trường (Emulator hay cloud), dữ liệu đầu vào và kết quả thực tế.</p>
+    <p><strong>Quyền đề xuất cải tiến:</strong> Thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật tốt hơn với trưởng nhóm. Mỗi đề xuất cần nêu rõ nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng đến dữ liệu, tiến độ hoặc phân hệ liên quan. Sau khi thống nhất phải cập nhật đồng bộ kế hoạch và contract chung.</p>
+    <p>Xem thêm: <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Hợp đồng tích hợp</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#roadmap">Roadmap &amp; PoC còn mở</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#open-decisions">Quyết định chờ trưởng nhóm chốt</a>.</p>
+  </section>
+</section>
+<!-- scope-supplement:end -->
+
+<div class="v31-divider" id="v31-archive">
+  <h2>Tài liệu &amp; Hình ảnh tham khảo (Baseline v3.1 — giữ nguyên để đối chiếu)</h2>
+  <p>Các bảng mã <code>F</code> cũ, mockup chi tiết từng màn hình (kèm phóng to), hướng dẫn triển khai, cấu trúc thư mục, data contract và kịch bản kiểm thử gốc được giữ hiển thị trực tiếp bên dưới. Khi triển khai mới, ưu tiên đối chiếu <strong>5 nghiệp vụ cốt lõi phía trên</strong> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html">Kiến trúc Kỹ thuật V2</a>.</p>
+</div>
 <!-- B. FEATURES LIST -->
 <section class="doc-section" id="features-list">
 <div class="doc-section-title">
@@ -362,7 +711,7 @@
 <p><strong>Cách đếm:</strong> 1 Feature ID có thể thuộc nhiều mức ưu tiên; tổng các bộ lọc có thể lớn hơn số Feature ID. P0 là phần thủ công/lõi, P1/P2 là phần mở rộng khi có ghi rõ.</p>
 </section>
 <!-- C. SCREENS SPECIFICATION -->
-<section class="doc-section" id="screens-spec">
+<section class="doc-section" id="screens-spec"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Các màn minh họa được nhóm theo baseline, số màn hình triển khai được quyết định theo luồng của năm nghiệp vụ.</p>
 <div class="doc-section-title">
 <span>C. Đặc tả chi tiết 5 Màn hình Android chính</span>
 <span class="badge badge-p0">5 Screens</span>
@@ -792,7 +1141,7 @@
 </div>
 </section>
 <!-- D. FORMULAS GUIDE -->
-<section class="doc-section" id="formulas-guide"><div class="doc-section-title">
+<section class="doc-section" id="formulas-guide"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-16-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>D. Công thức Toán học &amp; Quy chế Đào tạo tín chỉ</span>
 <span class="badge badge-confirmed">Deterministic Math</span>
 </div><p><strong>Dữ liệu chuẩn:</strong> phân biệt môn trong chương trình (<code>catalogCourseId</code>) và lần học của cá nhân (<code>courseId</code>/<code>attemptId</code>), mã môn có thể lặp theo kỳ. TV4 quản lý contract môn/học kỳ dùng chung. Lưu <code>credits</code>, <code>countsTowardGpa</code>, điểm số, điểm hệ 4/điểm chữ, trạng thái, ngày/kỳ, quy tắc quy đổi. Không tính hai lần môn học lại nếu quy chế chỉ lấy một kết quả. Không quy đổi hệ 10 sang hệ 4 bằng phép chia tùy tiện.</p>
@@ -849,7 +1198,7 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
         </div>
 </div><div class="processing-flow-card audit-flow"><h3>Phân loại tín chỉ</h3><div class="flow-steps-row"><div class="flow-step-box">Course attempts</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Grade rules</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Earned / GPA credits</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Quality points</div><div class="flow-step-arrow">→</div><div class="flow-step-box">GPA / Simulator</div></div></div></section>
 <!-- E. IMPLEMENTATION GUIDE -->
-<section class="doc-section" id="implementation-guide"><div class="doc-section-title">
+<section class="doc-section" id="implementation-guide"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-16-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>E. Hướng dẫn kỹ thuật &amp; Đồ thị môn tiên quyết</span>
 <span class="badge badge-confirmed">Graph Logic</span>
 </div><ul>
@@ -859,13 +1208,13 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
 </ul>
 </section>
 <!-- F. NON-AI STRATEGY -->
-<section class="doc-section" id="non-ai-strategy"><div class="doc-section-title">
+<section class="doc-section" id="non-ai-strategy"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-17-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>F. Chiến lược Nghiêm ngặt: Không dùng Generative AI trong MVP</span>
 <span class="badge badge-confirmed">No AI in MVP</span>
 </div><p>Không dùng Generative AI trong MVP. Nhập CSV/form; GPA, tín chỉ, rèn luyện và prerequisite bằng công thức/rule. Các ngưỡng tốt nghiệp là ví dụ tham chiếu; phải xác minh quy chế HCMUS theo khóa trước khi triển khai.</p>
 </section>
 <!-- G. MODULE & FOLDER STRUCTURE -->
-<section class="doc-section" id="module-structure">
+<section class="doc-section" id="module-structure"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Cấu trúc class trong cây là gợi ý thiết kế, cần phân biệt với file thực tế được liên kết ở bảng reuse.</p>
 <div class="doc-section-title">
 <span>G. Cấu trúc Package &amp; Thư mục triển khai</span>
 <span class="badge badge-confirmed">Target Structure</span>
@@ -910,7 +1259,7 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
 <p><strong>Quy ước cấu trúc:</strong> tên Screen.kt chỉ là ví dụ Compose; XML thay bằng Fragment/Activity + res/layout. Mỗi UI có ViewModel, UiState, UiEvent; domain/model, repository, usecase; data/datasource, dto, mapper, repository implementation; test theo src/test và src/androidTest. <a href="../index.html#repo-structure">Quy chuẩn chung</a>.</p>
 </section>
 <!-- H. DATA CONTRACTS -->
-<section class="doc-section" id="data-contracts"><div class="doc-section-title">
+<section class="doc-section" id="data-contracts"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Các tên collection cũ chưa là phê duyệt physical schema. Schema đề xuất trong từng nghiệp vụ cần producer và consumer xác nhận.</p><div class="doc-section-title">
 <span>H. Data Model &amp; Liên kết phân hệ</span>
 <span class="badge badge-confirmed">Data Schema</span>
 </div><p><strong>Nguồn chuẩn:</strong> <a href="../index.html#shared-contracts">Shared Data Contracts</a>. Các tên dưới đây là logical collections, chưa khóa physical path.</p>
@@ -1019,7 +1368,7 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
 <p>Checkbox chỉ lưu cục bộ trên trình duyệt, không phản ánh tiến độ nhóm hoặc kết quả nghiệm thu thực tế.</p>
 </section>
 <!-- J. TESTING -->
-<section class="doc-section" id="testing"><div class="doc-section-title">
+<section class="doc-section" id="testing"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-acceptance">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv4">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>J. Test Cases &amp; Tiêu chuẩn nghiệm thu</span>
 <span class="badge badge-confirmed">QA Matrix</span>
 </div><p><strong>Ma trận kiểm thử đề xuất theo Feature ID — chưa chạy trên Android/backend thật.</strong></p>
@@ -1123,7 +1472,8 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
 </section>
 <section class="doc-section" id="references"><div class="doc-section-title"><span>Tài liệu tham khảo</span></div><p><a href="../index.html#risks-refs">Nguồn tham khảo chính thức theo baseline</a> · <a href="../UniFlow_Project_Scope_and_Development_Guide_v3.1.md">Markdown v3.1</a>.</p>
 <p><a href="https://kotlinlang.org/docs/home.html">Kotlin</a> · Quy chế HCMUS theo khóa cần kiểm chứng.</p>
-</section></div>
+</section>
+</div>
 </main>
 <aside class="toc-sidebar">
 <div class="toc-title">
@@ -1138,22 +1488,29 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
           Mục lục trang
         </div>
 <ul class="toc-nav">
-<li class="toc-item"><a class="toc-link" href="#member-overview">A. Tổng quan TV4</a></li>
-<li class="toc-item"><a class="toc-link" href="#features-list">B. Danh mục tính năng (16)</a></li>
-<li class="toc-item"><a class="toc-link" href="#screens-spec">C. Đặc tả 5 màn hình Android</a></li>
-<li class="toc-item"><a class="toc-link" href="#formulas-guide">D. Công thức Toán học &amp; Quy chế GPA</a></li>
-<li class="toc-item"><a class="toc-link" href="#implementation-guide">E. Hướng dẫn kỹ thuật &amp; Đồ thị tiên quyết</a></li>
-<li class="toc-item"><a class="toc-link" href="#non-ai-strategy">F. Chiến lược Không dùng Generative AI</a></li>
-<li class="toc-item"><a class="toc-link" href="#module-structure">G. Cấu trúc Package &amp; Files</a></li>
-<li class="toc-item"><a class="toc-link" href="#data-contracts">H. Data Model &amp; Integration</a></li>
-<li class="toc-item"><a class="toc-link" href="#checklist">I. Implementation Checklist</a></li>
-<li class="toc-item"><a class="toc-link" href="#testing">J. Test Cases &amp; Nghiệm thu</a></li>
-<li class="toc-item"><a class="toc-link" href="#references">Tài liệu tham khảo</a></li></ul>
+<!-- scope-toc:start -->
+<li class="toc-item"><a class="toc-link" href="#member-overview">Tổng quan TV4</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-update"><strong>5 nghiệp vụ hiện hành</strong></a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-16">16 · Điểm & mô phỏng GPA</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-17">17 · Nhập CTĐT</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-18">18 · Degree audit</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-19">19 · Báo cáo học tập A4</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-20">20 · Rèn luyện & minh chứng</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-legacy-map">Đối chiếu mã v3.1</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-acceptance">Nghiệm thu & đề xuất</a></li>
+<li class="toc-item"><a class="toc-link" href="#features-list">Bảng mã F cũ (tham khảo)</a></li>
+<li class="toc-item"><a class="toc-link" href="#screens-spec">Mockup &amp; 5 màn hình</a></li>
+<li class="toc-item"><a class="toc-link" href="#implementation-guide">Hướng dẫn kỹ thuật cũ</a></li>
+<li class="toc-item"><a class="toc-link" href="#module-structure">Cấu trúc module</a></li>
+<li class="toc-item"><a class="toc-link" href="#data-contracts">Data contracts gốc</a></li>
+<li class="toc-item"><a class="toc-link" href="#testing">Kiểm thử gốc</a></li>
+<!-- scope-toc:end -->
+</ul>
 </aside>
 </div>
 <footer class="site-footer">
 <div class="footer-left">
-<span>UniFlow Developer Handbook · <strong>Baseline v3.1</strong> (27/11/2026)</span>
+<span>UniFlow Developer Handbook · <strong>Kế hoạch 25 nghiệp vụ (Vòng 2)</strong> · lưu trữ Baseline v3.1</span>
 <span style="color: var(--border-default)">|</span>
 <span>Đồ án Phát triển Ứng dụng Di động · Khoa CNTT - HCMUS</span>
 </div>
@@ -1168,5 +1525,6 @@ fun requiredAverage(target: Double, total: Int, done: Int, points: Double): Doub
 <script src="../assets/js/search.js"></script>
 <script src="../assets/js/lightbox.js"></script>
 <script src="../assets/js/main.js"></script>
+
 </body>
 </html>

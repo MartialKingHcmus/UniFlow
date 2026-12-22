@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kế hoạch hiện hành UniFlow (25 nghiệp vụ) · UniFlow</title>
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { background: var(--bg-canvas); color: var(--text-main); font: 0.95rem/1.68 'Inter', system-ui, sans-serif; margin: 0; }
+  .plan-nav { position: sticky; top: 0; z-index: 40; background: var(--bg-surface); border-bottom: 1px solid var(--border-default); padding: 0.65rem 1.25rem; }
+  .plan-nav-inner { max-width: 74rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+  .plan-nav-links { display: flex; flex-wrap: wrap; gap: 0.45rem 0.9rem; font-size: 0.86rem; }
+  .plan-nav-links a { color: var(--text-secondary); text-decoration: none; padding: 0.2rem 0.45rem; border-radius: var(--radius-sm); font-weight: 500; }
+  .plan-nav-links a:hover, .plan-nav-links a.active { color: var(--text-main); background: var(--bg-surface-elevated); }
+  .theme-btn { background: var(--bg-surface-elevated); color: var(--text-main); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.35rem 0.6rem; cursor: pointer; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+  main { max-width: 74rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 3vw, 2rem) 3rem; }
+  h1, h2, h3 { line-height: 1.3; color: var(--text-main); }
+  h1 { margin: 0 0 0.5rem; font-size: clamp(1.5rem, 3vw, 2rem); }
+  section { margin: 1.25rem 0; padding: clamp(1rem, 2.5vw, 1.5rem); background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); overflow-wrap: anywhere; scroll-margin-top: 4.5rem; }
+  p, li, dd { margin-block: 0.45rem; color: var(--text-secondary); }
+  strong { color: var(--text-main); }
+  a { color: var(--accent-brand); }
+  ul, ol { padding-inline-start: 1.35rem; }
+  .plan-table { overflow-x: auto; margin-top: 0.75rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+  td, th { border: 1px solid var(--border-default); text-align: start; padding: 0.55rem 0.65rem; vertical-align: top; }
+  th { background: var(--bg-surface-elevated); color: var(--text-main); font-weight: 600; }
+  td { color: var(--text-secondary); }
+  .cta-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.85rem 0 1.2rem; }
+  .cta-link { display: inline-block; padding: 0.45rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-default); background: var(--bg-surface-elevated); color: var(--text-main); text-decoration: none; font-size: 0.88rem; font-weight: 600; }
+  .cta-link-primary { background: var(--accent-brand); color: #fff; border-color: var(--accent-brand); }
+</style>
+</head>
+<body id="top">
+<nav class="plan-nav" aria-label="Tài liệu UniFlow">
+  <div class="plan-nav-inner">
+    <div class="plan-nav-links">
+      <a href="../index.html"><strong>UniFlow Handbook</strong></a>
+      <a href="../members/tv1-academic.html#scope-update">Kế hoạch (TV1)</a>
+      <a href="../members/tv2-learning.html#scope-update">Học tập (TV2)</a>
+      <a href="../members/tv3-project.html#scope-update">Đồ án (TV3)</a>
+      <a href="../members/tv4-performance.html#scope-update">Học vụ (TV4)</a>
+      <a href="../members/tv5-career.html#scope-update">Phát triển (TV5)</a>
+      <a href="UNIFLOW_PLAN_CURRENT.html" class="active">Kế hoạch hiện hành</a>
+      <a href="UNIFLOW_ENGINEERING_V2.html">Kiến trúc V2</a>
+    </div>
+    <button type="button" class="theme-btn" id="theme-toggle" aria-label="Đổi giao diện sáng/tối">Đổi theme</button>
+  </div>
+</nav>
+<main>
+<h1>Kế hoạch hiện hành UniFlow (5 phân hệ · 25 nghiệp vụ)</h1>
+<p>Đối chiếu vòng 2 ngày <strong>21/12/2026</strong> · CSC13009 · Group 08 TabToCode · Nguồn yêu cầu: <a href="UNIFLOW_SCOPE.md">UNIFLOW_SCOPE.md</a> · <a href="UNIFLOW_SCOPE.html">Bản đọc HTML</a></p>
+<div class="cta-bar">
+  <a class="cta-link cta-link-primary" href="UNIFLOW_ENGINEERING_V2.html">Mở Thiết kế Kỹ thuật V2 (Auth, API, Thư viện, Thuật toán) →</a>
+  <a class="cta-link" href="#legacy-map">Ánh xạ 74 mã v3.1 (đã sửa F3.16)</a>
+  <a class="cta-link" href="#roadmap">Roadmap &amp; PoC còn mở</a>
+  <a class="cta-link" href="../index.html#scope-update">Tổng quan Handbook</a>
+</div>
+<section id="scope"><h2>Phạm vi và phân công</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Phân hệ</th><th scope="col">Phụ trách</th><th scope="col">Nghiệp vụ</th></tr></thead><tbody>
+<tr><td><a href="../members/tv1-academic.html">TV1 · Kế hoạch</a></td><td>Võ Minh Khoa</td><td><ul><li><a href="../members/tv1-academic.html#uf-01">01 · Thời khóa biểu và xung đột</a></li><li><a href="../members/tv1-academic.html#uf-02">02 · Deadline và workload</a></li><li><a href="../members/tv1-academic.html#uf-03">03 · Time blocking</a></li><li><a href="../members/tv1-academic.html#uf-04">04 · Kết nối lịch ngoài</a></li><li><a href="../members/tv1-academic.html#uf-05">05 · Lịch ngoài app và ghi nhanh</a></li></ul></td></tr>
+<tr><td><a href="../members/tv2-learning.html">TV2 · Học tập</a></td><td>Huỳnh Vĩnh An</td><td><ul><li><a href="../members/tv2-learning.html#uf-06">06 · Workspace tài liệu app/web</a></li><li><a href="../members/tv2-learning.html#uf-07">07 · Ghi chú liên kết nguồn</a></li><li><a href="../members/tv2-learning.html#uf-08">08 · AI tutor và tự giải thích</a></li><li><a href="../members/tv2-learning.html#uf-09">09 · Kiểm tra và knowledge gap</a></li><li><a href="../members/tv2-learning.html#uf-10">10 · Gói ôn tập và chia sẻ</a></li></ul></td></tr>
+<tr><td><a href="../members/tv3-project.html">TV3 · Đồ án</a></td><td>Nguyễn Quốc Nam</td><td><ul><li><a href="../members/tv3-project.html#uf-11">11 · Phân tích đề và kế hoạch</a></li><li><a href="../members/tv3-project.html#uf-12">12 · Phân công và workload</a></li><li><a href="../members/tv3-project.html#uf-13">13 · Kanban và nghiệm thu</a></li><li><a href="../members/tv3-project.html#uf-14">14 · Lịch họp</a></li><li><a href="../members/tv3-project.html#uf-15">15 · Biên bản và quyết định</a></li></ul></td></tr>
+<tr><td><a href="../members/tv4-performance.html">TV4 · Học vụ</a></td><td>Trương Lê Vũ Hoàng</td><td><ul><li><a href="../members/tv4-performance.html#uf-16">16 · Phân tích điểm và mô phỏng GPA</a></li><li><a href="../members/tv4-performance.html#uf-17">17 · Nhập chương trình đào tạo</a></li><li><a href="../members/tv4-performance.html#uf-18">18 · Degree audit</a></li><li><a href="../members/tv4-performance.html#uf-19">19 · Biên soạn báo cáo học tập</a></li><li><a href="../members/tv4-performance.html#uf-20">20 · Rèn luyện và minh chứng</a></li></ul></td></tr>
+<tr><td><a href="../members/tv5-career.html">TV5 · Phát triển</a></td><td>Trần Tiến Đạt</td><td><ul><li><a href="../members/tv5-career.html#uf-21">21 · CV–JD matching</a></li><li><a href="../members/tv5-career.html#uf-22">22 · Roadmap kỹ năng</a></li><li><a href="../members/tv5-career.html#uf-23">23 · Cơ hội và eligibility</a></li><li><a href="../members/tv5-career.html#uf-24">24 · Application lifecycle</a></li><li><a href="../members/tv5-career.html#uf-25">25 · CV/portfolio minh chứng</a></li></ul></td></tr>
+</tbody></table></div>
+</section>
+<section id="architecture"><h2>Kiến trúc và giới hạn</h2>
+<p>Hiện trạng đọc từ HEAD d77bbf0 và ref origin/develop 6460d7a. Compose/Navigation, Firebase Auth/Firestore và interface core/model có thể tái sử dụng. Develop có SessionCoordinator, Storage và Project callable cho luồng đã kiểm chứng cục bộ. Learning còn mock/cache, Performance dùng dữ liệu mẫu và Career dùng in-memory. Web Upload hiện là nền tảng ban đầu. Kết quả tích hợp mới cần PoC riêng.</p><p>Kiến trúc mục tiêu: Android Kotlin/Compose và web tĩnh Firebase Hosting dùng cùng Firebase Auth. Firestore Spark lưu nghiệp vụ và metadata. Yêu cầu HTTPS tới Supabase Edge Functions kiểm quyền trước khi thao tác Supabase Storage Free private hoặc Gemini Developer API Free Tier. Supabase Cron gọi tác vụ thu thập ngắn. Android dùng cache riêng theo UID. Khi backend cloud khả dụng, APK không phụ thuộc PC nhóm. Network, quota và trạng thái pause có thể làm demo gián đoạn.</p><p>Không dùng Firebase Storage hoặc Cloud Functions làm phụ thuộc triển khai Spark. TV3 cần chuyển các mutation callable và kiểm lại role, idempotency, version và transaction trong PoC. Emulator là môi trường phát triển. Firebase Hosting dạng tĩnh không dùng Firebase App Hosting.</p><p>Firestore metadata lưu owner UID, provider, object path, hash, MIME, size, version, trạng thái và tham chiếu. Backend xác minh Firebase JWT bằng thư viện đáng tin cậy, kiểm issuer/audience/chữ ký/hết hạn và map UID ổn định. Chọn backend trung gian làm ứng viên PoC đầu tiên. Nếu dùng direct RLS cần xác minh claims, cách cấp quyền và đồng bộ revoke. Firestore Rules không thay quyền Storage. Gemini key, service-role và thông tin quản trị chỉ ở server.</p><p>Pipeline file dùng chung: xin upload intent → upload → finalize kiểm object/size/MIME → READY. Retry dùng cùng operation ID. FAILED hoặc pending hết hạn được dọn theo job có kiểm quyền và đối soát hai hệ thống. TTL link tải ngắn, cấp sau khi kiểm quyền hiện tại. Revoke chặn cấp link mới. URL đã cấp có thể còn hiệu lực và bản tải đã xuất khỏi app không thu hồi được. Tách xóa cache khỏi xóa cloud. Cache app theo UID, kiểm stale, giữ nháp và báo đợi mạng khi không thể commit.</p><p>AI giới hạn TV2 tutor/câu hỏi, TV3 đề bài/biên bản và TV4 trích chương trình. Chỉ chuyển trang được phép và có giới hạn. Hiện nguồn, người dùng duyệt trước lưu, có timeout, backoff, rate limit cá nhân/toàn hệ thống và cache theo quyền/version. Hết quota dừng yêu cầu mới, giữ nhập tay và luồng còn lại. Dùng dữ liệu giả cho demo đến khi kiểm điều khoản xử lý dữ liệu thật.</p><p>TV5 thu thập qua adapter API/RSS/HTML nhẹ được phép, ưu tiên 2–3 nguồn trường/khoa, có URL, khóa dedup, lastChecked và backoff. Lịch 1–2 lần/ngày là đề xuất. TopCV/ITviec chờ kiểm quyền truy cập. Facebook nhận link/nội dung do người dùng chia sẻ. Nhập tay luôn khả dụng. Không dùng crawler trình duyệt nặng hoặc vượt hạn chế truy cập.</p>
+</section>
+<section id="platform"><h2>Lịch ngoài, widget và web upload</h2>
+<ul><li>Calendar Provider chỉ đọc lịch thiết bị được chọn và cấp quyền. Outlook có thể xuất hiện nếu account đồng bộ vào provider. Graph là đường riêng với delegated OAuth, quyền tối thiểu và consent của tenant. Không lấy token từ Outlook.</li><li>Moodle chỉ dùng iCalendar nếu trường bật. ICS file qua SAF là import một lần. Feed là subscription một chiều. Giữ sourceId + UID + recurrence ID, timezone và sync watermark khi có. Preview trước nhập, phân biệt lỗi fetch và hủy hợp lệ. Khi ngắt nguồn dừng sync và cho chọn cách giữ dữ liệu đã nhập.</li><li>Widget home dùng Glance/AppWidget nếu tương thích. Wallpaper lock là bitmap tĩnh qua WallpaperManager hoặc lưu ảnh để người dùng áp dụng. Kiểm OEM, pin widget, nội dung nhạy cảm, thiết bị khóa và denied. Ghi nhanh chuyển về editor có Auth trước khi xác nhận dữ liệu.</li><li>Web tĩnh chỉ đăng nhập, chọn file/môn, tiến trình, retry và quản lý tối thiểu. Android và web dùng cùng UID, intent/finalize, provider và quyền. Kiểm CORS và refresh token hợp lệ. Reader offline phía Android mở theo DocumentRef/version, xóa cache độc lập và không bỏ quyền bằng URL lưu lâu dài.</li></ul>
+</section>
+<section id="libraries"><h2>Thư viện và phần nhóm tự triển khai</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Trạng thái</th><th scope="col">Công cụ</th><th scope="col">Lý do và giới hạn</th></tr></thead><tbody>
+<tr><td>Đã kiểm tra mã/dependencies</td><td>Compose Material3, Navigation Compose, AppCompat, ViewModel, Coroutines/Flow</td><td>Tái sử dụng UI/navigation và lifecycle. Nhóm viết state, validation và interaction theo nghiệp vụ.</td></tr>
+<tr><td>Đã kiểm tra trên develop</td><td>Firebase Auth/Firestore, Credentials, DataStore, JUnit/AndroidX/Compose test</td><td>Giữ login/database/cài đặt. Storage và Functions SDK thuộc hiện trạng, adapter cloud mục tiêu dùng Supabase.</td></tr>
+<tr><td>Ứng viên</td><td>Retrofit/OkHttp hoặc Ktor, kotlinx.serialization, Supabase REST/SDK</td><td>Chọn một HTTP stack sau PoC Auth, timeout và khả năng chạy Deno/Android. Nhóm làm mapping, lỗi, quyền và policy retry.</td></tr>
+<tr><td>Ứng viên</td><td>Room, app-private files, WorkManager, NotificationCompat</td><td>Room khi cần cache query/draft. Không tạo nguồn dữ liệu thứ hai. Background best effort, notification tùy quyền Android và deep link.</td></tr>
+<tr><td>Ứng viên</td><td>CalendarContract, SAF, ical4j, MSAL/Graph</td><td>Dùng parser/OAuth sẵn có. Nhóm viết đồng bộ, timezone, ngoại lệ recurrence và dedup. Kiểm license, Android compatibility và calendar tenant.</td></tr>
+<tr><td>Ứng viên</td><td>Glance/AppWidget, WallpaperManager, Canvas</td><td>Dùng nền tảng render. Nhóm viết preview, privacy và luồng ghi nhanh. Kiểm trên OEM thật.</td></tr>
+<tr><td>Ứng viên</td><td>PdfRenderer, PdfDocument, PrintManager, FileProvider, CameraX, ML Kit, Compose Canvas/Vico</td><td>Nền tảng xử lý URI, render, capture và OCR. Nhóm viết pagination, kiểm chứng OCR, evidence và cách đọc biểu đồ bằng chữ.</td></tr>
+<tr><td>Thuật toán nhóm sở hữu</td><td>Overlap/intersection, heuristic, priority, GPA, degree audit, dependency graph, skill matching, eligibility</td><td>Dùng test theo quy tắc nghiệp vụ. Heuristic không cam kết tối ưu. So sánh minSdk 24/target 36/compile 37 trên ref tích hợp, license, maintenance, size và offline trước khi chọn dependency.</td></tr>
+</tbody></table></div>
+</section>
+<section id="contracts"><h2>Hợp đồng liên phân hệ (11 luồng đầy đủ 12 yếu tố)</h2>
+<p>Nguồn chuẩn schema hiện hành: <a href="schema/SCHEMA_V2.md"><strong>SCHEMA_V2.md</strong></a>. Tên interface kế thừa từ <code>core/model</code>; mọi thay đổi cần producer, consumer và trưởng nhóm duyệt. Không tạo API thừa nếu Firestore SDK + Security Rules đã đáp ứng đúng nghiệp vụ.</p>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Luồng (Producer → Consumer)</th><th scope="col">Source of Truth &amp; ID</th><th scope="col">Ownership / Consent / Quyền</th><th scope="col">Create / Update / Delete &amp; Revoke</th><th scope="col">Chống trùng &amp; Lỗi</th><th scope="col">Kịch bản nghiệm thu</th></tr></thead><tbody>
+<tr><td>TV4 → TV1/2/3</td><td><code>users/{uid}/courses</code>, <code>semesters</code>; ID: <code>courseId</code>, <code>semesterId</code></td><td>TV4 sở hữu; owner-only (hoặc share ref đã duyệt)</td><td>Đổi tên giữ ID; xóa mềm đánh dấu thiếu; không xóa cứng khi còn ref</td><td>Upsert cùng ID; lỗi thiếu ref trả <code>UNKNOWN</code></td><td>Đổi tên 1 môn, 3 consumer thấy cùng ID</td></tr>
+<tr><td>TV4 → TV1/2</td><td><code>courseAttempts</code> thật + goal opt-in; ID: <code>goalId</code></td><td>TV4 giữ điểm thật; sinh viên chọn gửi mục tiêu (opt-in)</td><td>Upsert theo <code>goalId</code>; rút projection khi hủy mục tiêu</td><td>Idempotent theo <code>goalId</code>; scenario tách biệt điểm thật</td><td>Chỉnh mục tiêu không làm sai điểm thật</td></tr>
+<tr><td>TV2 → TV1</td><td><code>quizAttempts</code> (private) → đề xuất StudyPlan; key: <code>topic|attemptId</code></td><td>TV2 sở hữu; chỉ gửi khi SV bấm xác nhận</td><td>Upsert phiên ôn; gỡ đề xuất chưa lập lịch khi nguồn rút</td><td>Idempotent theo key; lỗi <code>INSUFFICIENT_DATA</code> không đẩy thành <code>WEAK</code></td><td>Gửi lại cùng gap không trùng phiên TV1</td></tr>
+<tr><td>TV3 → TV1</td><td><code>projects/{pid}/tasks</code>; key: <code>project:{pid}:{taskId}</code></td><td>TV3 sở hữu; member hiện tại đọc</td><td>Đổi người/hạn cập nhật TV1; đổi assignee/xóa/revoke rút khỏi người cũ</td><td>Upsert cùng key; <code>403</code> khi mất membership</td><td>Chuyển assignee, lịch người cũ rút ngay</td></tr>
+<tr><td>TV1 → TV3</td><td><code>users/{uid}/events</code> → <code>AvailabilityRepository</code> (chỉ intervals)</td><td>TV1 sở hữu; <strong>opt-in consent</strong>, không lộ tiêu đề/phòng</td><td>Tắt consent hoặc <code>complete=false</code> → trả <code>UNKNOWN</code></td><td>Recompute theo interval/version</td><td>Không lộ tên lớp; tắt consent trả <code>UNKNOWN</code></td></tr>
+<tr><td>TV3 → TV3/1</td><td><code>meetings/{meetingId}</code> → <code>minutes</code> → <code>stableActionId</code></td><td>Leader xác nhận; member vote; TV1 chỉ nhận slot đã chốt</td><td>Đổi giờ upsert cùng <code>meetingId</code>; <code>SUPERSEDED</code> giữ vết</td><td><code>sha256(projectId|meetingId|stableActionId)</code></td><td>Retry chuyển action tạo đúng 1 task</td></tr>
+<tr><td>TV3 → TV5 → TV5</td><td><code>acceptedSubmissionId</code> → <code>cvVersions/{versionId}</code></td><td>TV3 duyệt; TV5 bắt buộc xác nhận đóng góp cá nhân; mặc định private</td><td>Giữ version bất biến; TV3 revoke ẩn nút artifact mới</td><td>Transaction <code>draftRevision</code> + <code>cvOps[requestId]</code></td><td>2 thiết bị đụng độ → <code>409 REVISION_CONFLICT</code></td></tr>
+<tr><td>TV4/5 → TV5</td><td><code>AcademicSummary</code> thật + skill/cert; key: <code>metricId</code></td><td>TV4 giữ GPA/tín chỉ/RL; opt-in đọc sang TV5</td><td>Tắt consent → <code>INSUFFICIENT_DATA</code>; tiêu chí chưa rõ → <code>UNVERIFIED_RULE</code></td><td>Theo timestamp/version nguồn</td><td>Tắt consent không bị chấm <code>NOT_ELIGIBLE</code></td></tr>
+<tr><td>TV5 → TV4</td><td><code>canonicalOpportunityId</code> → conduct entry</td><td>TV5 giữ nguồn; TV4 chỉ nhập sau xác nhận SV</td><td>Không tự cộng điểm; chống trùng theo <code>(term, criterion, activityRefId)</code></td><td>Bỏ qua <code>DUPLICATE_ACTIVITY_IGNORED</code></td><td>Nhập lại cùng hoạt động chỉ tính 1 lần</td></tr>
+<tr><td>TV5 → TV1</td><td><code>applications/{appId}</code> → key: <code>career:{appId}:{DEADLINE|INTERVIEW}</code></td><td>TV5 sở hữu; <strong><code>internalCalendarSyncConsent = false</code> mặc định</strong> (tách riêng <code>READ_CALENDAR</code> OS)</td><td>Tạo/sửa upsert cùng khóa; tắt consent/hủy/xóa rút sạch projection</td><td>Không tự đồng bộ khi chưa bật consent</td><td>Đổi giờ 1 lần, tắt consent rút sạch ở TV1</td></tr>
+<tr><td>TV2 → TV3/4/5</td><td><code>FileRepository</code> metadata Firestore + bytes <code>uniflow-private</code>; ID: <code>documentId+versionId</code></td><td>TV2 sở hữu metadata; Edge cấp Signed URL sau kiểm grant hiện tại</td><td>Chặn xóa <code>409 REFERENCED</code>; revoke chặn URL mới (giới hạn file đã tải)</td><td>Tách <code>uploadIntentKey</code> &amp; <code>finalizeKey</code>; Cron dọn orphan</td><td>A upload/share B; revoke → B nhận <code>403</code></td></tr>
+</tbody></table></div>
+</section>
+<section id="api"><h2>API đề xuất</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Nhóm</th><th scope="col">Request → response</th><th scope="col">Xử lý</th></tr></thead><tbody>
+<tr><td>Upload/finalize</td><td>documentId, MIME, size, hash, operationId → intent/path; finalize → READY/FAILED</td><td>Kiểm quyền và object trước chuyển READY; retry cùng ID; orphan cleanup.</td></tr>
+<tr><td>Download/share/revoke</td><td>document/pack version + principal → URL TTL hoặc grant version</td><td>Xác minh quyền từng yêu cầu, kiểm thành viên hiện tại, thu hồi quyền cấp link mới.</td></tr>
+<tr><td>AI extract/tutor/quiz/assignment/minutes</td><td>sourceRef, trang, version, task → draft, citation, trạng thái</td><td>Kiểm quyền nguồn và scope; quota, timeout, fallback; duyệt trước ghi.</td></tr>
+<tr><td>Opportunity refresh/list</td><td>sourceId hoặc cursor + filter → items, lastChecked, lỗi nguồn</td><td>Cron với quyền service; người dùng đọc bản đã duyệt và nhập link thủ công; upsert theo khóa nguồn.</td></tr>
+</tbody></table></div><p>Backend trả 401 cho phiên không hợp lệ, 403 khi quyền không đủ, 409 khi version xung đột, 429 khi giới hạn và mã validation/timeout rõ ràng. Retry có backoff và giới hạn, mutation cần operation ID. Không ghi token hay signed URL vào log.</p>
+</section>
+<section id="ux"><h2>UI/UX và Definition of Done</h2>
+<p>Navigation tiếng Việt: Kế hoạch · Học tập · Đồ án · Học vụ · Phát triển. Dashboard, đăng nhập, cài đặt, notification, PDF đơn lẻ và widget đơn lẻ nằm trong hạ tầng hoặc luồng hỗ trợ. Mã 01–25 dùng cho truy vết tài liệu, không xuất hiện trên UI sản phẩm.</p><p>Dùng token semantic, tương phản sáng/tối, typography, spacing, icon, app bar, sheet, chart và form có thông báo rõ. Giữ phân biệt loading, empty, offline, permission denied và lỗi có retry. Lịch cần day/week/month, reader có jump-to-source, Kanban hỗ trợ thao tác trên điện thoại, GPA và matrix có giải thích bằng chữ. Tách dữ liệu thử, thật và mô phỏng.</p><p>DoD: wireframe và luồng rõ, persistence thật, validation, role/UID, edge cases, kiểm thử domain/integration, demo end-to-end từ đúng phiên bản và peer review. Chụp màn và log theo commit/môi trường. Phỏng vấn 8–12 sinh viên là đề xuất kiểm chứng nhu cầu.</p><p>Thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật với trưởng nhóm. Mỗi đề xuất nêu nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng đến dữ liệu, tiến độ hoặc phân hệ liên quan. Sau khi thống nhất, cập nhật cả kế hoạch và contract chung.</p>
+</section>
+<section id="roadmap"><h2>Roadmap và điều kiện qua PoC</h2>
+<p>Thứ tự phụ thuộc: rà hiện trạng và đặc tả → PoC hạ tầng/rủi ro → design system và wireframe → hợp đồng/dữ liệu → luồng liên thông → hoàn thiện 25 nghiệp vụ → kiểm thử, polish, demo và vấn đáp. Không gắn deadline khi chưa có dữ liệu nguồn lực.</p><div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">PoC còn mở</th><th scope="col">Phụ trách đề xuất</th><th scope="col">Điều kiện qua và fallback</th></tr></thead><tbody>
+<tr><td>Firebase Auth → Supabase Storage private; web upload; share/revoke</td><td>TV1 + TV2 + TV3</td><td>A upload từ web rồi đọc trên Android. B chỉ truy cập khi có grant, outsider bị từ chối, revoke chặn URL mới và retry không trùng. Khi chưa qua, dùng fixture có nhãn và chưa nghiệm thu file cloud.</td></tr>
+<tr><td>Project mutation trên Edge</td><td>TV3 + TV1</td><td>Test role, transaction theo datastore, thao tác lặp và version stale, xác minh App/Edge/Firestore. Emulator chức năng hiện có chỉ dùng cho dev.</td></tr>
+<tr><td>AI với secrets/quota</td><td>TV2 + TV3 + TV4</td><td>Giới hạn trang, phản hồi có nguồn, quyền bị từ chối và 429 không phá nghiệp vụ. Dùng nhập tay khi không khả dụng.</td></tr>
+<tr><td>Moodle/Outlook/Calendar Provider</td><td>TV1</td><td>Một nguồn trường thật được phép, kiểm trùng/đổi/hủy và consent. ICS file và nhập tay làm fallback.</td></tr>
+<tr><td>Widget và wallpaper khóa</td><td>TV1</td><td>Kiểm thiết bị thật, xem khi khóa/ẩn riêng tư, launcher và thao tác mở khóa. Fallback lưu ảnh và mở editor trong app.</td></tr>
+<tr><td>Nguồn cơ hội và Cron</td><td>TV5</td><td>Một nguồn nhẹ được phép có URL, lastChecked, dedup, hết hạn và lỗi nguồn. Fallback nhập thủ công.</td></tr>
+<tr><td>Quy chế học vụ và tài liệu mẫu</td><td>TV4</td><td>Xác nhận trọng số, quy tắc học lại, tín chỉ theo ngành/khóa và quyền xử lý tài liệu. Ghi chưa rõ khi nguồn thiếu.</td></tr>
+</tbody></table></div>
+</section>
+<section id="legacy-map"><h2>Đối chiếu 74 mã v3.1</h2>
+<p>Mã F cũ giữ vai trò truy vết. Các nhóm chuyên cần, phiên học/weekly review, project risk độc lập, đăng ký học phần độc lập, Buy Me a Coffee và crawler không giới hạn đã rời phạm vi. Flashcard, OCR và xuất PDF hỗ trợ bên trong luồng liên quan.</p><div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Mã cũ</th><th scope="col">Nghiệp vụ cũ</th><th scope="col">Xử lý</th><th scope="col">Đích</th></tr></thead><tbody>
+<tr><td><a href="../members/tv1-academic.html#f1-01">F1.01</a></td><td>Academic Dashboard</td><td>Phụ trợ</td><td><a href="../members/tv1-academic.html#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-02">F1.02</a></td><td>Timetable Management · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="../members/tv1-academic.html#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-03">F1.03</a></td><td>Timetable OCR Import</td><td>Phụ trợ</td><td><a href="../members/tv1-academic.html#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-04">F1.04</a></td><td>Academic Calendar</td><td>Nâng cấp</td><td><a href="../members/tv1-academic.html#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-05">F1.05</a></td><td>Deadline Management</td><td>Nâng cấp</td><td><a href="../members/tv1-academic.html#uf-02">Deadline và workload</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-06">F1.06</a></td><td>Announcement Scanner</td><td>Thay thế</td><td><a href="../members/tv1-academic.html#uf-04">Kết nối lịch ngoài</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-07">F1.07</a></td><td>Schedule Conflict Detection</td><td>Nâng cấp</td><td><a href="../members/tv1-academic.html#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-08">F1.08</a></td><td>Smart Study Schedule</td><td>Gộp</td><td><a href="../members/tv1-academic.html#uf-03">Time blocking</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-09">F1.09</a></td><td>Exam Preparation Planner</td><td>Gộp</td><td><a href="../members/tv1-academic.html#uf-03">Time blocking</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-10">F1.10</a></td><td>Schedule Widget</td><td>Phụ trợ</td><td><a href="../members/tv1-academic.html#uf-05">Lịch ngoài app và ghi nhanh</a></td></tr>
+<tr><td><a href="../members/tv1-academic.html#f1-11">F1.11</a></td><td>Smart Reminder</td><td>Phụ trợ</td><td><a href="../members/tv1-academic.html#uf-05">Lịch ngoài app và ghi nhanh</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-01">F2.01</a></td><td>My Courses</td><td>Phụ trợ</td><td><a href="../members/tv2-learning.html#uf-06">Workspace tài liệu app/web</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-02">F2.02</a></td><td>Document Library</td><td>Nâng cấp</td><td><a href="../members/tv2-learning.html#uf-06">Workspace tài liệu app/web</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-03">F2.03</a></td><td>Cloud File Upload</td><td>Gộp</td><td><a href="../members/tv2-learning.html#uf-06">Workspace tài liệu app/web</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-04">F2.04</a></td><td>Cross-device Web Upload</td><td>Gộp</td><td><a href="../members/tv2-learning.html#uf-06">Workspace tài liệu app/web</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-05">F2.05</a></td><td>Document Viewer</td><td>Gộp</td><td><a href="../members/tv2-learning.html#uf-06">Workspace tài liệu app/web</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-06">F2.06</a></td><td>AI Course Tutor</td><td>Nâng cấp</td><td><a href="../members/tv2-learning.html#uf-08">AI tutor và tự giải thích</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-07">F2.07</a></td><td>AI Document Summary</td><td>Phụ trợ</td><td><a href="../members/tv2-learning.html#uf-08">AI tutor và tự giải thích</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-08">F2.08</a></td><td>Smart Notes · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="../members/tv2-learning.html#uf-07">Ghi chú liên kết nguồn</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-09">F2.09</a></td><td>AI Quiz Generation</td><td>Gộp</td><td><a href="../members/tv2-learning.html#uf-09">Kiểm tra và knowledge gap</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-10">F2.10</a></td><td>Flashcards</td><td>Phụ trợ</td><td><a href="../members/tv2-learning.html#uf-09">Kiểm tra và knowledge gap</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-11">F2.11</a></td><td>Knowledge Gap Analysis</td><td>Nâng cấp</td><td><a href="../members/tv2-learning.html#uf-09">Kiểm tra và knowledge gap</a></td></tr>
+<tr><td><a href="../members/tv2-learning.html#f2-12">F2.12</a></td><td>Learning History</td><td>Phụ trợ</td><td><a href="../members/tv2-learning.html#uf-09">Kiểm tra và knowledge gap</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-01">F3.01</a></td><td>Project Management</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-02">F3.02</a></td><td>Team Management</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-12">Phân công và workload</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-03">F3.03</a></td><td>Project Invitation</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-12">Phân công và workload</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-04">F3.04</a></td><td>Assignment Analyzer</td><td>Nâng cấp</td><td><a href="../members/tv3-project.html#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-05">F3.05</a></td><td>Project Planner</td><td>Gộp</td><td><a href="../members/tv3-project.html#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-06">F3.06</a></td><td>Smart Task Allocation</td><td>Nâng cấp</td><td><a href="../members/tv3-project.html#uf-12">Phân công và workload</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-07">F3.07</a></td><td>Kanban Task Board</td><td>Gộp</td><td><a href="../members/tv3-project.html#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-08">F3.08</a></td><td>Task Detail Management</td><td>Gộp</td><td><a href="../members/tv3-project.html#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-09">F3.09</a></td><td>Milestone &amp; Timeline</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-10">F3.10</a></td><td>Smart Meeting Scheduler · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="../members/tv3-project.html#uf-14">Lịch họp</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-11">F3.11</a></td><td>Team Discussion</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-12">F3.12</a></td><td>Project Resource Management</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-13">F3.13</a></td><td>Task Submission &amp; Review</td><td>Nâng cấp</td><td><a href="../members/tv3-project.html#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-14">F3.14</a></td><td>Team Progress Dashboard</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-15">F3.15</a></td><td>Member Workload Tracking</td><td>Gộp</td><td><a href="../members/tv3-project.html#uf-12">Phân công và workload</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-16">F3.16</a></td><td>Project Risk độc lập được thay bằng Biên bản. Quy tắc cảnh báo được giữ trong workload.</td><td>Thay thế nghiệp vụ và giữ phụ trợ</td><td><a href="../members/tv3-project.html#uf-12">12 · Quy tắc cảnh báo</a> · <a href="../members/tv3-project.html#uf-15">15 · Nghiệp vụ thay thế</a></td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-17">F3.17</a></td><td>Project Progress Report</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+<tr><td><a href="../members/tv3-project.html#f3-18">F3.18</a></td><td>Final Submission Checklist</td><td>Phụ trợ</td><td><a href="../members/tv3-project.html#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-01">F4.01</a></td><td>Curriculum Management</td><td>Phụ trợ</td><td><a href="../members/tv4-performance.html#uf-17">Nhập chương trình đào tạo</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-02">F4.02</a></td><td>Curriculum Import</td><td>Nâng cấp</td><td><a href="../members/tv4-performance.html#uf-17">Nhập chương trình đào tạo</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-03">F4.03</a></td><td>Academic Roadmap</td><td>Phụ trợ</td><td><a href="../members/tv4-performance.html#uf-18">Degree audit</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-04">F4.04</a></td><td>Course Prerequisite Management</td><td>Phụ trợ</td><td><a href="../members/tv4-performance.html#uf-18">Degree audit</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-05">F4.05</a></td><td>Course Result Management</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-06">F4.06</a></td><td>Course Assessment Management</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-07">F4.07</a></td><td>Syllabus Analyzer</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-08">F4.08</a></td><td>Target Course Score Calculator</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-09">F4.09</a></td><td>GPA Tracking</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-10">F4.10</a></td><td>Graduation Goal Simulator</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-11">F4.11</a></td><td>Grade Scenario Simulation</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-16">Phân tích điểm và mô phỏng GPA</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-12">F4.12</a></td><td>Conduct Score Management</td><td>Nâng cấp</td><td><a href="../members/tv4-performance.html#uf-20">Rèn luyện và minh chứng</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-13">F4.13</a></td><td>Activity Evidence Management</td><td>Gộp</td><td><a href="../members/tv4-performance.html#uf-20">Rèn luyện và minh chứng</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-14">F4.14</a></td><td>Semester Registration Planner → đăng ký học phần bị loại khỏi scope</td><td>Thay thế</td><td><a href="../members/tv4-performance.html#uf-19">Biên soạn báo cáo học tập</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-15">F4.15</a></td><td>Graduation Progress Tracker · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="../members/tv4-performance.html#uf-18">Degree audit</a></td></tr>
+<tr><td><a href="../members/tv4-performance.html#f4-16">F4.16</a></td><td>Academic Performance Report</td><td>Nâng cấp</td><td><a href="../members/tv4-performance.html#uf-19">Biên soạn báo cáo học tập</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-01">F5.01</a></td><td>Career Explorer</td><td>Phụ trợ</td><td><a href="../members/tv5-career.html#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-02">F5.02</a></td><td>Career Goal Management</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-03">F5.03</a></td><td>Personal Skill Profile</td><td>Phụ trợ</td><td><a href="../members/tv5-career.html#uf-21">CV–JD matching</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-04">F5.04</a></td><td>Job Description Analyzer</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-21">CV–JD matching</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-05">F5.05</a></td><td>Skill Gap Analysis</td><td>Nâng cấp</td><td><a href="../members/tv5-career.html#uf-21">CV–JD matching</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-06">F5.06</a></td><td>Personalized Career Roadmap</td><td>Nâng cấp</td><td><a href="../members/tv5-career.html#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-07">F5.07</a></td><td>Skill Progress Tracking</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-08">F5.08</a></td><td>Student Opportunity Hub</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-09">F5.09</a></td><td>Automated Opportunity Collection</td><td>Nâng cấp</td><td><a href="../members/tv5-career.html#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-10">F5.10</a></td><td>Opportunity Import</td><td>Phụ trợ</td><td><a href="../members/tv5-career.html#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-11">F5.11</a></td><td>Opportunity Recommendation</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-12">F5.12</a></td><td>Eligibility Checker</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-13">F5.13</a></td><td>Application Workspace</td><td>Gộp</td><td><a href="../members/tv5-career.html#uf-24">Application lifecycle</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-14">F5.14</a></td><td>Application Tracking · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="../members/tv5-career.html#uf-24">Application lifecycle</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-15">F5.15</a></td><td>Project Portfolio</td><td>Nâng cấp</td><td><a href="../members/tv5-career.html#uf-25">CV/portfolio minh chứng</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-16">F5.16</a></td><td>Certificate &amp; Achievement Management</td><td>Phụ trợ</td><td><a href="../members/tv5-career.html#uf-25">CV/portfolio minh chứng</a></td></tr>
+<tr><td><a href="../members/tv5-career.html#f5-17">F5.17</a></td><td>Opportunity Contribution</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+</tbody></table></div>
+</section>
+<section id="sources"><h2>Nguồn kỹ thuật và hồ sơ hiện trạng</h2>
+<p>Đối chiếu tài liệu chính thức ngày 21/12/2026. Kiểm lại tính khả dụng, điều khoản, model và quota theo dự án trước PoC và trước demo.</p><ul><li><a href="https://firebase.google.com/docs/projects/billing/firebase-pricing-plans">Firebase Spark và Blaze</a></li><li><a href="https://firebase.google.com/docs/firestore/pricing">Cloud Firestore</a></li><li><a href="https://firebase.google.com/docs/hosting">Firebase Hosting tĩnh</a></li><li><a href="https://supabase.com/docs/guides/storage/serving/downloads">Supabase Storage private và URL ký</a></li><li><a href="https://supabase.com/docs/guides/auth/third-party/firebase-auth">Supabase tích hợp Firebase Auth</a></li><li><a href="https://supabase.com/docs/guides/cron">Supabase Cron</a></li><li><a href="https://supabase.com/docs/guides/functions">Supabase Edge Functions</a></li><li><a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini Developer API</a></li><li><a href="https://learn.microsoft.com/en-us/graph/api/calendar-get?view=graph-rest-1.0">Quyền Calendar API của Graph</a></li><li><a href="https://developer.android.com/identity/providers/calendar-provider">Calendar Provider Android</a></li><li><a href="https://developer.android.com/reference/android/app/WallpaperManager">WallpaperManager</a></li><li><a href="https://developer.android.com/develop/ui/compose/glance">Glance AppWidget</a></li><li><a href="https://docs.moodle.org/en/Calendar_export">Lịch Moodle</a></li></ul><p>Mã tích hợp được đối chiếu với Git refs và báo cáo hiện trạng. Các báo cáo cũ giữ các con số/mốc gốc theo thời điểm.</p><ul><li><a href="../BAO_CAO_TIEN_DO_UNIFLOW_2026-12-21.md">Báo cáo tiến độ local ngày 21/12</a></li><li><a href="../UniFlow_Project_Scope_and_Development_Guide_v3.1.md">Baseline v3.1 lịch sử</a></li><li><a href="development/TEAM_OWNERSHIP.md">Phân công kỹ thuật</a></li><li><a href="schema/README.md">Schema hiện trạng</a></li></ul>
+</section>
+<section id="inventory"><h2>Bản đồ tài liệu</h2><p>Giữ nguyên bố cục và nội dung baseline v3.1 ở index và năm trang TV để truy vết. Phần đầu mỗi trang có điều hướng thẳng tới 25 nghiệp vụ hiện hành (<code>#scope-update</code>, mỗi nghiệp vụ đầy đủ 15 mục đặc tả) cùng <a href="UNIFLOW_ENGINEERING_V2.html">Thiết kế Kỹ thuật V2</a>.</p>
+<p>Liên kết nhanh: <a href="UNIFLOW_ENGINEERING_V2.html#firebase-supabase-auth">Xác thực JWT ↔ Supabase</a> · <a href="UNIFLOW_ENGINEERING_V2.html#storage-lifecycle">Storage private &amp; Signed URL</a> · <a href="UNIFLOW_ENGINEERING_V2.html#api-contracts">12 nhóm API Edge</a> · <a href="UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Thư viện Gradle thực tế</a> · <a href="UNIFLOW_ENGINEERING_V2.html#algorithms-catalog">Pseudocode thuật toán</a></p></section>
+</main>
+<script src="../assets/js/theme.js"></script>
+</body>
+</html>

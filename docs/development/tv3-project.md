@@ -1,5 +1,7 @@
 # TV3 Nguyễn Quốc Nam — start here
 
+> **[Đặc tả TV3 hiện hành](../../members/tv3-project.html#scope-update)** · [SCHEMA_V2.md](../schema/SCHEMA_V2.md) gồm đúng 5 nghiệp vụ cốt lõi: `11` Phân tích đề và kế hoạch · `12` Phân công và workload · `13` Kanban và nghiệm thu · `14` Lịch họp · `15` Biên bản và quyết định (AI dùng tại `11`, `15`; cảnh báo trễ/bị chặn giữ làm quy tắc phụ trợ ở `12`/`13`). Nội dung bên dưới là ghi chú bàn giao lịch sử baseline v3.1 để truy vết mã cũ.
+
 Local P0 implementation and run/test commands: [TV3 MVP guide](TV3_MVP.md).
 
 Business owner and editable area: `feature.project`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv3-project.html). Full feature IDs, screens, priority and acceptance stay there.

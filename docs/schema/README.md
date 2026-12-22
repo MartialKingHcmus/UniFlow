@@ -1,5 +1,7 @@
 # Firestore Schema Index — UniFlow v1.0
 
+> **Tài liệu tham chiếu baseline v0 (lịch sử).** Chuẩn triển khai hiện hành cho 25 nghiệp vụ (`01–25`) nằm duy nhất tại **[SCHEMA_V2.md](SCHEMA_V2.md)**. Đối chiếu thêm [contract liên phân hệ](../UNIFLOW_PLAN_CURRENT.html#contracts) và [vòng đời metadata & Supabase private Storage](../UNIFLOW_ENGINEERING_V2.html#storage-lifecycle).
+
 Đây là schema đích và quy ước dữ liệu. Phân biệt:
 - **Current:** path/field có trong schema hoặc Rules snapshot.
 - **Target v1.0:** quyết định mới của Tech Lead, chưa triển khai.

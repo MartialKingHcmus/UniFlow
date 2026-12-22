@@ -1,5 +1,7 @@
 # TV5 — Career, Opportunities and Applications
 
+> **Schema nền v0 (lịch sử):** Chuẩn hiện hành xem **[SCHEMA_V2.md](SCHEMA_V2.md)** (TV5 `21–25`, `opportunitySourceMappings`, `coverageRatio`, `internalCalendarSyncConsent`, `cvDrafts/cvCounters/cvOps/cvVersions`). Xem thêm [TV5](../../members/tv5-career.html#scope-update).
+
 - **Owner:** TV5.
 - **Consumer:** TV1 cho Linked Event projection.
 - **Trạng thái:** Schema cơ bản đã có; Opportunity source/permission còn pending.
