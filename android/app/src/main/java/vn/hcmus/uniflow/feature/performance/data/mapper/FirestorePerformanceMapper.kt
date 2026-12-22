@@ -1,5 +1,7 @@
 package vn.hcmus.uniflow.feature.performance.data.mapper
 
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
@@ -350,6 +352,54 @@ object FirestorePerformanceMapper {
             missingDataSnapshot = missing,
             pageCount = (map["pageCount"] as? Number)?.toInt() ?: 1,
             versionNumber = (map["versionNumber"] as? Number)?.toInt() ?: 1,
+            createdAtEpochMs = (map["createdAtEpochMs"] as? Number)?.toLong() ?: 0L
+        )
+    }
+
+    fun conductEntryToMap(entry: ConductEntry): Map<String, Any?> = mapOf(
+        "termId" to entry.termId,
+        "criterionId" to entry.criterionId,
+        "title" to entry.title,
+        "activityRefId" to entry.activityRefId,
+        "points" to entry.points,
+        "isOfficial" to entry.isOfficial,
+        "evidence" to entry.evidence?.let { ev ->
+            mapOf(
+                "localPath" to ev.localPath,
+                "fileName" to ev.fileName,
+                "compressedBytes" to ev.compressedBytes,
+                "storagePath" to ev.storagePath,
+                "hasTimestampMemo" to ev.hasTimestampMemo
+            )
+        },
+        "createdAtEpochMs" to entry.createdAtEpochMs
+    )
+
+    fun mapConductEntry(id: String, termId: String, data: Map<String, Any?>?): ConductEntry? {
+        val map = data ?: return null
+        val criterionId = (map["criterionId"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val title = (map["title"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: criterionId
+        val points = (map["points"] as? Number)?.toDouble() ?: return null
+        val evMap = map["evidence"] as? Map<*, *>
+        val evidence = evMap?.let { raw ->
+            val fileName = (raw["fileName"] as? String) ?: return@let null
+            ConductEvidenceRef(
+                localPath = raw["localPath"] as? String,
+                fileName = fileName,
+                compressedBytes = (raw["compressedBytes"] as? Number)?.toInt() ?: 0,
+                storagePath = raw["storagePath"] as? String,
+                hasTimestampMemo = (raw["hasTimestampMemo"] as? Boolean) ?: false
+            )
+        }
+        return ConductEntry(
+            id = id,
+            termId = (map["termId"] as? String)?.takeIf { it.isNotBlank() } ?: termId,
+            criterionId = criterionId,
+            title = title,
+            activityRefId = map["activityRefId"] as? String,
+            points = points,
+            isOfficial = (map["isOfficial"] as? Boolean) ?: false,
+            evidence = evidence,
             createdAtEpochMs = (map["createdAtEpochMs"] as? Number)?.toLong() ?: 0L
         )
     }

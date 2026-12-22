@@ -1,11 +1,19 @@
 package vn.hcmus.uniflow.feature.performance
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductAuditWarningCode
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductClassification
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
+import vn.hcmus.uniflow.feature.performance.domain.usecase.ComputeConductScoreUseCase
+import vn.hcmus.uniflow.feature.performance.domain.usecase.EvidenceImageSizing
 
 class ConductScoreTest {
+
+    private val computeUseCase = ComputeConductScoreUseCase()
 
     @Test
     fun `conduct classification matches university thresholds`() {
@@ -25,5 +33,53 @@ class ConductScoreTest {
         val low = ConductRecord("2", "HK2", -5, 0, 0)
         assertEquals(0, low.totalScore)
         assertEquals(ConductClassification.BELOW_AVERAGE, low.classification)
+    }
+
+    @Test
+    fun `multi-level ceiling caps 3x5 criterion to max 10 and caps section and total`() {
+        val entries = listOf(
+            ConductEntry("e1", "HK1", "c4_2", "Hiến máu đợt 1", activityRefId = "hm1", points = 5.0),
+            ConductEntry("e2", "HK1", "c4_2", "Hiến máu đợt 2", activityRefId = "hm2", points = 5.0),
+            ConductEntry("e3", "HK1", "c4_2", "Hiến máu đợt 3", activityRefId = "hm3", points = 5.0)
+        )
+        val result = computeUseCase.compute("HK1", entries)
+        assertEquals(10, result.criterionScores["c4_2"])
+        assertEquals(10, result.sectionScores["sec_4"])
+        assertEquals(10, result.selfAssessedScore)
+        assertNull(result.officialScore)
+        assertTrue(result.warnings.any { it.code == ConductAuditWarningCode.CRITERION_OVERFLOW_CAPPED })
+    }
+
+    @Test
+    fun `duplicate activityRefId under same criterion is ignored with warning`() {
+        val entries = listOf(
+            ConductEntry("e1", "HK1", "c3_1", "Mùa hè xanh", activityRefId = "tv5_mhx", points = 8.0),
+            ConductEntry("e2", "HK1", "c3_1", "Mùa hè xanh (nộp lại)", activityRefId = "tv5_mhx", points = 8.0)
+        )
+        val result = computeUseCase.compute("HK1", entries)
+        assertEquals(8, result.selfAssessedScore)
+        assertEquals(1, result.validEntryCount)
+        assertTrue(result.warnings.any { it.code == ConductAuditWarningCode.DUPLICATE_ACTIVITY_IGNORED })
+    }
+
+    @Test
+    fun `negative and NaN points are ignored and official separates from self score`() {
+        val entries = listOf(
+            ConductEntry("e1", "HK1", "c1_1", "Chuyên cần", points = 10.0, isOfficial = false),
+            ConductEntry("e_bad", "HK1", "c1_2", "Lỗi âm", points = -3.0, isOfficial = false),
+            ConductEntry("e_nan", "HK1", "c1_2", "Lỗi NaN", points = Double.NaN, isOfficial = false),
+            ConductEntry("e_off", "HK1", "c1_1", "Chuyên cần chính thức", points = 9.0, isOfficial = true)
+        )
+        val result = computeUseCase.compute("HK1", entries)
+        assertEquals(10, result.selfAssessedScore)
+        assertEquals(9, result.officialScore)
+        assertEquals(2, result.warnings.count { it.code == ConductAuditWarningCode.INVALID_POINTS_IGNORED })
+    }
+
+    @Test
+    fun `image scaling keeps aspect ratio within 1280px max dimension`() {
+        val (w, h) = EvidenceImageSizing.computeScaledSize(4000, 3000, maxDim = 1280)
+        assertEquals(1280, w)
+        assertEquals(960, h)
     }
 }

@@ -3,7 +3,9 @@ package vn.hcmus.uniflow.feature.performance.data.repository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
@@ -34,6 +36,7 @@ class FakePerformanceRepository(
         )
     )
     private val conductFlow = MutableStateFlow(seedConductRecords())
+    private val conductEntriesFlow = MutableStateFlow(seedConductEntries())
     private val scenariosFlow = MutableStateFlow(seedScenarios())
     private val policyFlow = MutableStateFlow(GradingPolicy())
     private val curriculumVersionsFlow = MutableStateFlow<List<CurriculumVersion>>(emptyList())
@@ -108,6 +111,21 @@ class FakePerformanceRepository(
         conductFlow.update { list ->
             val exists = list.any { it.id == record.id }
             if (exists) list.map { if (it.id == record.id) record else it } else list + record
+        }
+    }
+
+    override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> =
+        conductEntriesFlow.map { all -> all.filter { it.termId == termId } }
+
+    override suspend fun saveConductEntry(entry: ConductEntry) {
+        conductEntriesFlow.update { current ->
+            listOf(entry) + current.filterNot { it.id == entry.id }
+        }
+    }
+
+    override suspend fun deleteConductEntry(termId: String, entryId: String) {
+        conductEntriesFlow.update { current ->
+            current.filterNot { it.termId == termId && it.id == entryId }
         }
     }
 
@@ -278,6 +296,34 @@ class FakePerformanceRepository(
                 studyScore = 30,
                 communityScore = 28,
                 movementScore = 34
+            )
+        )
+
+        private fun seedConductEntries(): List<ConductEntry> = listOf(
+            ConductEntry(
+                id = "ce_1",
+                termId = "HK1_2026_2027",
+                criterionId = "c1_1",
+                title = "Chuyên cần đầy đủ các môn HK1",
+                points = 10.0,
+                isOfficial = false
+            ),
+            ConductEntry(
+                id = "ce_2",
+                termId = "HK1_2026_2027",
+                criterionId = "c2_1",
+                title = "Không vi phạm quy chế thi",
+                points = 15.0,
+                isOfficial = false
+            ),
+            ConductEntry(
+                id = "ce_3",
+                termId = "HK1_2026_2027",
+                criterionId = "c4_2",
+                title = "Ngày hội hiến máu tình nguyện (TV5)",
+                activityRefId = "act_hien_mau_2026",
+                points = 8.0,
+                isOfficial = false
             )
         )
     }

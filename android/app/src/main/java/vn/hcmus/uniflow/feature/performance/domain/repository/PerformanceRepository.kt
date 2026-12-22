@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.feature.performance.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
@@ -22,6 +23,9 @@ interface PerformanceRepository {
     suspend fun updateGraduationGoal(goal: GraduationGoal)
     fun observeConductRecords(): Flow<List<ConductRecord>>
     suspend fun saveConductRecord(record: ConductRecord)
+    fun observeConductEntries(termId: String): Flow<List<ConductEntry>>
+    suspend fun saveConductEntry(entry: ConductEntry)
+    suspend fun deleteConductEntry(termId: String, entryId: String)
 
     fun observeScenarios(): Flow<List<GpaScenario>>
     suspend fun saveScenario(scenario: GpaScenario)

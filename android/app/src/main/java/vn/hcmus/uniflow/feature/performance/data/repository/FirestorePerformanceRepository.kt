@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.feature.performance.data.mapper.FirestorePerformanceMapper
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
@@ -179,6 +180,39 @@ class FirestorePerformanceRepository(
                     ("updatedAt" to FieldValue.serverTimestamp()),
                 SetOptions.merge()
             ).awaitResult()
+        }
+    }
+
+    override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> = observeCollection(
+        col = conductTermsCol().document(termId).collection("entries"),
+        fallbackOnDenied = emptyList()
+    ) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapConductEntry(doc.id, termId, doc.data)
+        }.sortedByDescending { it.createdAtEpochMs }
+    }
+
+    override suspend fun saveConductEntry(entry: ConductEntry) {
+        mutex.withLock {
+            requireOwner()
+            conductTermsCol().document(entry.termId)
+                .collection("entries")
+                .document(entry.id)
+                .set(
+                    FirestorePerformanceMapper.conductEntryToMap(entry) +
+                        ("updatedAt" to FieldValue.serverTimestamp())
+                ).awaitResult()
+        }
+    }
+
+    override suspend fun deleteConductEntry(termId: String, entryId: String) {
+        mutex.withLock {
+            requireOwner()
+            conductTermsCol().document(termId)
+                .collection("entries")
+                .document(entryId)
+                .delete()
+                .awaitResult()
         }
     }
 
