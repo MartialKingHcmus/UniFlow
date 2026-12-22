@@ -1,0 +1,529 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UniFlow - Plan</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:960px;margin:auto;padding:1rem;color:#17243a}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><nav style="display:flex;flex-wrap:wrap;gap:0.6rem 1rem;padding:0.65rem 0;border-bottom:1px solid #cbd5e1;margin-bottom:1rem;font-size:0.9rem;"><a href="index.html">Tổng quan Handbook</a><a href="docs/UNIFLOW_PLAN_CURRENT.html">Kế hoạch &amp; Legacy Map</a><a href="docs/UNIFLOW_ENGINEERING_V2.html">Kiến trúc Kỹ thuật V2</a><a href="members/tv1-academic.html#scope-update">TV1</a><a href="members/tv2-learning.html#scope-update">TV2</a><a href="members/tv3-project.html#scope-update">TV3</a><a href="members/tv4-performance.html#scope-update">TV4</a><a href="members/tv5-career.html#scope-update">TV5</a></nav><h1>UniFlow - 25</h1><pre>2. MỤC TIÊU SẢN PHẨM ĐÃ CHỐT
+
+UniFlow là ứng dụng Android native dành cho sinh viên, dùng Kotlin và Jetpack Compose.
+
+Sản phẩm hỗ trợ một vòng đời liên thông:
+lập kế hoạch → học tập → làm đồ án → theo dõi học vụ → phát triển nghề nghiệp.
+
+Có đúng:
+- 5 phân hệ.
+- 25 tính năng cốt lõi, mỗi phân hệ 5 tính năng.
+
+Một tính năng không được tính chỉ vì có CRUD, biểu đồ, upload, API, thông báo hoặc xuất PDF. Mỗi tính năng phải có:
+- Nhu cầu người dùng cụ thể.
+- Đầu vào và đầu ra.
+- Quy tắc xử lý dữ liệu.
+- Luồng tương tác đủ rõ.
+- Trạng thái và ngoại lệ.
+- Tiêu chí nghiệm thu có thể chứng minh.
+
+Một tính năng có thể gồm nhiều màn hình. Không ép thành đúng 25 màn hình.
+
+Đăng nhập, cài đặt, dashboard tổng hợp, thông báo và xử lý file dùng chung là hạ tầng hoặc chức năng phụ, không tính thành tính năng thứ 26.
+
+3. DANH SÁCH 25 TÍNH NĂNG ĐÃ CHỐT
+
+PHÂN HỆ 1 — KẾ HOẠCH VÀ THỜI GIAN CÁ NHÂN
+Phụ trách: TV1 — Võ Minh Khoa.
+
+01. Quản lý thời khóa biểu và xử lý xung đột lịch
+- Lịch lặp theo tuần, có thời gian hiệu lực.
+- Sửa/hủy một buổi riêng, không làm thay đổi toàn bộ chuỗi.
+- Học bù, nghỉ học, đổi phòng.
+- Phát hiện chồng chéo và giải thích các sự kiện gây xung đột.
+- Hiển thị sự kiện liên kết từ phân hệ khác.
+- OCR thời khóa biểu chỉ là hỗ trợ nhập liệu; phải review trước khi lưu.
+- UI: lịch ngày/tuần/tháng, chi tiết sự kiện, chỉnh sửa chuỗi và cảnh báo xung đột.
+
+02. Quản lý deadline, mức ưu tiên và khối lượng công việc
+- Tổng hợp công việc cá nhân, bài tập, đồ án, hồ sơ ứng tuyển.
+- Thời lượng ước tính, thời lượng còn lại, mức quan trọng.
+- So sánh lượng việc với thời gian rảnh trước hạn.
+- Cảnh báo thiếu thời gian, nguy cơ trễ.
+- Giải thích lý do ưu tiên.
+- Chuyển sang lập lịch thực hiện.
+- UI: danh sách ưu tiên, chi tiết deadline, biểu đồ tải và điều chỉnh thời lượng.
+- Dùng quy tắc có thể giải thích, không cần AI.
+
+03. Lập kế hoạch học và tự động phân bổ thời gian
+- Tìm thời gian rảnh theo lịch và khung giờ người dùng cho phép.
+- Chia việc dài thành phiên nhỏ.
+- Phân bổ theo hạn, thời lượng, mức ưu tiên.
+- Khóa, di chuyển, từ chối phiên đề xuất.
+- Xem trước và xác nhận phương án.
+- Lập lại lịch phần chưa hoàn thành khi có thay đổi.
+- Báo rõ việc chưa bố trí được.
+- Dùng thuật toán khoảng thời gian và heuristic, không cam kết tối ưu tuyệt đối.
+- UI: thiết lập điều kiện, preview lịch, điều chỉnh và xác nhận.
+
+04. Kết nối và đồng bộ lịch, deadline từ nguồn bên ngoài
+- Nguồn ưu tiên: Calendar Provider và Moodle iCalendar nếu trường hỗ trợ.
+- Outlook qua lịch thiết bị hoặc Microsoft Graph khi đáp ứng cấu hình/quyền.
+- Kết nối, chọn nguồn, preview, xác nhận nhập.
+- Nhận biết dữ liệu đã nhập để chống trùng.
+- Xử lý nguồn đổi giờ, đổi hạn hoặc hủy.
+- Trạng thái kết nối, lần đồng bộ cuối, lỗi và ngắt kết nối.
+- Phân biệt nhập file ICS một lần với đăng ký nguồn cập nhật.
+- Bản đầu đồng bộ một chiều vào UniFlow.
+- Không truy cập token/private data của app Outlook/Moodle đã đăng nhập.
+- UI: quản lý kết nối, chọn nguồn, đối chiếu và lịch sử đồng bộ.
+
+05. Cá nhân hóa lịch ngoài ứng dụng và ghi nhận nhanh
+- Chọn lịch, deadline, nhắc việc hiển thị.
+- Tùy chỉnh nền, màu, bố cục, độ chi tiết.
+- Preview và kiểm soát thông tin riêng tư.
+- Tạo ảnh lịch làm hình nền màn hình khóa.
+- Widget màn hình chính.
+- Ghi nhanh rồi chuyển thành sự kiện, deadline hoặc nhắc việc, có bước sửa/xác nhận.
+- UI: trình thiết kế, preview, cấu hình nội dung, bảng ghi nhanh.
+- Hình nền khóa là ảnh tĩnh; không hứa ô nhập tùy ý hoặc lock-screen widget tương tác trên mọi thiết bị.
+- Thao tác bên ngoài app phải tuân theo khả năng Android, thiết bị và yêu cầu mở khóa.
+- Phải đủ quy trình tùy chỉnh → preview → áp dụng và ghi nhanh → dữ liệu nghiệp vụ. Chỉ widget thì chưa đủ.
+
+PHÂN HỆ 2 — TÀI LIỆU VÀ HỖ TRỢ HỌC TẬP
+Phụ trách: TV2 — Huỳnh Vĩnh An.
+
+06. Không gian tài liệu học phần, đồng bộ app và web
+- Upload Android và web phụ trợ đơn giản, dùng chung tài khoản/dữ liệu/quyền.
+- Phân loại theo môn, chủ đề, loại, tag.
+- Phát hiện file trùng, quản lý phiên bản trong phạm vi khả thi.
+- Tiến trình upload, retry.
+- Đọc, lưu vị trí, tải offline.
+- Phân biệt xóa bản offline với xóa cloud.
+- Quản lý dung lượng.
+- UI: workspace, thư viện, upload, reader, downloads.
+- Web chỉ hỗ trợ những thao tác cần thiết, không phát triển thêm một sản phẩm web hoàn chỉnh.
+
+07. Ghi chú kiến thức liên kết tài liệu gốc
+- Gắn môn, chủ đề, tài liệu, trang.
+- Trạng thái chưa hiểu/cần xem lại/đã làm rõ.
+- Mở đúng nguồn.
+- Tổng hợp theo chủ đề.
+- Chuyển thành nội dung ôn tập/gói học liệu.
+- UI: reader + notes, topic browser, hàng đợi cần làm rõ.
+
+08. Trợ lý tài liệu AI và ôn tập bằng tự giải thích
+- Hỏi đáp trong phạm vi tài liệu được chọn.
+- Giải thích và dẫn đoạn/trang khi có thể xác minh.
+- Người học tự giải thích khái niệm hoặc trình bày cách giải.
+- AI phản hồi phần đúng, thiếu, có khả năng nhầm dựa trên nguồn.
+- Người học sửa lại; lưu lịch sử cải thiện.
+- Lưu nội dung đã kiểm tra vào ghi chú.
+- Báo thiếu căn cứ, không giả làm chấm điểm chính thức.
+- UI: hỏi đáp có nguồn, bài tự giải thích, feedback đối chiếu và sửa lại.
+
+09. Kiểm tra kiến thức và phân tích phần còn yếu
+- Tạo câu hỏi thủ công hoặc AI với bước kiểm tra.
+- Làm bài, lịch sử, kết quả từng câu.
+- Lời giải/nguồn khi có.
+- Phân tích theo chủ đề, phân biệt yếu với thiếu dữ liệu.
+- Luyện lại và tạo kế hoạch ôn ở phân hệ 1.
+- Flashcard và ôn ngắt quãng là công cụ phụ trong quy trình, không tính thêm tính năng.
+- UI: builder, player, kết quả và phân tích.
+
+10. Biên soạn, chia sẻ và tải gói ôn tập
+- Chọn tài liệu, ghi chú, câu hỏi, thẻ nhớ.
+- Tổ chức theo chủ đề/trình tự.
+- Kiểm tra quyền chia sẻ, preview.
+- Chia sẻ người/nhóm được chọn.
+- Người nhận xem và tải offline.
+- Phiên bản đầu dùng snapshot của gói để giảm phức tạp.
+- Thu hồi quyền truy cập về sau.
+- Không tự chia sẻ lịch sử làm bài và dữ liệu học cá nhân.
+- Không hứa thu hồi được file đã tải về.
+- UI: builder, preview, quyền và thư viện gói đã nhận.
+
+PHÂN HỆ 3 — ĐỒ ÁN VÀ CỘNG TÁC NHÓM
+Phụ trách: TV3 — Nguyễn Quốc Nam.
+
+11. Phân tích đề bài và xây dựng kế hoạch đồ án
+- Nhập đề/tài liệu.
+- AI gợi ý yêu cầu và tiêu chí nghiệm thu.
+- Người dùng sửa và xác nhận.
+- Chuyển thành milestone, task, deliverable.
+- Truy vết công việc về yêu cầu nguồn.
+- Không để AI tự quyết định yêu cầu hoặc tự phân công.
+- UI: đề bài, draft review, requirement board, planning.
+
+12. Phân công và cân đối khối lượng công việc
+- Ước tính và thời lượng còn lại.
+- Capacity thành viên trong cùng khoảng thời gian.
+- So sánh tải, cảnh báo quá tải.
+- Phụ thuộc task, điều kiện bắt đầu.
+- Preview tác động khi đổi người/hạn.
+- Xác nhận và lịch sử phân công.
+- Không đánh giá đóng góp chỉ bằng số task/giờ tự khai.
+- UI: workload, assignment, dependency.
+
+13. Thực hiện, nộp sản phẩm và nghiệm thu task
+- Quy trình trạng thái theo quyền.
+- Nộp file/link có phiên bản.
+- Reviewer kiểm checklist, nhận xét.
+- Phê duyệt/yêu cầu sửa/nộp lại.
+- Lưu lịch sử.
+- Chỉ Done khi đạt quy trình nghiệm thu.
+- Deadline liên kết phân hệ 1; sản phẩm nghiệm thu có thể làm minh chứng phân hệ 5.
+- UI: mobile Kanban, task detail, submission/review.
+
+14. Tìm lịch họp và xác nhận tham gia
+- Chia sẻ bận/rảnh có đồng ý.
+- Đề xuất theo khoảng ngày và thời lượng.
+- Phân biệt tham gia được/không được/chưa rõ.
+- Bình chọn, xác nhận, đổi lịch.
+- Đưa lịch đã xác nhận vào lịch cá nhân.
+- Link họp do người dùng cung cấp.
+- Không công khai nội dung lịch cá nhân mặc định.
+- UI: availability, phương án, voting, meeting detail.
+
+15. Biên bản họp và theo dõi quyết định, đầu việc
+- Ghi hoặc nhập nội dung họp.
+- AI gợi ý quyết định và action items.
+- Người tham gia review, sửa và xác nhận.
+- Chuyển action thành task với người/hạn.
+- Theo dõi quyết định chưa làm hoặc được thay thế.
+- Liên kết meeting → minutes → task.
+- Bản đầu không yêu cầu ghi âm và không lấy âm thanh từ app Meet/app khác.
+- UI: editor, extraction review, decision/action tracker.
+
+PHÂN HỆ 4 — KẾT QUẢ HỌC TẬP VÀ TIẾN ĐỘ TỐT NGHIỆP
+Phụ trách: TV4 — Trương Lê Vũ Hoàng.
+
+16. Phân tích kết quả học tập, mục tiêu điểm và mô phỏng GPA
+- Gộp phân tích điểm môn và GPA scenario cũ.
+- Điểm thành phần, trọng số, điều kiện đạt.
+- Phân biệt chưa có điểm và điểm 0.
+- Tính điểm cần đạt, khả thi của mục tiêu.
+- Tạo/lưu/so sánh nhiều kịch bản.
+- GPA học kỳ, tích lũy, học cải thiện.
+- Giới hạn GPA có thể đạt.
+- Liên kết mục tiêu học ở phân hệ 1.
+- Tách dữ liệu thực tế và mô phỏng.
+- Cấu hình quy đổi, học lại, tín chỉ GPA và tín chỉ tích lũy.
+- UI: chi tiết điểm, mục tiêu tương tác, bảng dự kiến, so sánh.
+
+17. Nhập và chuẩn hóa chương trình đào tạo từ tài liệu
+- CSV, PDF, ảnh.
+- CSV theo schema; PDF/ảnh có AI hỗ trợ.
+- Draft môn, tín chỉ, khối kiến thức, học kỳ gợi ý.
+- Validation thiếu trường, trùng mã, không hợp lệ.
+- Review/sửa trước khi lưu.
+- Version theo ngành/khóa và giữ nguồn.
+- Không suy diễn tiên quyết/quy chế không có trong tài liệu.
+- UI: import, processing, draft validation, version confirmation.
+
+18. Đối chiếu tiến độ chương trình và điều kiện tốt nghiệp
+- Đối chiếu kết quả với chương trình.
+- Môn bắt buộc, tự chọn, nhóm tín chỉ.
+- Không tính trùng môn/lần học.
+- Đạt/chưa đạt/chưa có thông tin, giải thích.
+- Xử lý trường hợp không đối chiếu được.
+- Danh sách việc cần bổ sung.
+- UI: degree audit, chi tiết khối, môn thiếu, checklist.
+- Không khôi phục tính năng lập phương án đăng ký học phần đã bỏ.
+- Đồ thị tiên quyết nếu giữ chỉ là phần giải thích phụ, khi dữ liệu/thời gian cho phép.
+
+19. Biên soạn báo cáo học tập và tiến độ tốt nghiệp
+- Phải là quy trình biên soạn, không chỉ export PDF.
+- Chọn kỳ/khoảng thời gian/nội dung.
+- Dữ liệu thực tế, đánh dấu rõ kịch bản nếu đưa vào.
+- Rà soát dữ liệu thiếu, chọn biểu đồ, nhận xét cá nhân.
+- Preview, chỉnh nội dung, phân trang.
+- Lưu phiên bản.
+- In/xuất/chia sẻ PDF theo lựa chọn.
+- Không trình bày như bảng điểm chính thức do trường cấp.
+- UI: report builder, data review, preview.
+- Tiêu chí nghiệm thu phải thể hiện rõ chiều sâu; một nút xuất PDF không đạt.
+
+20. Tự đánh giá rèn luyện và quản lý minh chứng hoạt động
+- Rubric, giới hạn điểm, kỳ đánh giá.
+- Hoạt động gắn tiêu chí.
+- Chụp/chọn ảnh, nén, preview.
+- Tính điểm theo giới hạn, không cộng trùng trái quy tắc.
+- Phát hiện thiếu điểm/minh chứng.
+- Chọn hoạt động phù hợp từ phân hệ 5.
+- Tách tự đánh giá và kết quả chính thức.
+- Timestamp ảnh không phải xác thực chính thức.
+- UI: scorecard, tiêu chí, camera/evidence, kế hoạch bổ sung.
+
+PHÂN HỆ 5 — NGHỀ NGHIỆP VÀ PHÁT TRIỂN CÁ NHÂN
+Phụ trách: TV5 — Trần Tiến Đạt.
+
+21. Đối chiếu CV với JD và phân tích khoảng cách kỹ năng
+- Nhập CV và nội dung JD/JD đã lưu.
+- Người dùng kiểm tra bản trích xuất.
+- Chuẩn hóa kỹ năng, bắt buộc/ưu tiên.
+- Phân loại có minh chứng/tự khai/chưa tìm thấy/chưa xác định.
+- Giải thích kết quả, biểu đồ và ma trận đối chiếu.
+- Chọn khoảng trống để lập lộ trình.
+- Không thấy trong CV không đồng nghĩa không có kỹ năng.
+- Điểm phù hợp không phải xác suất tuyển dụng.
+- Bản đầu dùng quy tắc/dữ liệu xác nhận, không bắt buộc AI.
+- UI: import/review, comparison, chart, evidence.
+
+22. Lập lộ trình phát triển kỹ năng theo mục tiêu
+- Chọn gap từ CV–JD.
+- Template sửa được.
+- Giai đoạn, thứ tự, đầu ra.
+- Hạn, thời lượng, minh chứng.
+- Chuyển nhiệm vụ sang phân hệ 1.
+- Gắn sản phẩm và đánh giá lại.
+- Không tự công nhận thành thạo vì tick hoàn thành.
+- UI: roadmap builder, milestones, evidence, progress.
+
+23. Tổng hợp cơ hội và đối chiếu điều kiện cá nhân
+- Nguồn được hỗ trợ, nhập thủ công, lưu link.
+- Chuẩn hóa, chống trùng, hết hạn.
+- Lọc ngành/loại/hạn/yêu cầu.
+- Đối chiếu GPA, tín chỉ, rèn luyện, kỹ năng, chứng chỉ.
+- Đạt/chưa đạt/thiếu thông tin; giải thích.
+- URL nguồn và thời điểm kiểm tra.
+- Ưu tiên 2–3 nguồn trường/khoa.
+- TopCV/ITviec chỉ sau khi kiểm chứng cách truy cập phù hợp.
+- Facebook trước mắt nhận link/nội dung người dùng chia sẻ.
+- Không cam kết crawl mọi website; không vượt CAPTCHA, đăng nhập hoặc hạn chế truy cập.
+- UI: feed, filters, detail, eligibility.
+
+24. Quản lý quá trình ứng tuyển và chuẩn bị hồ sơ
+- Tạo application từ cơ hội.
+- Checklist yêu cầu.
+- Gắn đúng phiên bản CV/chứng chỉ/minh chứng.
+- Kiểm tra thiếu.
+- Chuẩn bị/đã nộp/phỏng vấn/kết quả.
+- Deadline và lịch phỏng vấn liên kết phân hệ 1.
+- Timeline trạng thái/ghi chú.
+- Người dùng xác nhận đã nộp, không giả định tự nộp.
+- UI: pipeline, detail, checklist, timeline.
+
+25. Xây dựng CV và portfolio từ minh chứng thực tế
+- Chọn sản phẩm nghiệm thu phân hệ 3.
+- Xác nhận đóng góp cá nhân.
+- Gắn kỹ năng với sản phẩm/chứng chỉ/kết quả.
+- Biên soạn theo template, sắp xếp và chọn thông tin công khai.
+- Phiên bản theo vị trí.
+- Preview, kiểm tra thiếu, xuất.
+- Đưa phiên bản vào application.
+- Không nhận thành tích nhóm thành cá nhân, không public mặc định.
+- UI: builder, evidence selection, preview.
+
+4. NHỮNG MỤC ĐÃ BỎ/GỘP/ĐỔI VAI TRÒ
+
+- Bỏ theo dõi chuyên cần; thay bằng kết nối lịch bên ngoài.
+- Bỏ thực hiện phiên học và đánh giá hiệu suất; thay bằng cá nhân hóa lịch và ghi nhanh.
+- Ôn ngắt quãng/flashcard là công cụ hỗ trợ, không còn tính năng độc lập.
+- Bỏ Project Risk &amp; Delivery Readiness đứng độc lập; thay bằng biên bản và theo dõi quyết định.
+- Có thể giữ cảnh báo trễ/bị chặn/checklist như quy tắc phụ trong task, không tái tính tính năng đã bỏ.
+- Bỏ lập phương án đăng ký học phần và phân tích tiên quyết đứng độc lập.
+- Gộp phân tích điểm và mô phỏng GPA.
+- Thêm nhập chương trình, biên soạn báo cáo, nâng cấp rèn luyện/minh chứng theo danh sách trên.
+- Chuyển kỹ năng nghề nghiệp chung thành CV–JD cụ thể.
+- Không làm chatbot tổng quát, crawler đa nguồn không giới hạn, Buy Me a Coffee hoặc tính năng ngoài phạm vi.
+- Không tăng số tính năng bằng cách tách upload, notification, PDF hoặc màn hình tổng quan.
+
+5. HẠ TẦNG ĐÃ CHỐT
+
+- Android: Kotlin, Jetpack Compose.
+- Firebase Authentication: đăng nhập hiện tại.
+- Cloud Firestore trên Spark: dữ liệu nghiệp vụ.
+- Supabase Storage Free: file.
+- Supabase Edge Functions: backend API, gọi AI, kiểm tra quyền chia sẻ, xử lý nguồn cơ hội.
+- Supabase Cron: gọi tác vụ thu thập nhỏ theo lịch.
+- Gemini Developer API Free Tier: chỉ chọn model có hỗ trợ phù hợp khi triển khai.
+- Firebase Hosting dạng tĩnh: web upload đơn giản.
+- Bộ nhớ riêng Android: cache/offline.
+
+Không nâng Blaze, không liên kết thanh toán, không tạo tài nguyên trong nhiệm vụ tài liệu này.
+
+Không sao chép quota, giá hoặc tên model từ trí nhớ. Nếu cần ghi con số, tra tài liệu chính thức và ghi ngày kiểm tra; nếu không thể xác minh thì ghi cần kiểm tra, không bịa.
+
+Làm rõ:
+- APK dùng Internet gọi backend, không cần PC nhóm bật.
+- Miễn phí trong quota, không có bảo đảm vận hành không giới hạn.
+- AI hết quota thì ngừng yêu cầu mới, không làm hỏng nghiệp vụ còn lại.
+- Supabase Free có giới hạn và khả năng pause; kế hoạch demo cần kiểm tra trước.
+- Backend miễn phí không thích hợp crawler trình duyệt nặng hoặc xử lý OCR/PDF hàng trăm trang.
+- Không lấy việc bật emulator làm bằng chứng đã có backend cloud hoạt động.
+- Emulator không làm API AI bên ngoài miễn phí.
+
+6. LƯU FILE, XÁC THỰC VÀ PHÂN QUYỀN
+
+- Firestore lưu metadata, không lưu file Base64.
+- Supabase lưu bytes, mặc định private.
+- Lưu provider, object path, owner, kích thước, MIME, trạng thái và thông tin liên kết cần thiết.
+- Tách xóa offline khỏi xóa cloud.
+- Có trạng thái upload, retry idempotent và dọn dữ liệu/file dang dở vì hai hệ thống không atomic.
+- Thiết kế truy cập cá nhân/nhóm/chia sẻ rõ ràng.
+- Firebase Auth tích hợp Supabase phải được kiểm chứng bằng PoC.
+- Token cần xác minh hợp lệ; không chỉ decode rồi tin uid.
+- Quyền Firestore không tự trở thành quyền Storage.
+- Backend kiểm tra quyền trước khi cấp link tải ngắn hạn.
+- Link đã cấp có thể dùng đến khi hết hạn; file đã tải không thể thu hồi.
+- Không dùng bucket public hoặc URL khó đoán thay cho authorization.
+- Firebase Admin credentials, Supabase secret/service-role và Gemini key chỉ ở môi trường tin cậy.
+- Không dùng Firebase Cloud Functions làm phụ thuộc triển khai trên Spark.
+- Ghi rõ cơ chế khởi tạo quyền/custom claims nếu cần, không ngầm phụ thuộc trigger Firebase trả phí.
+- Một cơ chế xử lý file dùng chung toàn app, không mỗi thành viên tự làm.
+- Giới hạn file/dung lượng là cấu hình đề xuất cần thống nhất, không tự ghi thành hạn mức nhà cung cấp.
+
+7. GIỚI HẠN AI VÀ TÁC VỤ THU THẬP
+
+AI ở 3 phân hệ:
+- TV2: tutor, tự giải thích, hỗ trợ tạo câu hỏi.
+- TV3: đề bài, biên bản.
+- TV4: trích xuất chương trình từ tài liệu.
+
+Các phần còn lại ưu tiên thuật toán/quy tắc:
+- Interval overlap/intersection.
+- Heuristic scheduling.
+- Priority scoring.
+- GPA weighted calculation theo quy chế.
+- Degree audit.
+- Skill matching.
+- Eligibility checking.
+
+AI:
+- Chỉ truy cập nội dung người dùng có quyền.
+- Phạm vi trang/chương/tài liệu giới hạn.
+- Có rate limit cá nhân và toàn hệ thống.
+- Cache/tái sử dụng kết quả thích hợp.
+- Không tự bật billing khi hết quota.
+- Có lỗi, timeout, retry giới hạn và trạng thái chờ.
+- Không dùng dữ liệu nhạy cảm thật để demo trên free tier khi chưa đáp ứng điều kiện dữ liệu.
+- Tài liệu phải ghi rõ bước người dùng kiểm tra kết quả AI.
+
+Thu thập:
+- Chạy tác vụ ngắn theo từng nguồn.
+- Có source adapter, chống trùng, hết hạn, lastChecked, lỗi nguồn.
+- Ưu tiên API/RSS/HTML nhẹ khi được phép.
+- Tần suất ban đầu đề xuất 1–2 lần/ngày, có thể cấu hình.
+- Luôn có nhập thủ công/lưu link làm đường thay thế.
+- Không hứa tất cả TopCV/ITviec/Facebook đều kết nối được trước PoC.
+
+8. CONTRACT VÀ LUỒNG LIÊN PHÂN HỆ
+
+Đọc contract hiện có trước khi đề xuất cập nhật, không tự tạo hệ thống ID song song.
+
+Thống nhất các đối tượng cần thiết như:
+Course, Semester, Curriculum, ScheduleEvent, WorkItem/Deadline,
+StudyPlan, Document, Note, QuizAttempt, StudyPack,
+Project, Requirement, Task, Submission, Review, Meeting, Decision,
+Grade/Attempt, GPAScenario, ConductEvidence,
+Skill, Opportunity, Application, PortfolioVersion.
+
+Không bắt buộc dùng đúng tên nếu repository đã có tên tương đương. Không đại tu cấu trúc code trong nhiệm vụ này.
+
+Các luồng bắt buộc mô tả:
+- Course/Semester dùng chung.
+- Điểm có rủi ro → kế hoạch học.
+- Quiz gap → ôn tập.
+- Project task → deadline cá nhân.
+- Free/busy → meeting.
+- Meeting → minutes → task.
+- Accepted contribution → portfolio → CV–JD.
+- GPA/conduct/skills → eligibility.
+- Opportunity/activity → conduct evidence.
+- Application/interview → calendar.
+
+Mỗi contract phải nêu:
+- Nguồn dữ liệu chuẩn và bên sở hữu.
+- Bên đọc/ghi và quyền.
+- ID tham chiếu.
+- Thời điểm cập nhật.
+- Xử lý đổi/xóa, retry và trùng.
+- Kiểm thử tích hợp.
+- Tránh copy thành bản độc lập làm lệch dữ liệu.
+
+9. UI/UX
+
+Navigation sản phẩm:
+Kế hoạch · Học tập · Đồ án · Học vụ · Phát triển.
+
+- Không hiện mã kỹ thuật F4.02, 4.1, P0 trong UI sản phẩm.
+- Mã vẫn được giữ trong phần tài liệu kỹ thuật để truy vết.
+- Dashboard tổng hợp không là tính năng thứ 26.
+- Thiết kế mobile trước, không biến thành kế hoạch website.
+- Design System dùng chung cho Compose; tôn trọng cấu trúc hiện có.
+- Thống nhất màu semantic, typography, spacing, icon, radius, form validation, app bar, bottom navigation, sheet, chart, state.
+- Không dùng cùng một layout danh sách + nút Thêm cho mọi nghiệp vụ.
+- Có loading, empty, error, success, offline, permission-denied khi phù hợp.
+- Calendar, reader, quiz, Kanban, GPA simulator, matrix phải có tương tác khả dụng trên điện thoại.
+- Không chỉ dùng màu để truyền đạt trạng thái.
+- Bố cục HTML tài liệu phải đọc được trên mobile/desktop, giữ style hiện có nếu hợp lý.
+- Nếu có prototype minh họa trong HTML, phải ghi rõ là minh họa, không giả là app đã triển khai.
+
+10. ĐẶC TẢ VÀ NGHIỆM THU
+
+Trong tài liệu của từng thành viên, mỗi tính năng cần có nội dung thực chất:
+- Vấn đề và user story.
+- Actor, tiền điều kiện.
+- Input/output.
+- Luồng chính.
+- Business rules.
+- Ngoại lệ quan trọng.
+- Màn hình và thao tác dữ liệu.
+- Dữ liệu lưu trữ.
+- Phụ thuộc liên phân hệ.
+- Phạm vi phiên bản đồ án và phần chưa cam kết.
+- Phần cũ có thể tái sử dụng, chỉ nêu khi có căn cứ.
+- Tiêu chí nghiệm thu cụ thể.
+- Kịch bản demo.
+- Kiểm thử domain/integration phù hợp.
+
+Không điền 25 mục bằng cùng một đoạn chung chung.
+Không thêm tính năng mới để lấp chỗ trống.
+Nếu có vấn đề khả thi, ghi rủi ro và phương án giới hạn phạm vi, không tự xóa hoặc thay danh sách đã chốt.
+
+Definition of Done chung:
+- Nhu cầu/user story rõ.
+- UI/flow thiết kế trước.
+- Persistence thật cho bản nghiệm thu, không chỉ mock.
+- Business rules và validation.
+- Xử lý ngoại lệ/trạng thái.
+- Kiểm thử logic quan trọng.
+- Demo end-to-end.
+- Tích hợp được kiểm chứng nếu có phụ thuộc.
+- Quyền dữ liệu và phân biệt dữ liệu mô phỏng/thực tế.
+
+11. KẾ HOẠCH TRIỂN KHAI
+
+Cập nhật kế hoạch theo phụ thuộc, không tự hứa deadline khi chưa có dữ liệu:
+1. Rà soát hiện trạng và đặc tả.
+2. PoC hạ tầng/rủi ro.
+3. Design System, wireframe, flow.
+4. Contract và dữ liệu dùng chung.
+5. Các luồng liên thông.
+6. Hoàn thiện 25 nghiệp vụ trong phạm vi đã nêu.
+7. Kiểm thử, UI polish, demo và chuẩn bị vấn đáp.
+
+PoC ưu tiên:
+- Firebase login → Supabase private upload/download.
+- Người ngoài bị từ chối.
+- Backend gọi AI với secrets và quota.
+- Share → second account access → revoke.
+- Một nguồn Moodle/calendar thực tế.
+- Một nguồn cơ hội nhẹ.
+- Khả năng wallpaper/widget trên thiết bị mục tiêu.
+
+Không đánh dấu PoC đã thành công khi chỉ mới viết kế hoạch.
+
+12. TRUY VẾT VÀ NHẤT QUÁN TÀI LIỆU
+
+- Tạo/cập nhật mapping ID tính năng cũ → tính năng mới → giữ/gộp/thay/bỏ/phụ trợ.
+- Đọc ID thực tế từ repository, không bịa.
+- Cập nhật tổng số, menu, anchor, link, bảng phân công, priority, roadmap, DoD, kiến trúc, công nghệ, nguồn dữ liệu, AI, storage và chi phí ở tất cả tài liệu kế hoạch HTML liên quan.
+- Phân biệt ID mới của kế hoạch với ID cũ; không để trùng/nhầm.
+- Giữ link tương thích hoặc redirect anchor khi khả thi.
+- Loại bỏ mâu thuẫn kiểu Firebase Storage trên Spark, Functions triển khai trên Spark, tự đọc login app khác, lock screen tùy biến không giới hạn.
+- Không giữ các đoạn kế hoạch cũ trái quyết định mới mà không có nhãn lịch sử.
+- Ghi phiên bản/ngày cập nhật phù hợp quy ước repository; không bịa lịch sử phát hành.
+- Nếu HTML có JS tính tổng/checklist/filters, cập nhật để hoạt động đúng.
+- Không thực hiện đại tu giao diện tài liệu không cần thiết.
+
+13. QUYỀN ĐỀ XUẤT CỦA THÀNH VIÊN
+
+Đưa nội dung sau vào kế hoạch chung và liên kết hoặc nhắc ngắn trong tài liệu thành viên:
+
+“Các thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật tốt hơn với trưởng nhóm để xem xét bổ sung và điều chỉnh. Đề xuất cần nêu rõ nhu cầu giải quyết, lợi ích, phạm vi, tính khả thi và ảnh hưởng đến dữ liệu, tiến độ hoặc các phân hệ liên quan. Những thay đổi được thống nhất phải cập nhật vào tài liệu kế hoạch và hợp đồng tích hợp chung.”
+
+Đây không phải quyền tự ý thay đổi contract hoặc phạm vi riêng lẻ.
+
+</pre></body></html>

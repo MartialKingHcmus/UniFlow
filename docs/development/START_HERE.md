@@ -1,17 +1,20 @@
-# Start here — UniFlow v3.1
+# Bắt đầu với UniFlow (Kế hoạch V2 — 25 nghiệp vụ)
 
-1. Open the [Documentation Index](../README.md) and read the root [business baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [Android ADR](../architecture/ADR-001-android-ui.md) and [ownership matrix](TEAM_OWNERSHIP.md). The five feature packages share one Android app module.
-2. Branch from current `develop` and select a [Ready](DEFINITION_OF_READY.md) slice. Use your feature's package and public route. Check the [Governance Index](../governance/README.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), [API](../api/README.md) and [open decisions](../architecture/DECISIONS.md) for dependencies.
-3. For independent Android work, generate the demo debug fixture and start the local Emulator when needed using the [Firebase handoff](FIREBASE_TEAM_HANDOFF.md). Use the documented JDK and SDK. Run `./gradlew.bat assembleDebug testDebugUnitTest` in `android/` on Windows.
-4. Use fakes or fixtures where a producer is pending. See the [Environment Policy](ENVIRONMENT_POLICY.md) for Local, Cloud and Release evidence. Switch to the real integration only when the contract, Rules and appropriate tests are ready. Keep fixtures isolated from real data.
-5. Collect evidence and request review using the [Definition of Done](DEFINITION_OF_DONE.md), [Git workflow](GIT_WORKFLOW.md) and [PR evidence guide](PR_UI_EVIDENCE.md).
+> **Trạng thái V2:** Business Scope `LOCKED` · Implementation Specification `READY` · Technical PoC `PENDING` (0/7) · Product Acceptance `NOT READY`.
 
-| Member guide | Package / root route | Independent starting point |
-|---|---|---|
-| [TV1 Khoa](tv1-academic.md) | `feature.academic` / `academic` | Academic logic with seeded or fake Course/Semester |
-| [TV2 An](tv2-learning.md) | `feature.learning` / `learning` | My Courses and library with fake Course/File providers |
-| [TV3 Nam](tv3-project.md) | `feature.project` / `project` | Project UI and permission-aware task flows with local fixtures |
-| [TV4 Hoàng](tv4-performance.md) | `feature.performance` / `performance` | GPA and planning logic with deterministic Course/Attempt fixtures |
-| [TV5 Đạt](tv5-career.md) | `feature.career` / `career` | Career, applications and opportunity flows with seed data and fake summaries |
+1. Đọc [Scope đã chốt (25 nghiệp vụ)](../UNIFLOW_SCOPE.md), [Kế hoạch hiện hành](../UNIFLOW_PLAN_CURRENT.html), [Đặc tả kỹ thuật V2](../UNIFLOW_ENGINEERING_V2.html) và **[Schema V2](../schema/SCHEMA_V2.md)** (chuẩn dữ liệu hiện hành).
+2. Đọc bối cảnh chuyển đổi code thật sang V2 tại [Implementation Context](../reports/implementation-context/UNIFLOW_IMPLEMENTATION_CONTEXT.md), [Gap Matrix](../reports/implementation-context/UNIFLOW_V2_FEATURE_GAP_MATRIX.md) và [Transition Roadmap](../reports/implementation-context/UNIFLOW_V2_TRANSITION_ROADMAP.md).
+3. Mở [Documentation Index](../README.md), [Android ADR](../architecture/ADR-001-android-ui.md), [Ownership Matrix](TEAM_OWNERSHIP.md), [Governance Index](../governance/README.md) và [Contract Matrix](CONTRACT_MATRIX.md). Năm feature package dùng chung một Android `app` Gradle module.
+4. Chọn slice [Ready](DEFINITION_OF_READY.md), tạo nhánh từ `develop` mới nhất theo [Git workflow](GIT_WORKFLOW.md). Sử dụng package và public route của phân hệ mình; không import implementation chéo.
+5. Thiết lập môi trường Android/Emulator theo [Firebase handoff](FIREBASE_TEAM_HANDOFF.md) và [Firebase foundation](FIREBASE_FOUNDATION.md). Trên Windows, chạy `.\gradlew.bat assembleDebug testDebugUnitTest` trong `android/`. Hướng dẫn Emulator chỉ phục vụ phát triển cục bộ v0, không thay thế PoC cloud/Supabase Edge.
+6. Tái sử dụng code và interface hiện có trong `core/model/` và các nhánh đã đối chiếu; tách rõ mock/fixture khỏi production wiring. Xem tiêu chí hoàn thành tại [Definition of Done](DEFINITION_OF_DONE.md).
 
-The [handbook](../../index.html) retains the 74 Feature IDs and 25 business screens. Readiness gates progress from R0 ownership/architecture/navigation to R1 contracts, R2 local build/Emulator, R3 integration/CI and R4 authorized Cloud/multi-device verification. They track evidence without changing the baseline milestones.
+## Trang hướng dẫn riêng từng thành viên
+
+- **TV1 — Võ Minh Khoa (`01–05`, Tech Lead & Shared Foundation):** [HTML V2](../../members/tv1-academic.html) · [Handoff](tv1-academic.md)
+- **TV2 — Huỳnh Vĩnh An (`06–10`, Learning, Storage & Web Upload):** [HTML V2](../../members/tv2-learning.html) · [Handoff](tv2-learning.md)
+- **TV3 — Nguyễn Quốc Nam (`11–15`, Project & Supabase Edge):** [HTML V2](../../members/tv3-project.html) · [Handoff](tv3-project.md)
+- **TV4 — Trương Lê Vũ Hoàng (`16–20`, Performance & Degree Audit):** [HTML V2](../../members/tv4-performance.html) · [Handoff](tv4-performance.md)
+- **TV5 — Trần Tiến Đạt (`21–25`, Career & Opportunities):** [HTML V2](../../members/tv5-career.html) · [Handoff](tv5-career.md)
+
+Tài liệu lịch sử: [Baseline v3.1 (74 mã cũ)](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md) chỉ dùng để truy vết.

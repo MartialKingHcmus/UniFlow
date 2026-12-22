@@ -16,6 +16,45 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- scope-style:start -->
+<style>
+.scope-update { margin-top: 2rem; }
+.scope-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0 1.25rem; }
+.scope-jump-card { display: block; padding: 0.75rem 0.9rem; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); text-decoration: none; color: inherit; transition: border-color .15s ease; }
+.scope-jump-card:hover { border-color: var(--accent-brand); }
+.scope-jump-card strong { color: var(--text-main); display: block; font-size: 0.92rem; margin-bottom: 0.25rem; }
+.scope-jump-card span { color: var(--text-muted); font-size: 0.78rem; }
+.scope-feature { margin-block: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); scroll-margin-top: 5rem; }
+.scope-feature-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; margin-bottom: 0.9rem; }
+.scope-feature-head h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+.scope-badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); color: var(--text-secondary); }
+.scope-summary-p { color: var(--text-secondary); margin: 0 0 1rem; font-size: 0.95rem; }
+.spec-grid { display: grid; gap: 0.85rem; }
+.spec-block { padding: 0.8rem 0.95rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-canvas); }
+.spec-block h4 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--text-main); font-weight: 700; }
+.spec-block p, .spec-block li { margin: 0.2rem 0; font-size: 0.89rem; line-height: 1.6; color: var(--text-secondary); }
+.spec-block ul { margin: 0.25rem 0; padding-inline-start: 1.2rem; }
+.spec-block pre { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; margin: 0.4rem 0 0; }
+.spec-block code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.84em; }
+.scope-update .plan-table { overflow-x: auto; margin-top: 0.45rem; }
+.scope-update table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.scope-update td, .scope-update th { padding: .5rem .6rem; text-align: start; vertical-align: top; border: 1px solid var(--border-default); }
+.scope-update th { background: var(--bg-surface-elevated); color: var(--text-main); }
+.scope-update td { color: var(--text-secondary); }
+.scope-banner-top { background: var(--bg-surface); border: 1px solid var(--accent-brand); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.scope-banner-top h2 { margin: 0 0 0.4rem; font-size: 1.05rem; color: var(--text-main); }
+.scope-banner-top p { margin: 0.25rem 0; font-size: 0.9rem; color: var(--text-secondary); }
+.scope-banner-links { display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; margin-top: 0.65rem; font-size: 0.86rem; }
+.scope-banner-links a { color: var(--accent-brand); font-weight: 600; text-decoration: none; }
+.scope-banner-links a:hover { text-decoration: underline; }
+
+
+.v31-divider { margin: 2rem 0 1.25rem; padding: 0.9rem 1.2rem; border-left: 4px solid #f59e0b; border-top: 1px solid var(--border-default); border-right: 1px solid var(--border-default); border-bottom: 1px solid var(--border-default); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--bg-surface); scroll-margin-top: 5rem; }
+.v31-divider h2 { margin: 0 0 0.25rem; font-size: 1.05rem; color: var(--text-main); }
+.v31-divider p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+
+</style>
+<!-- scope-style:end -->
 </head>
 <body id="top">
 <div class="app-wrapper">
@@ -47,7 +86,7 @@
 <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="color: #10b981" viewbox="0 0 24 24" width="12">
 <polyline points="20 6 9 17 4 12"></polyline>
 </svg>
-          Baseline v3.1
+          Kế hoạch 25 nghiệp vụ · v2
         </span>
 <button class="search-trigger-btn" id="search-trigger-btn" title="Tìm kiếm (Ctrl+K)">
 <svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="15">
@@ -78,7 +117,7 @@
 </svg>
                 Overview
               </span>
-<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">74</span>
+<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">25</span>
 </a>
 </li>
 </ul>
@@ -89,35 +128,35 @@
 <a class="sidebar-member-card tv1" href="../members/tv1-academic.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV1 – Khoa</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">11 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Planner &amp; Schedule</span>
 </a>
 <a class="sidebar-member-card tv2" href="../members/tv2-learning.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV2 – An</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">12 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">AI Learning &amp; Web Upload</span>
 </a>
 <a class="sidebar-member-card tv3" href="../members/tv3-project.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV3 – Nam</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">18 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Project &amp; Team Kanban</span>
 </a>
 <a class="sidebar-member-card tv4" href="../members/tv4-performance.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV4 – Hoàng</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">16 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Performance &amp; GPA</span>
 </a>
 <a class="sidebar-member-card tv5 active" href="../members/tv5-career.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV5 – Đạt</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">17 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Student Growth &amp; Opportunity</span>
 </a>
@@ -153,30 +192,40 @@
 </div>
 </div>
 </div>
-<p class="callout"><strong>Development status:</strong> Android feature hiện là skeleton. Xem <a href="../docs/development/tv5-career.md">Start Here của thành viên</a>, <a href="../docs/development/CONTRACT_MATRIX.md">shared contracts</a> và <a href="../REPOSITORY_READINESS_REPORT.md">readiness report</a> trước khi code P0.</p>
+<div class="callout callout-warning">
+<div class="callout-icon">ℹ️</div>
+<div class="callout-body">
+<div class="callout-title">Trạng thái mã nguồn thực tế</div>
+<p style="margin: 0;">Trên nhánh tích hợp <code>origin/develop</code> (<code>6460d7a</code>) đã có bộ màn hình &amp; use case khung: <code>OpportunityHubScreen.kt</code>, <code>OpportunityImportDialog.kt</code>, <code>ApplicationWorkspaceScreen.kt</code>, <code>PortfolioScreen.kt</code>, <code>CareerProfileScreen.kt</code>, <code>CareerRoadmapP1Screen.kt</code>, <code>UpdateApplicationTrackingUseCase.kt</code>, <code>CareerLinkedEventRepository.kt</code> — <strong>nhưng đang dùng <code>InMemoryCareerDataSource</code></strong> (mất dữ liệu khi tắt app). Trên <code>HEAD d77bbf0</code> còn là placeholder. Chưa có Firestore persistence thật, Cron adapter nguồn trường/khoa (<code>23</code>), rule-based CV–JD alias matching (<code>21</code>) và xuất PDF CV/Portfolio (<code>25</code>). Xem <a href="../docs/development/tv5-career.md">Start Here của TV5</a>, <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Ma trận thư viện</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">Bằng chứng reuse</a>.</p>
+</div>
+</div>
 <!-- Quick Nav Pills -->
 <div class="member-nav-pills">
-<a class="pill-btn active" href="#member-overview">Overview</a>
-<a class="pill-btn" href="#features-list">Features (17)</a>
-<a class="pill-btn" href="#screens-spec">5 Screens Spec</a>
-<a class="pill-btn" href="#opportunity-crawler" style="border-color: var(--color-tv5); color: var(--color-tv5-light);">★ Opportunity Crawler Pipeline</a>
-<a class="pill-btn" href="#eligibility-engine">Eligibility Engine</a>
-<a class="pill-btn" href="#ai-fallback">5-Level Fallback</a>
+<a class="pill-btn active" href="#member-overview">Tổng quan</a>
+<a class="pill-btn" href="#scope-update">5 Nghiệp vụ cốt lõi</a>
+<a class="pill-btn" href="#uf-21">21 · CV–JD Matching</a>
+<a class="pill-btn" href="#uf-22">22 · Roadmap</a>
+<a class="pill-btn" href="#uf-23">23 · Cơ hội & Eligibility</a>
+<a class="pill-btn" href="#uf-24">24 · Ứng tuyển</a>
+<a class="pill-btn" href="#uf-25">25 · CV & Portfolio</a>
+<a class="pill-btn" href="#scope-legacy-map">Ánh xạ mã cũ</a>
+<a class="pill-btn" href="#scope-acceptance">Nghiệm thu</a>
+<a class="pill-btn" href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Thư viện V2 ↗</a>
+<a class="pill-btn" href="#screens-spec">Mockup &amp; Màn hình</a>
+<a class="pill-btn" href="#opportunity-crawler">Opportunity Crawler</a>
 <a class="pill-btn" href="#module-structure">Folder Structure</a>
+<a class="pill-btn" href="#data-contracts">Data Contracts</a>
 <a class="pill-btn" href="#testing">Testing</a>
 </div>
 <div class="callout callout-info">
-<div class="callout-icon">🚀</div>
+<div class="callout-icon">🎯</div>
 <div class="callout-body">
-<div class="callout-title">Mục tiêu nghiệp vụ của TV5</div>
-<p style="margin: 0;">
-            Đồng hành cùng sinh viên từ giảng đường đại học đến cánh cửa nghề nghiệp (<strong>From University to Career</strong>).
-            Xây dựng <strong>Hồ sơ định hướng kỹ năng</strong>, <strong>Cổng thu thập học bổng &amp; việc làm tự động từ website trường</strong>,
-            bộ công cụ <strong>đối chiếu điều kiện ứng tuyển (Eligibility Checker)</strong> dựa trên kết quả GPA/rèn luyện thực tế từ TV4,
-            và <strong>Portfolio năng lực sinh viên</strong> tổng hợp từ các đồ án môn học hoàn thành ở TV3.
-          </p>
+<div class="callout-title">Mục tiêu nghiệp vụ của TV5 (Kế hoạch hiện hành · Rule-based, Không dùng AI)</div>
+<p style="margin: 0;">Hỗ trợ sinh viên từ đại học đến nghề nghiệp bằng dữ liệu xác nhận &amp; quy tắc minh bạch (<strong>không dùng Generative AI</strong>): đối chiếu CV–JD theo từ điển alias kỹ năng (<code>21</code>), xây dựng roadmap có minh chứng (<code>22</code>), tổng hợp cơ hội từ nguồn trường/khoa + eligibility 3 trạng thái (<code>23</code>), quản lý hồ sơ ứng tuyển ghim phiên bản (<code>24</code>), và xây dựng CV/portfolio từ sản phẩm nghiệm thu TV3 kèm xác nhận đóng góp cá nhân (<code>25</code>).</p>
 </div>
 </div>
+
+
 <!-- Diagram Overview -->
 <div class="diagram-card">
 <div class="diagram-header">
@@ -200,6 +249,305 @@
         </div>
 </div>
 </section>
+<!-- scope-supplement:start -->
+<section class="doc-section scope-update" id="scope-update">
+  <div class="doc-section-title">
+    <span>Đặc tả chi tiết hiện hành · TV5 (Nghề nghiệp và Phát triển cá nhân) · 5 nghiệp vụ cốt lõi</span>
+    <span class="badge badge-confirmed">Vòng 2 · Đủ 15 mục</span>
+  </div>
+  <p>Phụ trách: <strong>Trần Tiến Đạt</strong> (MSSV: <code>24120284</code> · package <code>vn.hcmus.uniflow.feature.career</code>). Bản đầu hoàn toàn rule-based và sử dụng dữ liệu người dùng xác nhận — KHÔNG sử dụng Generative AI ở cả 5 nghiệp vụ (21–25).</p>
+  <p>Liên kết kiến trúc dùng chung: <a href="../docs/UNIFLOW_ENGINEERING_V2.html#firebase-supabase-auth">Xác thực Firebase JWT ↔ Supabase</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#storage-lifecycle">Storage Private &amp; Vòng đời Upload</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#api-contracts">Hợp đồng API Edge</a> · <a href="../docs/schema/SCHEMA_V2.md">Schema V2 thống nhất</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Thư viện Gradle thực tế</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Contract liên phân hệ</a>.</p>
+  <div class="scope-summary-grid">
+    <a class="scope-jump-card" href="#uf-21"><strong>21 · Đối chiếu CV với JD và phân tích khoảng cách kỹ năng</strong><span>Không AI · Rule-based · Gộp F5.03–F5.05</span></a>
+    <a class="scope-jump-card" href="#uf-22"><strong>22 · Lập lộ trình phát triển kỹ năng theo mục tiêu</strong><span>Không AI · Nâng cấp F5.01/F5.02/F5.06/F5.07</span></a>
+    <a class="scope-jump-card" href="#uf-23"><strong>23 · Tổng hợp cơ hội và đối chiếu điều kiện cá nhân</strong><span>Không AI · Rule-based · Gộp F5.08–F5.12</span></a>
+    <a class="scope-jump-card" href="#uf-24"><strong>24 · Quản lý quá trình ứng tuyển và chuẩn bị hồ sơ</strong><span>Không AI · Gộp F5.13/F5.14</span></a>
+    <a class="scope-jump-card" href="#uf-25"><strong>25 · Xây dựng CV và portfolio từ minh chứng thực tế</strong><span>Không AI · Nâng cấp F5.15/F5.16</span></a>
+  </div>
+  <article class="scope-feature" id="uf-21" data-core-id="21">
+  <span id="21"></span>
+  <div class="scope-feature-head">
+    <h3>21. Đối chiếu CV với JD và phân tích khoảng cách kỹ năng</h3>
+    <span class="scope-badge">Không AI · Rule-based · Gộp F5.03–F5.05</span>
+  </div>
+  <p class="scope-summary-p">Nhập CV & JD, người dùng duyệt bản trích xuất rule-based (không cần AI), chuẩn hóa kỹ năng qua từ điển alias, phân loại 4 trạng thái (có minh chứng / tự khai / chưa tìm thấy / chưa rõ), giải thích điểm phù hợp và chuyển gap sang lộ trình 22.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Sinh viên thường nộp cùng một CV cho nhiều JD mà không biết mình thiếu kỹ năng bắt buộc nào hoặc kỹ năng nào mới chỉ tự khai chưa có minh chứng. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn đối chiếu một phiên bản CV với một JD cụ thể mà không phụ thuộc AI, xem lại bản trích xuất kỹ năng, hiểu rõ điểm phù hợp đến từ đâu và chọn ngay các khoảng trống để lập lộ trình. <strong>Tiền điều kiện:</strong> Có nội dung CV (từ <code>25</code> hoặc dán text) và JD (từ <code>23</code> hoặc dán text). <strong>Đầu vào:</strong> text CV, text JD (hoặc cấu trúc đã xác nhận). <strong>Đầu ra:</strong> bản đối chiếu 4 trạng thái, điểm phù hợp có giải thích, biểu đồ/ma trận kỹ năng, danh sách skill gaps gửi sang <code>22</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Chọn CV (từ <code>25</code> hoặc dán text) &amp; JD (từ <code>23</code> hoặc dán text) → (2) Bộ tách rule-based phân tích kỹ năng bắt buộc/ưu tiên theo từ điển alias → (3) Người dùng <strong>duyệt/sửa bản trích xuất</strong> (bật/tắt <code>REQUIRED/PREFERRED</code>, thêm kỹ năng bị sót) → (4) Hệ thống chấm điểm &amp; vẽ ma trận/biểu đồ 4 trạng thái → (5) Chọn gap → nhấn "Lập lộ trình (<code>22</code>)". <strong>Ngoại lệ:</strong> Text quá ngắn/ngôn ngữ trộn Việt–Anh không khớp từ điển → gắn <code>UNKNOWN_AMBIGUOUS</code> và cho thêm tay.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Nhập CV/JD &amp; Review Trích xuất</strong>; (2) <strong>Ma trận đối chiếu &amp; Biểu đồ</strong> (4 nhãn màu + icon + chữ: <em>Có minh chứng</em> / <em>Tự khai</em> / <em>Chưa thấy trong CV</em> / <em>Chưa rõ</em>); (3) <strong>Giải thích công thức điểm</strong> + nút chọn gap sang <code>22</code>. Luôn hiển thị 2 lưu ý: <em>"Không thấy trong CV ≠ không có kỹ năng"</em> và <em>"Điểm phù hợp ≠ xác suất tuyển dụng"</em>.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo phân tích rule-based nhanh (cục bộ).</li><li><strong>Empty:</strong> "Chưa có JD nào để đối chiếu" + nút dán JD hoặc chọn từ <code>23</code>.</li><li><strong>Error:</strong> Báo rõ khi CV/JD rỗng.</li><li><strong>Offline:</strong> Chạy 100% offline không cần mạng hay AI.</li><li><strong>Permission:</strong> CV &amp; kết quả matching là dữ liệu private của owner.</li><li><strong>Success:</strong> Lưu lịch sử bản so sánh gắn đúng <code>cvVersionId + jdId</code>.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ (5 trạng thái &amp; tái chuẩn hóa trọng số):</strong> Hoàn toàn rule-based, <strong>không dùng AI tạo sinh</strong>. Phân tách <code>REQUIRED</code> (trọng số gốc <code>0.70</code>) và <code>PREFERRED</code> (trọng số gốc <code>0.30</code>). Năm trạng thái: <code>VERIFIED_EVIDENCE (1.0)</code>, <code>SELF_CLAIMED (0.6)</code>, <code>NOT_FOUND_IN_CV (0.0)</code>, <code>UNKNOWN_AMBIGUOUS</code> (bỏ khỏi mẫu số điểm nhưng <strong>làm giảm độ bao phủ</strong>), và <code>NOT_APPLICABLE</code> (bỏ khỏi cả mẫu số điểm lẫn mẫu số độ bao phủ). <strong>Cấm dùng <code>avgOr0</code></strong> cho nhóm rỗng/toàn unknown: nếu một nhóm không có tiêu chí đánh giá được thì <strong>tái chuẩn hóa trọng số</strong> trên nhóm còn lại. Luôn tách riêng <code>missingRequiredCount</code> và <code>coverageRatio = evaluatedCount / applicableCount</code>; nếu <code>activeWeightSum == 0</code> hoặc <code>coverageRatio &lt; 0.50</code> thì trả <code>score = null</code> (<code>INSUFFICIENT_DATA</code>).</p></div>
+    <div class="spec-block" id="uf-21-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// Rule-based CV-JD matching (không AI) với tái chuẩn hóa trọng số &amp; data coverage
+function scoreMatch(jdReqs, verifiedSet, selfClaimedSet, minCoverage = 0.50):
+  applicable = jdReqs.filter(r =&gt; not r.notApplicable)
+  matrix = []
+  reqVals = []; prefVals = []; evaluated = 0; missingRequired = 0
+  for r in jdReqs:
+    if r.notApplicable:
+      matrix.add({ skill: r.skill, kind: r.kind, status: "NOT_APPLICABLE", weight: null })
+      continue
+    if r.skill in verifiedSet:      st = "VERIFIED_EVIDENCE"; val = 1.0
+    else if r.skill in selfClaimedSet: st = "SELF_CLAIMED"; val = 0.6
+    else if r.ambiguous:            st = "UNKNOWN_AMBIGUOUS"; val = null
+    else:                           st = "NOT_FOUND_IN_CV"; val = 0.0
+    matrix.add({ skill: r.skill, kind: r.kind, status: st, weight: val })
+    if val != null:
+      evaluated += 1
+      if r.kind == "REQUIRED":
+        reqVals.add(val)
+        if val == 0.0: missingRequired += 1
+      else:
+        prefVals.add(val)
+  coverageRatio = (len(applicable) == 0) ? 0.0 : evaluated / len(applicable)
+  hasReq = len(reqVals) &gt; 0; hasPref = len(prefVals) &gt; 0
+  activeWeight = (hasReq ? 0.70 : 0.0) + (hasPref ? 0.30 : 0.0)
+  if activeWeight == 0.0 or coverageRatio &lt; minCoverage:
+    return { status: "INSUFFICIENT_DATA", score: null, coverageRatio, missingRequired, matrix }
+  raw = ((hasReq ? 0.70 * avg(reqVals) : 0.0) + (hasPref ? 0.30 * avg(prefVals) : 0.0)) / activeWeight
+  return { status: "COMPUTED", score: round(100 * raw), coverageRatio, missingRequired, matrix }</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Trường hợp kiểm thử</th><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>JD chuẩn đủ 2 nhóm</td><td>Required: <code>Kotlin (VERIFIED)</code>, <code>Compose (SELF_CLAIMED)</code>; Preferred: <code>K8s (NOT_FOUND)</code></td><td><code>coverage=100%</code>, <code>missingRequired=0</code>, điểm = <code>100×(0.7×0.8 + 0.3×0)/1.0 = 56/100</code></td></tr><tr><td><strong>Không có nhóm Preferred</strong></td><td>Required: <code>Kotlin (VERIFIED)</code>; Preferred: <em>rỗng</em></td><td><code>activeWeight=0.70</code> (tái chuẩn hóa) → điểm = <strong><code>100/100</code></strong> (không bị phạt 70/100 do thiếu Preferred!)</td></tr><tr><td><strong>Khớp Preferred nhưng thiếu hết Required</strong></td><td>Required: <code>Java (NOT_FOUND)</code>; Preferred: <code>Git (VERIFIED)</code></td><td>Điểm = <code>30/100</code>, <strong><code>missingRequired = 1</code></strong> (UI hiện cảnh báo nổi bật thiếu bắt buộc)</td></tr><tr><td><strong>Toàn Unknown / bao phủ thấp</strong></td><td>3/4 tiêu chí là <code>UNKNOWN_AMBIGUOUS</code> (<code>coverage=0.25 &lt; 0.50</code>)</td><td><code>status = INSUFFICIENT_DATA</code>, <strong><code>score = null</code></strong> (không hiển thị 0đ giả)</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p>Firestore: <code>users/{uid}/skillAliases/custom</code>, <code>users/{uid}/jdRecords/{jdId}</code>, <code>users/{uid}/matchReports/{reportId}</code> (bổ sung <code>status: COMPUTED|INSUFFICIENT_DATA</code>, <code>score: number|null</code>, <code>applicableCount</code>, <code>evaluatedCount</code>, <code>coverageRatio</code>, <code>missingRequiredCount</code>, <code>matrix[]</code> 5 trạng thái). Xem <a href="../docs/schema/SCHEMA_V2.md">SCHEMA_V2.md</a>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Firestore SDK trực tiếp</strong>. Không gọi AI hay Edge.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Kotlin thuần (regex/ngram/dictionary), Compose Canvas (biểu đồ thanh/radar kèm giải thích chữ).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Từ điển Skill Alias Việt–Anh, parser phân loại mục Required/Preferred, ma trận 4 trạng thái, công thức điểm có giải thích và chuyển gap sang <code>22</code>.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>CareerProfileScreen.kt</code>, <code>CareerProfileViewModel.kt</code>, <code>CareerProfileModels.kt</code>. <strong>Cần nâng cấp:</strong> bỏ <code>InMemoryCareerDataSource</code>, thêm alias taxonomy &amp; màn Review CV–JD.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>23</code> (JD đã lưu), <code>25</code> (CV version &amp; kỹ năng đã có minh chứng TV3). <strong>Cung cấp cho:</strong> <code>22</code> (skill gaps).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test alias <code>K8s ↔ kubernetes</code>, <code>CSDL ↔ sql_database</code>, kiểm trọng số 70/30, cảnh báo rõ điểm không phải xác suất tuyển dụng. <strong>Acceptance:</strong> Given 1 CV và 1 JD mẫu, When review bản trích xuất rồi chạy matching, Then hiển thị đúng 4 trạng thái, công thức điểm và chuyển được gap sang <code>22</code> hoàn toàn offline. <strong>Demo:</strong> Dán JD → sửa nhãn Required → xem điểm &amp; giải thích → chuyển gap sang Roadmap.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-22" data-core-id="22">
+  <span id="22"></span>
+  <div class="scope-feature-head">
+    <h3>22. Lập lộ trình phát triển kỹ năng theo mục tiêu</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F5.01/F5.02/F5.06/F5.07</span>
+  </div>
+  <p class="scope-summary-p">Chọn gap từ CV–JD (21), dùng roadmap template chỉnh sửa được (giai đoạn/thứ tự/đầu ra/hạn/effort), chuyển nhiệm vụ sang TV1, gắn minh chứng và đánh giá lại — tick xong KHÔNG tự công nhận thành thạo.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Biết thiếu kỹ năng thôi chưa đủ — sinh viên cần một lộ trình theo giai đoạn có đầu ra kiểm chứng được và gắn thẳng vào lịch hàng tuần. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn biến các khoảng trống từ CV–JD thành một lộ trình học có thứ tự, thời lượng và hạn chót, gửi task vào phân hệ Kế hoạch và chỉ nâng mức thành thạo sau khi có minh chứng thực tế. <strong>Tiền điều kiện:</strong> Có skill gaps từ <code>21</code> hoặc chọn mục tiêu vị trí. <strong>Đầu vào:</strong> template vai trò (tùy chọn), giai đoạn, milestone, output, <code>estimatedHours</code>, <code>dueDate</code>, minh chứng gắn kèm. <strong>Đầu ra:</strong> roadmap cá nhân, task projection đẩy sang TV1 (<code>02/03</code>), liên kết đánh giá lại ở <code>21</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Nhận danh sách gap từ <code>21</code> → (2) Chọn template sửa được (hoặc tạo trống) → (3) Sắp xếp <code>Stage 1 → 2 → 3</code>, nhập đầu ra, hạn và giờ ước tính → (4) Bấm "Thêm vào Kế hoạch (TV1)" → (5) Khi xong, tick hoàn thành (chuyển <code>COMPLETED_UNVERIFIED</code>) → (6) Đính kèm sản phẩm/chứng chỉ (<code>25</code>) để xác nhận &amp; kích hoạt đánh giá lại tại <code>21</code>. <strong>Ngoại lệ:</strong> Chưa gắn minh chứng → giao diện giữ nhãn <em>"Đã học xong · Chưa kiểm chứng thành thạo"</em>.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Roadmap Builder</strong> (chỉnh template, thêm/đổi thứ tự giai đoạn); (2) <strong>Danh sách Milestones &amp; Đầu ra</strong>; (3) <strong>Gắn minh chứng &amp; Đánh giá lại</strong> (nút mở lại <code>21</code>).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Skeleton các giai đoạn roadmap.</li><li><strong>Empty:</strong> "Chưa có lộ trình nào" + CTA Chọn template hoặc nhận gap từ <code>21</code>.</li><li><strong>Error:</strong> Nếu lỗi đẩy TV1 → giữ trạng thái local &amp; nút thử lại idempotent.</li><li><strong>Offline:</strong> Chỉnh sửa &amp; đánh dấu hoàn thành offline; đồng bộ sau.</li><li><strong>Permission:</strong> Owner-only.</li><li><strong>Success:</strong> Hiện badge "Đã đồng bộ sang Kế hoạch" trên từng milestone.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ cứng:</strong> (1) <strong>Tick hoàn thành KHÔNG tự nâng kỹ năng lên <code>VERIFIED_EVIDENCE</code></strong> — chỉ khi gắn minh chứng/đánh giá lại mới chuyển <code>EVIDENCED</code>. (2) Phụ thuộc giữa các milestone (<code>dependsOnMilestoneIds[]</code>) phải tạo thành <strong>DAG không chu trình</strong> (kiểm bằng Kahn trước khi lưu). (3) Mỗi milestone có <code>stageOrder &gt;= 1</code>, <code>estimatedHours &gt; 0</code>, <code>dueDate</code> hợp lệ. (4) Đồng bộ sang TV1 dùng khóa ổn định <code>roadmap:{roadmapId}:{milestoneId}</code> cho đủ vòng đời <em>tạo / cập nhật hạn / gỡ liên kết khi xóa milestone</em>. <strong>Trạng thái:</strong> <code>PLANNED → IN_PROGRESS → COMPLETED_UNVERIFIED → EVIDENCED</code>.</p></div>
+    <div class="spec-block" id="uf-22-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// Kiểm tra chu trình &amp; validation trước khi lưu Roadmap
+function validateRoadmap(milestones):
+  for m in milestones:
+    if m.estimatedHours &lt;= 0 or m.stageOrder &lt; 1: return Error("INVALID_MILESTONE_FIELDS")
+  // Kahn topological sort trên dependsOnMilestoneIds
+  indeg = map(m.id -&gt; 0 for m in milestones)
+  for m in milestones:
+    for depId in m.dependsOnMilestoneIds:
+      if depId not in indeg: return Error("UNKNOWN_DEPENDENCY:" + depId)
+      indeg[m.id] += 1
+  q = queue(id for (id, d) in indeg if d == 0); visited = 0
+  while q not empty:
+    u = q.pop(); visited += 1
+    for m in milestones where u in m.dependsOnMilestoneIds:
+      indeg[m.id] -= 1
+      if indeg[m.id] == 0: q.push(m.id)
+  if visited &lt; len(milestones): return Error("ROADMAP_CYCLE_DETECTED")
+  return OK
+
+function updateMilestoneCompletion(milestone, isChecked, evidenceRef):
+  if not isChecked: milestone.status = "IN_PROGRESS"
+  else if evidenceRef == null: milestone.status = "COMPLETED_UNVERIFIED"
+  else: milestone.status = "EVIDENCED"; suggestReevalMatching21(milestone.skillId, evidenceRef)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>User tick xong milestone "Học Kotlin Coroutines" nhưng chưa gắn sản phẩm/chứng chỉ</td><td>Milestone hiện <code>COMPLETED_UNVERIFIED</code>; trong <code>21</code> kỹ năng vẫn chưa thành <code>VERIFIED_EVIDENCE</code>.</td></tr><tr><td>User gắn link project đã nghiệm thu từ TV3 (`13`)</td><td>Milestone chuyển <code>EVIDENCED</code> và gợi ý chạy lại đối chiếu <code>21</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>users/{uid}/roadmaps/{roadmapId}</code> (<code>targetRole</code>, <code>sourceMatchId?</code>, <code>stages[]</code>); subcollection <code>milestones/{mId}</code> (<code>stageOrder</code>, <code>skillId</code>, <code>deliverable</code>, <code>estimatedHours</code>, <code>dueDate</code>, <code>status</code>, <code>evidenceRef?</code>, <code>syncedToTv1</code>).</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Firestore SDK trực tiếp; đồng bộ lịch sang TV1 qua <code>LinkedEventRepository</code> / contract <code>WorkItem</code>.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Firestore SDK (<strong>đã có</strong>), template JSON cục bộ.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Bộ template chỉnh sửa được, quy tắc chặn tự nhận thành thạo, luồng gắn minh chứng &amp; đồng bộ idempotent sang TV1.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>CareerRoadmapP1Screen.kt</code>, <code>CareerLinkedEventRepository.kt</code>. <strong>Cần nâng cấp:</strong> thay in-memory, thêm template builder &amp; ràng buộc <code>COMPLETED_UNVERIFIED</code>.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>21</code> (skill gaps), <code>25</code> (chọn minh chứng). <strong>Ghi sang:</strong> TV1 <code>02/03</code> (milestone có hạn/giờ).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Test tick hoàn thành không minh chứng không nâng mastery; test sync 2 lần sang TV1 không tạo trùng. <strong>Acceptance:</strong> Given 1 gap từ <code>21</code>, When tạo milestone từ template, đẩy sang TV1 và tick xong chưa gắn minh chứng, Then TV1 có task và roadmap giữ nhãn chưa kiểm chứng thành thạo. <strong>Demo:</strong> Nhận gap → sửa template → đẩy TV1 → tick xong → gắn minh chứng.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-23" data-core-id="23">
+  <span id="23"></span>
+  <div class="scope-feature-head">
+    <h3>23. Tổng hợp cơ hội và đối chiếu điều kiện cá nhân</h3>
+    <span class="scope-badge">Không AI · Rule-based · Gộp F5.08–F5.12</span>
+  </div>
+  <p class="scope-summary-p">Adapter nguồn nhẹ được phép (ưu tiên 2–3 nguồn trường/khoa: CTSV, FIT HCMUS, ĐHQG-HCM) qua Cron/API/RSS/HTML + nhập tay/share link; chuẩn hóa, chống trùng, hết hạn, eligibility 3 trạng thái kèm URL & lastCheckedAt.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Thông tin học bổng, cuộc thi, thực tập và hoạt động rèn luyện rải rác nhiều kênh khiến sinh viên bỏ lỡ hạn hoặc mất công lọc tay điều kiện GPA/tín chỉ. <strong>Actor:</strong> Sinh viên; Supabase Cron (adapter nguồn nhẹ).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn xem cơ hội đã lọc bỏ trùng/hết hạn kèm đường dẫn nguồn và thời điểm kiểm tra mới nhất, đối chiếu tự động điều kiện GPA/tín chỉ/rèn luyện/kỹ năng với hồ sơ cá nhân và tự nhập link khi cần. <strong>Tiền điều kiện:</strong> Có nguồn nhập tay hoặc adapter Cron đã PoC. <strong>Đầu vào:</strong> dữ liệu feed từ adapter / link chia sẻ (<code>ACTION_SEND</code>) / form tay; dữ liệu học vụ opt-in từ TV4 (<code>AcademicSummaryRepository</code>) &amp; kỹ năng từ TV5. <strong>Đầu ra:</strong> danh sách cơ hội chuẩn hóa, trạng thái <code>ELIGIBLE / NOT_ELIGIBLE / INSUFFICIENT_DATA</code> kèm giải thích từng tiêu chí.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở Opportunity Hub → lọc ngành/loại/hạn/mức phù hợp → (2) Mở chi tiết cơ hội → xem URL nguồn, <code>lastCheckedAt</code> và bảng đối chiếu từng điều kiện → (3) Nhấn "Ứng tuyển" để tạo hồ sơ ở <code>24</code> hoặc "Gắn hoạt động rèn luyện" sang TV4 (<code>20</code>). <strong>Nhập tay/Share link:</strong> dán URL hoặc chia sẻ bài viết Facebook → người dùng điền/xác nhận trường → lưu ở phạm vi cá nhân. <strong>Chính sách nguồn thực tế:</strong> Ưu tiên <strong>2–3 nguồn trường/khoa</strong> (<code>CTSV HCMUS</code>, <code>FIT HCMUS</code>, <code>HCMUS/ĐHQG-HCM</code>); <em>TopCV/ITviec chỉ tích hợp sau khi PoC cách truy cập hợp pháp</em>; <em>Facebook trước mắt nhận link/nội dung người dùng chia sẻ</em>. Không vượt CAPTCHA, đăng nhập hoặc hạn chế truy cập.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Opportunity Feed</strong> (chip lọc Loại / Ngành / Hạn / Đủ điều kiện, nhãn Hết hạn); (2) <strong>Chi tiết cơ hội &amp; Eligibility Breakdown</strong> (URL gốc, thời điểm kiểm tra cuối, từng tiêu chí Đạt/Chưa đạt/Thiếu thông tin); (3) <strong>Dialog Nhập thủ công / Share Link</strong>.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Shimmer feed cơ hội.</li><li><strong>Empty:</strong> "Không có cơ hội khớp bộ lọc" + nút Xóa lọc / Thêm link tay.</li><li><strong>Error:</strong> Nếu nguồn Cron lỗi → giữ dữ liệu lần sync thành công cuối và báo timestamp; không xóa trắng feed.</li><li><strong>Offline:</strong> Xem cơ hội đã cache &amp; chạy eligibility cục bộ.</li><li><strong>Permission:</strong> Nếu sinh viên <strong>tắt consent</strong> đọc GPA/tín chỉ/rèn luyện từ TV4 → tiêu chí tương ứng hiện <code>INSUFFICIENT_DATA</code> (tuyệt đối không suy diễn <code>NOT_ELIGIBLE</code>).</li><li><strong>Success:</strong> Gửi nhanh sang Application <code>24</code> hoặc Rèn luyện <code>20</code>.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Định danh &amp; chống trùng 2 tầng (KHÔNG đưa <code>title</code> hay <code>deadlineDate</code> vào khóa chính vì dễ thay đổi khi gia hạn/sửa bài):</strong> (1) Khóa nguồn ổn định <code>sourceKey = sha256(sourceNamespace + "|" + (externalId ?: canonicalUrl))</code> lưu trong bảng ánh xạ <code>opportunitySourceMappings/{sourceKey}</code>. (2) Ánh xạ tới <code>opportunities/{canonicalOpportunityId}</code> kèm <code>sourceLinks[]</code> (cho phép gộp cùng 1 học bổng đăng ở cả CTSV và FIT về 1 bản ghi), <code>deadlineHistory[]</code> lưu lịch sử gia hạn. <strong>Vòng đời bài:</strong> <code>ACTIVE | EXTENDED | EXPIRED | REMOVED | REOPENED</code> (<em>lỗi fetch 500/timeout KHÔNG được đánh dấu REMOVED</em>). <strong>Eligibility 4 nhãn:</strong> <code>ELIGIBLE</code>, <code>NOT_ELIGIBLE</code>, <code>INSUFFICIENT_DATA</code> (thiếu hồ sơ hoặc tắt consent), và <code>UNVERIFIED_RULE</code> (tiêu chí nguồn chưa được xác minh/chuẩn hóa). Chống SSRF tại Edge.</p></div>
+    <div class="spec-block" id="uf-23-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// 1) Ingest ổn định không phụ thuộc title / deadlineDate
+function ingestOpportunity(sourceId, sourceNamespace, rawItem, fetchCompleteOk):
+  canonUrl = canonicalizeUrl(rawItem.url) // lower host, bỏ utm_*, fbclid, #fragment, trailing slash
+  extKey = rawItem.externalId ? ("id:" + rawItem.externalId.trim()) : ("url:" + canonUrl)
+  sourceKey = sha256(sourceNamespace + "|" + extKey)
+  mapping = readMapping(sourceKey)
+  if mapping != null:
+    canonId = mapping.canonicalOpportunityId
+  else:
+    // Kiểm tra trùng chéo nguồn bằng URL gốc chuẩn hóa (hoặc duyệt ghép thủ công)
+    existingByUrl = findCanonicalByCanonicalUrl(canonUrl)
+    canonId = existingByUrl?.id ?: newStableId("opp")
+    writeMapping(sourceKey, { sourceId, sourceNamespace, extKey, canonicalOpportunityId: canonId })
+  opp = readOrInit(canonId)
+  if rawItem.deadlineAt != opp.currentDeadlineAt:
+    opp.deadlineHistory.add({ from: opp.currentDeadlineAt, to: rawItem.deadlineAt, at: now(), sourceId })
+    if opp.currentDeadlineAt != null and rawItem.deadlineAt &gt; opp.currentDeadlineAt:
+      opp.status = "EXTENDED"
+  if opp.status == "REMOVED" and fetchCompleteOk: opp.status = "REOPENED"
+  else if rawItem.deadlineAt != null and rawItem.deadlineAt &lt; now(): opp.status = "EXPIRED"
+  upsertSourceLink(opp.sourceLinks, { sourceId, url: canonUrl, lastCheckedAt: now() })
+  saveCanonical(canonId, opp)
+
+// 2) Eligibility (phân biệt INSUFFICIENT_DATA vs UNVERIFIED_RULE)
+function evaluateEligibility(rules, profile, tv4Consent):
+  results = []
+  for r in rules:
+    if not r.verified: results.add({ r, state: "UNVERIFIED_RULE" }); continue
+    val = readMetric(r.field, profile, tv4Consent)
+    if val == null: results.add({ r, state: "INSUFFICIENT_DATA" })
+    else if compare(val, r.op, r.threshold): results.add({ r, state: "ELIGIBLE" })
+    else: results.add({ r, state: "NOT_ELIGIBLE" })
+  overall = any(NOT_ELIGIBLE) ? "NOT_ELIGIBLE"
+          : (any(UNVERIFIED_RULE) or any(INSUFFICIENT_DATA)) ? "INSUFFICIENT_DATA"
+          : "ELIGIBLE"
+  return { overall, breakdown: results }</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>CTSV đổi tiêu đề bài và <strong>gia hạn deadline</strong> từ 20/12 → 30/12 (giữ <code>externalId</code>)</td><td>Khớp cùng <code>sourceKey</code> → cập nhật <strong>đúng 1 bản ghi</strong>, chuyển <code>EXTENDED</code>, lưu <code>deadlineHistory</code>.</td></tr><tr><td>Cùng học bổng xuất hiện ở cả <code>CTSV</code> và <code>FIT HCMUS</code> cùng <code>canonicalUrl</code></td><td>Gộp về 1 <code>canonicalOpportunityId</code> với 2 mục trong <code>sourceLinks[]</code>.</td></tr><tr><td>Bài có ghi chú "Ưu tiên SV hoàn cảnh khó khăn" chưa chuẩn hóa rule</td><td>Trả <code>UNVERIFIED_RULE</code> (không tự kết luận Đạt/Không đạt).</td></tr><tr><td>Feed nguồn trả HTTP 500</td><td>Giữ nguyên trạng thái hiện có, ghi lỗi nguồn; <strong>không</strong> đánh dấu <code>REMOVED</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p>Firestore: <code>opportunitySourceMappings/{sourceKey}</code> (server write, ánh xạ nguồn → ID chuẩn); <code>opportunities/{canonicalOpportunityId}</code> (feed chung đã duyệt: <code>title</code>, <code>sourceLinks[]</code>, <code>currentDeadlineAt</code>, <code>deadlineHistory[]</code>, <code>status: ACTIVE|EXTENDED|EXPIRED|REMOVED|REOPENED</code>, <code>rules[]</code> kèm <code>verified: Boolean</code>, <code>lastCheckedAt</code>); <code>users/{uid}/savedOpportunities/{id}</code> (bản nhập tay/Facebook private). Xem <a href="../docs/schema/SCHEMA_V2.md">SCHEMA_V2.md</a>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Supabase Edge + Cron:</strong> <code>POST /v1/opportunities/refresh</code> (Cron secret) và <code>GET /v1/opportunities</code>. Đọc feed <code>APPROVED</code> &amp; chạy eligibility cục bộ qua Firestore SDK.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Parser RSS/XML hoặc HTML nhẹ trên Deno (chọn sau PoC từng nguồn, <strong>không dùng Playwright/Puppeteer</strong>), Android <code>ACTION_SEND</code> intent filter. Fallback nhập tay luôn khả dụng.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Adapter từng nguồn trường/khoa, chuẩn hóa URL &amp; chống trùng, xử lý hết hạn và rule-based eligibility 3 trạng thái.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>OpportunityHubScreen.kt</code>, <code>OpportunityImportDialog.kt</code>, <code>ImportOpportunityUseCase.kt</code>, <code>OpportunityModels.kt</code>. <strong>Cần nâng cấp:</strong> thay <code>InMemoryCareerDataSource</code> bằng Firestore + thêm Cron adapter &amp; 3-state eligibility.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> TV4 (<code>AcademicSummaryRepository</code> với consent opt-in). <strong>Cung cấp cho:</strong> <code>24</code> (tạo Application), <code>21</code> (chọn JD), TV4 <code>20</code> (gợi ý hoạt động rèn luyện sau xác nhận).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (PoC nguồn thật CHƯA CHẠY):</strong> Test 1 nguồn trường thật được phép (dedup, hết hạn, lỗi mạng giữ bản cũ); test tắt consent TV4 trả <code>INSUFFICIENT_DATA</code>; test share link tay. <strong>Acceptance:</strong> Given học bổng yêu cầu GPA ≥ 3.2 và chứng chỉ tiếng Anh, When sinh viên có GPA 3.6 nhưng chưa nhập chứng chỉ, Then hiện <code>Thiếu thông tin</code> kèm giải thích từng dòng, URL nguồn và <code>lastCheckedAt</code>. <strong>Demo:</strong> Nhập tay/sync 1 nguồn → lọc → tắt/bật consent TV4 xem eligibility đổi → gửi sang <code>24</code>.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-24" data-core-id="24">
+  <span id="24"></span>
+  <div class="scope-feature-head">
+    <h3>24. Quản lý quá trình ứng tuyển và chuẩn bị hồ sơ</h3>
+    <span class="scope-badge">Không AI · Gộp F5.13/F5.14</span>
+  </div>
+  <p class="scope-summary-p">Tạo application từ cơ hội, checklist yêu cầu, ghim đúng phiên bản CV/chứng chỉ/minh chứng, cảnh báo thiếu, state machine chuẩn bị/đã nộp/phỏng vấn/kết quả, timeline và đồng bộ deadline/phỏng vấn sang TV1 (không tự nộp).</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Ứng tuyển nhiều nơi song song dễ quên gửi thiếu giấy tờ, nhầm bản CV cũ hoặc lỡ lịch phỏng vấn. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn quản lý từng hồ sơ theo giai đoạn, ghim đúng phiên bản CV/chứng chỉ, kiểm tra checklist thiếu trước khi nộp, tự xác nhận đã nộp và đưa hạn/lịch phỏng vấn vào lịch TV1. <strong>Tiền điều kiện:</strong> Có cơ hội từ <code>23</code> (hoặc tạo hồ sơ tay) và phiên bản CV từ <code>25</code>. <strong>Đầu vào:</strong> <code>opportunityId</code>, <code>cvVersionId</code>, chứng chỉ/minh chứng, ghi chú timeline, ngày phỏng vấn. <strong>Đầu ra:</strong> pipeline ứng tuyển, checklist động, timeline trạng thái, event liên kết sang TV1.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Từ cơ hội ở <code>23</code>, nhấn "Tạo hồ sơ ứng tuyển" → (2) Sinh checklist tự động từ yêu cầu cơ hội → (3) Gắn đúng <code>cvVersionId</code> (từ <code>25</code>) &amp; chứng chỉ → (4) Cảnh báo các mục còn thiếu → (5) Người dùng tự nộp bên ngoài rồi quay lại bấm xác nhận <code>ĐÃ NỘP</code> → (6) Ghi lịch phỏng vấn (tự đẩy sang TV1 <code>01</code>) &amp; cập nhật kết quả. <strong>Ngoại lệ:</strong> Chưa đủ mục bắt buộc khi bấm <code>Đã nộp</code> → hiện cảnh báo (cho phép người dùng xác nhận nếu cố ý bỏ qua, ghi note vào timeline).</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Application Pipeline</strong> (lọc Chuẩn bị / Đã nộp / Phỏng vấn / Kết quả); (2) <strong>Chi tiết hồ sơ &amp; Checklist</strong> (ghim chip phiên bản CV/chứng chỉ); (3) <strong>Timeline trạng thái &amp; Ghi chú phỏng vấn</strong>.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Skeleton pipeline.</li><li><strong>Empty:</strong> "Chưa có hồ sơ ứng tuyển nào" + CTA Mở Cơ hội <code>23</code>.</li><li><strong>Error:</strong> Nếu lỗi đồng bộ lịch TV1 → giữ hồ sơ và hiện nút thử đồng bộ lại.</li><li><strong>Offline:</strong> Xem/cập nhật ghi chú checklist offline; sync khi có mạng.</li><li><strong>Permission:</strong> Owner-only.</li><li><strong>Success:</strong> Báo rõ số mục đã đủ &amp; tự đồng bộ deadline/phỏng vấn sang TV1.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>State machine ứng tuyển:</strong> <code>PREPARING → SUBMITTED → INTERVIEW → (OFFER | REJECTED)</code>; nhánh <code>WITHDRAWN</code> từ mọi trạng thái mở. <strong>Quy tắc consent đồng bộ lịch (bắt buộc phân tách):</strong> (a) <code>internalCalendarSyncConsent</code> mặc định <strong><code>false</code></strong> — tuyệt đối <strong>không tự đồng bộ</strong> deadline/lịch phỏng vấn sang TV1 nếu người dùng chưa bật công tắc đồng ý. (b) Consent nội bộ <code>TV5 → TV1</code> hoàn toàn <strong>khác biệt</strong> với quyền OS Android <code>READ_CALENDAR</code> (chỉ dùng cho TV1 <code>04</code> đọc lịch ngoài thiết bị). (c) Khóa chống trùng <code>career:{applicationId}:{DEADLINE|INTERVIEW}</code> xử lý đủ <em>tạo / sửa / hủy / xóa / tắt công tắc</em> (rút/tombstone projection tại TV1).</p></div>
+    <div class="spec-block" id="uf-24-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>const APP_TRANSITIONS = {
+  "PREPARING": ["SUBMITTED", "WITHDRAWN"],
+  "SUBMITTED": ["INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"],
+  "INTERVIEW": ["OFFER", "REJECTED", "WITHDRAWN"],
+  "OFFER": [], "REJECTED": [], "WITHDRAWN": []
+}
+function syncLinkedEventToTv1(app, kind, eventTimeOrNull):
+  eventKey = "career:" + app.id + ":" + kind // ổn định, chống trùng tuyệt đối
+  if not app.internalCalendarSyncConsent or app.status in ["WITHDRAWN", "DELETED"] or eventTimeOrNull == null:
+    removeOrTombstoneTv1Projection(app.ownerUid, eventKey) // tắt consent / hủy / xóa =&gt; rút sạch
+    return
+  upsertTv1Projection(app.ownerUid, eventKey, {
+    sourceType: "CAREER", sourceId: app.id, kind, startAt: eventTimeOrNull,
+    title: app.roleTitle + " · " + kind, updatedAt: now()
+  })</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>User đặt lịch phỏng vấn khi <code>internalCalendarSyncConsent = false</code></td><td>Lưu vào timeline của <code>24</code>, <strong>TV1 không nhận bất kỳ sự kiện nào</strong>.</td></tr><tr><td>User bật consent → đổi giờ phỏng vấn → sau đó tắt consent hoặc hủy hồ sơ</td><td>Bật: tạo 1 event; đổi giờ: cập nhật đúng event đó (0 trùng); tắt/hủy: TV1 rút sạch projection.</td></tr><tr><td>Hồ sơ ghim <code>Android_v1</code>; user tạo thêm <code>Android_v2</code> ở <code>25</code></td><td>Hồ sơ đã nộp vẫn giữ nguyên tham chiếu <code>Android_v1</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p>Firestore: <code>users/{uid}/applications/{appId}</code> (<code>opportunityId?</code>, <code>status</code>, <code>pinnedCvVersionId?</code>, <code>attachedCertIds[]</code>, <code>checklist[]</code>, <code>timeline[]</code>, <code>interviewAt?</code>, <code>internalCalendarSyncConsent: Boolean = false</code>, <code>syncConsentUpdatedAt?</code>, <code>updatedAt</code>). Xem <a href="../docs/schema/SCHEMA_V2.md">SCHEMA_V2.md</a>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Firestore SDK trực tiếp; đồng bộ lịch/deadline sang TV1 qua <code>LinkedEventRepository</code>.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Firestore SDK (<strong>đã có</strong>).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>State machine ứng tuyển, checklist động, version pinning bất biến cho CV/chứng chỉ và sync opt-in sang TV1.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>ApplicationWorkspaceScreen.kt</code>, <code>ApplicationWorkspaceViewModel.kt</code>, <code>UpdateApplicationTrackingUseCase.kt</code>, <code>CareerLinkedEventRepository.kt</code>. <strong>Cần nâng cấp:</strong> thay in-memory bằng Firestore, thêm checklist thiếu &amp; ghim version thật.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>23</code> (cơ hội), <code>25</code> (<code>cvVersionId</code>, chứng chỉ). <strong>Ghi sang:</strong> TV1 <code>01/02</code> (deadline nộp &amp; lịch phỏng vấn khi opt-in).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Test chuyển trạng thái sai bị chặn, sửa CV không đổi hồ sơ cũ, bật/tắt sync xóa/tạo event bên TV1 không trùng. <strong>Acceptance:</strong> Given hồ sơ gắn <code>CV v1</code> và bật đồng bộ lịch, When xác nhận đã nộp rồi đặt lịch phỏng vấn, Then timeline lưu đủ mốc, TV1 hiện buổi phỏng vấn và CV v1 vẫn được ghim nguyên vẹn. <strong>Demo:</strong> Tạo từ <code>23</code> → gắn CV v1 → xác nhận nộp → đặt lịch phỏng vấn → kiểm tra TV1.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-25" data-core-id="25">
+  <span id="25"></span>
+  <div class="scope-feature-head">
+    <h3>25. Xây dựng CV và portfolio từ minh chứng thực tế</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F5.15/F5.16</span>
+  </div>
+  <p class="scope-summary-p">Chọn sản phẩm đã nghiệm thu từ TV3 (13) kèm xác nhận đóng góp cá nhân (không nhận thành tích nhóm thành cá nhân), gắn kỹ năng/chứng chỉ, biên soạn theo template, kiểm soát quyền công khai (mặc định private), tạo phiên bản theo vị trí và xuất PDF gắn vào 24.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Sinh viên thường viết CV thiếu bằng chứng hoặc vô tình ghi công cả nhóm thành thành tích riêng. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn xây dựng nhiều phiên bản CV/portfolio theo từng vị trí từ chính sản phẩm đã được nghiệm thu của TV3 và chứng chỉ cá nhân, chọn rõ thông tin nào được hiển thị và xuất PDF gắn vào hồ sơ ứng tuyển. <strong>Tiền điều kiện:</strong> Có sản phẩm <code>DONE</code> ở TV3 (<code>13</code>) hoặc tự khai minh chứng cá nhân/chứng chỉ. <strong>Đầu vào:</strong> sản phẩm TV3 chọn lọc, xác nhận vai trò/đóng góp cá nhân, kỹ năng/chứng chỉ, template, công tắc công khai từng mục. <strong>Đầu ra:</strong> <code>CvPortfolioVersion</code> bất biến theo vị trí, bản PDF cục bộ, tham chiếu dùng trong <code>24</code> và <code>21</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở Portfolio Builder → (2) Kéo danh sách sản phẩm đã nghiệm thu từ TV3 (<code>13</code>) → (3) <strong>Bắt buộc nhập &amp; xác nhận đóng góp cá nhân</strong> (vai trò, phần việc thực làm, link artifact) → (4) Gắn kỹ năng + chứng chỉ + chọn template → (5) Bật/tắt các trường được hiển thị (mặc định <strong>PRIVATE</strong>) → (6) Tạo phiên bản (ví dụ <code>Android Intern v1</code>) → (7) Preview kiểm tra mục thiếu → (8) Xuất PDF cục bộ &amp; gắn vào Application (<code>24</code>). <strong>Ngoại lệ:</strong> Chưa điền đóng góp cá nhân → chặn gắn nhãn <code>VERIFIED_TV3</code>; thiếu thông tin liên hệ → cảnh báo ở preview.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Kho Minh chứng &amp; Chứng chỉ</strong>; (2) <strong>Chọn sản phẩm TV3 &amp; Xác nhận đóng góp</strong>; (3) <strong>CV/Portfolio Builder &amp; Toggle riêng tư từng mục</strong>; (4) <strong>Preview, Kiểm tra thiếu &amp; Quản lý Phiên bản</strong> (nút Xuất PDF / Gắn vào <code>24</code>).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo render preview PDF.</li><li><strong>Empty:</strong> "Chưa có phiên bản CV nào" + CTA Tạo từ template.</li><li><strong>Error:</strong> Sản phẩm TV3 bị revoke quyền đọc → giữ ghi chú lịch sử và ẩn nút mở artifact bị chặn.</li><li><strong>Offline:</strong> Biên soạn &amp; xuất PDF cục bộ chạy 100% offline.</li><li><strong>Permission:</strong> Mặc định <strong>PRIVATE</strong>; không bao giờ tự công khai SĐT/email/điểm.</li><li><strong>Success:</strong> Tạo phiên bản mới bất biến mà không ghi đè bản cũ đã gắn vào <code>24</code>.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc đồng thời &amp; phiên bản bất biến:</strong> Tuyệt đối không nhận thành tích nhóm thành cá nhân (bắt buộc <code>personalContribution &gt;= 20 ký tự</code> + <code>role</code> khi gắn sản phẩm TV3 <code>13</code>). Mặc định mọi trường ở chế độ <code>PRIVATE</code> (<code>isPublic = false</code>). <strong>Chống xung đột đồng thời:</strong> dùng <code>draftRevision</code> (khóa lạc quan <code>expectedRevision</code>) + <strong>Firestore transaction</strong> đọc/tăng <code>versionCounter</code> kèm ledger <code>idempotencyKey (requestId)</code>; nếu đụng độ trả <code>409 REVISION_CONFLICT</code> thay vì ghi đè mất dữ liệu. <strong>Khôi phục phiên bản:</strong> <code>restoreVersion(v1)</code> tạo bản mới <code>v3</code> từ nội dung <code>v1</code> (không bao giờ sửa đè <code>v1</code> đang ghim tại <code>24</code>).</p></div>
+    <div class="spec-block" id="uf-25-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// Transaction an toàn chống race condition khi tạo phiên bản CV/Portfolio
+function createPortfolioVersionTx(uid, draftId, expectedRevision, requestId, targetRole):
+  return firestore.runTransaction(tx =&gt; {
+    ledgerRef = doc("users/" + uid + "/cvOps/" + requestId)
+    existing = tx.get(ledgerRef)
+    if existing.exists: return existing.result // retry an toàn cùng requestId
+
+    draft = tx.get("users/" + uid + "/cvDrafts/" + draftId)
+    if draft.revision != expectedRevision:
+      throw ConflictError("REVISION_CONFLICT", currentRevision = draft.revision) // 409
+
+    validateContributionAndContact(draft)
+    counterRef = doc("users/" + uid + "/cvCounters/" + slug(targetRole))
+    nextNum = (tx.get(counterRef).data?.lastVersion ?? 0) + 1
+    versionId = slug(targetRole) + "_v" + nextNum
+
+    tx.set(counterRef, { lastVersion: nextNum, updatedAt: now() })
+    tx.set(doc("users/" + uid + "/cvVersions/" + versionId), {
+      targetRole, versionNumber: nextNum, immutable: true,
+      visibleFields: draft.fields.filter(f =&gt; f.includedInExport),
+      pinnedTv3Refs: draft.projectItems.map(p =&gt; p.pinnedSubmissionRef),
+      createdAt: now(), requestId
+    })
+    tx.update(draft.ref, { revision: draft.revision + 1, updatedAt: now() })
+    result = { versionId, versionNumber: nextNum }
+    tx.set(ledgerRef, { result, createdAt: now() })
+    return result
+  })</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>2 thiết bị cùng bấm "Tạo phiên bản" từ <code>draftRevision = 3</code></td><td>Thiết bị 1 thành công tạo <code>Android_v2</code> (tăng revision→4); Thiết bị 2 nhận <code>409 REVISION_CONFLICT</code>, tải lại diff, <strong>không ghi đè mất dữ liệu</strong>.</td></tr><tr><td>Retry cùng <code>requestId</code> sau timeout mạng</td><td>Ledger trả lại đúng <code>Android_v2</code> (không nhảy lên <code>v3</code>).</td></tr><tr><td>Bấm "Khôi phục từ v1" khi đã có v2</td><td>Tạo <code>Android_v3</code> sao chép nội dung v1; <code>v1</code> và <code>v2</code> giữ nguyên bất biến.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p>Firestore: <code>users/{uid}/cvDrafts/{draftId}</code> (<code>revision</code>, <code>fields[]</code>); <code>users/{uid}/cvCounters/{roleSlug}</code> (<code>lastVersion</code>); <code>users/{uid}/cvOps/{requestId}</code> (idempotency ledger); <code>users/{uid}/cvVersions/{versionId}</code> (bất biến, <code>versionNumber</code>, <code>restoredFromVersionId?</code>, <code>visibilityFlags</code>, <code>pinnedTv3Refs[]</code>). Quyền: owner-only; mặc định private; khi TV3 revoke quyền artifact, ẩn nút mở link nguồn nhưng giữ mô tả đóng góp đã lưu. Xem <a href="../docs/schema/SCHEMA_V2.md">SCHEMA_V2.md</a>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Firestore SDK trực tiếp; đọc minh chứng TV3 qua contract <code>acceptedSubmission</code>; xuất PDF cục bộ bằng Android <code>PdfDocument</code>.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p><code>PdfDocument</code>, <code>FileProvider</code>, <code>Sharesheet</code> (platform sẵn), Firestore SDK (<strong>đã có</strong>).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Quy trình bắt buộc xác nhận đóng góp cá nhân, template builder, công tắc riêng tư từng mục, versioning bất biến và xuất PDF.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>PortfolioScreen.kt</code>, <code>PortfolioViewModel.kt</code>, <code>PortfolioModels.kt</code>. <strong>Cần nâng cấp:</strong> thay in-memory, nối đọc <code>acceptedSubmission</code> TV3 thật, thêm version pinning &amp; xuất PDF.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> TV3 <code>13</code> (sản phẩm đã nghiệm thu), TV4 <code>16</code> (chọn hiện GPA nếu opt-in). <strong>Cung cấp cho:</strong> <code>21</code> (CV + kỹ năng có minh chứng <code>VERIFIED_EVIDENCE</code>) và <code>24</code> (<code>cvVersionId</code> ghim vào hồ sơ ứng tuyển).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Test chặn lưu khi thiếu đóng góp cá nhân; test tắt trường riêng tư không xuất hiện trong PDF; test tạo <code>v2</code> không sửa <code>v1</code> đang ghim ở <code>24</code>. <strong>Acceptance:</strong> Given 1 sản phẩm <code>DONE</code> từ TV3, When xác nhận vai trò/đóng góp cá nhân, ẩn điểm GPA, xuất PDF <code>Android_v1</code> và gắn sang <code>24</code>, Then bản PDF đúng bố cục/riêng tư và hồ sơ <code>24</code> ghim đúng <code>Android_v1</code>. <strong>Demo:</strong> Nhập sản phẩm TV3 → điền đóng góp → ẩn 1 trường → preview → xuất PDF → gắn sang <code>24</code>.</p></div>
+  </div>
+</article>
+  <section id="scope-legacy-map"><h2>Đối chiếu mã cũ</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Mã v3.1</th><th scope="col">Nghiệp vụ cũ</th><th scope="col">Xử lý</th><th scope="col">Đích hiện hành</th></tr></thead><tbody>
+<tr><td><span>F5.01</span></td><td>Career Explorer</td><td>Phụ trợ</td><td><a href="#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><span>F5.02</span></td><td>Career Goal Management</td><td>Gộp</td><td><a href="#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><span>F5.03</span></td><td>Personal Skill Profile</td><td>Phụ trợ</td><td><a href="#uf-21">CV–JD matching</a></td></tr>
+<tr><td><span>F5.04</span></td><td>Job Description Analyzer</td><td>Gộp</td><td><a href="#uf-21">CV–JD matching</a></td></tr>
+<tr><td><span>F5.05</span></td><td>Skill Gap Analysis</td><td>Nâng cấp</td><td><a href="#uf-21">CV–JD matching</a></td></tr>
+<tr><td><span>F5.06</span></td><td>Personalized Career Roadmap</td><td>Nâng cấp</td><td><a href="#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><span>F5.07</span></td><td>Skill Progress Tracking</td><td>Gộp</td><td><a href="#uf-22">Roadmap kỹ năng</a></td></tr>
+<tr><td><span>F5.08</span></td><td>Student Opportunity Hub</td><td>Gộp</td><td><a href="#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><span>F5.09</span></td><td>Automated Opportunity Collection</td><td>Nâng cấp</td><td><a href="#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><span>F5.10</span></td><td>Opportunity Import</td><td>Phụ trợ</td><td><a href="#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><span>F5.11</span></td><td>Opportunity Recommendation</td><td>Gộp</td><td><a href="#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><span>F5.12</span></td><td>Eligibility Checker</td><td>Gộp</td><td><a href="#uf-23">Cơ hội và eligibility</a></td></tr>
+<tr><td><span>F5.13</span></td><td>Application Workspace</td><td>Gộp</td><td><a href="#uf-24">Application lifecycle</a></td></tr>
+<tr><td><span>F5.14</span></td><td>Application Tracking · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="#uf-24">Application lifecycle</a></td></tr>
+<tr><td><span>F5.15</span></td><td>Project Portfolio</td><td>Nâng cấp</td><td><a href="#uf-25">CV/portfolio minh chứng</a></td></tr>
+<tr><td><span>F5.16</span></td><td>Certificate &amp; Achievement Management</td><td>Phụ trợ</td><td><a href="#uf-25">CV/portfolio minh chứng</a></td></tr>
+<tr><td><span>F5.17</span></td><td>Opportunity Contribution</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+</tbody></table></div>
+</section>
+  <section id="scope-acceptance" style="margin-top:1.25rem;padding:1rem 1.25rem;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-surface);">
+    <h2>Nghiệm thu phân hệ và quy trình đề xuất cải tiến</h2>
+    <p>Chạy kịch bản kiểm thử ở từng nghiệp vụ với persistence thật (phân biệt rõ dữ liệu thật, mô phỏng và mock) và kiểm tra quyền truy cập chéo tài khoản. Mỗi bằng chứng nghiệm thu ghi rõ commit SHA, thiết bị/API Android, môi trường (Emulator hay cloud), dữ liệu đầu vào và kết quả thực tế.</p>
+    <p><strong>Quyền đề xuất cải tiến:</strong> Thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật tốt hơn với trưởng nhóm. Mỗi đề xuất cần nêu rõ nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng đến dữ liệu, tiến độ hoặc phân hệ liên quan. Sau khi thống nhất phải cập nhật đồng bộ kế hoạch và contract chung.</p>
+    <p>Xem thêm: <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Hợp đồng tích hợp</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#roadmap">Roadmap &amp; PoC còn mở</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#open-decisions">Quyết định chờ trưởng nhóm chốt</a>.</p>
+  </section>
+</section>
+<!-- scope-supplement:end -->
+
+<div class="v31-divider" id="v31-archive">
+  <h2>Tài liệu &amp; Hình ảnh tham khảo (Baseline v3.1 — giữ nguyên để đối chiếu)</h2>
+  <p>Các bảng mã <code>F</code> cũ, mockup chi tiết từng màn hình (kèm phóng to), hướng dẫn triển khai, cấu trúc thư mục, data contract và kịch bản kiểm thử gốc được giữ hiển thị trực tiếp bên dưới. Khi triển khai mới, ưu tiên đối chiếu <strong>5 nghiệp vụ cốt lõi phía trên</strong> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html">Kiến trúc Kỹ thuật V2</a>.</p>
+</div>
 <!-- B. FEATURES LIST -->
 <section class="doc-section" id="features-list">
 <div class="doc-section-title">
@@ -373,7 +721,7 @@
 <p><strong>Cách đếm:</strong> 1 Feature ID có thể thuộc nhiều mức ưu tiên; tổng các bộ lọc có thể lớn hơn số Feature ID. P0 là phần thủ công/lõi, P1/P2 là phần mở rộng khi có ghi rõ.</p>
 </section>
 <!-- C. SCREENS SPECIFICATION -->
-<section class="doc-section" id="screens-spec">
+<section class="doc-section" id="screens-spec"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử. Các màn minh họa được nhóm theo baseline, số màn hình triển khai được quyết định theo luồng của năm nghiệp vụ.</p>
 <div class="doc-section-title">
 <span>C. Đặc tả chi tiết 5 Màn hình Android chính</span>
 <span class="badge badge-p0">5 Screens</span>
@@ -803,7 +1151,7 @@
 </div>
 </section>
 <!-- D. OPPORTUNITY CRAWLER PIPELINE -->
-<section class="doc-section" id="opportunity-crawler"><div class="doc-section-title">
+<section class="doc-section" id="opportunity-crawler"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-23-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>D. Cổng Cơ hội &amp; Kiến trúc Crawler tự động</span>
 <span class="badge badge-confirmed">Data Pipeline Architecture</span>
 </div><p>Các loại chính: Scholarship (học bổng), Competition (cuộc thi/Hackathon), Research (nghiên cứu), Exchange (trao đổi), Student Activity (workshop, tình nguyện, seminar), Internship (thực tập). MVP có thể bắt đầu từ học bổng và thông báo CNTT, không bắt buộc đủ tất cả loại từ nguồn tự động ngay ngày đầu.</p>
@@ -966,7 +1314,7 @@ process pending notification events separately:
         </div>
 </div><div class="processing-flow-card audit-flow"><h3>Polling</h3><div class="flow-steps-row"><div class="flow-step-box">Scheduler + lease</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Fetch recent items</div><div class="flow-step-arrow">→</div><div class="flow-step-box">GUID / URL stable</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Upsert + outbox</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Checkpoint</div><div class="flow-step-arrow">→</div><div class="flow-step-box">FCM</div></div></div><div class="processing-flow-card audit-flow"><h3>Lỗi dữ liệu</h3><div class="flow-steps-row"><div class="flow-step-box">Fetch / DB lỗi</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Giữ cursor</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Retry backoff</div></div></div><div class="processing-flow-card audit-flow"><h3>Lỗi thông báo</h3><div class="flow-steps-row"><div class="flow-step-box">FCM lỗi</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Event pending</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Retry + dedupe</div></div></div></section>
 <!-- E. ELIGIBILITY ENGINE -->
-<section class="doc-section" id="eligibility-engine"><div class="doc-section-title">
+<section class="doc-section" id="eligibility-engine"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-23-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>E. Thuật toán Đối chiếu Điều kiện &amp; Kỹ năng</span>
 <span class="badge badge-confirmed">Deterministic Matching</span>
 </div><ul>
@@ -1010,7 +1358,7 @@ process pending notification events separately:
         </div>
 </div></section>
 <!-- F. AI FEASIBILITY & 5-LEVEL FALLBACK -->
-<section class="doc-section" id="ai-fallback"><div class="doc-section-title">
+<section class="doc-section" id="ai-fallback"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>F. Đánh giá tính khả thi AI &amp; Phương án Fallback 5 Cấp độ</span>
 <span class="badge badge-warning">5-Level Fallback</span>
 </div><p><strong>TV5 không có pipeline AI riêng.</strong> JD và opportunity import P0 dùng form; P2 tùy chọn tái sử dụng Information Extraction TV1. Không phân tích toàn bộ feed bằng AI.</p>
@@ -1038,7 +1386,7 @@ process pending notification events separately:
         </div>
 </div></section>
 <!-- G. MODULE & FOLDER STRUCTURE -->
-<section class="doc-section" id="module-structure">
+<section class="doc-section" id="module-structure"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử. Cấu trúc class trong cây là gợi ý thiết kế, cần phân biệt với file thực tế được liên kết ở bảng reuse.</p>
 <div class="doc-section-title">
 <span>G. Cấu trúc Package &amp; Thư mục triển khai</span>
 <span class="badge badge-confirmed">Target Structure</span>
@@ -1085,7 +1433,7 @@ process pending notification events separately:
 <p><strong>Quy ước cấu trúc:</strong> tên Screen.kt chỉ là ví dụ Compose; XML thay bằng Fragment/Activity + res/layout. Mỗi UI có ViewModel, UiState, UiEvent; domain/model, repository, usecase; data/datasource, dto, mapper, repository implementation; test theo src/test và src/androidTest. <a href="../index.html#repo-structure">Quy chuẩn chung</a>.</p>
 </section>
 <!-- H. DATA CONTRACTS -->
-<section class="doc-section" id="data-contracts"><div class="doc-section-title">
+<section class="doc-section" id="data-contracts"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử. Các tên collection cũ chưa là phê duyệt physical schema. Schema đề xuất trong từng nghiệp vụ cần producer và consumer xác nhận.</p><div class="doc-section-title">
 <span>H. Data Model &amp; Liên kết phân hệ</span>
 <span class="badge badge-confirmed">Data Schema</span>
 </div><p><strong>Nguồn chuẩn:</strong> <a href="../index.html#shared-contracts">Shared Data Contracts</a>. Các tên dưới đây là logical collections, chưa khóa physical path.</p>
@@ -1221,7 +1569,7 @@ process pending notification events separately:
 <p>Checkbox chỉ lưu cục bộ trên trình duyệt, không phản ánh tiến độ nhóm hoặc kết quả nghiệm thu thực tế.</p>
 </section>
 <!-- J. TESTING -->
-<section class="doc-section" id="testing"><div class="doc-section-title">
+<section class="doc-section" id="testing"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-acceptance">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv5">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>J. Test Cases &amp; Tiêu chuẩn nghiệm thu</span>
 <span class="badge badge-confirmed">QA Matrix</span>
 </div><p><strong>Ma trận kiểm thử đề xuất theo Feature ID — chưa chạy trên Android/backend thật.</strong></p>
@@ -1334,7 +1682,8 @@ process pending notification events separately:
 </section>
 <section class="doc-section" id="references"><div class="doc-section-title"><span>Tài liệu tham khảo</span></div><p><a href="../index.html#risks-refs">Nguồn tham khảo chính thức theo baseline</a> · <a href="../UniFlow_Project_Scope_and_Development_Guide_v3.1.md">Markdown v3.1</a>.</p>
 <p><a href="https://firebase.google.com/docs/functions/schedule-functions">Scheduled Functions</a> · <a href="https://www.rssboard.org/rss-specification">RSS</a> · <a href="https://cheerio.js.org/docs/intro">Cheerio</a></p>
-</section></div>
+</section>
+</div>
 </main>
 <aside class="toc-sidebar">
 <div class="toc-title">
@@ -1349,22 +1698,29 @@ process pending notification events separately:
           Mục lục trang
         </div>
 <ul class="toc-nav">
-<li class="toc-item"><a class="toc-link" href="#member-overview">A. Tổng quan TV5</a></li>
-<li class="toc-item"><a class="toc-link" href="#features-list">B. Danh mục tính năng (17)</a></li>
-<li class="toc-item"><a class="toc-link" href="#screens-spec">C. Đặc tả 5 màn hình Android</a></li>
-<li class="toc-item"><a class="toc-link" href="#opportunity-crawler">D. Cổng cơ hội &amp; Kiến trúc Crawler</a></li>
-<li class="toc-item"><a class="toc-link" href="#eligibility-engine">E. Thuật toán Đối chiếu Điều kiện &amp; Kỹ năng</a></li>
-<li class="toc-item"><a class="toc-link" href="#ai-fallback">F. AI Feasibility &amp; 5-Level Fallback</a></li>
-<li class="toc-item"><a class="toc-link" href="#module-structure">G. Cấu trúc Package &amp; Files</a></li>
-<li class="toc-item"><a class="toc-link" href="#data-contracts">H. Data Model &amp; Integration</a></li>
-<li class="toc-item"><a class="toc-link" href="#checklist">I. Implementation Checklist</a></li>
-<li class="toc-item"><a class="toc-link" href="#testing">J. Test Cases &amp; Nghiệm thu</a></li>
-<li class="toc-item"><a class="toc-link" href="#references">Tài liệu tham khảo</a></li></ul>
+<!-- scope-toc:start -->
+<li class="toc-item"><a class="toc-link" href="#member-overview">Tổng quan TV5</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-update"><strong>5 nghiệp vụ hiện hành</strong></a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-21">21 · CV–JD matching</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-22">22 · Roadmap kỹ năng</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-23">23 · Cơ hội & eligibility</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-24">24 · Application lifecycle</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-25">25 · CV/portfolio minh chứng</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-legacy-map">Đối chiếu mã v3.1</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-acceptance">Nghiệm thu & đề xuất</a></li>
+<li class="toc-item"><a class="toc-link" href="#features-list">Bảng mã F cũ (tham khảo)</a></li>
+<li class="toc-item"><a class="toc-link" href="#screens-spec">Mockup &amp; 5 màn hình</a></li>
+<li class="toc-item"><a class="toc-link" href="#opportunity-crawler">Opportunity Crawler</a></li>
+<li class="toc-item"><a class="toc-link" href="#module-structure">Cấu trúc module</a></li>
+<li class="toc-item"><a class="toc-link" href="#data-contracts">Data contracts gốc</a></li>
+<li class="toc-item"><a class="toc-link" href="#testing">Kiểm thử gốc</a></li>
+<!-- scope-toc:end -->
+</ul>
 </aside>
 </div>
 <footer class="site-footer">
 <div class="footer-left">
-<span>UniFlow Developer Handbook · <strong>Baseline v3.1</strong> (27/11/2026)</span>
+<span>UniFlow Developer Handbook · <strong>Kế hoạch 25 nghiệp vụ (Vòng 2)</strong> · lưu trữ Baseline v3.1</span>
 <span style="color: var(--border-default)">|</span>
 <span>Đồ án Phát triển Ứng dụng Di động · Khoa CNTT - HCMUS</span>
 </div>
@@ -1379,5 +1735,6 @@ process pending notification events separately:
 <script src="../assets/js/search.js"></script>
 <script src="../assets/js/lightbox.js"></script>
 <script src="../assets/js/main.js"></script>
+
 </body>
 </html>

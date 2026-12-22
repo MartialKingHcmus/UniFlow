@@ -16,6 +16,45 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- scope-style:start -->
+<style>
+.scope-update { margin-top: 2rem; }
+.scope-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0 1.25rem; }
+.scope-jump-card { display: block; padding: 0.75rem 0.9rem; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); text-decoration: none; color: inherit; transition: border-color .15s ease; }
+.scope-jump-card:hover { border-color: var(--accent-brand); }
+.scope-jump-card strong { color: var(--text-main); display: block; font-size: 0.92rem; margin-bottom: 0.25rem; }
+.scope-jump-card span { color: var(--text-muted); font-size: 0.78rem; }
+.scope-feature { margin-block: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); scroll-margin-top: 5rem; }
+.scope-feature-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; margin-bottom: 0.9rem; }
+.scope-feature-head h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+.scope-badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); color: var(--text-secondary); }
+.scope-summary-p { color: var(--text-secondary); margin: 0 0 1rem; font-size: 0.95rem; }
+.spec-grid { display: grid; gap: 0.85rem; }
+.spec-block { padding: 0.8rem 0.95rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-canvas); }
+.spec-block h4 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--text-main); font-weight: 700; }
+.spec-block p, .spec-block li { margin: 0.2rem 0; font-size: 0.89rem; line-height: 1.6; color: var(--text-secondary); }
+.spec-block ul { margin: 0.25rem 0; padding-inline-start: 1.2rem; }
+.spec-block pre { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; margin: 0.4rem 0 0; }
+.spec-block code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.84em; }
+.scope-update .plan-table { overflow-x: auto; margin-top: 0.45rem; }
+.scope-update table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.scope-update td, .scope-update th { padding: .5rem .6rem; text-align: start; vertical-align: top; border: 1px solid var(--border-default); }
+.scope-update th { background: var(--bg-surface-elevated); color: var(--text-main); }
+.scope-update td { color: var(--text-secondary); }
+.scope-banner-top { background: var(--bg-surface); border: 1px solid var(--accent-brand); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.scope-banner-top h2 { margin: 0 0 0.4rem; font-size: 1.05rem; color: var(--text-main); }
+.scope-banner-top p { margin: 0.25rem 0; font-size: 0.9rem; color: var(--text-secondary); }
+.scope-banner-links { display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; margin-top: 0.65rem; font-size: 0.86rem; }
+.scope-banner-links a { color: var(--accent-brand); font-weight: 600; text-decoration: none; }
+.scope-banner-links a:hover { text-decoration: underline; }
+
+
+.v31-divider { margin: 2rem 0 1.25rem; padding: 0.9rem 1.2rem; border-left: 4px solid #f59e0b; border-top: 1px solid var(--border-default); border-right: 1px solid var(--border-default); border-bottom: 1px solid var(--border-default); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--bg-surface); scroll-margin-top: 5rem; }
+.v31-divider h2 { margin: 0 0 0.25rem; font-size: 1.05rem; color: var(--text-main); }
+.v31-divider p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+
+</style>
+<!-- scope-style:end -->
 </head>
 <body id="top">
 <div class="app-wrapper">
@@ -47,7 +86,7 @@
 <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="color: #10b981" viewbox="0 0 24 24" width="12">
 <polyline points="20 6 9 17 4 12"></polyline>
 </svg>
-          Baseline v3.1
+          Kế hoạch 25 nghiệp vụ · v2
         </span>
 <button class="search-trigger-btn" id="search-trigger-btn" title="Tìm kiếm (Ctrl+K)">
 <svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="15">
@@ -78,7 +117,7 @@
 </svg>
                 Overview
               </span>
-<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">74</span>
+<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">25</span>
 </a>
 </li>
 </ul>
@@ -89,35 +128,35 @@
 <a class="sidebar-member-card tv1" href="../members/tv1-academic.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV1 – Khoa</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">11 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Planner &amp; Schedule</span>
 </a>
 <a class="sidebar-member-card tv2" href="../members/tv2-learning.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV2 – An</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">12 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">AI Learning &amp; Web Upload</span>
 </a>
 <a class="sidebar-member-card tv3 active" href="../members/tv3-project.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV3 – Nam</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">18 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Project &amp; Team Kanban</span>
 </a>
 <a class="sidebar-member-card tv4" href="../members/tv4-performance.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV4 – Hoàng</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">16 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Performance &amp; GPA</span>
 </a>
 <a class="sidebar-member-card tv5" href="../members/tv5-career.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV5 – Đạt</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">17 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Student Growth &amp; Opportunity</span>
 </a>
@@ -153,29 +192,40 @@
 </div>
 </div>
 </div>
-<p class="callout"><strong>Development status:</strong> Android feature hiện là skeleton. Xem <a href="../docs/development/tv3-project.md">Start Here của thành viên</a>, <a href="../docs/development/CONTRACT_MATRIX.md">shared contracts</a> và <a href="../REPOSITORY_READINESS_REPORT.md">readiness report</a> trước khi code P0.</p>
+<div class="callout callout-warning">
+<div class="callout-icon">ℹ️</div>
+<div class="callout-body">
+<div class="callout-title">Trạng thái mã nguồn thực tế</div>
+<p style="margin: 0;">Trên nhánh tích hợp <code>origin/develop</code> (<code>6460d7a</code>) đã có UI &amp; logic nền <strong>Project / Invite / Command</strong> (<code>ProjectScreen.kt</code>, <code>ProjectRepository.kt</code>, <code>ProjectModels.kt</code>, <code>functions/src/project/commands.ts</code>, <code>validation.ts</code> chạy với Firebase Emulator). Trên <code>HEAD d77bbf0</code> còn là placeholder. Cần chuyển callable sang Supabase Edge để không phụ thuộc Blaze và bổ sung đầy đủ AI trích đề (<code>11</code>), Workload/DAG (<code>12</code>), Submission version/Reviewer (<code>13</code>), Free/Busy (<code>14</code>) và Biên bản (<code>15</code>). Xem <a href="../docs/development/tv3-project.md">Start Here của TV3</a>, <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Ma trận thư viện</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">Bằng chứng reuse</a>.</p>
+</div>
+</div>
 <!-- Quick Nav Pills -->
 <div class="member-nav-pills">
-<a class="pill-btn active" href="#member-overview">Overview</a>
-<a class="pill-btn" href="#features-list">Features (18)</a>
-<a class="pill-btn" href="#screens-spec">5 Screens Spec</a>
-<a class="pill-btn" href="#task-review-flow" style="border-color: var(--color-tv3); color: var(--color-tv3-light);">★ Task Review Flow</a>
-<a class="pill-btn" href="#implementation-guide">Algorithms &amp; Meeting</a>
-<a class="pill-btn" href="#ai-fallback">AI Fallback</a>
+<a class="pill-btn active" href="#member-overview">Tổng quan</a>
+<a class="pill-btn" href="#scope-update">5 Nghiệp vụ cốt lõi</a>
+<a class="pill-btn" href="#uf-11">11 · Phân tích đề</a>
+<a class="pill-btn" href="#uf-12">12 · Workload & DAG</a>
+<a class="pill-btn" href="#uf-13">13 · Kanban & Duyệt</a>
+<a class="pill-btn" href="#uf-14">14 · Lịch họp</a>
+<a class="pill-btn" href="#uf-15">15 · Biên bản & QĐ</a>
+<a class="pill-btn" href="#scope-legacy-map">Ánh xạ mã cũ</a>
+<a class="pill-btn" href="#scope-acceptance">Nghiệm thu</a>
+<a class="pill-btn" href="../docs/UNIFLOW_ENGINEERING_V2.html#callable-migration">Callable → Edge ↗</a>
+<a class="pill-btn" href="#screens-spec">Mockup &amp; Màn hình</a>
+<a class="pill-btn" href="#implementation-guide">Implementation</a>
 <a class="pill-btn" href="#module-structure">Folder Structure</a>
+<a class="pill-btn" href="#data-contracts">Data Contracts</a>
 <a class="pill-btn" href="#testing">Testing</a>
 </div>
 <div class="callout callout-info">
-<div class="callout-icon">👥</div>
+<div class="callout-icon">🎯</div>
 <div class="callout-body">
-<div class="callout-title">Mục tiêu nghiệp vụ của TV3</div>
-<p style="margin: 0;">
-            Giải quyết triệt để vấn đề "làm việc nhóm kém hiệu quả", trễ deadline đồ án môn học và khó xếp lịch họp nhóm.
-            Cung cấp <strong>bảng công việc Kanban thời gian thực</strong>, <strong>thuật toán tìm giờ họp chung thông minh</strong>,
-            hỗ trợ phân tích đề bài đồ án bằng Gemini AI, và <strong>quy trình nộp bài &amp; duyệt task chặt chẽ</strong> giữa Leader và Member.
-          </p>
+<div class="callout-title">Mục tiêu nghiệp vụ của TV3 (Kế hoạch hiện hành · AI tại 11 & 15)</div>
+<p style="margin: 0;">Chuẩn hóa làm việc nhóm đồ án với phân quyền server-side trên Supabase Edge: phân tích đề bài &amp; truy vết yêu cầu có AI gợi ý (<code>11</code>), phân công cân đối workload + kiểm tra chu trình phụ thuộc DAG &amp; cảnh báo trễ/bị chặn phụ trợ (<code>12</code>), Kanban &amp; nghiệm thu theo phiên bản nộp bài (<code>13</code>), tìm lịch họp từ free/busy opt-in (<code>14</code>), và biên bản họp + theo dõi quyết định/đầu việc có AI (<code>15</code>, thay vị trí <code>F3.16</code>).</p>
 </div>
 </div>
+
+
 <!-- Diagram Overview -->
 <div class="diagram-card">
 <div class="diagram-header">
@@ -197,6 +247,260 @@
 <div class="diagram-caption">UI Reference: 3.1 Workspace &amp; Progress → 3.2 Team &amp; Meeting → 3.3 Assignment &amp; Allocation → 3.4 Kanban &amp; Task → 3.5 Milestone &amp; Delivery.</div>
 </div>
 </section>
+<!-- scope-supplement:start -->
+<section class="doc-section scope-update" id="scope-update">
+  <div class="doc-section-title">
+    <span>Đặc tả chi tiết hiện hành · TV3 (Đồ án và Cộng tác nhóm) · 5 nghiệp vụ cốt lõi</span>
+    <span class="badge badge-confirmed">Vòng 2 · Đủ 15 mục</span>
+  </div>
+  <p>Phụ trách: <strong>Nguyễn Quốc Nam</strong> (MSSV: <code>24120098</code> · package <code>vn.hcmus.uniflow.feature.project</code>). AI chỉ sử dụng tại nghiệp vụ 11 (gợi ý trích yêu cầu đề bài) và 15 (gợi ý quyết định &amp; action items từ biên bản họp) qua Supabase Edge. Nghiệp vụ 12, 13, 14 không dùng AI. F3.16 cũ: nghiệp vụ thay thế chính là 15; quy tắc cảnh báo trễ/bị chặn giữ làm phụ trợ tại 12 &amp; 13.</p>
+  <p>Liên kết kiến trúc dùng chung: <a href="../docs/UNIFLOW_ENGINEERING_V2.html#firebase-supabase-auth">Xác thực Firebase JWT ↔ Supabase</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#storage-lifecycle">Storage Private &amp; Vòng đời Upload</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#api-contracts">Hợp đồng API Edge</a> · <a href="../docs/schema/SCHEMA_V2.md">Schema V2 thống nhất</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Thư viện Gradle thực tế</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Contract liên phân hệ</a>.</p>
+  <div class="scope-summary-grid">
+    <a class="scope-jump-card" href="#uf-11"><strong>11 · Phân tích đề bài và xây dựng kế hoạch đồ án</strong><span>CÓ AI (Edge + Gemini Free)</span></a>
+    <a class="scope-jump-card" href="#uf-12"><strong>12 · Phân công và cân đối khối lượng công việc</strong><span>Không AI · Nâng cấp F3.06/F3.15 + giữ cảnh báo F3.16</span></a>
+    <a class="scope-jump-card" href="#uf-13"><strong>13 · Thực hiện, nộp sản phẩm và nghiệm thu task (Kanban)</strong><span>Không AI · Gộp F3.07/F3.08/F3.12–F3.14/F3.18</span></a>
+    <a class="scope-jump-card" href="#uf-14"><strong>14 · Tìm lịch họp và xác nhận tham gia</strong><span>Không AI · Nâng cấp F3.10</span></a>
+    <a class="scope-jump-card" href="#uf-15"><strong>15 · Biên bản họp và theo dõi quyết định, đầu việc</strong><span>CÓ AI (Edge + Gemini Free) · Thay vị trí F3.16</span></a>
+  </div>
+  <article class="scope-feature" id="uf-11" data-core-id="11">
+  <span id="11"></span>
+  <div class="scope-feature-head">
+    <h3>11. Phân tích đề bài và xây dựng kế hoạch đồ án</h3>
+    <span class="scope-badge">CÓ AI (Edge + Gemini Free)</span>
+  </div>
+  <p class="scope-summary-p">Nhập đề bài/tài liệu, AI gợi ý yêu cầu & tiêu chí nghiệm thu, người dùng sửa/xác nhận (AI không tự chốt hay tự phân công), chuyển thành Milestone → Task → Deliverable kèm bảng truy vết nguồn.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Đề bài đồ án dài dễ làm nhóm bỏ sót yêu cầu ngầm hoặc không rõ task nào phục vụ tiêu chí nào. <strong>Actor:</strong> Owner/Leader đồ án (duyệt yêu cầu); Member (xem &amp; góp ý); Supabase Edge AI.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là trưởng nhóm, tôi muốn nhập đề bài đồ án để AI gợi ý danh sách yêu cầu và tiêu chí nghiệm thu kèm trích dẫn gốc, sửa xác nhận rồi chuyển thành milestone/task/deliverable truy vết được. <strong>Tiền điều kiện:</strong> Có project đã tạo &amp; quyền Owner/Leader. <strong>Đầu vào:</strong> văn bản đề bài hoặc file PDF/DOCX nguồn. <strong>Đầu ra:</strong> danh sách <code>Requirement</code> đã duyệt, <code>Milestone</code>, <code>Deliverable</code>, <code>Task</code> draft, ma trận truy vết <code>Requirement ↔ Milestone ↔ Task ↔ Deliverable</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Dán đề bài hoặc chọn file nguồn (<code>06</code>) → (2) Bấm "Phân tích gợi ý" gọi Edge <code>POST /v1/ai/project-extract</code> (<code>kind=ASSIGNMENT</code>) → (3) Nhận bản nháp <code>draftRequirements[]</code> kèm <code>sourceExcerpt</code> → (4) Leader sửa/gộp/xóa/thêm tiêu chí nghiệm thu rồi xác nhận → (5) Chọn yêu cầu → chuyển thành Milestone/Task/Deliverable (<strong>không tự gán assignee</strong>). <strong>Ngoại lệ:</strong> Đề bài quá dài vượt giới hạn → yêu cầu chọn phần/trang; AI lỗi <code>429/503</code> → mở form tạo Requirement/Task thủ công.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Đề bài &amp; Nguồn dự án</strong>; (2) <strong>Màn Review bản nháp AI</strong> (chỉnh sửa inline từng yêu cầu &amp; tiêu chí nghiệm thu); (3) <strong>Requirement Board &amp; Traceability Matrix</strong> (cảnh báo yêu cầu chưa có task nào phủ); (4) Sheet <strong>Chuyển yêu cầu → Milestone / Task</strong>.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo đang trích xuất đề bài (có nút Hủy).</li><li><strong>Empty:</strong> "Chưa có yêu cầu nào" + nút Dán đề bài / Tự thêm yêu cầu.</li><li><strong>Error:</strong> AI lỗi quota/timeout giữ nguyên văn bản đề đã dán &amp; cho nhập tay.</li><li><strong>Offline:</strong> Xem ma trận truy vết &amp; sửa nháp cục bộ; mutation đồng bộ khi online.</li><li><strong>Permission:</strong> Member thường chỉ đọc và đề xuất nhận xét, không tự chốt yêu cầu thay Leader.</li><li><strong>Success:</strong> Hiện số yêu cầu đã phủ task / chưa phủ task.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> AI tuyệt đối <strong>không tự chốt yêu cầu</strong> và <strong>không tự phân công thành viên</strong>. Mọi task sinh từ yêu cầu bắt buộc giữ <code>sourceRequirementIds[]</code> để truy vết. <strong>Validation:</strong> Mỗi yêu cầu xác nhận phải có tiêu đề, nguồn trích/ghi chú và ít nhất 1 tiêu chí nghiệm thu. <strong>Chú thích:</strong> <em>Nếu không giải quyết được bằng AI, tự tách yêu cầu từ đề bài bằng form thủ công; thống nhất nhóm trước khi đổi phạm vi.</em></p></div>
+    <div class="spec-block" id="uf-11-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>// Chuyển yêu cầu đã duyệt sang kế hoạch (giữ traceability, không tự gán người)
+function promoteRequirementsToPlan(projectId, approvedReqs, mapping, requestId):
+  coverage = map()
+  for req in approvedReqs:
+    assert req.reviewStatus == "CONFIRMED"
+    assert len(req.acceptanceCriteria) &gt;= 1
+    taskIds = []
+    for tDraft in mapping[req.reqId]:
+      idemKey = sha256(projectId + "|" + req.reqId + "|" + tDraft.stableDraftId)
+      t = createTaskViaEdge(projectId, tDraft.title, assignee = null, sourceRequirementIds = [req.reqId], idempotencyKey = idemKey)
+      taskIds.add(t.id)
+    coverage[req.reqId] = taskIds // rỗng =&gt; cảnh báo UNCOVERED_REQUIREMENT
+  return coverage</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Đề bài có 3 mục yêu cầu + 1 yêu cầu phụ (Leader chưa tạo task cho mục 3)</td><td>Requirement Board hiện mục 1–2 đã phủ task, mục 3 gắn nhãn <code>Chưa có task</code>.</td></tr><tr><td>AI trả JSON gợi ý có trường <code>suggestedAssignee</code></td><td>Backend/UI loại bỏ trường tự phân công; mọi task tạo mới giữ <code>assignee = null</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>projects/{projectId}/requirements/{reqId}</code> (<code>title</code>, <code>sourceExcerpt</code>, <code>acceptanceCriteria[]</code>, <code>priority</code>, <code>reviewStatus: DRAFT|CONFIRMED</code>, <code>linkedTaskIds[]</code>); <code>projects/{projectId}/milestones/{milestoneId}</code>; <code>projects/{projectId}/deliverables/{id}</code>. <strong>Quyền:</strong> đọc theo <code>projectMembers</code>; ghi qua Edge command.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Supabase Edge:</strong> <code>POST /v1/ai/project-extract</code> (<code>kind: "ASSIGNMENT"</code>) và <code>POST /v1/projects/command</code> (<code>PROMOTE_REQUIREMENTS</code>). Đọc realtime qua Firestore SDK.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p><code>ProjectRepository</code> nội bộ, Gemini Free Tier qua Edge, Compose Material3. Không dùng thư viện đồ thị nặng.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Schema Requirement &amp; Acceptance Criteria, màn draft review bắt buộc, Traceability Matrix và kiểm tra yêu cầu chưa phủ task.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>ProjectScreen.kt</code>, <code>ProjectRepository.kt</code>, <code>ProjectModels.kt</code>, <code>functions/src/project/commands.ts</code>, <code>validation.ts</code>. <strong>Cần nâng cấp:</strong> chuyển transport từ Firebase Callable sang Supabase Edge; bổ sung Requirement/Traceability và AI draft review.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> TV2 <code>06</code> (nếu đề bài là PDF lưu cloud), TV4 (<code>courseId</code>). <strong>Cung cấp cho:</strong> <code>12</code> (task chưa gán người) và <code>13</code> (tiêu chí nghiệm thu hiển thị trong Kanban review).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (PoC AI CHƯA CHẠY):</strong> Test JSON trích đề giả lập &amp; lỗi <code>429</code> fallback; test quyền Member không chốt được requirement; test traceability cập nhật khi xóa/liên kết task. <strong>Acceptance:</strong> Given đề bài mẫu có 4 yêu cầu, When Leader xác nhận 3 và tạo task cho 2 yêu cầu, Then ma trận hiện rõ 1 yêu cầu chưa có task và không có task nào bị AI tự gán người. <strong>Demo:</strong> Dán đề → review bản nháp → sửa 1 tiêu chí → tạo milestone/task → xem bảng truy vết.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-12" data-core-id="12">
+  <span id="12"></span>
+  <div class="scope-feature-head">
+    <h3>12. Phân công và cân đối khối lượng công việc</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F3.06/F3.15 + giữ cảnh báo F3.16</span>
+  </div>
+  <p class="scope-summary-p">Quản lý effort còn lại, capacity từng thành viên cùng khoảng thời gian, cảnh báo quá tải & trễ/bị chặn (giữ quy tắc phụ trợ từ F3.16 cũ), đồ thị phụ thuộc DAG kiểm tra chu trình và preview tác động trước khi đổi người/hạn.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Tránh dồn quá nhiều việc khó cho một thành viên và phát hiện sớm vòng phụ thuộc task hoặc nguy cơ trễ hạn. <strong>Actor:</strong> Owner/Leader (phân công); Member (xem tải &amp; cập nhật effort còn lại).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là trưởng nhóm, tôi muốn thấy tải của từng thành viên so với quỹ giờ rảnh họ khai báo, kiểm tra các task bị chặn/quá hạn và mô phỏng tác động trước khi đổi người phụ trách hoặc hạn chót. <strong>Tiền điều kiện:</strong> Có project members &amp; danh sách task từ <code>11</code>. <strong>Đầu vào:</strong> <code>capacityHours</code> theo khoảng thời gian, <code>remainingHours</code>, <code>dependsOn[]</code>, thao tác đổi assignee/dueDate. <strong>Đầu ra:</strong> biểu đồ tải theo người, cảnh báo quá tải/trễ/bị chặn, kết quả chặn chu trình DAG, preview tác động &amp; lịch sử phân công.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở màn Workload &amp; Phân công → (2) Nhập/chỉnh <code>capacityHours</code> cho cùng cửa sổ <code>windowStart..windowEnd</code> → (3) Xem tỷ lệ tải từng người + danh sách task trễ/bị chặn (quy tắc phụ trợ giữ từ F3.16 cũ) → (4) Thử kéo/đổi assignee hoặc thêm quan hệ <code>dependsOn</code> → (5) Hệ thống chạy kiểm tra chu trình (Kahn/DFS) &amp; mở Preview tác động → (6) Xác nhận ghi lịch sử phân công qua Edge. <strong>Ngoại lệ:</strong> Thêm phụ thuộc tạo vòng lặp <code>A → B → A</code> → chặn lưu với <code>422 CYCLE_DETECTED</code>; <code>capacityHours == null</code> → chưa khai; bằng 0 và có việc → không có khả năng tiếp nhận; nhỏ hơn 0 → lỗi validation (không chia cho 0).</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình/sheet: (1) <strong>Bảng Workload thành viên</strong> (thanh tải %, cờ Quá tải / Cân bằng / Chưa khai capacity); (2) <strong>Danh sách Task cảnh báo phụ trợ</strong> (quá hạn / sắp trễ / đang bị chặn bởi task cha chưa xong — <em>quy tắc giữ từ F3.16</em>); (3) <strong>Dependency View</strong> (liệt kê tiền/hậu tố); (4) Sheet <strong>Preview tác động khi đổi người/hạn</strong> &amp; lịch sử phân công.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Skeleton hàng thành viên &amp; task.</li><li><strong>Empty:</strong> "Chưa có task nào được ước tính giờ".</li><li><strong>Error:</strong> Nếu lỗi <code>409 STALE_VERSION</code> khi 2 leader cùng sửa → tải lại bản mới, hiện diff.</li><li><strong>Offline:</strong> Tính preview tải cục bộ; không ghi phân công khi mất mạng.</li><li><strong>Permission:</strong> Chỉ Owner/Leader đổi assignee; Member chỉ cập nhật <code>remainingHours</code> của task mình.</li><li><strong>Success:</strong> Lưu lịch sử phân công kèm người thực hiện &amp; lý do.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Tuyệt đối <strong>không đánh giá đóng góp cá nhân chỉ bằng số task hoặc số giờ tự khai</strong>. Cảnh báo phụ trợ (từ F3.16 cũ) nằm gọn trong quy tắc của <code>12</code>/<code>13</code>, không tách thành tính năng Risk đứng độc lập. <strong>Load Ratio:</strong> <code>load = sum(remainingHours) / capacityHours</code> (<code>&gt; 1.0 → OVERLOADED</code>, <code>0.85–1.0 → WARNING</code>, <code>≤ 0.85 → OK</code>). <strong>Dependency:</strong> đồ thị phải là DAG (không chu trình).</p></div>
+    <div class="spec-block" id="uf-12-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function evaluateWorkload(members, tasks, windowStart, windowEnd):
+  for m in members:
+    assigned = tasks.filter(t =&gt; t.assigneeUid == m.uid and t.status != "DONE" and overlaps(t, windowStart, windowEnd))
+    rem = sum(t.remainingHours for t in assigned)
+    if m.capacityHours == null:
+      m.loadState = "CAPACITY_UNKNOWN"
+    else if m.capacityHours &lt; 0 or not finite(m.capacityHours):
+      m.loadState = "INVALID_CAPACITY"
+    else if m.capacityHours == 0:
+      m.loadState = (rem &gt; 0) ? "NO_CAPACITY_OVERLOADED" : "NO_CAPACITY"
+    else:
+      ratio = rem / m.capacityHours
+      m.loadState = (ratio &gt; 1.0) ? "OVERLOADED" : (ratio &gt; 0.85) ? "WARNING" : "OK"
+    m.blockedTasks = assigned.filter(t =&gt; any(dep.status != "DONE" for dep in t.dependsOn))
+    m.overdueTasks = assigned.filter(t =&gt; t.dueAt &lt; now())
+
+function hasDependencyCycle(tasks, newEdge):
+  edges = allEdges + [newEdge] // u -&gt; v: v phụ thuộc u
+  // Kahn topological sort
+  indeg = initZeros(tasks); for (u,v) in edges: indeg[v]++
+  q = [t for t in tasks if indeg[t] == 0]; visited = 0
+  while q not empty:
+    u = q.pop(); visited++
+    for v in adj[u]: if (--indeg[v] == 0): q.push(v)
+  return visited &lt; len(tasks) // true =&gt; CYCLE_DETECTED</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>TV A capacity 10h, được giao 13h task mở</td><td>Báo <code>OVERLOADED (130%)</code>; preview chuyển 4h sang TV B (capacity 10h, đang có 4h) → cả hai còn 90%/80% (<code>WARNING/OK</code>).</td></tr><tr><td>Task A phụ thuộc B, B phụ thuộc C; user thêm C phụ thuộc A</td><td>Kahn trả <code>hasCycle = true</code> → chặn lưu, nêu rõ chu trình <code>A → B → C → A</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>projects/{projectId}/members/{uid}</code> (<code>role: OWNER|LEADER|MEMBER|REVIEWER</code>, <code>capacityHours?</code>, <code>windowStart</code>, <code>windowEnd</code>); <code>projects/{projectId}/tasks/{taskId}</code> (<code>assigneeUid</code>, <code>estimatedHours</code>, <code>remainingHours</code>, <code>dependsOn[]</code>, <code>dueAt</code>, <code>version</code>); <code>projects/{projectId}/assignmentHistory/{id}</code>. Source of truth membership dùng chung: <code>projects/{projectId}/members</code>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Supabase Edge:</strong> <code>POST /v1/projects/command</code> (<code>ASSIGN_TASK</code>, <code>UPDATE_DEPENDENCY</code>, <code>UPDATE_CAPACITY</code>) có kiểm role &amp; transaction <code>expectedVersion</code>.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Canvas (thanh tải % + chữ đọc được), Kotlin thuần cho Kahn/DFS (không thêm thư viện graph).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Tính toán workload theo cửa sổ chung, bộ kiểm tra chu trình Kahn, quy tắc cảnh báo trễ/bị chặn (phụ trợ F3.16), preview tác động &amp; audit lịch sử phân công.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>ProjectModels.kt</code>, <code>ProjectRepository.kt</code>, <code>functions/src/project/commands.ts</code> &amp; <code>validation.ts</code> (membership/role/invite). <strong>Cần nâng cấp:</strong> thêm capacity, remainingHours, dependsOn DAG check &amp; Edge transport.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>11</code> (task draft). <strong>Cung cấp cho:</strong> <code>13</code> (cờ bị chặn &amp; assignee) và TV1 <code>02</code> (task được giao của UID đó → deadline cá nhân; đổi assignee phải rút khỏi TV1 người cũ).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test Kahn chu trình 2 node &amp; 3 node, <code>capacity = 0</code>, cảnh báo quá tải &gt;100%, task bị chặn do task cha chưa DONE; Integration đổi assignee cập nhật TV1. <strong>Acceptance:</strong> Given A đang quá tải và B còn dư giờ, When Leader preview chuyển 1 task sang B và cố tạo vòng phụ thuộc A↔B, Then hệ thống chặn vòng phụ thuộc (422) và cập nhật tải hợp lý khi chỉ chuyển task. <strong>Demo:</strong> Xem cảnh báo quá tải → thử tạo cycle bị chặn → preview đổi người → xác nhận.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-13" data-core-id="13">
+  <span id="13"></span>
+  <div class="scope-feature-head">
+    <h3>13. Thực hiện, nộp sản phẩm và nghiệm thu task (Kanban)</h3>
+    <span class="scope-badge">Không AI · Gộp F3.07/F3.08/F3.12–F3.14/F3.18</span>
+  </div>
+  <p class="scope-summary-p">Kanban theo quyền trạng thái chặt chẽ, nộp file/link có phiên bản, reviewer kiểm checklist & nhận xét để phê duyệt/yêu cầu sửa/nộp lại, chỉ Done sau nghiệm thu và phát minh chứng đã duyệt sang TV5.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Loại bỏ tình trạng thành viên tự kéo task sang Done khi chưa nộp sản phẩm hoặc chưa có người kiểm chứng. <strong>Actor:</strong> Member/Assignee (làm &amp; nộp); Reviewer/Leader/Owner (kiểm &amp; duyệt).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là thành viên/reviewer, tôi muốn nộp sản phẩm kèm phiên bản trên task, chấm theo checklist tiêu chí nghiệm thu và chỉ chuyển Done sau khi được duyệt. <strong>Tiền điều kiện:</strong> Task đã tồn tại trong project. <strong>Đầu vào:</strong> thao tác chuyển trạng thái, bản nộp (file qua Edge hoặc URL), checklist đánh dấu &amp; nhận xét reviewer. <strong>Đầu ra:</strong> lịch sử phiên bản <code>Submission v1..vN</code>, quyết định duyệt/yêu cầu sửa, task đạt <code>DONE</code> phát dữ liệu minh chứng cho TV5 (<code>25</code>).</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Assignee chuyển task <code>TODO → IN_PROGRESS</code> → (2) Nộp file/link (<code>sub_v1</code>) và gửi <code>IN_REVIEW</code> → (3) Reviewer mở checklist tiêu chí nghiệm thu (từ <code>11</code>), nhận xét → (4) Nếu thiếu → <code>REQUEST_CHANGES</code> quay về <code>CHANGES_REQUESTED</code> → Assignee nộp <code>sub_v2</code> → gửi lại <code>IN_REVIEW</code> → (5) Đạt toàn bộ mục bắt buộc → <code>APPROVE</code> chuyển <code>DONE</code>. <strong>Ngoại lệ:</strong> Member cố tự kéo thẳng sang <code>DONE</code> → chặn <code>403</code>; có người khác vừa sửa task → <code>409 STALE_VERSION</code>; file nộp sai MIME/size → chặn ở Edge.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Mobile Kanban Board</strong> (cuộn ngang theo cột <code>Cần làm / Đang làm / Chờ duyệt / Cần sửa / Hoàn thành</code>; cờ <em>Quá hạn</em> và <em>Bị chặn</em> là badge tính động, KHÔNG phải cột Kanban); (2) <strong>Chi tiết Task &amp; Phiên bản nộp</strong>; (3) <strong>Màn Review &amp; Checklist nghiệm thu</strong>; (4) <strong>Final Submission Checklist</strong> của đồ án.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Shimmer cột Kanban &amp; progress upload file nộp.</li><li><strong>Empty:</strong> "Cột này chưa có công việc".</li><li><strong>Error:</strong> Báo rõ lỗi <code>403</code> (không đủ quyền), <code>409</code> (dữ liệu đã đổi, tải lại diff), <code>422</code> (thiếu bản nộp hoặc checklist chưa đủ).</li><li><strong>Offline:</strong> Xem chi tiết task cache; khóa mutation chuyển trạng thái &amp; nộp file khi offline.</li><li><strong>Permission:</strong> Phân biệt rõ quyền Assignee vs Reviewer vs Outsider.</li><li><strong>Success:</strong> Ghi audit trail và tự cập nhật tiến độ project.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>State machine Kanban chặt chẽ:</strong><br><code>TODO → IN_PROGRESS → IN_REVIEW → (APPROVE → DONE | REQUEST_CHANGES → CHANGES_REQUESTED → IN_REVIEW)</code>.<br>Không cho nhảy cóc <code>TODO → DONE</code>. Cờ <code>isOverdue</code> và <code>isBlocked</code> là thuộc tính tính động. <strong>Ma trận quyền (cần trưởng nhóm chốt ngoại lệ nhóm 1 người):</strong> Assignee được <code>TODO→IN_PROGRESS</code> và nộp bài gửi <code>IN_REVIEW</code>; Reviewer (khác Assignee khi có thể) được <code>APPROVE</code> / <code>REQUEST_CHANGES</code>; chỉ Owner/Leader mới mở lại từ <code>DONE</code> (phải ghi lý do).</p></div>
+    <div class="spec-block" id="uf-13-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>const ALLOWED_TRANSITIONS = {
+  "TODO": ["IN_PROGRESS"],
+  "IN_PROGRESS": ["IN_REVIEW", "TODO"],
+  "IN_REVIEW": ["DONE", "CHANGES_REQUESTED"],
+  "CHANGES_REQUESTED": ["IN_REVIEW", "IN_PROGRESS"],
+  "DONE": ["IN_PROGRESS", "CHANGES_REQUESTED"] // chỉ OWNER/LEADER mở lại, bắt buộc ghi auditReason
+}
+function reviewSubmission(actor, task, submission, checklist, decision, comment):
+  assert task.status == "IN_REVIEW"
+  assert actor.role in ["OWNER", "LEADER", "REVIEWER"]
+  if STRICT_INDEPENDENT_REVIEWER: assert actor.uid != task.assigneeUid
+  if decision == "APPROVE":
+    assert submission != null and all(c.checked for c in checklist if c.required)
+    transition(task, "DONE", expectedVersion = task.version)
+    emitAcceptedContributionRef(task.id, submission.versionId, task.assigneeUid) // cho TV5 25
+  else if decision == "REQUEST_CHANGES":
+    assert comment.trim().length &gt;= 5
+    transition(task, "CHANGES_REQUESTED", expectedVersion = task.version)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Member A tự gọi lệnh chuyển task của mình sang <code>DONE</code></td><td>Edge trả <code>403 FORBIDDEN</code>, task giữ nguyên trạng thái.</td></tr><tr><td>Reviewer từ chối bản nộp v1 vì thiếu test → A nộp v2 → Reviewer tick đủ checklist và Approve</td><td>Lịch sử giữ cả <code>v1</code> &amp; <code>v2</code>; task sang <code>DONE</code> và xuất hiện trong danh sách minh chứng ở TV5 <code>25</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>projects/{projectId}/tasks/{taskId}</code> (<code>status</code>, <code>version</code>, <code>latestSubmissionId</code>, <code>acceptedSubmissionId?</code>, <code>checklist[]</code>, <code>dueAt</code>); subcollection <code>submissions/{subId}</code> (<code>version</code>, <code>fileRef?</code>, <code>linkUrl?</code>, <code>authorUid</code>, <code>createdAt</code>); <code>reviews/{reviewId}</code> (<code>reviewerUid</code>, <code>decision</code>, <code>checklistSnapshot</code>, <code>comment</code>). <strong>Supabase path:</strong> <code>projects/{projectId}/tasks/{taskId}/submissions/v{version}/{fileId}_{safeName}</code>.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Supabase Edge:</strong> <code>POST /v1/projects/command</code> (<code>TRANSITION_TASK</code>, <code>SUBMIT_ARTIFACT</code>, <code>REVIEW_SUBMISSION</code>) + <code>/v1/files/upload-intent</code> &amp; <code>finalize</code> khi nộp file.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Edge HTTP client (<strong>đề xuất PoC</strong>), Supabase private Storage cho file nộp.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>State machine kiểm quyền server-side, quản lý phiên bản nộp bài, reviewer checklist, audit trail và emit minh chứng đã duyệt sang TV5.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (<code>origin/develop 6460d7a</code>):</strong> <code>ProjectScreen.kt</code>, <code>ProjectComponents.kt</code>, <code>ProjectEditors.kt</code>, <code>ProjectRepository.kt</code>, <code>functions/src/project/commands.ts</code>. <strong>Cần nâng cấp:</strong> chuyển mutation sang Edge, bổ sung <code>submissions[]</code> versioning &amp; <code>reviews[]</code> checklist.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>11</code> (tiêu chí nghiệm thu), <code>12</code> (assignee &amp; dependsOn). <strong>Cung cấp cho:</strong> TV1 <code>02</code> (deadline) và TV5 <code>25</code> (<code>acceptedSubmission</code> làm minh chứng portfolio).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (PoC Edge CHƯA CHẠY):</strong> Test Member không nhảy <code>TODO→DONE</code>; test stale version <code>409</code>; test Approve thiếu checklist bị <code>422</code>; test bản nộp v1 vẫn còn sau v2. <strong>Acceptance:</strong> Given task ở <code>IN_REVIEW</code> với v1, When reviewer yêu cầu sửa rồi assignee nộp v2 và reviewer duyệt đủ checklist, Then task mới chuyển <code>DONE</code> và link được vào TV5 <code>25</code>. <strong>Demo:</strong> Thử kéo thẳng Done bị chặn → nộp v1 → yêu cầu sửa → nộp v2 → duyệt Done.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-14" data-core-id="14">
+  <span id="14"></span>
+  <div class="scope-feature-head">
+    <h3>14. Tìm lịch họp và xác nhận tham gia</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F3.10</span>
+  </div>
+  <p class="scope-summary-p">Chia sẻ free/busy có đồng ý (không lộ nội dung lịch cá nhân mặc định), đề xuất và xếp hạng khung giờ (phân biệt chưa rõ), bình chọn, xác nhận/đổi lịch, đồng bộ vào lịch cá nhân TV1 và dán link họp thủ công.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Nhóm đồ án mất nhiều thời gian hỏi qua lại để chốt giờ họp và thường lo lộ thông tin cá nhân trên lịch riêng. <strong>Actor:</strong> Leader (tạo đề xuất &amp; chốt); Member (bật/tắt consent chia sẻ &amp; bỏ phiếu).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là thành viên nhóm, tôi chỉ muốn chia sẻ trạng thái bận/rảnh (không lộ tiêu đề ca học/lịch riêng), xem các khung giờ hợp lý nhất, bình chọn và tự đưa buổi họp đã chốt vào lịch cá nhân. <strong>Tiền điều kiện:</strong> Có project members; TV1 có lịch gốc. <strong>Đầu vào:</strong> khoảng ngày tìm kiếm, thời lượng cuộc họp, trạng thái consent free/busy của từng người, phiếu bình chọn, link họp nhập tay. <strong>Đầu ra:</strong> danh sách slot xếp hạng (ghi rõ số người rảnh / bận / chưa rõ), buổi họp đã chốt đồng bộ sang TV1 <code>01</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Thành viên bật consent chia sẻ free/busy cho project → (2) Leader chọn khoảng ngày &amp; thời lượng họp (ví dụ 60 phút) → (3) Hệ thống tính giao khoảng rảnh &amp; xếp hạng Top 5 khung giờ (phân biệt rõ <code>AVAILABLE</code> / <code>UNAVAILABLE</code> / <code>UNKNOWN</code>) → (4) Thành viên bình chọn → (5) Leader chốt lịch + dán link Meet/Zoom/Teams → (6) Đồng bộ cùng <code>meetingId</code> vào lịch TV1 của mọi thành viên. <strong>Đổi lịch:</strong> cập nhật cùng <code>meetingId</code>, không tạo sự kiện họp thứ 2. <strong>Ngoại lệ:</strong> Thành viên chưa bật consent → luôn hiện <code>UNKNOWN</code>, tuyệt đối không coi là rảnh.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Thiết lập chia sẻ bận/rảnh (Privacy Consent)</strong>; (2) <strong>Đề xuất khung giờ &amp; Xếp hạng</strong> (hiển thị trực quan số người Rảnh / Bận / Chưa rõ); (3) <strong>Bình chọn &amp; Chi tiết cuộc họp</strong> (link họp dán tay, nút Mở phòng họp, nút Tạo biên bản sang <code>15</code>).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Đang tính giao khoảng bận/rảnh của nhóm.</li><li><strong>Empty:</strong> "Chưa có đề xuất lịch họp nào" + nút Tạo đề xuất.</li><li><strong>Error:</strong> Nếu lỗi đồng bộ TV1 cho 1 thành viên → ghi cảnh báo, vẫn giữ buổi họp đã chốt.</li><li><strong>Offline:</strong> Xem lịch họp đã chốt offline; khóa bình chọn/chốt lịch khi mất mạng.</li><li><strong>Permission:</strong> Không bao giờ trả về tiêu đề/phòng/ghi chú của lịch cá nhân TV1 sang thành viên khác.</li><li><strong>Success:</strong> Tự động cập nhật thẻ họp lên lịch TV1.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Mặc định opt-in: rút consent lập tức làm trạng thái thành viên quay về <code>UNKNOWN</code>. Khi đổi giờ họp, upsert vào TV1 theo cùng <code>meetingId</code>. <strong>Link họp do người dùng cung cấp</strong> (chỉ validate scheme <code>https://</code>).</p></div>
+    <div class="spec-block" id="uf-14-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function rankMeetingSlots(candidateSlots, members, busyByUid, consentByUid):
+  ranked = []
+  for slot in candidateSlots:
+    avail = 0; unavail = 0; unknown = 0
+    for m in members:
+      avail = availabilityByUid.get(m.uid)
+      if avail == null or not avail.consented or not avail.complete:
+        unknown += 1 // thiếu dữ liệu hoặc tắt consent =&gt; UNKNOWN, không suy diễn rảnh
+      else if any(overlaps(slot, b) for b in avail.busyIntervals):
+        unavail += 1
+      else:
+        avail += 1
+    // Không coi UNKNOWN là AVAILABLE; phạt nặng slot có người bận
+    score = 100 * avail - 200 * unavail - 40 * unknown + daytimeBonus(slot)
+    ranked.add({ slot, avail, unavail, unknown, score })
+  return ranked.sortBy(score desc, slot.start asc)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào (nhóm 4 người)</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Slot T4 19:00: 3 rảnh, 1 chưa bật consent; Slot T5 20:00: 4 rảnh, 0 bận</td><td>T5 xếp #1 (4 rảnh, 0 bận, 0 chưa rõ); T4 xếp #2 (3 rảnh, <strong>1 chưa rõ</strong> — không ghi 4 rảnh).</td></tr><tr><td>Leader đổi giờ họp đã chốt từ 20:00 sang 20:30</td><td>Lịch TV1 cập nhật đúng buổi họp cũ (1 sự kiện, không nhân đôi).</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>projects/{projectId}/meetings/{meetingId}</code> (<code>title</code>, <code>durationMinutes</code>, <code>candidateSlots[]</code>, <code>votes{}</code>, <code>confirmedSlot?</code>, <code>meetingUrl?</code>, <code>status: POLLING|CONFIRMED|CANCELLED</code>, <code>version</code>); projection rảnh/bận ẩn danh từ TV1 qua <code>AvailabilityRepository</code> (chỉ trả mảng <code>[start, end]</code>, không title).</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Supabase Edge:</strong> <code>POST /v1/projects/command</code> (<code>PROPOSE_MEETING</code>, <code>VOTE_MEETING</code>, <code>CONFIRM_MEETING</code>); đọc free/busy TV1 qua contract <code>AvailabilityRepository</code>.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Edge HTTP client, <code>Intent.ACTION_VIEW</code> mở link họp an toàn.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Bộ giao khoảng bận/rảnh ẩn danh, thuật toán xếp hạng slot phân biệt <code>UNKNOWN</code>, bình chọn theo version và sync upsert 1-1 sang TV1.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> <code>DetectScheduleConflict.kt</code> (TV1) để dùng chung phép toán overlap; <code>ProjectRepository.kt</code> (develop). <strong>Mới hoàn toàn:</strong> chưa có code Meeting Scheduler trong repo.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> TV1 (<code>AvailabilityRepository</code> với consent). <strong>Ghi sang:</strong> TV1 <code>01</code> (buổi họp đã chốt) và <code>15</code> (gắn biên bản theo <code>meetingId</code>).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test rút consent trả <code>UNKNOWN</code>, đổi giờ không tạo event trùng ở TV1, không lộ title lịch cá nhân sang payload TV3. <strong>Acceptance:</strong> Given 1 thành viên tắt consent, When Leader tìm giờ họp, Then thành viên đó hiện <code>Chưa rõ</code> và sau khi chốt lịch, cả nhóm thấy buổi họp cập nhật trong TV1 mà không ai thấy tiêu đề lịch riêng của nhau. <strong>Demo:</strong> Tắt/bật consent → tìm slot → bình chọn → chốt → kiểm tra TV1.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-15" data-core-id="15">
+  <span id="15"></span>
+  <div class="scope-feature-head">
+    <h3>15. Biên bản họp và theo dõi quyết định, đầu việc</h3>
+    <span class="scope-badge">CÓ AI (Edge + Gemini Free) · Thay vị trí F3.16</span>
+  </div>
+  <p class="scope-summary-p">Ghi/nhập nội dung họp, AI gợi ý quyết định & action items, người tham gia review/sửa/xác nhận, chuyển action thành task chống trùng và theo dõi quyết định chưa làm hoặc bị thay thế. Nghiệp vụ thay thế chính cho F3.16 cũ.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Nội dung họp nhóm thường bị trôi trong tin nhắn dẫn tới quên quyết định hoặc làm trùng đầu việc. <strong>Actor:</strong> Người tham gia họp / Leader; Supabase Edge AI.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là thư ký/trưởng nhóm, tôi muốn dán ghi chú họp để AI gợi ý quyết định và action items, sửa xác nhận rồi chuyển action thành task (không bị tạo trùng khi retry) và theo dõi quyết định nào chưa làm hoặc đã được thay thế. <strong>Tiền điều kiện:</strong> Có <code>meetingId</code> (từ <code>14</code> hoặc tạo buổi họp nhanh). <strong>Đầu vào:</strong> văn bản biên bản họp. <strong>Đầu ra:</strong> biên bản xác nhận (<code>minutesVersion</code>), danh sách <code>Decision</code> có trạng thái vòng đời, <code>Task</code> liên kết ngược về <code>meetingId → minutesId → actionId</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở cuộc họp từ <code>14</code> → nhập/dán nội dung trao đổi → (2) Bấm "Gợi ý trích xuất" (<code>POST /v1/ai/project-extract</code>, <code>kind=MINUTES</code>) → (3) Review bản nháp <code>draftDecisions[]</code> &amp; <code>draftActionItems[]</code> → (4) Sửa, gán người/hạn dự kiến và bấm Xác nhận → (5) Nhấn "Chuyển thành Task" (dùng khóa idempotent chống trùng) → (6) Theo dõi quyết định (<code>CONFIRMED / UNIMPLEMENTED / SUPERSEDED</code>). <strong>Ngoài phạm vi bản đầu:</strong> <em>Không yêu cầu ghi âm và không lấy âm thanh từ Google Meet/app khác.</em> <strong>Ngoại lệ:</strong> AI lỗi <code>429/503</code> → nhập thủ công quyết định &amp; action items ngay trong editor.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình: (1) <strong>Minutes Editor</strong> (dán text, chọn mẫu biên bản); (2) <strong>Extraction Review</strong> (tách 2 tab Quyết định / Đầu việc); (3) <strong>Decision &amp; Action Tracker</strong> (lọc Chưa thực hiện / Đã chuyển Task / Đã thay thế, liên kết <code>meeting → minutes → task</code>).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Đang phân tích biên bản (giữ nguyên text gốc).</li><li><strong>Empty:</strong> "Chưa có biên bản cho buổi họp này" + CTA Soạn biên bản.</li><li><strong>Error:</strong> AI lỗi → thông báo &amp; mở thêm dòng thủ công; lỗi retry chuyển task vẫn không sinh bản trùng.</li><li><strong>Offline:</strong> Soạn nháp biên bản offline; chỉ đồng bộ/chuyển task khi online.</li><li><strong>Permission:</strong> Chỉ member dự án xem; Leader/Author xác nhận chính thức.</li><li><strong>Success:</strong> Hiện badge "Đã chuyển thành Task #..." bấm mở thẳng Kanban <code>13</code>.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ &amp; Chống tạo trùng:</strong> Mỗi action item khi chuyển sang task <code>13</code> dùng khóa <code>idempotencyKey = sha256(projectId + "|" + meetingId + "|" + stableActionId)</code>. Nếu bấm 2 lần hoặc retry sau timeout, server trả về đúng task đã tồn tại. <strong>Vòng đời quyết định:</strong> <code>PROPOSED → CONFIRMED → IMPLEMENTED | UNIMPLEMENTED | SUPERSEDED (supersededByDecisionId)</code>. <strong>Ghi chú đối chiếu F3.16:</strong> <code>15</code> thay thế vị trí độc lập của F3.16 cũ; cảnh báo trễ/bị chặn phụ trợ được giữ lại tại <code>12</code>/<code>13</code>. <strong>Chú thích:</strong> <em>Nếu không dùng được AI, nhập quyết định và đầu việc thủ công bằng editor; thống nhất nhóm trước khi đổi phạm vi.</em></p></div>
+    <div class="spec-block" id="uf-15-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function convertActionToTask(projectId, meetingId, minutesVersion, actionItem):
+  idemKey = sha256(projectId + "|" + meetingId + "|" + actionItem.stableActionId)
+  return transaction():
+    existing = lookupOperationLedger(projectId, idemKey)
+    if existing != null: return existing.taskRef // chống tạo trùng tuyệt đối
+    task = createTask(
+      projectId, title = actionItem.title, assignee = actionItem.ownerUid, dueAt = actionItem.dueAt,
+      sourceRef = { type: "MINUTES_ACTION", meetingId, minutesVersion, actionId: actionItem.id }
+    )
+    saveOperationLedger(projectId, idemKey, task.id)
+    markActionItemLinked(actionItem.id, task.id)
+    return task</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Tình huống</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Nhấn "Chuyển thành Task" 2 lần liên tiếp (hoặc retry sau timeout) cho cùng 1 action</td><td>Chỉ <strong>1 task duy nhất</strong> được tạo trong <code>13</code>, lần 2 trả về link tới đúng task đó.</td></tr><tr><td>Cuộc họp tuần sau ra Quyết định D2 thay thế D1</td><td>D1 chuyển sang <code>SUPERSEDED</code> với <code>supersededBy = D2</code>; lịch sử vẫn truy vết đầy đủ.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore:</strong> <code>projects/{projectId}/minutes/{minutesId}</code> (<code>meetingId</code>, <code>version</code>, <code>rawText</code>, <code>status: DRAFT|CONFIRMED</code>); subcollection <code>decisions/{decisionId}</code> (<code>text</code>, <code>status</code>, <code>supersededBy?</code>); <code>actions/{actionId}</code> (<code>title</code>, <code>ownerUid?</code>, <code>dueAt?</code>, <code>linkedTaskId?</code>, <code>idempotencyKey</code>).</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Supabase Edge:</strong> <code>POST /v1/ai/project-extract</code> (<code>kind: "MINUTES"</code>) và <code>POST /v1/projects/command</code> (<code>CONFIRM_MINUTES</code>, <code>CONVERT_ACTION_TO_TASK</code>, <code>SUPERSEDE_DECISION</code>).</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Gemini Free Tier qua Edge (tùy chọn trích xuất), Compose Material3, Edge HTTP client.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Trình soạn biên bản, luồng review xác nhận, khóa idempotent chống tạo task trùng và theo dõi trạng thái thay thế quyết định.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> <code>ProjectRepository</code> &amp; operation ledger pattern trong <code>functions/src/project/commands.ts</code>. <strong>Mới hoàn toàn:</strong> chưa có code Minutes/Decision trong repo.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>14</code> (<code>meetingId</code>). <strong>Ghi sang:</strong> <code>13</code> (tạo task có liên kết nguồn <code>meeting → minutes → task</code>).</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (PoC AI CHƯA CHẠY):</strong> Test retry chuyển action → đúng 1 task; test supersede decision; test AI <code>429</code> fallback nhập tay. <strong>Acceptance:</strong> Given biên bản có 2 action items đã xác nhận, When chuyển thành task và gọi retry cùng action 2 lần, Then Kanban chỉ có 2 task mới (không nhân đôi) và truy vết ngược về đúng biên bản. <strong>Demo:</strong> Mở meeting → dán note họp → trích nháp → xác nhận → chuyển task → retry không trùng → đánh dấu 1 quyết định superseded.</p></div>
+  </div>
+<p><strong>Quy tắc cập nhật action đã liên kết:</strong> stableActionId được giữ khi tạo phiên bản biên bản mới. Trong transaction, kiểm tra projectId, meetingId, stableActionId và expectedVersion rồi đọc linkedTaskId trước khi tạo. Retry cùng payload trả task cũ; hai yêu cầu đồng thời chỉ một transaction tạo. Sửa nội dung, người hoặc hạn hiển thị diff để người có quyền xác nhận cập nhật task. Xóa action đã liên kết không tự xóa task; yêu cầu xác nhận hủy liên kết. Task DONE/đã nghiệm thu không ghi đè, đề xuất mở lại hoặc tạo action mới theo quyết định người dùng. Version chỉ dùng kiểm soát cạnh tranh, không là danh tính action.</p><p><strong>Ca kiểm thử:</strong> tạo action A ở biên bản v1; sửa thành v2 giữ stableActionId A và retry thì vẫn một task; hai người chuyển đồng thời cũng chỉ một task; sửa hoặc xóa action có task DONE không tự cập nhật hay xóa task.</p></article>
+  <section id="scope-legacy-map"><h2>Đối chiếu mã cũ</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Mã v3.1</th><th scope="col">Nghiệp vụ cũ</th><th scope="col">Xử lý</th><th scope="col">Đích hiện hành</th></tr></thead><tbody>
+<tr><td><span>F3.01</span></td><td>Project Management</td><td>Phụ trợ</td><td><a href="#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><span>F3.02</span></td><td>Team Management</td><td>Phụ trợ</td><td><a href="#uf-12">Phân công và workload</a></td></tr>
+<tr><td><span>F3.03</span></td><td>Project Invitation</td><td>Phụ trợ</td><td><a href="#uf-12">Phân công và workload</a></td></tr>
+<tr><td><span>F3.04</span></td><td>Assignment Analyzer</td><td>Nâng cấp</td><td><a href="#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><span>F3.05</span></td><td>Project Planner</td><td>Gộp</td><td><a href="#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><span>F3.06</span></td><td>Smart Task Allocation</td><td>Nâng cấp</td><td><a href="#uf-12">Phân công và workload</a></td></tr>
+<tr><td><span>F3.07</span></td><td>Kanban Task Board</td><td>Gộp</td><td><a href="#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><span>F3.08</span></td><td>Task Detail Management</td><td>Gộp</td><td><a href="#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><span>F3.09</span></td><td>Milestone &amp; Timeline</td><td>Phụ trợ</td><td><a href="#uf-11">Phân tích đề và kế hoạch</a></td></tr>
+<tr><td><span>F3.10</span></td><td>Smart Meeting Scheduler · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="#uf-14">Lịch họp</a></td></tr>
+<tr><td><span>F3.11</span></td><td>Team Discussion</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+<tr><td><span>F3.12</span></td><td>Project Resource Management</td><td>Phụ trợ</td><td><a href="#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><span>F3.13</span></td><td>Task Submission &amp; Review</td><td>Nâng cấp</td><td><a href="#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><span>F3.14</span></td><td>Team Progress Dashboard</td><td>Phụ trợ</td><td><a href="#uf-13">Kanban và nghiệm thu</a></td></tr>
+<tr><td><span>F3.15</span></td><td>Member Workload Tracking</td><td>Gộp</td><td><a href="#uf-12">Phân công và workload</a></td></tr>
+<tr><td><span>F3.16</span></td><td>Project Risk Detection độc lập được loại khỏi scope. Cảnh báo trễ/bị chặn giữ như quy tắc phụ trợ.</td><td>Thay thế vị trí nghiệp vụ; giữ quy tắc phụ trợ</td><td><a href="#uf-12">12 · Phân công và workload chứa cảnh báo</a>; <a href="#uf-15">15 · Biên bản và quyết định là nghiệp vụ thay thế</a></td></tr>
+<tr><td><span>F3.17</span></td><td>Project Progress Report</td><td>Loại bỏ</td><td>Loại khỏi danh mục hiện hành</td></tr>
+<tr><td><span>F3.18</span></td><td>Final Submission Checklist</td><td>Phụ trợ</td><td><a href="#uf-13">Kanban và nghiệm thu</a></td></tr>
+</tbody></table></div>
+</section>
+  <section id="scope-acceptance" style="margin-top:1.25rem;padding:1rem 1.25rem;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-surface);">
+    <h2>Nghiệm thu phân hệ và quy trình đề xuất cải tiến</h2>
+    <p>Chạy kịch bản kiểm thử ở từng nghiệp vụ với persistence thật (phân biệt rõ dữ liệu thật, mô phỏng và mock) và kiểm tra quyền truy cập chéo tài khoản. Mỗi bằng chứng nghiệm thu ghi rõ commit SHA, thiết bị/API Android, môi trường (Emulator hay cloud), dữ liệu đầu vào và kết quả thực tế.</p>
+    <p><strong>Quyền đề xuất cải tiến:</strong> Thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật tốt hơn với trưởng nhóm. Mỗi đề xuất cần nêu rõ nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng đến dữ liệu, tiến độ hoặc phân hệ liên quan. Sau khi thống nhất phải cập nhật đồng bộ kế hoạch và contract chung.</p>
+    <p>Xem thêm: <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Hợp đồng tích hợp</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#roadmap">Roadmap &amp; PoC còn mở</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#open-decisions">Quyết định chờ trưởng nhóm chốt</a>.</p>
+  </section>
+</section>
+<!-- scope-supplement:end -->
+
+<div class="v31-divider" id="v31-archive">
+  <h2>Tài liệu &amp; Hình ảnh tham khảo (Baseline v3.1 — giữ nguyên để đối chiếu)</h2>
+  <p>Các bảng mã <code>F</code> cũ, mockup chi tiết từng màn hình (kèm phóng to), hướng dẫn triển khai, cấu trúc thư mục, data contract và kịch bản kiểm thử gốc được giữ hiển thị trực tiếp bên dưới. Khi triển khai mới, ưu tiên đối chiếu <strong>5 nghiệp vụ cốt lõi phía trên</strong> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html">Kiến trúc Kỹ thuật V2</a>.</p>
+</div>
 <!-- B. FEATURES LIST -->
 <section class="doc-section" id="features-list">
 <div class="doc-section-title">
@@ -378,7 +682,7 @@
 <p><strong>Cách đếm:</strong> 1 Feature ID có thể thuộc nhiều mức ưu tiên; tổng các bộ lọc có thể lớn hơn số Feature ID. P0 là phần thủ công/lõi, P1/P2 là phần mở rộng khi có ghi rõ.</p>
 </section>
 <!-- C. SCREENS SPECIFICATION -->
-<section class="doc-section" id="screens-spec">
+<section class="doc-section" id="screens-spec"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Các màn minh họa được nhóm theo baseline, số màn hình triển khai được quyết định theo luồng của năm nghiệp vụ.</p>
 <div class="doc-section-title">
 <span>C. Đặc tả chi tiết 5 Màn hình Android chính</span>
 <span class="badge badge-p0">5 Screens</span>
@@ -650,7 +954,7 @@
 <div class="checklist-item"><input id="screen-3-5-audit-0" type="checkbox"/><label class="checklist-label" for="screen-3-5-audit-0">F3.09: Không task → chưa có dữ liệu; deadline hợp lệ.</label></div><div class="checklist-item"><input id="screen-3-5-audit-1" type="checkbox"/><label class="checklist-label" for="screen-3-5-audit-1">F3.12: Chỉ thành viên có quyền tải; không tích hợp Drive.</label></div><div class="checklist-item"><input id="screen-3-5-audit-2" type="checkbox"/><label class="checklist-label" for="screen-3-5-audit-2">F3.18: Thiếu yêu cầu hiển thị rõ; không tự nộp portal.</label></div></div>
 </section>
 <!-- D. TASK REVIEW FLOW -->
-<section class="doc-section" id="task-review-flow">
+<section class="doc-section" id="task-review-flow"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-13-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p>
 <div class="doc-section-title">
 <span>D. Quy trình Nộp bài &amp; Duyệt Task Chặt chẽ</span>
 <span class="badge badge-confirmed">Workflow Spec</span>
@@ -702,7 +1006,7 @@
 </div>
 </section>
 <!-- E. IMPLEMENTATION GUIDE -->
-<section class="doc-section" id="implementation-guide"><div class="doc-section-title">
+<section class="doc-section" id="implementation-guide"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-11-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>E. Hướng dẫn kỹ thuật &amp; Thuật toán Smart Meeting</span>
 <span class="badge badge-confirmed">Engineering Guide</span>
 </div><p><strong>Phân tích đề và phân công:</strong> input đề PDF/text/ảnh, deadline, số người, vai trò tự khai báo, giờ dự kiến. AI chỉ trích xuất <code>requirements[]</code>, <code>deliverables[]</code>, <code>suggestedTasks[]</code> và liên kết nguồn. Hiện màn hình bản nháp; trưởng nhóm chỉnh tên, mô tả, estimate, assignee, deadline; xác nhận tạo batch có giới hạn và chống tạo trùng. Không dựa vào AI để đánh giá năng lực/công bằng. Nếu có gợi ý phân công, lọc theo vai trò/skill tự khai báo, so sánh giờ còn khả dụng và giờ đã giao; người dùng tự chọn nếu thiếu dữ liệu.</p>
@@ -769,14 +1073,14 @@ isLateCompletion = completedAt &gt; dueAt
 <p><strong>Task state:</strong> TODO → IN_PROGRESS → REVIEW → DONE; REVIEW → IN_PROGRESS (request changes); IN_PROGRESS ↔ BLOCKED; DONE → IN_PROGRESS chỉ người có quyền reopen và log. Overdue tính riêng. Nếu P1 review chưa làm, P0 cập nhật trạng thái theo quyền đã duyệt.</p>
 <div class="processing-flow-card audit-flow"><h3>Lịch họp</h3><div class="flow-steps-row"><div class="flow-step-box">Free/busy opt-in</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Giao khoảng rảnh</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Poll</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Xác nhận</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Calendar</div></div></div><div class="processing-flow-card audit-flow"><h3>Task state</h3><div class="flow-steps-row"><div class="flow-step-box">TODO</div><div class="flow-step-arrow">→</div><div class="flow-step-box">IN_PROGRESS</div><div class="flow-step-arrow">→</div><div class="flow-step-box">REVIEW</div><div class="flow-step-arrow">→</div><div class="flow-step-box">DONE</div></div></div><div class="processing-flow-card audit-flow"><h3>Yêu cầu chỉnh sửa</h3><div class="flow-steps-row"><div class="flow-step-box">REVIEW</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Request changes</div><div class="flow-step-arrow">→</div><div class="flow-step-box">IN_PROGRESS</div></div></div></section>
 <!-- F. AI FEASIBILITY & FALLBACK -->
-<section class="doc-section" id="ai-fallback"><div class="doc-section-title">
+<section class="doc-section" id="ai-fallback"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>F. Đánh giá tính khả thi AI &amp; Phương án Fallback</span>
 <span class="badge badge-warning">AI Guardrails</span>
 </div><p><strong>Project Analyzer (P1)</strong> dùng chung Gemini client; đề bài → requirements/deliverables/suggestedTasks + nguồn → validate draft → Leader duyệt. PoC kiểm đủ yêu cầu, không bịa deadline, không tự giao người. Allocation, risk và lịch họp không cần AI.</p>
 <p><em>(Nếu không giải quyết được bằng AI, tham khảo form nhập yêu cầu, template WBS, checklist và phân công thủ công hoặc tìm phương án khác; thống nhất với nhóm trước khi đổi phạm vi.)</em></p>
 </section>
 <!-- G. MODULE & FOLDER STRUCTURE -->
-<section class="doc-section" id="module-structure">
+<section class="doc-section" id="module-structure"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Cấu trúc class trong cây là gợi ý thiết kế, cần phân biệt với file thực tế được liên kết ở bảng reuse.</p>
 <div class="doc-section-title">
 <span>G. Cấu trúc Package &amp; Thư mục triển khai</span>
 <span class="badge badge-confirmed">Target Structure</span>
@@ -802,7 +1106,7 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 <p><strong>Quy ước cấu trúc:</strong> tên Screen.kt chỉ là ví dụ Compose; XML thay bằng Fragment/Activity + res/layout. Mỗi UI có ViewModel, UiState, UiEvent; domain/model, repository, usecase; data/datasource, dto, mapper, repository implementation; test theo src/test và src/androidTest. <a href="../index.html#repo-structure">Quy chuẩn chung</a>.</p>
 </section>
 <!-- H. DATA CONTRACTS -->
-<section class="doc-section" id="data-contracts"><div class="doc-section-title">
+<section class="doc-section" id="data-contracts"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Các tên collection cũ chưa là phê duyệt physical schema. Schema đề xuất trong từng nghiệp vụ cần producer và consumer xác nhận.</p><div class="doc-section-title">
 <span>H. Data Model &amp; Liên kết phân hệ</span>
 <span class="badge badge-confirmed">Data Schema</span>
 </div><p><strong>Nguồn chuẩn:</strong> <a href="../index.html#shared-contracts">Shared Data Contracts</a>. Các tên dưới đây là logical collections, chưa khóa physical path.</p>
@@ -927,7 +1231,7 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 <p>Checkbox chỉ lưu cục bộ trên trình duyệt, không phản ánh tiến độ nhóm hoặc kết quả nghiệm thu thực tế.</p>
 </section>
 <!-- J. TESTING -->
-<section class="doc-section" id="testing"><div class="doc-section-title">
+<section class="doc-section" id="testing"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-acceptance">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv3">bằng chứng reuse, module và thư viện</a> trước khi triển khai.</p><div class="doc-section-title">
 <span>J. Test Cases &amp; Tiêu chuẩn nghiệm thu</span>
 <span class="badge badge-confirmed">QA Matrix</span>
 </div><p><strong>Ma trận kiểm thử đề xuất theo Feature ID — chưa chạy trên Android/backend thật.</strong></p>
@@ -1043,7 +1347,8 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 </section>
 <section class="doc-section" id="references"><div class="doc-section-title"><span>Tài liệu tham khảo</span></div><p><a href="../index.html#risks-refs">Nguồn tham khảo chính thức theo baseline</a> · <a href="../UniFlow_Project_Scope_and_Development_Guide_v3.1.md">Markdown v3.1</a>.</p>
 <p><a href="https://firebase.google.com/docs/firestore/manage-data/transactions">Firestore transactions</a> · <a href="https://firebase.google.com/docs/firestore/security/get-started">Rules</a> · <a href="https://firebase.google.com/docs/functions/callable">Callable</a></p>
-</section></div>
+</section>
+</div>
 </main>
 <aside class="toc-sidebar">
 <div class="toc-title">
@@ -1058,22 +1363,29 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
           Mục lục trang
         </div>
 <ul class="toc-nav">
-<li class="toc-item"><a class="toc-link" href="#member-overview">A. Tổng quan TV3</a></li>
-<li class="toc-item"><a class="toc-link" href="#features-list">B. Danh mục tính năng (18)</a></li>
-<li class="toc-item"><a class="toc-link" href="#screens-spec">C. Đặc tả 5 màn hình Android</a></li>
-<li class="toc-item"><a class="toc-link" href="#task-review-flow">D. Quy trình Nộp bài &amp; Duyệt Task</a></li>
-<li class="toc-item"><a class="toc-link" href="#implementation-guide">E. Hướng dẫn kỹ thuật &amp; Thuật toán</a></li>
-<li class="toc-item"><a class="toc-link" href="#ai-fallback">F. AI Feasibility &amp; Fallback</a></li>
-<li class="toc-item"><a class="toc-link" href="#module-structure">G. Cấu trúc Package &amp; Files</a></li>
-<li class="toc-item"><a class="toc-link" href="#data-contracts">H. Data Model &amp; Integration</a></li>
-<li class="toc-item"><a class="toc-link" href="#checklist">I. Implementation Checklist</a></li>
-<li class="toc-item"><a class="toc-link" href="#testing">J. Test Cases &amp; Nghiệm thu</a></li>
-<li class="toc-item"><a class="toc-link" href="#references">Tài liệu tham khảo</a></li></ul>
+<!-- scope-toc:start -->
+<li class="toc-item"><a class="toc-link" href="#member-overview">Tổng quan TV3</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-update"><strong>5 nghiệp vụ hiện hành</strong></a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-11">11 · Phân tích đề & kế hoạch</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-12">12 · Phân công & workload</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-13">13 · Kanban & nghiệm thu</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-14">14 · Lịch họp nhóm</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-15">15 · Biên bản & quyết định</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-legacy-map">Đối chiếu mã v3.1</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-acceptance">Nghiệm thu & đề xuất</a></li>
+<li class="toc-item"><a class="toc-link" href="#features-list">Bảng mã F cũ (tham khảo)</a></li>
+<li class="toc-item"><a class="toc-link" href="#screens-spec">Mockup &amp; 5 màn hình</a></li>
+<li class="toc-item"><a class="toc-link" href="#implementation-guide">Hướng dẫn kỹ thuật cũ</a></li>
+<li class="toc-item"><a class="toc-link" href="#module-structure">Cấu trúc module</a></li>
+<li class="toc-item"><a class="toc-link" href="#data-contracts">Data contracts gốc</a></li>
+<li class="toc-item"><a class="toc-link" href="#testing">Kiểm thử gốc</a></li>
+<!-- scope-toc:end -->
+</ul>
 </aside>
 </div>
 <footer class="site-footer">
 <div class="footer-left">
-<span>UniFlow Developer Handbook · <strong>Baseline v3.1</strong> (27/11/2026)</span>
+<span>UniFlow Developer Handbook · <strong>Kế hoạch 25 nghiệp vụ (Vòng 2)</strong> · lưu trữ Baseline v3.1</span>
 <span style="color: var(--border-default)">|</span>
 <span>Đồ án Phát triển Ứng dụng Di động · Khoa CNTT - HCMUS</span>
 </div>
@@ -1088,5 +1400,6 @@ functions/src/project/ # invite, authorization, assignment handler</code></pre>
 <script src="../assets/js/search.js"></script>
 <script src="../assets/js/lightbox.js"></script>
 <script src="../assets/js/main.js"></script>
+
 </body>
 </html>

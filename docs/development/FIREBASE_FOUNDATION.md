@@ -1,5 +1,7 @@
 # Shared Firebase foundation
 
+> **Lưu ý về kế hoạch cloud hiện hành:** Hướng dẫn bên dưới phục vụ phát triển cục bộ bằng Firebase Emulator trên mã hiện tại (`origin/develop` `6460d7a`). Kế hoạch triển khai cloud **không nâng Firebase Blaze** mà giữ Auth + Firestore Spark và chuyển các backend/AI/storage sang **Supabase Storage Free + Edge Functions + Cron**. Xem [kiến trúc hiện hành](../UNIFLOW_PLAN_CURRENT.html#architecture) và [kế hoạch chuyển đổi Callable → Edge](../UNIFLOW_ENGINEERING_V2.html#callable-migration).
+
 Võ Minh Khoa owns the Firebase project, configuration, access and release approvals. The [team handoff](FIREBASE_TEAM_HANDOFF.md) is the local onboarding checklist. Review responsibilities are in [team ownership](TEAM_OWNERSHIP.md).
 
 ## Environments

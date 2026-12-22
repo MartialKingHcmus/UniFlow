@@ -1,5 +1,7 @@
 # Cross-feature Data Contract Matrix
 
+> **Tài liệu tham chiếu baseline v0 (lịch sử).** Bảng bên dưới phản ánh các interface ban đầu trong `core/model/SharedContracts.kt`. Chuẩn hiện hành đủ 12 yếu tố cho 11 luồng liên phân hệ xem tại [UNIFLOW_PLAN_CURRENT.html#contracts](../UNIFLOW_PLAN_CURRENT.html#contracts) và **[SCHEMA_V2.md](../schema/SCHEMA_V2.md)**.
+
 The [schema index](../schema/README.md) describes current and proposed Firestore paths. The [API guide](../api/README.md) covers callable/HTTP boundaries. Shared Kotlin interfaces and development fakes live in `core/model/`. Check source and Rules for what is actually available. [A06 proposals](../architecture/DECISIONS.md#proposed-for-a06) require confirmation before changing a physical schema.
 
 Decisions D-101–D-110 govern the v1.0 target under [ADR-002](../architecture/ADR-002-shared-foundation-governance.md). The matrix records the integrated baseline and the remaining implementation work. Field definitions live in the schema index.
