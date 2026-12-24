@@ -9,12 +9,12 @@
 export const USE_MOCK = true;
 
 /**
- * Giới hạn dung lượng duy nhất — khớp với DocumentLimits trên Android.
- * TBD – chờ nhóm chốt giới hạn cuối cùng sau PoC.
+ * Giới hạn dung lượng duy nhất — khớp với DocumentLimits trên Android và firebase/storage.rules (< 20 MiB).
  */
 export const DOCUMENT_LIMITS = Object.freeze({
-  MAX_SIZE_BYTES: 25 * 1024 * 1024, // 25 MB (TBD – chờ nhóm chốt)
-  MAX_FILE_NAME_LENGTH: 180,
+  MAX_SIZE_BYTES: 20 * 1024 * 1024 - 1, // < 20 MiB (khớp firebase/storage.rules)
+  LIMIT_MIB: 20,
+  MAX_FILE_NAME_LENGTH: 120,
 });
 
 export const ALLOWED_MIME_TYPES = Object.freeze([

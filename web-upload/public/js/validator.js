@@ -121,10 +121,11 @@ export function validateUploadFile({
   }
 
   if (sizeBytes > limits.MAX_SIZE_BYTES) {
+    const limitLabel = limits.LIMIT_MIB ? `nhỏ hơn ${limits.LIMIT_MIB} MiB` : `tối đa ${formatFileSize(limits.MAX_SIZE_BYTES)}`;
     return {
       ok: false,
       code: ERROR_CODES.INVALID_ARGUMENT,
-      message: `Dung lượng tệp vượt quá giới hạn ${formatFileSize(limits.MAX_SIZE_BYTES)}.`,
+      message: `Dung lượng tệp phải ${limitLabel}.`,
     };
   }
 

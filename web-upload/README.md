@@ -19,7 +19,7 @@ web-upload/
 │   ├── css/
 │   │   └── style.css
 │   └── js/
-│       ├── config.js           # USE_MOCK, DOCUMENT_LIMITS (25 MB TBD), ALLOWED_MIME_TYPES
+│       ├── config.js           # USE_MOCK, DOCUMENT_LIMITS (< 20 MiB), ALLOWED_MIME_TYPES
 │       ├── firebase-config.js  # Placeholder (không import SDK CDN khi mock, không chứa secret)
 │       ├── validator.js        # Validate tên, dung lượng, MIME, magic bytes (PDF/PNG/JPEG)
 │       ├── auth.js             # Lớp trừu tượng Auth (mock_uid_an / mock_uid_other)

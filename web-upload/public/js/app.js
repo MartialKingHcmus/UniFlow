@@ -400,7 +400,7 @@ resetDemoBtn.addEventListener('click', () => {
 // Init
 mockBanner.hidden = !USE_MOCK;
 mockToolsPanel.hidden = !USE_MOCK;
-limitHintEl.textContent = `Hỗ trợ PDF, JPG, PNG, TXT, DOCX, PPTX, XLSX, CSV · Tối đa ${formatFileSize(DOCUMENT_LIMITS.MAX_SIZE_BYTES)} (TBD)`;
+limitHintEl.textContent = `Hỗ trợ PDF, JPG, PNG, TXT, DOCX, PPTX, XLSX, CSV · Dung lượng < ${DOCUMENT_LIMITS.LIMIT_MIB} MiB`;
 
 populateCourses();
 

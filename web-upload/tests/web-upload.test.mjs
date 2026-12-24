@@ -58,7 +58,7 @@ test('validateUploadFile: rejects empty name, forbidden chars, 0 bytes, oversize
     headBytes: PDF_MAGIC,
   });
   assert.equal(oversize.ok, false);
-  assert.match(oversize.message, /25\.0 MB/);
+  assert.match(oversize.message, /20 MiB/);
 
   const unsupported = validateUploadFile({
     fileName: 'malware.exe',
@@ -127,7 +127,7 @@ test('validateUploadFile: checks magic bytes for PDF/PNG/JPEG and accepts valid 
 test('formatFileSize, getFileCategory, and buildStoragePath follow spec', () => {
   assert.equal(formatFileSize(49), '49 B');
   assert.equal(formatFileSize(1536), '1.5 KB');
-  assert.equal(formatFileSize(25 * 1024 * 1024), '25.0 MB');
+  assert.equal(formatFileSize(20 * 1024 * 1024), '20.0 MB');
 
   assert.equal(getFileCategory('application/pdf', 'a.pdf').label, 'PDF');
   assert.equal(getFileCategory('image/png', 'a.png').label, 'Ảnh');
