@@ -484,6 +484,61 @@
         </div>
       </article>
       <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
+      <article id="tv2-f208-notes-list">
+        <figure>
+          <a href="images/tv2/f208-notes-list.png">
+            <img src="images/tv2/f208-notes-list.png" alt="Màn hình danh sách ghi chú môn CSC13009 với ô tìm kiếm, chip lọc tài liệu và badge Đã đồng bộ" loading="lazy">
+          </a>
+          <figcaption>Danh sách ghi chú liên kết tài liệu (<code>Chuong_01_Jetpack_Compose.pdf</code>, <code>So_do_Navigation_Flow.png</code>), kèm ô tìm kiếm, chip lọc và trạng thái đồng bộ.</figcaption>
+        </figure>
+        <div>
+          <h3>Smart Notes · Danh sách ghi chú (F2.08)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.08 · Ghi chú thông minh liên kết tài liệu (nền tảng cho V2 nghiệp vụ 07)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>8d97beb</code> · Android 14 (Pixel 7 AVD, API 34), Firebase Auth Emulator (<code>demo-uniflow</code>), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>a@abc.cc</code> → tab Learning → CSC13009 → bấm <strong>Ghi chú</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị ô tìm kiếm, chip lọc (Tất cả / Không gắn tài liệu / theo từng file), danh sách ghi chú có chip liên kết tài liệu, badge <code>Đã đồng bộ</code> và nút <strong>+ Tạo / Xóa</strong>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ và rõ ràng, đúng tiếng Việt có dấu.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f208-note-editor">
+        <figure>
+          <a href="images/tv2/f208-note-editor.png">
+            <img src="images/tv2/f208-note-editor.png" alt="Trình soạn thảo ghi chú Markdown với chế độ Soạn/Xem trước và nút định dạng nhanh" loading="lazy">
+          </a>
+          <figcaption>Trình soạn thảo Markdown có nút gắn/đổi/bỏ gắn tài liệu, thanh chèn định dạng nhanh (<code>In đậm</code>, <code>Danh sách</code>, <code>Tiêu đề</code>) và giới hạn tiêu đề 120 ký tự.</figcaption>
+        </figure>
+        <div>
+          <h3>Smart Notes · Trình soạn thảo Markdown (F2.08)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.08 · Tạo và chỉnh sửa ghi chú Markdown</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>8d97beb</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Tại danh sách ghi chú CSC13009, chạm thẻ <em>Tổng hợp Jetpack Compose &amp; StateFlow</em>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị chế độ Soạn / Xem trước, liên kết tài liệu, tiêu đề, thanh định dạng nhanh, nội dung Markdown và nút Lưu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng toàn bộ thành phần, gõ và lưu bình thường.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f208-note-preview">
+        <figure>
+          <a href="images/tv2/f208-note-preview.png">
+            <img src="images/tv2/f208-note-preview.png" alt="Chế độ Xem trước Markdown hiển thị heading, in đậm, danh sách đánh số và khối code Kotlin" loading="lazy">
+          </a>
+          <figcaption>Chế độ Xem trước render định dạng Markdown gồm heading, chữ đậm/nghiêng, inline code, danh sách và code block.</figcaption>
+        </figure>
+        <div>
+          <h3>Smart Notes · Xem trước Markdown (F2.08)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.08 · Render xem trước Markdown</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>8d97beb</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong trình soạn thảo ghi chú, bấm chuyển sang tab <strong>Xem trước</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Nội dung Markdown được chuyển thành bố cục dễ đọc ngay trong app.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị sạch sẽ heading, bullet, danh sách số và đoạn code Kotlin.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra trên <code>8d97beb</code> (Windows, trong <code>android/</code>) bằng <code>.\gradlew.bat clean assembleDebug testDebugUnitTest lintDebug --console=plain</code>: Build thành công, <strong>230/230 unit test đạt</strong> (101 test Learning, 0 lỗi, 0 bỏ qua), lint <strong>0 lỗi</strong> (16 warnings). Giới hạn đã biết: đang chạy trên <code>LearningDataMode.MOCK</code> và xếp chồng trên <code>feature/tv2-an-document-viewer</code>.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
