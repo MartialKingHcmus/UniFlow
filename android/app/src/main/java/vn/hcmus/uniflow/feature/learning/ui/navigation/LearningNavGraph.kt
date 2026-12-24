@@ -20,14 +20,14 @@ import vn.hcmus.uniflow.core.auth.AuthState
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.feature.learning.di.LearningContainer
 import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentLibraryRoute
-import vn.hcmus.uniflow.feature.learning.ui.screen.LearningPlaceholderScreen
+import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentViewerRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.MyCoursesRoute
 
 const val LEARNING_ROUTE = "learning"
 private const val ARG_COURSE_ID = "courseId"
 private const val ARG_DOCUMENT_ID = "documentId"
 private const val DOCUMENT_LIBRARY_ROUTE = "learning/courses/{$ARG_COURSE_ID}/documents"
-private const val DOCUMENT_VIEWER_ROUTE = "learning/documents/{$ARG_DOCUMENT_ID}/viewer"
+private const val DOCUMENT_VIEWER_ROUTE = "learning/documents/{$ARG_DOCUMENT_ID}"
 
 fun NavGraphBuilder.learningNavGraph(navController: NavController) {
     composable(route = LEARNING_ROUTE) { backStackEntry ->
@@ -56,7 +56,7 @@ fun NavGraphBuilder.learningNavGraph(navController: NavController) {
                 onNavigateBack = { navController.popBackStack() },
                 onOpenDocument = { documentId ->
                     val encodedDocId = Uri.encode(documentId)
-                    navController.navigate("learning/documents/$encodedDocId/viewer")
+                    navController.navigate("learning/documents/$encodedDocId")
                 },
             )
         }
@@ -68,9 +68,10 @@ fun NavGraphBuilder.learningNavGraph(navController: NavController) {
             navArgument(ARG_DOCUMENT_ID) { type = NavType.StringType },
         ),
     ) { backStackEntry ->
-        val documentId = backStackEntry.arguments?.getString(ARG_DOCUMENT_ID)
-        WithLearningAccount(navController, backStackEntry) { _ ->
-            LearningPlaceholderScreen(
+        val documentId = backStackEntry.arguments?.getString(ARG_DOCUMENT_ID).orEmpty()
+        WithLearningAccount(navController, backStackEntry) { container ->
+            DocumentViewerRoute(
+                container = container,
                 documentId = documentId,
                 onNavigateBack = { navController.popBackStack() },
             )
@@ -88,12 +89,12 @@ private fun WithLearningAccount(
     val state by auth.state.collectAsStateWithLifecycle(initialValue = AuthState.Loading)
     val uid = (state as? AuthState.SignedIn)?.uid ?: return
     val graph = remember(entry) { navController.getBackStackEntry(navController.graph.id) }
-    val cacheDir = LocalContext.current.applicationContext.cacheDir
+    val appContext = LocalContext.current.applicationContext
     val container: LearningContainer = viewModel(
         viewModelStoreOwner = graph,
         key = "learning:$uid",
         factory = viewModelFactory {
-            initializer { LearningContainer(uid, cacheDir, auth::currentUid) }
+            initializer { LearningContainer(uid, appContext.cacheDir, appContext.assets, auth::currentUid) }
         },
     )
     key(uid) { content(container) }
