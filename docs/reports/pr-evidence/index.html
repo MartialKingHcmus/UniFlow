@@ -484,6 +484,115 @@
         </div>
       </article>
       <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
+      <article id="tv2-f209-study-flashcards-decks">
+        <figure>
+          <a href="images/tv2/f209-study-flashcards-decks.png">
+            <img src="images/tv2/f209-study-flashcards-decks.png" alt="Màn hình Ôn tập tab Flashcards hiển thị 2 bộ thẻ của môn CSC13009" loading="lazy">
+          </a>
+          <figcaption>Danh sách bộ thẻ Flashcards với số thẻ, trạng thái Đã nhớ / Cần ôn, thanh tiến độ và nút Học ngay / Sửa / Xóa.</figcaption>
+        </figure>
+        <div>
+          <h3>Study Hub · Danh sách bộ thẻ Flashcards</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Quiz / Flashcards / Lịch sử học tập (nền tảng cho V2 nghiệp vụ 09)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>0679abd</code> · Android 14 (Pixel 7 AVD, API 34), Firebase Auth Emulator (<code>demo-uniflow</code>), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>a@abc.cc</code> → tab Learning → CSC13009 → bấm <strong>Ôn tập</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị 3 tab Flashcards / Quiz / Lịch sử, 2 bộ thẻ mẫu kèm tiến độ và nút <strong>+ Tạo bộ thẻ</strong>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị rõ ràng, đầy đủ badge thống kê và thanh tiến độ cho cả 2 bộ thẻ.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f209-study-flashcards-review">
+        <figure>
+          <a href="images/tv2/f209-study-flashcards-review.png">
+            <img src="images/tv2/f209-study-flashcards-review.png" alt="Màn hình ôn Flashcard mặt trước câu hỏi UDF trong Compose" loading="lazy">
+          </a>
+          <figcaption>Phiên học Flashcard — mặt trước câu hỏi kèm nút Cần ôn lại / Đã nhớ và điều hướng Thẻ trước / Thẻ sau.</figcaption>
+        </figure>
+        <div>
+          <h3>Study Hub · Ôn Flashcard (Mặt trước)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Flashcards · Chế độ lật thẻ và đánh giá mức độ nhớ</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>0679abd</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Tại tab Flashcards, bấm <strong>Học ngay</strong> trên bộ thẻ <em>Jetpack Compose &amp; UDF</em>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị chỉ báo <code>Thẻ 1/4 · Đã nhớ 2</code>, câu hỏi mặt trước và nút đánh giá.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng, bố cục thoáng dễ thao tác một tay.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f209-study-flashcards-flipped">
+        <figure>
+          <a href="images/tv2/f209-study-flashcards-flipped.png">
+            <img src="images/tv2/f209-study-flashcards-flipped.png" alt="Màn hình ôn Flashcard mặt sau đáp án sau khi chạm vào thẻ" loading="lazy">
+          </a>
+          <figcaption>Sau khi chạm vào thẻ, hiển thị mặt sau (đáp án) kèm nhãn <code>MẶT SAU (ĐÁP ÁN)</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Study Hub · Ôn Flashcard (Mặt sau)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Flashcards · Lật xem đáp án</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>0679abd</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Chạm vào giữa thẻ câu hỏi ở màn hình ôn tập.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chuyển mượt sang mặt sau hiển thị đáp án đầy đủ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng nội dung đáp án tiếng Việt có dấu.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f209-study-quiz-list">
+        <figure>
+          <a href="images/tv2/f209-study-quiz-list.png">
+            <img src="images/tv2/f209-study-quiz-list.png" alt="Màn hình tab Quiz hiển thị 2 bộ câu hỏi và điểm gần nhất 80%" loading="lazy">
+          </a>
+          <figcaption>Danh sách bộ câu hỏi Quiz kèm số câu, điểm lần làm gần nhất (<code>80%</code>) hoặc trạng thái <code>Chưa làm</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Study Hub · Danh sách bộ Quiz</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Quiz · Quản lý và khởi chạy bài trắc nghiệm</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>0679abd</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009 · Ôn tập, chọn tab <strong>Quiz</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Liệt kê các bộ Quiz kèm điểm gần nhất và nút <strong>Làm bài / Sửa / Xóa / + Tạo quiz</strong>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị chính xác 2 bộ Quiz mẫu.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f209-study-quiz-taking">
+        <figure>
+          <a href="images/tv2/f209-study-quiz-taking.png">
+            <img src="images/tv2/f209-study-quiz-taking.png" alt="Màn hình làm bài Quiz hiển thị câu 1/4, đồng hồ đếm giờ và 4 đáp án trắc nghiệm" loading="lazy">
+          </a>
+          <figcaption>Giao diện làm bài Quiz với thanh tiến độ, đồng hồ đếm giờ, thẻ phân loại câu hỏi và 4 lựa chọn đáp án.</figcaption>
+        </figure>
+        <div>
+          <h3>Study Hub · Làm bài Quiz</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Quiz · Giao diện làm bài trắc nghiệm</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>0679abd</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Tại tab Quiz, bấm <strong>Làm bài</strong> ở bộ <em>Ôn tập Jetpack Compose &amp; StateFlow</em>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị câu hỏi <code>Câu 1/4</code>, đồng hồ, 4 đáp án radio và nút Trước / Tiếp theo.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ, rõ ràng, không cắt chữ.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f209-study-history">
+        <figure>
+          <a href="images/tv2/f209-study-history.png">
+            <img src="images/tv2/f209-study-history.png" alt="Màn hình tab Lịch sử hiển thị 1 lượt Quiz, điểm TB 80%, 3/7 thẻ đã nhớ và bộ lọc" loading="lazy">
+          </a>
+          <figcaption>Thống kê tiến độ môn học (Lượt Quiz / Điểm TB / Thẻ đã nhớ) và dòng thời gian hoạt động có chip lọc.</figcaption>
+        </figure>
+        <div>
+          <h3>Study Hub · Lịch sử &amp; Tiến độ học tập</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Learning History &amp; Progress</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>0679abd</code> · Android 14 (Pixel 7 AVD, API 34), Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009 · Ôn tập, chọn tab <strong>Lịch sử</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị tóm tắt <code>1 Lượt Quiz · 80% Điểm TB · 3/7 Thẻ đã nhớ</code>, chip lọc và danh sách sự kiện học tập.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị chính xác 3 bản ghi hoạt động (Tạo ghi chú, Hoàn thành quiz, Ôn tập bộ thẻ).</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra trên <code>0679abd</code> (Windows, trong <code>android/</code>) bằng <code>.\gradlew.bat clean assembleDebug testDebugUnitTest lintDebug --console=plain</code>: Build thành công, <strong>246/246 unit test đạt</strong> (117 test Learning, 0 lỗi, 0 bỏ qua), lint <strong>0 lỗi</strong> (16 warnings). Giới hạn đã biết: đang chạy trên <code>LearningDataMode.MOCK</code> và xếp chồng trên <code>feature/tv2-an-smart-notes</code>.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
