@@ -484,6 +484,61 @@
         </div>
       </article>
       <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
+      <article id="tv2-f204-web-login">
+        <figure>
+          <a href="images/tv2/f204-web-login.png">
+            <img src="images/tv2/f204-web-login.png" alt="Màn hình đăng nhập UniFlow Web Upload ở chế độ mock kèm nút vào nhanh hai tài khoản" loading="lazy">
+          </a>
+          <figcaption>Màn đăng nhập <code>web-upload/public/index.html</code> khi chưa xác thực — banner mock mode hiển thị rõ, phần workspace được ẩn đúng qua thuộc tính <code>[hidden]</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Màn đăng nhập (F2.04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (màn đăng nhập và chọn nhanh tài khoản mock)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>4efb20d</code> · Google Chrome (headless, 1280×900), serve tĩnh <code>web-upload/public</code>, <code>USE_MOCK = true</code> (không gọi Firebase thật).</dd></div>
+            <div><dt>Các bước</dt><dd>Phục vụ tĩnh thư mục <code>web-upload/public</code> và mở trang chủ trên trình duyệt.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ hiển thị thẻ đăng nhập, banner thông báo chế độ mock và hai nút chọn tài khoản demo; vùng workspace và nút đăng xuất bị ẩn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng, sạch sẽ sau khi bổ sung rule <code>[hidden] { display: none !important; }</code> trong <code>style.css</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f204-web-workspace">
+        <figure>
+          <a href="images/tv2/f204-web-workspace.png">
+            <img src="images/tv2/f204-web-workspace.png" alt="Không gian tải tài liệu UniFlow Web Upload với môn CSC13009 và 5 tệp READY" loading="lazy">
+          </a>
+          <figcaption>Không gian làm việc của <code>mock_uid_an</code> sau khi đăng nhập — giới hạn hiển thị <code>&lt; 20 MiB</code> khớp <code>firebase/storage.rules</code> và Android <code>DocumentLimits</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Không gian tải tài liệu (F2.04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (chọn môn, vùng kéo thả, danh sách tài liệu <code>READY</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>4efb20d</code> · Google Chrome (1280×900), <code>USE_MOCK = true</code>, tài khoản <code>mock_uid_an</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Từ màn đăng nhập, bấm <strong>Huỳnh Vĩnh An (mock_uid_an)</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiện chip người dùng trên topbar, dropdown chọn môn (HK1 2025-2026), vùng kéo thả hỗ trợ đúng 8 MIME types và giới hạn <code>&lt; 20 MiB</code>, cùng 5 tài liệu <code>READY</code> của môn CSC13009.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đủ 5 tài liệu <code>READY</code> kèm nhãn loại tệp (PDF/Khác/Văn bản/Ảnh) và nút Xóa.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f204-web-account-isolation">
+        <figure>
+          <a href="images/tv2/f204-web-account-isolation.png">
+            <img src="images/tv2/f204-web-account-isolation.png" alt="Không gian làm việc của tài khoản khác chỉ hiện 1 tài liệu riêng, cách ly với tài khoản An" loading="lazy">
+          </a>
+          <figcaption>Sau khi đăng xuất và chuyển sang <code>mock_uid_other</code>, danh sách chỉ còn 1 tệp riêng của tài khoản đó.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Cách ly theo tài khoản (F2.04 / A04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (cô lập dữ liệu theo <code>UID</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>4efb20d</code> · Google Chrome (1280×900), <code>USE_MOCK = true</code>, tài khoản <code>mock_uid_other</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Bấm <strong>Đăng xuất</strong>, sau đó chọn <strong>Tài khoản khác (mock_uid_other)</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không hiển thị 5 tài liệu của <code>mock_uid_an</code>; chỉ hiển thị tài liệu thuộc <code>mock_uid_other</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chỉ hiển thị <code>1 tài liệu READY</code> (<code>Tai_lieu_rieng_nguoi_khac.pdf</code>), cách ly hoàn toàn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra F2.04 trên <code>4efb20d</code> bằng <code>node --test web-upload/tests/web-upload.test.mjs</code>: <strong>9/9 unit test đạt</strong> (validate tên/MIME/dung lượng <code>&lt; 20 MiB</code>/magic bytes, auth mock, cô lập UID, luồng upload <code>PENDING → READY</code>, fail/retry giữ nguyên <code>documentId</code>, cancel cleanup). Giới hạn đã biết: đang chạy <code>USE_MOCK = true</code> với dữ liệu cục bộ <code>localStorage</code> và placeholder <code>REPLACE_WITH_FIREBASE_API_KEY</code> (chưa kết nối Firebase thật).</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
