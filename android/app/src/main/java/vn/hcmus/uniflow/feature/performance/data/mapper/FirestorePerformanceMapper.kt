@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.data.mapper
 
+import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.BlockAuditStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.BlockAuditSummary
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
@@ -21,6 +24,8 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ReportMissingItem
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
+import vn.hcmus.uniflow.feature.performance.domain.model.RubricTemplateFactory
+import vn.hcmus.uniflow.feature.performance.domain.model.UnknownRuleItem
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
 /**
@@ -190,12 +195,22 @@ object FirestorePerformanceMapper {
         return GraduationGoal(classification = cls, targetGpa = targetGpa, totalRequiredCredits = credits)
     }
 
-    fun conductToMap(record: ConductRecord): Map<String, Any> = mapOf(
+    fun conductToMap(
+        record: ConductRecord,
+        rubricId: String = RubricTemplateFactory.defaultHcmusRubric().id,
+        officialScore: Int? = null,
+        maxTotal: Int = 100,
+        version: Int = 1
+    ): Map<String, Any?> = mapOf(
         "semesterCode" to record.semesterCode,
         "studyScore" to record.studyScore,
         "communityScore" to record.communityScore,
         "movementScore" to record.movementScore,
-        "selfAssessedScore" to record.totalScore
+        "rubricId" to rubricId,
+        "selfAssessedScore" to record.totalScore,
+        "officialScore" to officialScore,
+        "maxTotal" to maxTotal,
+        "version" to version
     )
 
     fun mapConduct(id: String, data: Map<String, Any?>?): ConductRecord? {
@@ -302,13 +317,99 @@ object FirestorePerformanceMapper {
         "maxExpandedStates" to report.maxExpandedStates,
         "maxTimeMs" to report.maxTimeMs,
         "allocationResult" to report.allocationResult,
+        "blockSummaries" to report.blockSummaries.map { b ->
+            mapOf(
+                "blockId" to b.blockId,
+                "blockName" to b.blockName,
+                "earnedCredits" to b.earnedCredits,
+                "requiredCredits" to b.requiredCredits,
+                "status" to b.status.name,
+                "assignedCourseCodes" to b.assignedCourseCodes,
+                "explanation" to b.explanation
+            )
+        },
+        "unknownRules" to report.unknownRules.map { r ->
+            mapOf(
+                "ruleId" to r.ruleId,
+                "title" to r.title,
+                "reason" to r.reason
+            )
+        },
+        "missingMandatoryCourses" to report.missingMandatoryCourses.map { c ->
+            courseToMap(c) + ("id" to c.id)
+        },
         "totalEarnedCredits" to report.totalEarnedCredits,
         "totalRequiredCredits" to report.totalRequiredCredits,
         "computedAtEpochMs" to report.computedAtEpochMs
     )
 
+    fun mapDegreeAudit(id: String, data: Map<String, Any?>?): DegreeAuditReport? {
+        val map = data ?: return null
+        val curriculumVersionId = (map["curriculumVersionId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return null
+        val allocationStatus = AuditAllocationStatus.entries.firstOrNull {
+            it.name == (map["allocationStatus"] as? String)
+        } ?: AuditAllocationStatus.OPTIMAL
+        val rawAlloc = (map["allocationResult"] as? Map<*, *>) ?: emptyMap<Any?, Any?>()
+        val allocationResult = rawAlloc.entries.mapNotNull { (k, v) ->
+            val key = k as? String ?: return@mapNotNull null
+            val value = v as? String ?: return@mapNotNull null
+            key to value
+        }.toMap()
+        val blockSummaries = ((map["blockSummaries"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val b = raw as? Map<*, *> ?: return@mapNotNull null
+            val blockId = (b["blockId"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val status = BlockAuditStatus.entries.firstOrNull { it.name == (b["status"] as? String) }
+                ?: BlockAuditStatus.NOT_MET
+            BlockAuditSummary(
+                blockId = blockId,
+                blockName = (b["blockName"] as? String) ?: blockId,
+                earnedCredits = (b["earnedCredits"] as? Number)?.toInt() ?: 0,
+                requiredCredits = (b["requiredCredits"] as? Number)?.toInt() ?: 0,
+                status = status,
+                assignedCourseCodes = (b["assignedCourseCodes"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+                explanation = (b["explanation"] as? String).orEmpty()
+            )
+        }
+        val unknownRules = ((map["unknownRules"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val r = raw as? Map<*, *> ?: return@mapNotNull null
+            val ruleId = (r["ruleId"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            UnknownRuleItem(
+                ruleId = ruleId,
+                title = (r["title"] as? String) ?: ruleId,
+                reason = (r["reason"] as? String).orEmpty()
+            )
+        }
+        val missingCourses = ((map["missingMandatoryCourses"] as? List<*>) ?: emptyList<Any?>()).mapNotNull { raw ->
+            val cMap = raw as? Map<*, *> ?: return@mapNotNull null
+            val typedMap = cMap.entries.mapNotNull { (k, v) -> (k as? String)?.let { it to v } }.toMap()
+            val cId = (typedMap["id"] as? String) ?: (typedMap["code"] as? String) ?: return@mapNotNull null
+            mapCourse(cId, typedMap)
+        }
+        return DegreeAuditReport(
+            id = id,
+            curriculumVersionId = curriculumVersionId,
+            algorithmVersion = (map["algorithmVersion"] as? String)?.takeIf { it.isNotBlank() }
+                ?: "constrained-mrv-v2",
+            allocationStatus = allocationStatus,
+            maxExpandedStates = (map["maxExpandedStates"] as? Number)?.toInt() ?: 20_000,
+            maxTimeMs = (map["maxTimeMs"] as? Number)?.toLong() ?: 150L,
+            allocationResult = allocationResult,
+            blockSummaries = blockSummaries,
+            unknownRules = unknownRules,
+            missingMandatoryCourses = missingCourses,
+            totalEarnedCredits = (map["totalEarnedCredits"] as? Number)?.toInt() ?: 0,
+            totalRequiredCredits = (map["totalRequiredCredits"] as? Number)?.toInt() ?: 138,
+            computedAtEpochMs = (map["computedAtEpochMs"] as? Number)?.toLong() ?: 0L
+        )
+    }
+
     fun reportVersionToMap(version: ReportVersion): Map<String, Any?> = mapOf(
         "title" to version.title,
+        "semesterRange" to mapOf(
+            "fromSemesterId" to version.fromSemester,
+            "toSemesterId" to version.toSemester
+        ),
         "fromSemester" to version.fromSemester,
         "toSemester" to version.toSemester,
         "includedSections" to version.includedSections.map { it.name },
@@ -340,11 +441,18 @@ object FirestorePerformanceMapper {
             val label = (m["label"] as? String) ?: code
             ReportMissingItem(code, label)
         }
+        val rangeMap = map["semesterRange"] as? Map<*, *>
+        val fromSem = (rangeMap?.get("fromSemesterId") as? String)
+            ?: (map["fromSemester"] as? String)
+            ?: ""
+        val toSem = (rangeMap?.get("toSemesterId") as? String)
+            ?: (map["toSemester"] as? String)
+            ?: ""
         return ReportVersion(
             id = id,
             title = title,
-            fromSemester = (map["fromSemester"] as? String) ?: "",
-            toSemester = (map["toSemester"] as? String) ?: "",
+            fromSemester = fromSem,
+            toSemester = toSem,
             includedSections = sections,
             includeSimulation = (map["includeSimulation"] as? Boolean) ?: false,
             chartSelections = charts,

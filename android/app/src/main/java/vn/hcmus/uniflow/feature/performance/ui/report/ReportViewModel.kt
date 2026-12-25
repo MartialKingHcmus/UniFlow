@@ -2,8 +2,10 @@ package vn.hcmus.uniflow.feature.performance.ui.report
 
 import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +30,9 @@ class ReportViewModel(
     private val repository: PerformanceRepository,
     private val reportUseCase: BuildAcademicReportUseCase = BuildAcademicReportUseCase(),
     private val degreeAuditUseCase: DegreeAuditUseCase = DegreeAuditUseCase()
-) : ViewModel() {
+) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private data class DraftParams(
         val step: Int = 1,
@@ -76,7 +80,7 @@ class ReportViewModel(
             ConfigInputs(versions, savedAudit, reportVersions, draft)
         }
 
-        viewModelScope.launch {
+        scope.launch {
             combine(coreFlow, curriculumAndSavedFlow, busyFlow, statusFlow) { core, cfg, isBusy, status ->
                 val semesters = core.courses
                     .sortedBy { it.semesterNumber }
@@ -205,7 +209,7 @@ class ReportViewModel(
             doc = doc,
             versionNumber = nextNum
         )
-        viewModelScope.launch {
+        scope.launch {
             busyFlow.value = true
             runCatching { repository.saveReportVersion(version) }
                 .onSuccess { statusFlow.value = "Đã lưu snapshot Báo cáo v$nextNum (${doc.pages.size} trang A4)." }
@@ -216,7 +220,7 @@ class ReportViewModel(
 
     fun exportPdfToUri(context: Context, uri: Uri) {
         val doc = _uiState.value.document ?: return
-        viewModelScope.launch {
+        scope.launch {
             busyFlow.value = true
             val result = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { out ->
@@ -235,7 +239,7 @@ class ReportViewModel(
         val st = _uiState.value
         val doc = st.document ?: return
         val ver = "report_v${(st.savedVersions.maxOfOrNull { it.versionNumber } ?: 0) + 1}_${System.currentTimeMillis()}"
-        viewModelScope.launch {
+        scope.launch {
             busyFlow.value = true
             val res = AndroidReportPdfExporter.exportToAppFile(context, ver, doc)
             statusFlow.value = res.fold(
@@ -256,6 +260,10 @@ class ReportViewModel(
 
     fun clearStatus() {
         statusFlow.value = null
+    }
+
+    fun dispose() {
+        scope.cancel()
     }
 
     private data class CoreInputs(

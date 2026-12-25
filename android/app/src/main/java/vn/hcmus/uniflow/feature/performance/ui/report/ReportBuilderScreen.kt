@@ -30,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,10 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock
 fun ReportBuilderScreen(
     viewModel: ReportViewModel
 ) {
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.dispose() }
+    }
+
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 

@@ -17,6 +17,10 @@ object PerformanceContainer {
 
     fun repositoryFor(uid: String?): PerformanceRepository {
         if (uid.isNullOrBlank()) {
+            synchronized(lock) {
+                cachedUid = null
+                cachedRepo = null
+            }
             return FakePerformanceRepository.instance
         }
         synchronized(lock) {

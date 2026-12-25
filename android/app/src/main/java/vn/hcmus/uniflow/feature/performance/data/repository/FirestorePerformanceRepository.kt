@@ -417,7 +417,16 @@ class FirestorePerformanceRepository(
         }
     }
 
-    override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = fallbackAuditFlow
+    override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> {
+        val remote = observeCollection(userDoc().collection("degreeAudits"), fallbackOnDenied = null) { snapshot ->
+            snapshot.documents.mapNotNull { doc ->
+                FirestorePerformanceMapper.mapDegreeAudit(doc.id, doc.data)
+            }.maxByOrNull { it.computedAtEpochMs }
+        }
+        return combine(remote, fallbackAuditFlow) { remoteAudit, localAudit ->
+            remoteAudit ?: localAudit
+        }
+    }
 
     override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) {
         mutex.withLock {

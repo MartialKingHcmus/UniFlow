@@ -3,6 +3,7 @@ package vn.hcmus.uniflow.feature.performance.ui.conduct
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
@@ -158,16 +160,24 @@ class ConductViewModel(
         validationError.value = null
         scope.launch {
             repository.saveConductEntry(entry)
-            if (ev?.localPath != null) {
-                storageGateway.uploadEvidence(
-                    termId = termId,
-                    entryId = entry.id,
-                    fileName = ev.fileName,
-                    webpBytes = ByteArray(ev.compressedBytes.coerceAtMost(1024))
-                ).onFailure {
-                    feedbackMessage.value = "Đã lưu mục '$cleanTitle' với ảnh WebP cục bộ (Cloud PoC 1 chờ kích hoạt)."
-                }.onSuccess {
-                    feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+            val localPath = ev?.localPath
+            if (localPath != null) {
+                val realBytes = withContext(Dispatchers.IO) {
+                    runCatching { File(localPath).takeIf { it.isFile }?.readBytes() }.getOrNull()
+                }
+                if (realBytes == null || realBytes.isEmpty()) {
+                    feedbackMessage.value = "Đã lưu mục '$cleanTitle' nhưng không đọc được file ảnh WebP cục bộ."
+                } else {
+                    storageGateway.uploadEvidence(
+                        termId = termId,
+                        entryId = entry.id,
+                        fileName = ev.fileName,
+                        webpBytes = realBytes
+                    ).onFailure {
+                        feedbackMessage.value = "Đã lưu mục '$cleanTitle' với ảnh WebP cục bộ (${(realBytes.size / 1024).coerceAtLeast(1)} KB; Cloud PoC 1 chờ kích hoạt)."
+                    }.onSuccess {
+                        feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+                    }
                 }
             } else {
                 feedbackMessage.value = "Đã thêm hoạt động '$cleanTitle' vào $termId."
