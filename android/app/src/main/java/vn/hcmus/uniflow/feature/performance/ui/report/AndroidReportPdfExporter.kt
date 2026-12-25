@@ -2,10 +2,10 @@ package vn.hcmus.uniflow.feature.performance.ui.report
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.graphics.toColorInt
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -142,36 +142,36 @@ object AndroidReportPdfExporter {
         var cursorY = spec.marginPt + 12f
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#111827")
+            color = "#111827".toColorInt()
             textSize = 16f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val headingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#1F2937")
+            color = "#1F2937".toColorInt()
             textSize = 12f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#374151")
+            color = "#374151".toColorInt()
             textSize = 10f
         }
         val bannerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#B45309")
+            color = "#B45309".toColorInt()
             textSize = 10f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val borderPaint = Paint().apply {
-            color = Color.parseColor("#D1D5DB")
+            color = "#D1D5DB".toColorInt()
             strokeWidth = 0.8f
         }
         val barFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#2563EB")
+            color = "#2563EB".toColorInt()
         }
         val barTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E5E7EB")
+            color = "#E5E7EB".toColorInt()
         }
         val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#6B7280")
+            color = "#6B7280".toColorInt()
             textSize = 8f
         }
 

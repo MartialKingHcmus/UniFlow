@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,7 +53,7 @@ fun GpaSimulatorScreen(
 
     val state by viewModel.uiState.collectAsState()
     var scenarioNameInput by remember { mutableStateOf("") }
-    var selectedOverrideGrade by remember { mutableStateOf(3.5) }
+    var selectedOverrideGrade by remember { mutableDoubleStateOf(3.5) }
 
     Scaffold(
         topBar = {

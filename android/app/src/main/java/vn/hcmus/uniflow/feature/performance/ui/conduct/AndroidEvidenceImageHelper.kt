@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -49,7 +50,7 @@ object AndroidEvidenceImageHelper {
         val scaled = if (targetW == sourceBitmap.width && targetH == sourceBitmap.height) {
             sourceBitmap.copy(Bitmap.Config.ARGB_8888, true)
         } else {
-            Bitmap.createScaledBitmap(sourceBitmap, targetW, targetH, true).let { bmp ->
+            sourceBitmap.scale(targetW, targetH, filter = true).let { bmp ->
                 if (bmp.isMutable) bmp else bmp.copy(Bitmap.Config.ARGB_8888, true)
             }
         }
