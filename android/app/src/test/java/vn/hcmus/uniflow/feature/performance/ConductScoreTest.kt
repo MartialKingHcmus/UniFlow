@@ -7,6 +7,7 @@ import org.junit.Test
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductAuditWarningCode
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.usecase.ComputeConductScoreUseCase
 import vn.hcmus.uniflow.feature.performance.domain.usecase.EvidenceImageSizing
@@ -81,5 +82,19 @@ class ConductScoreTest {
         val (w, h) = EvidenceImageSizing.computeScaledSize(4000, 3000, maxDim = 1280)
         assertEquals(1280, w)
         assertEquals(960, h)
+    }
+
+    @Test
+    fun `missing evidence warning only fires for self entries without evidence`() {
+        val ev = ConductEvidenceRef(localPath = "/tmp/e2.webp", fileName = "e2.webp", compressedBytes = 2048)
+        val entries = listOf(
+            ConductEntry("e1", "HK1", "c1_1", "Thiếu minh chứng", points = 5.0, isOfficial = false, evidence = null),
+            ConductEntry("e2", "HK1", "c1_2", "Có minh chứng", points = 5.0, isOfficial = false, evidence = ev),
+            ConductEntry("e3", "HK1", "c2_1", "Bản chính thức", points = 10.0, isOfficial = true, evidence = null)
+        )
+        val result = computeUseCase.compute("HK1", entries)
+        val missingWarnings = result.warnings.filter { it.code == ConductAuditWarningCode.MISSING_EVIDENCE }
+        assertEquals(1, missingWarnings.size)
+        assertEquals("e1", missingWarnings.single().targetId)
     }
 }

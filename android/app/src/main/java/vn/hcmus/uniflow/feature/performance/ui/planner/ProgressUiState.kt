@@ -10,6 +10,8 @@ sealed interface ProgressUiState {
     data class Success(
         val summary: GraduationProgressSummary,
         val degreeAudit: DegreeAuditReport? = null,
+        val manualOverrides: Map<String, String> = emptyMap(),
+        val passedCourseCodes: Set<String> = emptySet(),
         val feedbackMessage: String? = null
     ) : ProgressUiState
 }

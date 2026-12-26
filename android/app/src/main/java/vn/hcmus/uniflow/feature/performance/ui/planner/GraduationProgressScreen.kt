@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.planner
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -248,6 +251,60 @@ fun GraduationProgressScreen(
                             }
                         }
 
+                        if (audit.allocationResult.isNotEmpty() && audit.blockSummaries.isNotEmpty()) {
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Chỉnh tay phân bổ khối kiến thức",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    if (currentState.manualOverrides.isNotEmpty()) {
+                                        OutlinedButton(onClick = { viewModel.clearManualOverrides() }) {
+                                            Text("Đặt lại mặc định")
+                                        }
+                                    }
+                                }
+                            }
+                            items(audit.allocationResult.entries.toList(), key = { "ovr_${it.key}" }) { (courseCode, assignedBlockId) ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        val isOverridden = courseCode in currentState.manualOverrides
+                                        Text(
+                                            text = if (isOverridden) "$courseCode (Đã chỉnh tay)" else courseCode,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Row(
+                                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            audit.blockSummaries.forEach { block ->
+                                                FilterChip(
+                                                    selected = assignedBlockId == block.blockId,
+                                                    onClick = {
+                                                        val nextId = if (assignedBlockId == block.blockId && isOverridden) null else block.blockId
+                                                        viewModel.setManualBlockOverride(courseCode, nextId)
+                                                    },
+                                                    label = { Text(block.blockName) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         if (audit.unknownRules.isNotEmpty()) {
                             item {
                                 Text(
@@ -318,6 +375,20 @@ fun GraduationProgressScreen(
                                             text = "Kỳ ${course.semesterNumber} · ${course.knowledgeBlock.displayName}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        val missingPrereqs = course.prereqCodes.filterNot { it in currentState.passedCourseCodes }
+                                        Text(
+                                            text = if (missingPrereqs.isEmpty()) {
+                                                "Sẵn sàng đăng ký"
+                                            } else {
+                                                "Cần học trước: ${missingPrereqs.joinToString(", ")}"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (missingPrereqs.isEmpty()) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.error
+                                            }
                                         )
                                     }
                                     Text(

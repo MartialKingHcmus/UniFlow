@@ -36,9 +36,9 @@ class ComputeConductScoreUseCase {
         val selfEntries = termEntries.filter { !it.isOfficial }
         val officialEntries = termEntries.filter { it.isOfficial }
 
-        val selfPass = evaluatePass(rubric, selfEntries)
+        val selfPass = evaluatePass(rubric, selfEntries, checkMissingEvidence = true)
         val officialPass = if (officialEntries.isNotEmpty()) {
-            evaluatePass(rubric, officialEntries)
+            evaluatePass(rubric, officialEntries, checkMissingEvidence = false)
         } else {
             null
         }
@@ -60,7 +60,8 @@ class ComputeConductScoreUseCase {
 
     private fun evaluatePass(
         rubric: ConductRubric,
-        entries: List<ConductEntry>
+        entries: List<ConductEntry>,
+        checkMissingEvidence: Boolean
     ): PassSummary {
         val validCriterionIds = rubric.sections.flatMap { it.criteria }.map { it.id }.toSet()
         val warnings = mutableListOf<ConductAuditWarning>()
@@ -94,6 +95,13 @@ class ComputeConductScoreUseCase {
                     message = "Bỏ qua trùng hoạt động '$refToken' ở tiêu chí ${entry.criterionId}."
                 )
                 continue
+            }
+            if (checkMissingEvidence && entry.evidence == null) {
+                warnings += ConductAuditWarning(
+                    code = ConductAuditWarningCode.MISSING_EVIDENCE,
+                    targetId = entry.id,
+                    message = "Mục '${entry.title}' chưa đính kèm ảnh minh chứng."
+                )
             }
             rawByCriterion[entry.criterionId] = (rawByCriterion[entry.criterionId] ?: 0.0) + entry.points
             validCount += 1

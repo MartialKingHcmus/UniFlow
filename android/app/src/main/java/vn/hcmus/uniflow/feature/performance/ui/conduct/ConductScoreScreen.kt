@@ -233,7 +233,7 @@ fun ConductScoreScreen(
                                         FilterChip(
                                             selected = selectedCriterionId == crit.id,
                                             onClick = { selectedCriterionId = crit.id },
-                                            label = { Text("${crit.id} (${crit.maxPoints}đ)") }
+                                            label = { Text("${crit.title} (${crit.maxPoints}đ)") }
                                         )
                                     }
                                 }
@@ -251,7 +251,7 @@ fun ConductScoreScreen(
                                     OutlinedTextField(
                                         value = activityRefInput,
                                         onValueChange = { activityRefInput = it },
-                                        label = { Text("Mã hoạt động TV5 (tùy chọn)") },
+                                        label = { Text("Mã hoạt động liên kết (tùy chọn)") },
                                         singleLine = true,
                                         modifier = Modifier.weight(1.4f)
                                     )
@@ -345,6 +345,8 @@ fun ConductScoreScreen(
                     }
 
                     items(data.entries, key = { it.id }) { entry ->
+                        val criterionLabel = allCriteria.firstOrNull { it.id == entry.criterionId }?.title
+                            ?: entry.criterionId
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier
@@ -357,9 +359,9 @@ fun ConductScoreScreen(
                                     Text(entry.title, fontWeight = FontWeight.SemiBold)
                                     Text(
                                         buildString {
-                                            append("${entry.criterionId} · ${entry.points}đ · ")
+                                            append("$criterionLabel · ${entry.points}đ · ")
                                             append(if (entry.isOfficial) "Chính thức" else "Tự đánh giá")
-                                            entry.activityRefId?.let { append(" · Ref:$it") }
+                                            entry.activityRefId?.let { append(" · Liên kết: $it") }
                                             entry.evidence?.let { append(" · WebP ${(it.compressedBytes / 1024).coerceAtLeast(1)}KB") }
                                         },
                                         style = MaterialTheme.typography.bodySmall,

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,9 +33,10 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.UnavailableEvidenceSt
 class ConductViewModel(
     private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
     private val computeUseCase: ComputeConductScoreUseCase = ComputeConductScoreUseCase(),
-    private val storageGateway: EvidenceStorageGateway = UnavailableEvidenceStorageGateway()
+    private val storageGateway: EvidenceStorageGateway = UnavailableEvidenceStorageGateway(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val selectedTermId = MutableStateFlow("HK1_2026_2027")
     private val pendingEvidence = MutableStateFlow<ConductEvidenceRef?>(null)
     private val feedbackMessage = MutableStateFlow<String?>(null)

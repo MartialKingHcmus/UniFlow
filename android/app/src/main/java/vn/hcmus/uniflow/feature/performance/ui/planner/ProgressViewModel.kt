@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
@@ -32,6 +33,7 @@ class ProgressViewModel(
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val retryTrigger = MutableStateFlow(0)
     private val feedbackMessage = MutableStateFlow<String?>(null)
+    private val manualOverridesFlow = MutableStateFlow<Map<String, String>>(emptyMap())
 
     val uiState: StateFlow<ProgressUiState> = retryTrigger
         .flatMapLatest {
@@ -40,8 +42,8 @@ class ProgressViewModel(
                 repository.observeCourseAttempts(),
                 repository.observeGraduationGoal(),
                 repository.observeCurriculumVersions(),
-                feedbackMessage
-            ) { courses, attempts, goal, versions, feedback ->
+                combine(feedbackMessage, manualOverridesFlow) { feedback, overrides -> feedback to overrides }
+            ) { courses, attempts, goal, versions, (feedback, overrides) ->
                 if (courses.isEmpty()) {
                     ProgressUiState.Empty("Chưa có dữ liệu chương trình đào tạo để thống kê tiến độ.")
                 } else {
@@ -50,6 +52,10 @@ class ProgressViewModel(
                         attempts = attempts,
                         totalRequiredCredits = goal.totalRequiredCredits
                     )
+                    val passedCodes = courses
+                        .filter { c -> attempts.any { it.courseId == c.id && it.isPassed } }
+                        .map { it.code }
+                        .toSet()
                     val audit = withContext(computeDispatcher) {
                         auditUseCase.solveDegreeAudit(
                             curriculum = versions.firstOrNull(),
@@ -62,18 +68,32 @@ class ProgressViewModel(
                                     title = "Chứng chỉ Ngoại ngữ / GDQP / GDTC",
                                     reason = "Chưa có xác nhận quy chế tốt nghiệp chính thức trên hệ thống."
                                 )
-                            )
+                            ),
+                            manualOverrides = overrides
                         )
                     }
                     ProgressUiState.Success(
                         summary = summary,
                         degreeAudit = audit,
+                        manualOverrides = overrides,
+                        passedCourseCodes = passedCodes,
                         feedbackMessage = feedback
                     )
                 }
             }.catch { emit(ProgressUiState.Error(it.message ?: "Không thể tải tiến độ tốt nghiệp.")) }
         }
         .stateIn(scope, SharingStarted.Eagerly, ProgressUiState.Loading)
+
+    fun setManualBlockOverride(courseCode: String, blockId: String?) {
+        manualOverridesFlow.update { current ->
+            if (blockId == null) current - courseCode else current + (courseCode to blockId)
+        }
+    }
+
+    fun clearManualOverrides() {
+        manualOverridesFlow.value = emptyMap()
+        feedbackMessage.value = "Đã đặt lại phân bổ khối kiến thức mặc định."
+    }
 
     fun saveAuditSnapshot() {
         val audit = (uiState.value as? ProgressUiState.Success)?.degreeAudit ?: return

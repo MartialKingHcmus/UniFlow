@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.feature.performance.ui.report
 
 import android.content.Context
 import android.net.Uri
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,10 +30,11 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.DegreeAuditUseCase
 class ReportViewModel(
     private val repository: PerformanceRepository,
     private val reportUseCase: BuildAcademicReportUseCase = BuildAcademicReportUseCase(),
-    private val degreeAuditUseCase: DegreeAuditUseCase = DegreeAuditUseCase()
+    private val degreeAuditUseCase: DegreeAuditUseCase = DegreeAuditUseCase(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
     private data class DraftParams(
         val step: Int = 1,
