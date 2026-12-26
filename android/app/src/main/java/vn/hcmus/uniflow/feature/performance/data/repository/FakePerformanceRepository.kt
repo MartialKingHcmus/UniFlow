@@ -3,14 +3,21 @@ package vn.hcmus.uniflow.feature.performance.data.repository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
@@ -29,6 +36,12 @@ class FakePerformanceRepository(
         )
     )
     private val conductFlow = MutableStateFlow(seedConductRecords())
+    private val conductEntriesFlow = MutableStateFlow(seedConductEntries())
+    private val scenariosFlow = MutableStateFlow(seedScenarios())
+    private val policyFlow = MutableStateFlow(GradingPolicy())
+    private val curriculumVersionsFlow = MutableStateFlow<List<CurriculumVersion>>(emptyList())
+    private val latestAuditFlow = MutableStateFlow<DegreeAuditReport?>(null)
+    private val reportVersionsFlow = MutableStateFlow<List<ReportVersion>>(emptyList())
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
@@ -101,8 +114,75 @@ class FakePerformanceRepository(
         }
     }
 
+    override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> =
+        conductEntriesFlow.map { all -> all.filter { it.termId == termId } }
+
+    override suspend fun saveConductEntry(entry: ConductEntry) {
+        conductEntriesFlow.update { current ->
+            listOf(entry) + current.filterNot { it.id == entry.id }
+        }
+    }
+
+    override suspend fun deleteConductEntry(termId: String, entryId: String) {
+        conductEntriesFlow.update { current ->
+            current.filterNot { it.termId == termId && it.id == entryId }
+        }
+    }
+
+    override fun observeScenarios(): Flow<List<GpaScenario>> = scenariosFlow.asStateFlow()
+
+    override suspend fun saveScenario(scenario: GpaScenario) {
+        scenariosFlow.update { list ->
+            val exists = list.any { it.id == scenario.id }
+            if (exists) list.map { if (it.id == scenario.id) scenario else it } else list + scenario
+        }
+    }
+
+    override suspend fun deleteScenario(scenarioId: String) {
+        scenariosFlow.update { list -> list.filterNot { it.id == scenarioId } }
+    }
+
+    override fun observeGradingPolicy(): Flow<GradingPolicy> = policyFlow.asStateFlow()
+
+    override suspend fun updateGradingPolicy(policy: GradingPolicy) {
+        policyFlow.value = policy
+    }
+
+    override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = curriculumVersionsFlow.asStateFlow()
+
+    override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) {
+        curriculumVersionsFlow.update { list -> list.filterNot { it.id == version.id } + version }
+        if (replaceCourses && version.items.isNotEmpty()) {
+            coursesFlow.value = version.items
+        }
+    }
+
+    override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = latestAuditFlow.asStateFlow()
+
+    override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) {
+        latestAuditFlow.value = report
+    }
+
+    override fun observeReportVersions(): Flow<List<ReportVersion>> = reportVersionsFlow.asStateFlow()
+
+    override suspend fun saveReportVersion(version: ReportVersion) {
+        reportVersionsFlow.update { current ->
+            listOf(version) + current.filterNot { it.id == version.id }
+        }
+    }
+
     companion object {
         val instance: FakePerformanceRepository by lazy { FakePerformanceRepository() }
+
+        private fun seedScenarios(): List<GpaScenario> = listOf(
+            GpaScenario(
+                id = "sc_retake_ctdl",
+                name = "Cải thiện CTDL lên B+ (3.5)",
+                courseScoreOverrides4 = mapOf("c_ctdl" to 3.5),
+                simulatedGpa = 3.5,
+                createdAtEpochMs = 1L
+            )
+        )
 
         private fun seedCourses(): List<Course> = listOf(
             Course("c_nmlt", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION),
@@ -216,6 +296,34 @@ class FakePerformanceRepository(
                 studyScore = 30,
                 communityScore = 28,
                 movementScore = 34
+            )
+        )
+
+        private fun seedConductEntries(): List<ConductEntry> = listOf(
+            ConductEntry(
+                id = "ce_1",
+                termId = "HK1_2026_2027",
+                criterionId = "c1_1",
+                title = "Chuyên cần đầy đủ các môn HK1",
+                points = 10.0,
+                isOfficial = false
+            ),
+            ConductEntry(
+                id = "ce_2",
+                termId = "HK1_2026_2027",
+                criterionId = "c2_1",
+                title = "Không vi phạm quy chế thi",
+                points = 15.0,
+                isOfficial = false
+            ),
+            ConductEntry(
+                id = "ce_3",
+                termId = "HK1_2026_2027",
+                criterionId = "c4_2",
+                title = "Ngày hội hiến máu tình nguyện (TV5)",
+                activityRefId = "act_hien_mau_2026",
+                points = 8.0,
+                isOfficial = false
             )
         )
     }

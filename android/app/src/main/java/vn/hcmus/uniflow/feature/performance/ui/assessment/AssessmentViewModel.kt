@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.assessment
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,21 +11,24 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AssessmentViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance,
-    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
+    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val expandedAttemptId = MutableStateFlow<String?>(null)
+    private val targetScore10 = MutableStateFlow(8.0)
     private val feedbackMessage = MutableStateFlow<String?>(null)
     private val validationError = MutableStateFlow<String?>(null)
     private val retryTrigger = MutableStateFlow(0)
@@ -35,24 +39,45 @@ class AssessmentViewModel(
                 repository.observeCourses(),
                 repository.observeCourseAttempts(),
                 expandedAttemptId,
-                feedbackMessage,
-                validationError
-            ) { courses, attempts, expandedId, feedback, error ->
+                targetScore10,
+                combine(feedbackMessage, validationError) { f, e -> f to e }
+            ) { courses, attempts, expandedId, target, (feedback, error) ->
+                val unstartedCount = courses.count { c -> attempts.none { it.courseId == c.id } }
                 if (attempts.isEmpty()) {
-                    AssessmentUiState.Empty("Chưa có kết quả môn học nào.")
+                    AssessmentUiState.Empty(
+                        message = if (courses.isEmpty()) {
+                            "Chưa có kết quả môn học nào."
+                        } else {
+                            "Đã có ${courses.size} môn trong CTĐT nhưng chưa khởi tạo lượt học."
+                        },
+                        availableCourseCount = unstartedCount
+                    )
                 } else {
                     val courseMap = courses.associateBy { it.id }
                     val rows = attempts.mapNotNull { attempt ->
                         val course = courseMap[attempt.courseId] ?: return@mapNotNull null
-                        CourseResultRow(course = course, attempt = attempt)
+                        val targetResult = gpaUseCase.calculateNeededAverageForTarget(
+                            assessments = attempt.assessments,
+                            targetScore10 = target
+                        )
+                        CourseResultRow(
+                            course = course,
+                            attempt = attempt,
+                            targetResult = targetResult
+                        )
                     }
                     if (rows.isEmpty()) {
-                        AssessmentUiState.Empty("Chưa có môn học khớp với bảng điểm.")
+                        AssessmentUiState.Empty(
+                            message = "Chưa có môn học khớp với bảng điểm.",
+                            availableCourseCount = unstartedCount
+                        )
                     } else {
                         AssessmentUiState.Success(
                             AssessmentContent(
                                 rows = rows,
                                 expandedAttemptId = expandedId ?: rows.first().attempt.id,
+                                targetScore10 = target,
+                                unstartedCourseCount = unstartedCount,
                                 feedbackMessage = feedback,
                                 validationError = error
                             )
@@ -66,6 +91,12 @@ class AssessmentViewModel(
     fun toggleExpanded(attemptId: String) {
         validationError.value = null
         expandedAttemptId.value = if (expandedAttemptId.value == attemptId) null else attemptId
+    }
+
+    fun setTargetScore(score10: Double) {
+        if (score10 in 0.0..10.0) {
+            targetScore10.value = score10
+        }
     }
 
     fun saveAssessmentDraft(
@@ -112,6 +143,21 @@ class AssessmentViewModel(
         scope.launch {
             repository.addRetakeAttempt(courseId)
             feedbackMessage.value = "Đã thêm lần học cải thiện / học lại."
+        }
+    }
+
+    fun initializeMissingAttempts() {
+        validationError.value = null
+        scope.launch {
+            val courses = repository.observeCourses().first()
+            val startedIds = repository.observeCourseAttempts().first().map { it.courseId }.toSet()
+            val missing = courses.filter { it.id !in startedIds }
+            missing.forEach { course ->
+                repository.addRetakeAttempt(course.id)
+            }
+            if (missing.isNotEmpty()) {
+                feedbackMessage.value = "Đã khởi tạo bảng điểm cho ${missing.size} môn học."
+            }
         }
     }
 

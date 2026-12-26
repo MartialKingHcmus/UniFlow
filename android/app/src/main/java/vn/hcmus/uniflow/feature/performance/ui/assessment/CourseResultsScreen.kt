@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -74,18 +75,25 @@ fun CourseResultsScreen(
                 }
             }
             is AssessmentUiState.Empty -> {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .padding(24.dp),
-                    contentAlignment = Alignment.Center
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = currentState.message,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (currentState.availableCourseCount > 0) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = { viewModel.initializeMissingAttempts() }) {
+                            Text("Khởi tạo bảng điểm (${currentState.availableCourseCount} môn)")
+                        }
+                    }
                 }
             }
             is AssessmentUiState.Error -> {
@@ -126,6 +134,14 @@ fun CourseResultsScreen(
                         }
                     }
 
+                    if (data.unstartedCourseCount > 0) {
+                        item {
+                            OutlinedButton(onClick = { viewModel.initializeMissingAttempts() }) {
+                                Text("+ Khởi tạo ${data.unstartedCourseCount} môn chưa có lượt học")
+                            }
+                        }
+                    }
+
                     data.validationError?.let { err ->
                         item {
                             Text(
@@ -139,6 +155,8 @@ fun CourseResultsScreen(
                     items(data.rows, key = { it.attempt.id }) { row ->
                         CourseResultCard(
                             row = row,
+                            targetScore10 = data.targetScore10,
+                            onSelectTargetScore = { viewModel.setTargetScore(it) },
                             isExpanded = row.attempt.id == data.expandedAttemptId,
                             onToggleExpand = { viewModel.toggleExpanded(row.attempt.id) },
                             onInputChanged = { viewModel.clearValidationError() },
@@ -157,6 +175,8 @@ fun CourseResultsScreen(
 @Composable
 private fun CourseResultCard(
     row: CourseResultRow,
+    targetScore10: Double,
+    onSelectTargetScore: (Double) -> Unit,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onInputChanged: () -> Unit,
@@ -201,7 +221,7 @@ private fun CourseResultCard(
                     )
                     Text(
                         text = row.attempt.score10?.let { "Hệ 10: $it | Hệ 4: ${row.attempt.score4}" }
-                            ?: "Chưa đủ điểm",
+                            ?: (row.targetResult.currentWeighted?.let { "Tạm tính: $it (thiếu cột)" } ?: "Chưa có điểm"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -261,6 +281,13 @@ private fun CourseResultCard(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+                TargetScorePreviewBox(
+                    targetScore10 = targetScore10,
+                    targetResult = row.targetResult,
+                    onSelectTarget = onSelectTargetScore
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { onSave(items.map { it.name }, draftWeights, draftScores) }
@@ -274,6 +301,54 @@ private fun CourseResultCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TargetScorePreviewBox(
+    targetScore10: Double,
+    targetResult: vn.hcmus.uniflow.feature.performance.domain.usecase.TargetCourseScoreResult,
+    onSelectTarget: (Double) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "Tính điểm cần đạt phần còn lại (mục tiêu $targetScore10)",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(6.5, 7.0, 8.0, 8.5, 9.0).forEach { preset ->
+                    FilterChip(
+                        selected = kotlin.math.abs(targetScore10 - preset) < 0.01,
+                        onClick = { onSelectTarget(preset) },
+                        label = { Text("$preset") }
+                    )
+                }
+            }
+            val summaryText = when {
+                targetResult.remainingWeightPercent <= 0.0 ->
+                    "Đã đủ các cột điểm (${targetResult.currentWeighted ?: "Chưa có"})."
+                targetResult.alreadyAchieved ->
+                    "Đã đạt mục tiêu ngay cả khi phần còn lại (${targetResult.remainingWeightPercent.toInt()}%) bằng 0."
+                targetResult.isFeasible ->
+                    "Cần TB ${targetResult.neededAverage} cho ${targetResult.remainingWeightPercent.toInt()}% còn lại (tối đa đạt ${targetResult.maxAchievable})."
+                else ->
+                    "Không khả thi — cao nhất chỉ đạt ${targetResult.maxAchievable} (cần ${targetResult.neededAverage} > 10.0)."
+            }
+            Text(
+                text = summaryText,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (targetResult.isFeasible || targetResult.alreadyAchieved) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
         }
     }
 }

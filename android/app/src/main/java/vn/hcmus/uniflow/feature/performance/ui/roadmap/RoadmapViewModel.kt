@@ -14,21 +14,29 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumDraftItem
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumSourceType
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
+import vn.hcmus.uniflow.feature.performance.domain.usecase.CurriculumAiExtractor
+import vn.hcmus.uniflow.feature.performance.domain.usecase.ImportCurriculumUseCase
+import vn.hcmus.uniflow.feature.performance.domain.usecase.UnavailableCurriculumAiExtractor
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoadmapViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance,
-    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val importUseCase: ImportCurriculumUseCase = ImportCurriculumUseCase(),
+    private val aiExtractor: CurriculumAiExtractor = UnavailableCurriculumAiExtractor()
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val selectedBlock = MutableStateFlow<KnowledgeBlock?>(null)
     private val requiredFilter = MutableStateFlow(RequiredFilter.ALL)
+    private val importDraft = MutableStateFlow<CurriculumImportDraftState?>(null)
     private val feedbackMessage = MutableStateFlow<String?>(null)
     private val validationError = MutableStateFlow<String?>(null)
     private val retryTrigger = MutableStateFlow(0)
@@ -38,11 +46,11 @@ class RoadmapViewModel(
             combine(
                 repository.observeCourses(),
                 repository.observeCourseAttempts(),
-                selectedBlock,
-                requiredFilter,
-                combine(feedbackMessage, validationError) { f, e -> f to e }
-            ) { courses, attempts, block, reqFilter, (feedback, error) ->
-                if (courses.isEmpty()) {
+                repository.observeCurriculumVersions(),
+                combine(selectedBlock, requiredFilter) { b, r -> b to r },
+                combine(importDraft, feedbackMessage, validationError) { d, f, e -> Triple(d, f, e) }
+            ) { courses, attempts, versions, (block, reqFilter), (draft, feedback, error) ->
+                if (courses.isEmpty() && draft == null) {
                     RoadmapUiState.Empty("Chưa có môn học nào trong khung chương trình đào tạo.")
                 } else {
                     val statusByCourse = resolveStatuses(courses, attempts)
@@ -74,6 +82,8 @@ class RoadmapViewModel(
                             requiredFilter = reqFilter,
                             totalCredits = courses.sumOf { it.credits },
                             passedCredits = passedCredits,
+                            curriculumVersions = versions,
+                            importDraft = draft,
                             feedbackMessage = feedback,
                             validationError = error
                         )
@@ -108,6 +118,99 @@ class RoadmapViewModel(
         requiredFilter.value = filter
     }
 
+    fun loadSampleCsvDraft() {
+        importCsvContent(ImportCurriculumUseCase.SAMPLE_CSV_TEMPLATE, "CSV mẫu HCMUS")
+    }
+
+    fun importCsvContent(rawCsv: String, sourceLabel: String) {
+        validationError.value = null
+        val rows = importUseCase.parseCsv(rawCsv)
+        val validation = importUseCase.validateDraft(rows)
+        importDraft.value = CurriculumImportDraftState(
+            items = rows,
+            validation = validation,
+            sourceType = CurriculumSourceType.CSV,
+            sourceLabel = sourceLabel
+        )
+    }
+
+    fun importBinaryDocumentViaAi(fileName: String, mimeType: String, bytes: ByteArray) {
+        validationError.value = null
+        val sourceType = if (mimeType.contains("pdf", ignoreCase = true)) {
+            CurriculumSourceType.PDF
+        } else {
+            CurriculumSourceType.IMAGE
+        }
+        scope.launch {
+            val result = aiExtractor.extractFromDocument(fileName, mimeType, bytes)
+            result.onSuccess { extracted ->
+                val validation = importUseCase.validateDraft(extracted.items)
+                importDraft.value = CurriculumImportDraftState(
+                    items = extracted.items,
+                    validation = validation,
+                    sourceType = sourceType,
+                    sourceLabel = fileName
+                )
+            }.onFailure { err ->
+                validationError.value = err.message
+                    ?: "Không thể trích xuất tự động. Hãy dùng CSV mẫu hoặc nhập thủ công."
+            }
+        }
+    }
+
+    fun updateDraftRow(index: Int, updated: CurriculumDraftItem) {
+        val current = importDraft.value ?: return
+        val nextItems = current.items.toMutableList()
+        if (index in nextItems.indices) {
+            nextItems[index] = updated
+            importDraft.value = current.copy(
+                items = nextItems,
+                validation = importUseCase.validateDraft(nextItems)
+            )
+        }
+    }
+
+    fun removeDraftRow(index: Int) {
+        val current = importDraft.value ?: return
+        val nextItems = current.items.toMutableList()
+        if (index in nextItems.indices) {
+            nextItems.removeAt(index)
+            importDraft.value = current.copy(
+                items = nextItems,
+                validation = importUseCase.validateDraft(nextItems)
+            )
+        }
+    }
+
+    fun dismissImportDraft() {
+        importDraft.value = null
+    }
+
+    fun commitImportDraft(major: String, cohort: String) {
+        val current = importDraft.value ?: return
+        if (!current.validation.canCommit) {
+            validationError.value = current.validation.errors.firstOrNull()?.message
+                ?: "Vui lòng sửa các dòng lỗi trước khi lưu."
+            return
+        }
+        val existingMaxVersion = (uiState.value as? RoadmapUiState.Success)
+            ?.data?.curriculumVersions?.maxOfOrNull { it.versionNumber } ?: 0
+
+        validationError.value = null
+        scope.launch {
+            val version = importUseCase.buildCurriculumVersion(
+                rows = current.items,
+                major = major,
+                cohort = cohort,
+                versionNumber = existingMaxVersion + 1,
+                sourceType = current.sourceType
+            )
+            repository.saveCurriculumVersion(version, replaceCourses = true)
+            importDraft.value = null
+            feedbackMessage.value = "Đã lưu CTĐT ${version.major} ${version.cohort} (v${version.versionNumber}, ${version.items.size} môn)."
+        }
+    }
+
     fun addCourse(
         codeText: String,
         nameText: String,
@@ -125,12 +228,12 @@ class RoadmapViewModel(
             validationError.value = "Vui lòng nhập đầy đủ mã môn và tên môn."
             return
         }
-        if (credits == null || credits !in 1..15) {
-            validationError.value = "Số tín chỉ phải là số nguyên từ 1 đến 15."
+        if (credits == null || credits !in 1..20) {
+            validationError.value = "Số tín chỉ phải là số nguyên từ 1 đến 20."
             return
         }
-        if (semNum == null || semNum !in 1..8) {
-            validationError.value = "Học kỳ phải từ 1 đến 8."
+        if (semNum == null || semNum !in 1..12) {
+            validationError.value = "Học kỳ phải từ 1 đến 12."
             return
         }
 

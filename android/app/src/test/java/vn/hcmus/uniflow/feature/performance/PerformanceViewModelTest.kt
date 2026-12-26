@@ -1,0 +1,279 @@
+package vn.hcmus.uniflow.feature.performance
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductAuditWarningCode
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
+import vn.hcmus.uniflow.feature.performance.domain.model.Course
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
+import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
+import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
+import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
+import vn.hcmus.uniflow.feature.performance.ui.assessment.AssessmentUiState
+import vn.hcmus.uniflow.feature.performance.ui.assessment.AssessmentViewModel
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductUiState
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
+import vn.hcmus.uniflow.feature.performance.ui.planner.ProgressUiState
+import vn.hcmus.uniflow.feature.performance.ui.planner.ProgressViewModel
+import vn.hcmus.uniflow.feature.performance.ui.report.ReportViewModel
+import vn.hcmus.uniflow.feature.performance.ui.roadmap.RoadmapUiState
+import vn.hcmus.uniflow.feature.performance.ui.roadmap.RoadmapViewModel
+import vn.hcmus.uniflow.feature.performance.ui.simulator.SimulatorUiState
+import vn.hcmus.uniflow.feature.performance.ui.simulator.SimulatorViewModel
+
+class PerformanceViewModelTest {
+
+    private class ToggleableFailingRepository(
+        private val delegate: PerformanceRepository = FakePerformanceRepository(),
+        var shouldFail: Boolean = false,
+        var emptyAttemptsOverride: Boolean = false
+    ) : PerformanceRepository {
+        private fun <T> guard(block: () -> Flow<T>): Flow<T> =
+            if (shouldFail) flow { throw RuntimeException("Offline error") } else block()
+
+        override fun observeCourses(): Flow<List<Course>> = guard { delegate.observeCourses() }
+        override suspend fun addCourse(course: Course): Boolean = delegate.addCourse(course)
+        override fun observeCourseAttempts(): Flow<List<CourseAttempt>> =
+            if (shouldFail) flow { throw RuntimeException("Offline error") }
+            else if (emptyAttemptsOverride) flow { emit(emptyList()) }
+            else delegate.observeCourseAttempts()
+
+        override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) =
+            delegate.saveAssessments(attemptId, assessments)
+
+        override suspend fun addRetakeAttempt(courseId: String) = delegate.addRetakeAttempt(courseId)
+        override fun observeGraduationGoal(): Flow<GraduationGoal> = guard { delegate.observeGraduationGoal() }
+        override suspend fun updateGraduationGoal(goal: GraduationGoal) = delegate.updateGraduationGoal(goal)
+        override fun observeConductRecords(): Flow<List<ConductRecord>> = guard { delegate.observeConductRecords() }
+        override suspend fun saveConductRecord(record: ConductRecord) = delegate.saveConductRecord(record)
+        override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> =
+            guard { delegate.observeConductEntries(termId) }
+
+        override suspend fun saveConductEntry(entry: ConductEntry) = delegate.saveConductEntry(entry)
+        override suspend fun deleteConductEntry(termId: String, entryId: String) =
+            delegate.deleteConductEntry(termId, entryId)
+
+        override fun observeScenarios(): Flow<List<GpaScenario>> = guard { delegate.observeScenarios() }
+        override suspend fun saveScenario(scenario: GpaScenario) = delegate.saveScenario(scenario)
+        override suspend fun deleteScenario(scenarioId: String) = delegate.deleteScenario(scenarioId)
+        override fun observeGradingPolicy(): Flow<GradingPolicy> = guard { delegate.observeGradingPolicy() }
+        override suspend fun updateGradingPolicy(policy: GradingPolicy) = delegate.updateGradingPolicy(policy)
+        override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> =
+            guard { delegate.observeCurriculumVersions() }
+
+        override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) =
+            delegate.saveCurriculumVersion(version, replaceCourses)
+
+        override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> =
+            guard { delegate.observeLatestDegreeAudit() }
+
+        override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) =
+            delegate.saveDegreeAuditSnapshot(report)
+
+        override fun observeReportVersions(): Flow<List<ReportVersion>> =
+            guard { delegate.observeReportVersions() }
+
+        override suspend fun saveReportVersion(version: ReportVersion) =
+            delegate.saveReportVersion(version)
+    }
+
+    @Test
+    fun `roadmap viewModel handles error retry and sample CSV draft commit`() = runBlocking {
+        val repo = ToggleableFailingRepository(shouldFail = true)
+        val vm = RoadmapViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            assertTrue(vm.uiState.value is RoadmapUiState.Error)
+
+            repo.shouldFail = false
+            vm.retry()
+            assertTrue(vm.uiState.value is RoadmapUiState.Success)
+
+            vm.loadSampleCsvDraft()
+            val draft = (vm.uiState.value as RoadmapUiState.Success).data.importDraft
+            assertNotNull(draft)
+            assertTrue(draft!!.validation.canCommit)
+
+            vm.commitImportDraft(major = "CNTT", cohort = "K24")
+            val after = (vm.uiState.value as RoadmapUiState.Success).data
+            assertEquals(null, after.importDraft)
+            assertEquals(1, after.curriculumVersions.size)
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `assessment viewModel covers empty init, weight validation, save and error retry`() = runBlocking {
+        val repo = ToggleableFailingRepository(shouldFail = false, emptyAttemptsOverride = true)
+        val vm = AssessmentViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            val emptyState = vm.uiState.value as AssessmentUiState.Empty
+            assertTrue(emptyState.availableCourseCount > 0)
+
+            vm.initializeMissingAttempts()
+            repo.emptyAttemptsOverride = false
+            vm.retry()
+            val loaded = vm.uiState.value as AssessmentUiState.Success
+            assertTrue(loaded.data.rows.isNotEmpty())
+
+            val firstId = loaded.data.rows.first().attempt.id
+            vm.saveAssessmentDraft(
+                attemptId = firstId,
+                names = listOf("Quá trình", "Cuối kỳ"),
+                weightInputs = listOf("40", "40"),
+                scoreInputs = listOf("8", "9")
+            )
+            assertNotNull((vm.uiState.value as AssessmentUiState.Success).data.validationError)
+
+            vm.saveAssessmentDraft(
+                attemptId = firstId,
+                names = listOf("Quá trình", "Cuối kỳ"),
+                weightInputs = listOf("40", "60"),
+                scoreInputs = listOf("8", "9")
+            )
+            assertEquals(null, (vm.uiState.value as AssessmentUiState.Success).data.validationError)
+
+            repo.shouldFail = true
+            vm.retry()
+            assertTrue(vm.uiState.value is AssessmentUiState.Error)
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `simulator viewModel keeps real GPA isolated when managing scenarios and policy`() = runBlocking {
+        val repo = ToggleableFailingRepository(shouldFail = true)
+        val vm = SimulatorViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            assertTrue(vm.uiState.value is SimulatorUiState.Error)
+
+            repo.shouldFail = false
+            vm.retry()
+            val initial = (vm.uiState.value as SimulatorUiState.Success).data
+            val realGpaBefore = initial.simulation.currentGpa
+            val initialScenarioCount = initial.scenarios.size
+            val courseId = initial.courses.first().id
+
+            vm.createScenario("Học lại thử", courseId, 4.0)
+            val afterAdd = (vm.uiState.value as SimulatorUiState.Success).data
+            assertEquals(initialScenarioCount + 1, afterAdd.scenarios.size)
+            assertEquals(realGpaBefore, afterAdd.simulation.currentGpa, 0.001)
+
+            vm.selectRetakePolicy(RetakePolicy.LATEST)
+            assertEquals(RetakePolicy.LATEST, (vm.uiState.value as SimulatorUiState.Success).data.gradingPolicy.retakePolicy)
+
+            val createdId = afterAdd.scenarios.first { it.name == "Học lại thử" }.id
+            vm.deleteScenario(createdId)
+            assertEquals(initialScenarioCount, (vm.uiState.value as SimulatorUiState.Success).data.scenarios.size)
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `progress viewModel applies and clears manual block overrides and recovers from error`() = runBlocking {
+        val repo = ToggleableFailingRepository(shouldFail = true)
+        val vm = ProgressViewModel(
+            repository = repo,
+            dispatcher = Dispatchers.Unconfined,
+            computeDispatcher = Dispatchers.Unconfined
+        )
+        try {
+            assertTrue(vm.uiState.value is ProgressUiState.Error)
+
+            repo.shouldFail = false
+            vm.retry()
+            val success = vm.uiState.value as ProgressUiState.Success
+            val code = success.degreeAudit!!.allocationResult.keys.first()
+            val targetBlockId = success.degreeAudit!!.blockSummaries.first().blockId
+
+            vm.setManualBlockOverride(code, targetBlockId)
+            val overridden = vm.uiState.value as ProgressUiState.Success
+            assertEquals(targetBlockId, overridden.manualOverrides[code])
+
+            vm.clearManualOverrides()
+            val reset = vm.uiState.value as ProgressUiState.Success
+            assertTrue(reset.manualOverrides.isEmpty())
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `conduct viewModel validates negative points, flags missing evidence and deletes entry`() = runBlocking {
+        val repo = ToggleableFailingRepository(shouldFail = true)
+        val vm = ConductViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            assertTrue(vm.uiState.value is ConductUiState.Error)
+
+            repo.shouldFail = false
+            vm.retry()
+            val initial = (vm.uiState.value as ConductUiState.Success).data
+            val baseCount = initial.entries.size
+
+            vm.addRubricEntry("c1_1", "Sai điểm", "", "-2", false)
+            assertNotNull((vm.uiState.value as ConductUiState.Success).data.validationError)
+
+            vm.addRubricEntry("c1_2", "Hội thảo kỹ năng", "act_ws_1", "4", false)
+            val afterAdd = (vm.uiState.value as ConductUiState.Success).data
+            assertEquals(baseCount + 1, afterAdd.entries.size)
+            assertTrue(afterAdd.computation!!.warnings.any { it.code == ConductAuditWarningCode.MISSING_EVIDENCE })
+
+            val newId = afterAdd.entries.first { it.title == "Hội thảo kỹ năng" }.id
+            vm.deleteEntry(newId)
+            assertEquals(baseCount, (vm.uiState.value as ConductUiState.Success).data.entries.size)
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `report viewModel supports 5-step navigation, simulation toggle and version save`() = runBlocking {
+        val repo = FakePerformanceRepository()
+        val vm = ReportViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            assertEquals(1, vm.uiState.value.currentStep)
+            vm.nextStep()
+            assertEquals(2, vm.uiState.value.currentStep)
+            vm.setStep(5)
+            assertEquals(5, vm.uiState.value.currentStep)
+
+            vm.toggleSection(ReportSectionKind.COMMENTARY)
+            assertTrue(ReportSectionKind.COMMENTARY in vm.uiState.value.includedSections)
+
+            vm.setIncludeSimulation(true)
+            assertTrue(vm.uiState.value.includeSimulation)
+            assertTrue(vm.uiState.value.document!!.includeSimulation)
+
+            vm.saveReportVersion()
+            assertEquals(1, vm.uiState.value.savedVersions.size)
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `performanceContainer returns fake repository when signed out`() {
+        assertSame(FakePerformanceRepository.instance, PerformanceContainer.repositoryFor(null))
+        assertSame(FakePerformanceRepository.instance, PerformanceContainer.repositoryFor("   "))
+    }
+}

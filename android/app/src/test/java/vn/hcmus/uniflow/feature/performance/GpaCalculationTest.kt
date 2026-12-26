@@ -7,7 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 
@@ -86,6 +88,60 @@ class GpaCalculationTest {
         assertEquals(4.0, gpaUseCase.calculateSemesterGpa(courses, attempts, "HK1"), 0.01)
         assertEquals(3.0, gpaUseCase.calculateSemesterGpa(courses, attempts, "HK2"), 0.01)
         assertEquals(3.5, gpaUseCase.calculateCumulativeGpa(courses, attempts), 0.01)
+    }
+
+    @Test
+    fun `needed average distinguishes null vs 0 and detects infeasible target`() {
+        val emptyAssessments = listOf(
+            AssessmentScore("GK", 40.0, null),
+            AssessmentScore("CK", 60.0, null)
+        )
+        assertNull(gpaUseCase.calculatePartialWeightedScore10(emptyAssessments))
+        val targetFromEmpty = gpaUseCase.calculateNeededAverageForTarget(emptyAssessments, targetScore10 = 8.0)
+        assertNull(targetFromEmpty.currentWeighted)
+        assertEquals(8.0, targetFromEmpty.neededAverage!!, 0.01)
+        assertTrue(targetFromEmpty.isFeasible)
+
+        val gk6 = listOf(
+            AssessmentScore("GK", 40.0, 6.0),
+            AssessmentScore("CK", 60.0, null)
+        )
+        val infeasible = gpaUseCase.calculateNeededAverageForTarget(gk6, targetScore10 = 9.0)
+        assertFalse(infeasible.isFeasible)
+        assertEquals(11.0, infeasible.neededAverage!!, 0.01)
+        assertEquals(8.4, infeasible.maxAchievable!!, 0.01)
+
+        val zeroScore = listOf(
+            AssessmentScore("GK", 40.0, 0.0),
+            AssessmentScore("CK", 60.0, null)
+        )
+        val fromZero = gpaUseCase.calculateNeededAverageForTarget(zeroScore, targetScore10 = 6.0)
+        assertEquals(0.0, fromZero.currentWeighted!!, 0.001)
+        assertEquals(10.0, fromZero.neededAverage!!, 0.01)
+        assertTrue(fromZero.isFeasible)
+    }
+
+    @Test
+    fun `retake policy BEST vs LATEST and scenario simulation do not mutate real attempts`() {
+        val courses = listOf(
+            Course("c1", "CSC10001", "NMLT", 4, "HK1", 1, true, KnowledgeBlock.FOUNDATION)
+        )
+        val attempts = listOf(
+            CourseAttempt("a1", "u1", "c1", score10 = 8.5, score4 = 4.0, attemptNumber = 1, isPassed = true, status = CourseStatus.PASSED),
+            CourseAttempt("a2", "u1", "c1", score10 = 7.0, score4 = 3.0, attemptNumber = 2, isPassed = true, status = CourseStatus.PASSED)
+        )
+
+        assertEquals(4.0, gpaUseCase.calculateNullableCumulativeGpa(courses, attempts, RetakePolicy.BEST)!!, 0.01)
+        assertEquals(3.0, gpaUseCase.calculateNullableCumulativeGpa(courses, attempts, RetakePolicy.LATEST)!!, 0.01)
+        assertNull(gpaUseCase.calculateNullableCumulativeGpa(courses, emptyList()))
+
+        val sim = gpaUseCase.simulateScenarioGpa(
+            courses = courses,
+            realAttempts = listOf(CourseAttempt("a_f", "u1", "c1", score10 = 3.0, score4 = 0.0, attemptNumber = 1, isPassed = false)),
+            courseScoreOverrides4 = mapOf("c1" to 3.5),
+            retakePolicy = RetakePolicy.BEST
+        )
+        assertEquals(3.5, sim!!, 0.01)
     }
 }
 

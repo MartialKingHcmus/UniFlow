@@ -1,5 +1,10 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,40 +18,183 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
+import kotlinx.coroutines.withContext
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
+import vn.hcmus.uniflow.feature.performance.domain.model.RubricTemplateFactory
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
+import vn.hcmus.uniflow.feature.performance.domain.usecase.ComputeConductScoreUseCase
+import vn.hcmus.uniflow.feature.performance.domain.usecase.EvidenceStorageGateway
+import vn.hcmus.uniflow.feature.performance.domain.usecase.UnavailableEvidenceStorageGateway
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConductViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance
+    private val repository: PerformanceRepository = PerformanceContainer.currentRepository(),
+    private val computeUseCase: ComputeConductScoreUseCase = ComputeConductScoreUseCase(),
+    private val storageGateway: EvidenceStorageGateway = UnavailableEvidenceStorageGateway(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val selectedTermId = MutableStateFlow("HK1_2026_2027")
+    private val pendingEvidence = MutableStateFlow<ConductEvidenceRef?>(null)
     private val feedbackMessage = MutableStateFlow<String?>(null)
     private val validationError = MutableStateFlow<String?>(null)
     private val retryTrigger = MutableStateFlow(0)
+    private val rubric = RubricTemplateFactory.defaultHcmusRubric()
+
+    private val entriesForTermFlow = selectedTermId.flatMapLatest { termId ->
+        repository.observeConductEntries(termId)
+    }
 
     val uiState: StateFlow<ConductUiState> = retryTrigger
         .flatMapLatest {
             combine(
-                repository.observeConductRecords(),
-                feedbackMessage,
-                validationError
-            ) { records, message, error ->
-                if (records.isEmpty()) {
-                    ConductUiState.Empty("Chưa có dữ liệu điểm rèn luyện.")
-                } else {
-                    ConductUiState.Success(
-                        ConductContent(
-                            records = records,
-                            feedbackMessage = message,
-                            validationError = error
-                        )
-                    )
+                combine(repository.observeConductRecords(), selectedTermId, entriesForTermFlow) { records, termId, entries ->
+                    Triple(records, termId, entries)
+                },
+                combine(pendingEvidence, feedbackMessage, validationError) { ev, msg, err ->
+                    Triple(ev, msg, err)
                 }
+            ) { core, ui ->
+                val (records, termId, entries) = core
+                val (ev, message, error) = ui
+                val terms = (listOf("HK1_2026_2027", "HK2_2026_2027", "HK1_2027_2028") +
+                    records.map { it.semesterCode } + termId).distinct()
+                val computation = computeUseCase.compute(
+                    termId = termId,
+                    entries = entries,
+                    rubric = rubric
+                )
+                ConductUiState.Success(
+                    ConductContent(
+                        records = records,
+                        selectedTermId = termId,
+                        availableTerms = terms,
+                        rubric = rubric,
+                        entries = entries,
+                        computation = computation,
+                        pendingEvidence = ev,
+                        feedbackMessage = message,
+                        validationError = error
+                    )
+                ) as ConductUiState
             }.catch { emit(ConductUiState.Error(it.message ?: "Không thể tải điểm rèn luyện.")) }
         }
         .stateIn(scope, SharingStarted.Eagerly, ConductUiState.Loading)
+
+    fun selectTerm(termId: String) {
+        selectedTermId.value = termId
+        validationError.value = null
+    }
+
+    fun attachEvidenceFromUri(
+        context: Context,
+        uri: Uri,
+        stampMemoTimestamp: Boolean
+    ) {
+        val entryId = "ev_${System.currentTimeMillis()}"
+        scope.launch {
+            AndroidEvidenceImageHelper.processUriToWebp(context, uri, entryId, stampMemoTimestamp)
+                .onSuccess { ref ->
+                    pendingEvidence.value = ref
+                    feedbackMessage.value = "Đã nén ảnh WebP (${(ref.compressedBytes / 1024).coerceAtLeast(1)} KB). ${ref.disclaimer}"
+                }
+                .onFailure {
+                    validationError.value = it.message ?: "Không thể xử lý ảnh minh chứng."
+                }
+        }
+    }
+
+    fun attachEvidenceFromBitmap(
+        context: Context,
+        bitmap: Bitmap,
+        stampMemoTimestamp: Boolean
+    ) {
+        val entryId = "ev_${System.currentTimeMillis()}"
+        scope.launch {
+            runCatching {
+                AndroidEvidenceImageHelper.processBitmapToWebp(context, bitmap, entryId, stampMemoTimestamp)
+            }.onSuccess { ref ->
+                pendingEvidence.value = ref
+                feedbackMessage.value = "Đã nén ảnh chụp WebP (${(ref.compressedBytes / 1024).coerceAtLeast(1)} KB). ${ref.disclaimer}"
+            }.onFailure {
+                validationError.value = it.message ?: "Không thể nén ảnh chụp."
+            }
+        }
+    }
+
+    fun clearPendingEvidence() {
+        pendingEvidence.value = null
+    }
+
+    fun addRubricEntry(
+        criterionId: String,
+        title: String,
+        activityRefId: String,
+        pointsText: String,
+        isOfficial: Boolean
+    ) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) {
+            validationError.value = "Vui lòng nhập tên hoạt động hoặc minh chứng."
+            return
+        }
+        val pts = pointsText.trim().replace(',', '.').toDoubleOrNull()
+        if (pts == null || !pts.isFinite() || pts < 0.0) {
+            validationError.value = "Điểm cộng phải là số không âm hợp lệ."
+            return
+        }
+        val termId = selectedTermId.value
+        val ev = pendingEvidence.value
+        val entry = ConductEntry(
+            id = "ce_${System.currentTimeMillis()}",
+            termId = termId,
+            criterionId = criterionId,
+            title = cleanTitle,
+            activityRefId = activityRefId.trim().takeIf { it.isNotEmpty() },
+            points = pts,
+            isOfficial = isOfficial,
+            evidence = ev,
+            createdAtEpochMs = System.currentTimeMillis()
+        )
+        validationError.value = null
+        scope.launch {
+            repository.saveConductEntry(entry)
+            val localPath = ev?.localPath
+            if (localPath != null) {
+                val realBytes = withContext(Dispatchers.IO) {
+                    runCatching { File(localPath).takeIf { it.isFile }?.readBytes() }.getOrNull()
+                }
+                if (realBytes == null || realBytes.isEmpty()) {
+                    feedbackMessage.value = "Đã lưu mục '$cleanTitle' nhưng không đọc được file ảnh WebP cục bộ."
+                } else {
+                    storageGateway.uploadEvidence(
+                        termId = termId,
+                        entryId = entry.id,
+                        fileName = ev.fileName,
+                        webpBytes = realBytes
+                    ).onFailure {
+                        feedbackMessage.value = "Đã lưu mục '$cleanTitle' với ảnh WebP cục bộ (${(realBytes.size / 1024).coerceAtLeast(1)} KB; Cloud PoC 1 chờ kích hoạt)."
+                    }.onSuccess {
+                        feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+                    }
+                }
+            } else {
+                feedbackMessage.value = "Đã thêm hoạt động '$cleanTitle' vào $termId."
+            }
+            pendingEvidence.value = null
+        }
+    }
+
+    fun deleteEntry(entryId: String) {
+        val termId = selectedTermId.value
+        scope.launch {
+            repository.deleteConductEntry(termId, entryId)
+            feedbackMessage.value = "Đã xóa mục điểm khỏi $termId."
+        }
+    }
 
     fun saveSelfAssessment(
         semesterCode: String,
@@ -87,7 +235,7 @@ class ConductViewModel(
                     movementScore = movement
                 )
             )
-            feedbackMessage.value = "Đã lưu điểm rèn luyện $code."
+            feedbackMessage.value = "Đã lưu tổng kết nhanh rèn luyện $code."
         }
     }
 

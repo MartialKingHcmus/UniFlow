@@ -603,22 +603,51 @@
     </section>
 
     <section class="member" id="tv4" aria-labelledby="tv4-title">
-      <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance</h2>
+      <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance (UniFlow V2 · 16–20)</h2>
+      <article class="text-only" id="tv4-v2-summary">
+        <div>
+          <h3>V2 · Tổng hợp kiểm chứng nhánh <code>feature/tv4-hoang-v2-performance</code></h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>16 (GPA, quy chế học lại &amp; mô phỏng), 17 (Nhập CTĐT CSV/SAF, kiểm tra tiên quyết Kahn &amp; đồng bộ phiên bản), 18 (Degree Audit MRV Backtracking), 19 (Báo cáo học tập 5 bước &amp; xuất PDF A4 / PrintManager), 20 (Điểm rèn luyện Rubric V2 chặn trần đa tầng, chống đếm trùng &amp; minh chứng WebP).</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv4-hoang-v2-performance</code> từ <code>origin/develop</code> (<code>f5315fd</code>); mã Kotlin kiểm chứng trên commit <code>b72d405</code> (sau chuỗi <code>029a915</code>, <code>ea0ef6e</code>, <code>29178bb</code>, <code>eebfb9c</code>, <code>709dd4a</code>, <code>d73be4a</code>). Thiết bị: <code>Pixel_7</code> (AVD, Android 14 / API 34), Firebase Auth &amp; Firestore Emulator (<code>demo-uniflow</code>, tài khoản <code>a@abc.cc</code>, UID <code>iObSbtcUpfKo8OBuNg17QrLmDngl</code>).</dd></div>
+            <div><dt>Kiểm thử tự động</dt><dd>Trên <code>b72d405</code>: <code>.\gradlew.bat testDebugUnitTest assembleDebug --console=plain</code> &rarr; <strong>BUILD SUCCESSFUL</strong> (toàn bộ unit test TV4: <code>GpaCalculationTest</code>, <code>GoalSimulationTest</code>, <code>FirestorePerformanceMapperTest</code>, <code>CurriculumImportTest</code>, <code>DegreeAuditTest</code>, <code>ReportBuilderTest</code>, <code>ConductScoreTest</code> và các phân hệ khác đều pass; APK debug cài đặt thành công lên AVD). Không thay đổi Shared Foundation.</dd></div>
+            <div><dt>Giới hạn &amp; PoC chờ tích hợp</dt><dd>Các collection V2 mới (<code>curricula</code>, <code>gpaScenarios</code>, <code>gradingPolicies</code>, <code>conductTerms</code>, <code>degreeAudits</code>, <code>reportVersions</code>) chưa có rule trong <code>firebase/firestore.rules</code> dùng chung nên tạm fallback an toàn theo đúng UID khi gặp <code>PERMISSION_DENIED</code>; <code>courses</code>, <code>semesters</code> và <code>courseAttempts</code> ghi trực tiếp Firestore Emulator. Nén ảnh WebP &amp; xuất PDF A4 hoạt động cục bộ; Cloud Storage PoC 1 và Gemini Edge PoC 3 dùng fallback interface chuẩn bị sẵn.</dd></div>
+          </dl>
+        </div>
+      </article>
+
       <article id="tv4-f401-academic-roadmap">
         <figure>
           <a href="images/tv4/f401-academic-roadmap.png">
-            <img src="images/tv4/f401-academic-roadmap.png" alt="Màn hình 4.1 Khung CTĐT & Lộ trình 8 kỳ hiển thị môn học theo kỳ và bộ lọc khối kiến thức" loading="lazy">
+            <img src="images/tv4/f401-academic-roadmap.png" alt="Màn hình 4.1 Khung CTĐT và Lộ trình 8 kỳ hiển thị 7 môn sau khi đồng bộ CSV vào Firestore Emulator" loading="lazy">
           </a>
-          <figcaption>4.1 Lộ trình 8 kỳ: lọc Bắt buộc/Tự chọn, khối kiến thức, trạng thái môn và nút thêm môn.</figcaption>
+          <figcaption>4.1 Lộ trình 8 kỳ: các môn HCMUS kèm chuỗi tiên quyết (CSC10001 &rarr; CSC10002 &rarr; CSC10004/CSC10006 &rarr; CSC13009) đồng bộ từ CTĐT lên Firestore Emulator.</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.1 · Khung CTĐT &amp; Lộ trình 8 kỳ</h3>
+          <h3>Màn 4.1 · Khung CTĐT &amp; Lộ trình 8 kỳ (Nghiệp vụ 17)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.01 Curriculum Management, F4.03 Academic Roadmap</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa c833810), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Mở tab GPA &rarr; chọn tab 4.1 Lộ trình &rarr; thử lọc Bắt buộc/Tự chọn, khối kiến thức và mở form + Thêm môn.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng nhóm học kỳ 1&ndash;8, tổng tín chỉ đã qua/khung, trạng thái Đã qua/Đang học/Rớt môn/Chưa học và thêm môn mới hợp lệ.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng 12/50 TC đã qua, danh sách môn theo kỳ 1&ndash;8 và bộ lọc hoạt động ổn định.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 17 — Import CTĐT CSV/SAF, kiểm tra chu trình tiên quyết Kahn &amp; đồng bộ <code>courses</code>/<code>semesters</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), Firebase Emulator <code>demo-uniflow</code> (<code>a@abc.cc</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.1 Lộ trình &rarr; bấm Nhập CTĐT &rarr; chọn CSV mẫu HCMUS &rarr; kiểm tra bản nháp 6 dòng &rarr; bấm Xác nhận lưu CTĐT.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Kiểm tra không có chu trình tiên quyết, batch-sync các môn và học kỳ lên Firestore và hiển thị nhóm theo học kỳ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đủ 7 môn (<code>DEMO-COURSE-1</code> + 6 môn CSV HCMUS) kèm nhãn tiên quyết và trạng thái <code>Chưa học</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-roadmap-csv-draft">
+        <figure>
+          <a href="images/tv4/v2-roadmap-csv-draft.png">
+            <img src="images/tv4/v2-roadmap-csv-draft.png" alt="Bản nháp chuẩn hóa CTĐT từ CSV mẫu HCMUS 6 dòng trước khi xác nhận lưu" loading="lazy">
+          </a>
+          <figcaption>4.1 Nhập CTĐT: form chỉnh sửa Ngành/Khóa và danh sách 6 dòng CSV mẫu trước bước Xác nhận lưu CTĐT.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.1 · Xem trước bản nháp nhập CTĐT (Nghiệp vụ 17)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 17 — RFC-4180 CSV parser, chọn tệp SAF và chỉnh sửa bản nháp trước khi xác nhận.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), Firebase Emulator <code>demo-uniflow</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Mở form Ngành học (Công nghệ thông tin), Khóa (K24) và 6 dòng nháp cho phép Xóa từng dòng trước khi lưu.</dd></div>
           </dl>
         </div>
       </article>
@@ -626,18 +655,17 @@
       <article id="tv4-f405-course-results">
         <figure>
           <a href="images/tv4/f405-course-results.png">
-            <img src="images/tv4/f405-course-results.png" alt="Màn hình 4.2 Điểm môn & Thành phần hiển thị chi tiết tỷ trọng điểm và quy đổi hệ 4" loading="lazy">
+            <img src="images/tv4/f405-course-results.png" alt="Màn hình 4.2 Điểm môn và Thành phần hiển thị CSC10001 đạt 8.65 điểm hệ 10 và chữ A hệ 4.0" loading="lazy">
           </a>
-          <figcaption>4.2 Điểm môn &amp; Thành phần: nhập điểm quá trình/giữa kỳ/cuối kỳ, tỷ trọng % và quy đổi thang 4.</figcaption>
+          <figcaption>4.2 Điểm môn: khởi tạo lượt học từ CTĐT, nhập điểm thành phần 8.5 / 8.0 / 9.0 và quy đổi thành 8.65 (A · 4.0).</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.2 · Điểm môn &amp; Thành phần</h3>
+          <h3>Màn 4.2 · Điểm môn &amp; Thành phần (Nghiệp vụ 16)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.05 Course Result Management, F4.06 Course Assessment Management</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa e3424a9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.2 Điểm môn &rarr; mở rộng một môn học &rarr; nhập điểm thành phần/tỷ trọng (tổng 100%) &rarr; bấm Lưu &amp; Quy đổi.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Validate tổng tỷ trọng 100%, tính điểm hệ 10, quy đổi hệ 4/chữ và hỗ trợ thêm lần học lại/cải thiện.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng điểm chữ (A, B, B+, F), điểm thành phần và cập nhật trạng thái tức thì.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 16 — Quản lý <code>CourseAttempt</code>, tỷ trọng %, tính điểm cần đạt còn lại và học cải thiện.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), Firestore Emulator <code>courseAttempts</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.2 &rarr; bấm Khởi tạo bảng điểm (7 môn) &rarr; nhập Quá trình 8.5, Giữa kỳ 8.0, Cuối kỳ 9.0 cho CSC10001 &rarr; Lưu &amp; Quy đổi.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị <code>Hệ 10: 8.65 | Hệ 4: 4.0 · A · Đã qua</code> và lưu thành công lên Firestore Emulator.</dd></div>
           </dl>
         </div>
       </article>
@@ -645,18 +673,16 @@
       <article id="tv4-f410-goal-simulator">
         <figure>
           <a href="images/tv4/f410-goal-simulator.png">
-            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA & Mục tiêu tốt nghiệp hiển thị GPA hiện tại và kết quả mô phỏng" loading="lazy">
+            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA và Mục tiêu tốt nghiệp hiển thị GPA thực tế 4.0/4.00, quy chế học lại và kịch bản mô phỏng" loading="lazy">
           </a>
-          <figcaption>4.3 Mục tiêu: chọn xếp loại tốt nghiệp, tổng tín chỉ và tính GPA trung bình cần đạt.</figcaption>
+          <figcaption>4.3 Mục tiêu: tách rõ dữ liệu THỰC TẾ (4.0/4.00 · 4/138 TC), quy chế học lại và phần Kịch bản mô phỏng riêng biệt.</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.3 · GPA &amp; Mục tiêu tốt nghiệp</h3>
+          <h3>Màn 4.3 · GPA, Quy chế &amp; Mô phỏng (Nghiệp vụ 16)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.09 GPA Tracking, F4.10 Graduation Goal Simulator</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>Cập nhật sau review trên develop, Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.3 Mục tiêu &rarr; đổi chip Xuất sắc/Giỏi/Khá và tổng tín chỉ 130/138/140 TC.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Tách riêng GPA Credits (16) và Earned Credits (12), còn lại 126 TC, tính đúng GPA cần đạt (3.17) và cảnh báo đỏ nếu vượt 4.00.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị GPA 2.63/4.00 (16 TC tính GPA), Đã tích lũy 12/138 TC (khớp màn 4.5), Còn lại 126 TC và mục tiêu Giỏi 3.20 cần 3.17.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 16 — Quy chế <code>RetakePolicy</code> (cao nhất/gần nhất), mục tiêu tốt nghiệp và kịch bản mô phỏng tách biệt.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), dữ liệu thực từ <code>CSC10001</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị GPA 4.0/4.00 (4 TC tính GPA), cần đạt trung bình 3.18 cho 134 TC còn lại để đạt loại Giỏi (3.2).</dd></div>
           </dl>
         </div>
       </article>
@@ -664,18 +690,17 @@
       <article id="tv4-f412-conduct-score">
         <figure>
           <a href="images/tv4/f412-conduct-score.png">
-            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện hiển thị phiếu tự đánh giá và lịch sử điểm rèn luyện" loading="lazy">
+            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện Rubric V2 hiển thị 5 mục trần điểm và tách biệt điểm tự đánh giá với điểm chính thức" loading="lazy">
           </a>
-          <figcaption>4.4 Rèn luyện: nhập điểm 3 tiêu chí theo học kỳ và xem xếp loại độc lập với GPA.</figcaption>
+          <figcaption>4.4 Rèn luyện (Rubric V2): tách điểm tự đánh giá (5/100) với điểm chính thức, hiển thị 5 nhóm trần và form thêm minh chứng WebP.</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.4 · Điểm rèn luyện</h3>
+          <h3>Màn 4.4 · Điểm rèn luyện Rubric V2 (Nghiệp vụ 20)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.12 Conduct Score Management</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 1671ef9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.4 Rèn luyện &rarr; nhập học kỳ và 3 điểm tiêu chí (0&ndash;35, 0&ndash;30, 0&ndash;35) &rarr; bấm Lưu điểm rèn luyện.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Validate đúng miền từng tiêu chí, tính tổng điểm 0&ndash;100 và xếp loại Xuất sắc/Tốt/Khá/Trung bình.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị form nhập kèm lịch sử HK1_2026_2027 (83/100 &middot; Tốt) và HK2_2026_2027 (92/100 &middot; Xuất sắc).</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 20 — Rubric 5 mục chặn trần đa tầng, chống trùng mã hoạt động TV5 và nén ảnh minh chứng WebP.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), fallback session theo UID (chờ rule <code>conductTerms</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.4 Rèn luyện &rarr; chọn tiêu chí <code>c1_1</code> &rarr; nhập hoạt động và 5 điểm &rarr; Lưu mục điểm &amp; minh chứng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cộng đúng 5 điểm vào mục 1 (5/20), hiển thị banner xác nhận và giữ nguyên trạng thái Điểm chính thức chưa đối soát.</dd></div>
           </dl>
         </div>
       </article>
@@ -683,18 +708,50 @@
       <article id="tv4-f415-graduation-progress">
         <figure>
           <a href="images/tv4/f415-graduation-progress.png">
-            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ tốt nghiệp hiển thị % tín chỉ theo khối kiến thức và môn bắt buộc còn nợ" loading="lazy">
+            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ và Degree Audit hiển thị MRV OPTIMAL, các khối kiến thức và điều kiện cần đối chiếu thêm" loading="lazy">
           </a>
-          <figcaption>4.5 Tiến độ: tổng hợp tín chỉ tích lũy, % từng khối kiến thức và danh sách môn bắt buộc còn nợ.</figcaption>
+          <figcaption>4.5 Tiến độ: đối chiếu khối kiến thức theo thuật toán MRV Backtracking (OPTIMAL), cảnh báo quy chế chứng chỉ ngoài và danh sách môn nợ.</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.5 · Tiến độ tốt nghiệp</h3>
+          <h3>Màn 4.5 · Tiến độ &amp; Degree Audit MRV (Nghiệp vụ 18)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.15 Graduation Progress Tracker</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 3db7b3e), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.5 Tiến độ &rarr; kiểm tra thẻ tổng hợp tín chỉ, thanh tiến độ theo khối và danh sách môn nợ.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Tính đúng % hoàn thành tổng và theo từng khối kiến thức, liệt kê chính xác môn bắt buộc chưa qua.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 12/138 TC (9%), thanh tiến độ Đại cương 50%, Cơ sở ngành 50% và 7 môn bắt buộc còn nợ.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 18 — Engine Degree Audit MRV + Backtracking có giới hạn, tách biệt <code>UNKNOWN_RULE</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), tính trực tiếp trên dữ liệu CTĐT và lượt học Firestore.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 4/138 TC (3%), trạng thái <code>Kiểm toán MRV: OPTIMAL</code>, tiến độ từng khối (Cơ sở ngành 4/19 TC) và danh sách 5 môn bắt buộc còn nợ.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-report-a4-preview">
+        <figure>
+          <a href="images/tv4/v2-report-a4-preview.png">
+            <img src="images/tv4/v2-report-a4-preview.png" alt="Màn hình 4.6 Bước 4 Preview phân trang A4 báo cáo học tập UniFlow" loading="lazy">
+          </a>
+          <figcaption>4.6 Báo cáo (Bước 4 Preview A4): tổng hợp GPA, biểu đồ tiến độ từng khối và bảng điểm theo phạm vi HK1 &rarr; HK5.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.6 · Trình tạo Báo cáo học tập — Preview A4 (Nghiệp vụ 19)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 19 — Quy trình 5 bước, rà soát dữ liệu thiếu, biểu đồ và phân trang chuẩn A4 (595x842 pt).</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ tổng quan GPA 4.0/4.00, biểu đồ khối Cơ sở ngành 21% và bảng 7 môn học, giữ nguyên “Chưa có” cho môn chưa nhập điểm.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-report-pdf-export">
+        <figure>
+          <a href="images/tv4/v2-report-pdf-export.png">
+            <img src="images/tv4/v2-report-pdf-export.png" alt="Màn hình 4.6 Bước 5 Lưu snapshot và xuất PDF A4 thành công" loading="lazy">
+          </a>
+          <figcaption>4.6 Báo cáo (Bước 5 Xuất PDF): thông báo xuất thành công file PDF nội bộ 1 trang A4 (485.8 KB) và các tùy chọn SAF / PrintManager.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.6 · Lưu Snapshot &amp; Xuất PDF A4 (Nghiệp vụ 19)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 19 — Xuất file PDF qua Android <code>PdfDocument</code>, SAF <code>CreateDocument</code> và <code>PrintManager</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Bấm “Lưu bản PDF nội bộ” sinh thành công <code>files/reports/report_v1_1797915288314.pdf</code> (485,839 bytes, 1 trang A4) ngay trên thiết bị.</dd></div>
           </dl>
         </div>
       </article>
