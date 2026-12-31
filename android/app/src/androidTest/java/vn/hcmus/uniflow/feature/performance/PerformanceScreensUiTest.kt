@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.feature.performance
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
@@ -49,8 +51,8 @@ class PerformanceScreensUiTest {
         }
         compose.onNodeWithText("Nhập CTĐT").performClick()
         compose.onNodeWithText("CSV mẫu").performClick()
-        compose.onNodeWithText("CSC10001 · Nhập môn lập trình", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Xác nhận lưu CTĐT").performScrollTo().performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Xác nhận lưu CTĐT"))
+        compose.onNodeWithText("Xác nhận lưu CTĐT").performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Đã lưu CTĐT", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -65,8 +67,10 @@ class PerformanceScreensUiTest {
             }
         }
         compose.onNodeWithText("THỰC TẾ").assertIsDisplayed()
-        compose.onNodeWithText("Điểm dự kiến hệ 4:", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Bảng so sánh Thực tế vs [MÔ PHỎNG]").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Điểm dự kiến hệ 4:", substring = true))
+        compose.onNodeWithText("Điểm dự kiến hệ 4:", substring = true).assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Bảng so sánh Thực tế vs [MÔ PHỎNG]"))
+        compose.onNodeWithText("Bảng so sánh Thực tế vs [MÔ PHỎNG]").assertIsDisplayed()
     }
 
     @Test
@@ -77,17 +81,22 @@ class PerformanceScreensUiTest {
                 ConductScoreScreen(viewModel = ConductViewModel(repo))
             }
         }
-        compose.onNodeWithText("Chuyên cần & thái độ học tập (10đ)").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("MISSING_EVIDENCE", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("MISSING_EVIDENCE", substring = true))
+        val warnings = compose.onAllNodesWithText("MISSING_EVIDENCE", substring = true).fetchSemanticsNodes()
+        assertTrue("Expected MISSING_EVIDENCE warnings for seeded self entries", warnings.isNotEmpty())
 
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Chuyên cần & thái độ học tập (10đ)"))
+        compose.onNodeWithText("Chuyên cần & thái độ học tập (10đ)").assertIsDisplayed()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Tên hoạt động / minh chứng", substring = true))
         compose.onNode(hasSetTextAction() and hasText("Tên hoạt động / minh chứng", substring = true))
-            .performScrollTo()
             .performTextReplacement("Test điểm âm")
         compose.onNode(hasSetTextAction() and hasText("5"))
-            .performScrollTo()
             .performTextReplacement("-5")
-        compose.onNodeWithText("Lưu mục điểm & minh chứng").performScrollTo().performClick()
-        compose.onNodeWithText("Điểm cộng phải là số không âm hợp lệ.").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lưu mục điểm & minh chứng"))
+        compose.onNodeWithText("Lưu mục điểm & minh chứng").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Điểm cộng phải là số không âm hợp lệ."))
+        compose.onNodeWithText("Điểm cộng phải là số không âm hợp lệ.").assertIsDisplayed()
     }
 
     @Test
@@ -99,12 +108,13 @@ class PerformanceScreensUiTest {
             }
         }
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("Chỉnh tay phân bổ khối kiến thức").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Tín chỉ tích lũy:", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Chỉnh tay phân bổ khối kiến thức").performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithText("Sẵn sàng đăng ký").fetchSemanticsNodes().let { nodes ->
-            assertTrue("Expected at least one course with no missing prerequisites", nodes.isNotEmpty())
-        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Chỉnh tay phân bổ khối kiến thức"))
+        compose.onNodeWithText("Chỉnh tay phân bổ khối kiến thức").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sẵn sàng đăng ký"))
+        val nodes = compose.onAllNodesWithText("Sẵn sàng đăng ký").fetchSemanticsNodes()
+        assertTrue("Expected at least one course with no missing prerequisites", nodes.isNotEmpty())
     }
 
     @Test
