@@ -608,10 +608,15 @@
         <div>
           <h3>V2 · Tổng hợp kiểm chứng nhánh <code>feature/tv4-hoang-v2-performance</code></h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>16 (GPA, quy chế học lại &amp; mô phỏng), 17 (Nhập CTĐT CSV/SAF, kiểm tra tiên quyết Kahn &amp; đồng bộ phiên bản), 18 (Degree Audit MRV Backtracking), 19 (Báo cáo học tập 5 bước &amp; xuất PDF A4 / PrintManager), 20 (Điểm rèn luyện Rubric V2 chặn trần đa tầng, chống đếm trùng &amp; minh chứng WebP).</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv4-hoang-v2-performance</code> từ <code>origin/develop</code> (<code>f5315fd</code>); mã Kotlin kiểm chứng trên commit <code>b72d405</code> (sau chuỗi <code>029a915</code>, <code>ea0ef6e</code>, <code>29178bb</code>, <code>eebfb9c</code>, <code>709dd4a</code>, <code>d73be4a</code>). Thiết bị: <code>Pixel_7</code> (AVD, Android 14 / API 34), Firebase Auth &amp; Firestore Emulator (<code>demo-uniflow</code>, tài khoản <code>a@abc.cc</code>, UID <code>iObSbtcUpfKo8OBuNg17QrLmDngl</code>).</dd></div>
-            <div><dt>Kiểm thử tự động</dt><dd>Trên <code>b72d405</code>: <code>.\gradlew.bat testDebugUnitTest assembleDebug --console=plain</code> &rarr; <strong>BUILD SUCCESSFUL</strong> (toàn bộ unit test TV4: <code>GpaCalculationTest</code>, <code>GoalSimulationTest</code>, <code>FirestorePerformanceMapperTest</code>, <code>CurriculumImportTest</code>, <code>DegreeAuditTest</code>, <code>ReportBuilderTest</code>, <code>ConductScoreTest</code> và các phân hệ khác đều pass; APK debug cài đặt thành công lên AVD). Không thay đổi Shared Foundation.</dd></div>
-            <div><dt>Giới hạn &amp; PoC chờ tích hợp</dt><dd>Các collection V2 mới (<code>curricula</code>, <code>gpaScenarios</code>, <code>gradingPolicies</code>, <code>conductTerms</code>, <code>degreeAudits</code>, <code>reportVersions</code>) chưa có rule trong <code>firebase/firestore.rules</code> dùng chung nên tạm fallback an toàn theo đúng UID khi gặp <code>PERMISSION_DENIED</code>; <code>courses</code>, <code>semesters</code> và <code>courseAttempts</code> ghi trực tiếp Firestore Emulator. Nén ảnh WebP &amp; xuất PDF A4 hoạt động cục bộ; Cloud Storage PoC 1 và Gemini Edge PoC 3 dùng fallback interface chuẩn bị sẵn.</dd></div>
+            <div><dt>Tính năng</dt><dd>16 (GPA, quy chế học lại, Slider mô phỏng &amp; bảng so sánh), 17 (Nhập CTĐT CSV/SAF, kiểm tra tiên quyết Kahn, đồng bộ phiên bản &amp; Edge adapter PoC 3), 18 (Degree Audit MRV Backtracking, chỉnh tay khối &amp; kiểm tra tiên quyết), 19 (Báo cáo học tập 5 bước &amp; xuất PDF A4 / PrintManager), 20 (Điểm rèn luyện Rubric V2 chặn trần đa tầng, chống trùng, <code>MISSING_EVIDENCE</code>, WebP &amp; Edge adapter PoC 1).</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv4-hoang-v2-performance</code> từ <code>origin/develop</code> (<code>f5315fd</code>); mã nguồn Kotlin/test kiểm chứng cuối tại <strong><code>bc92544</code></strong> (sau <code>b72d405</code>, <code>ee7be8a</code>, <code>b7cf172</code>, <code>8f6b8ba</code>, <code>e773d19</code>, <code>02737e8</code>, <code>1da7599</code>). Thiết bị: <code>Pixel_7</code> (AVD, Android 14 / API 34), Firebase Auth &amp; Firestore Emulator (<code>demo-uniflow</code>, tài khoản <code>a@abc.cc</code>, UID <code>HaXWquoOpBqtIo901VJoT7D3T6u3</code>).</dd></div>
+            <div><dt>Kiểm thử tự động &amp; thiết bị</dt><dd>
+              <code>testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug --console=plain</code> &rarr; <strong>BUILD SUCCESSFUL</strong>.<br>
+              Unit tests: <strong>217/217 pass</strong> (0 failed, 0 errors, 0 skipped; gồm <code>PerformanceViewModelTest</code> và <code>EdgeAdaptersAndSummaryTest</code>).<br>
+              Lint (<code>lint-results-debug.sarif</code>): <strong>TV4 = 0 warnings / 0 errors</strong> (tổng toàn repo: 46).<br>
+              Instrumented tests trên <code>Pixel_7</code> + <code>demo-uniflow</code>: <code>FirestorePerformanceInstrumentedTest</code> <strong>OK (1 test, 2.729s)</strong> — xác minh CRUD, consumer chung <code>FirestoreCourseRepository</code>/<code>FirestoreSemesterRepository</code>, cách ly <code>PERMISSION_DENIED</code> A/B và <code>requireOwner()</code>; <code>PerformanceScreensUiTest</code> <strong>OK (6 tests, 24.227s)</strong> — gồm luồng UI 4.1–4.6 và <code>StateRestorationTester</code> giữ nguyên tab đang chọn khi tái tạo state/xoay màn hình.
+            </dd></div>
+            <div><dt>Giới hạn &amp; PoC chờ tích hợp</dt><dd>6 collection V2 (<code>curricula</code>, <code>gpaScenarios</code>, <code>gradingPolicies</code>, <code>conductTerms</code>, <code>degreeAudits</code>, <code>reportVersions</code>) chờ Tech Lead mở rule trong <code>firebase/firestore.rules</code> nên tạm fallback an toàn theo đúng UID khi gặp <code>PERMISSION_DENIED</code>. <code>EdgeEvidenceStorageGateway</code> (PoC 1) và <code>EdgeCurriculumAiExtractor</code> (PoC 3) đã hoàn tất HTTP/JSON adapter + unit test mã lỗi <code>401/403/409/410/415/422/429/503/timeout</code>, sẵn sàng cắm endpoint Supabase Edge khi hạ tầng nhóm xong.</dd></div>
           </dl>
         </div>
       </article>
@@ -673,16 +678,32 @@
       <article id="tv4-f410-goal-simulator">
         <figure>
           <a href="images/tv4/f410-goal-simulator.png">
-            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA và Mục tiêu tốt nghiệp hiển thị GPA thực tế 4.0/4.00, quy chế học lại và kịch bản mô phỏng" loading="lazy">
+            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA và Mục tiêu tốt nghiệp hiển thị chip chọn môn, Slider điểm dự kiến và bảng so sánh Thực tế vs MÔ PHỎNG" loading="lazy">
           </a>
-          <figcaption>4.3 Mục tiêu: tách rõ dữ liệu THỰC TẾ (4.0/4.00 · 4/138 TC), quy chế học lại và phần Kịch bản mô phỏng riêng biệt.</figcaption>
+          <figcaption>4.3 Mục tiêu (Sáng): chọn môn bất kỳ (<code>MTH10001</code>), kéo Slider điểm dự kiến hệ 4 (3.0) và so sánh Thực tế (4.0/4.00) với kịch bản <code>[MÔ PHỎNG]</code> (3.5, -0.5).</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.3 · GPA, Quy chế &amp; Mô phỏng (Nghiệp vụ 16)</h3>
+          <h3>Màn 4.3 · GPA, Slider Mô phỏng &amp; Bảng so sánh (Nghiệp vụ 16)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>Nghiệp vụ 16 — Quy chế <code>RetakePolicy</code> (cao nhất/gần nhất), mục tiêu tốt nghiệp và kịch bản mô phỏng tách biệt.</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), dữ liệu thực từ <code>CSC10001</code>.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị GPA 4.0/4.00 (4 TC tính GPA), cần đạt trung bình 3.18 cho 134 TC còn lại để đạt loại Giỏi (3.2).</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 16 — Chọn môn bất kỳ, Slider chọn điểm dự kiến hệ 4, chip nhanh và bảng so sánh nhiều kịch bản song song GPA thực tế.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), Light Mode, dữ liệu thật từ <code>CSC10001</code> trên Firebase Emulator.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Tạo kịch bản <code>Du_kien_MTH10001</code> hiển thị tách biệt <code>4.0 / 4.00</code> (thực tế) và <code>3.5 (-0.5)</code> (<code>[MÔ PHỎNG]</code>) kèm nút Xóa riêng.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-dark-mode">
+        <figure>
+          <a href="images/tv4/v2-dark-mode-simulator.png">
+            <img src="images/tv4/v2-dark-mode-simulator.png" alt="Màn hình 4.3 GPA và Mục tiêu tốt nghiệp ở chế độ tối Dark Mode với độ tương phản rõ ràng" loading="lazy">
+          </a>
+          <figcaption>4.3 Mục tiêu (Dark Mode): kiểm tra chủ đề tối hệ thống (<code>uimode night yes</code>), chữ và thanh tiến độ giữ rõ độ tương phản Material 3.</figcaption>
+        </figure>
+        <div>
+          <h3>Kiểm tra Dark Mode · Xoay màn hình &amp; Offline</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), <code>adb shell cmd uimode night yes</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Giao diện tối hiển thị sạch, không chồng chữ hay mất tương phản. Bảo toàn state tab qua <code>StateRestorationTester</code> PASS trong <code>PerformanceScreensUiTest</code>; xử lý <code>Error &rarr; retry()</code> khi mất kết nối PASS trong <code>PerformanceViewModelTest</code>.</dd></div>
           </dl>
         </div>
       </article>
@@ -690,17 +711,17 @@
       <article id="tv4-f412-conduct-score">
         <figure>
           <a href="images/tv4/f412-conduct-score.png">
-            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện Rubric V2 hiển thị 5 mục trần điểm và tách biệt điểm tự đánh giá với điểm chính thức" loading="lazy">
+            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện Rubric V2 hiển thị cảnh báo MISSING_EVIDENCE và tên tiêu chí tiếng Việt tự nhiên" loading="lazy">
           </a>
-          <figcaption>4.4 Rèn luyện (Rubric V2): tách điểm tự đánh giá (5/100) với điểm chính thức, hiển thị 5 nhóm trần và form thêm minh chứng WebP.</figcaption>
+          <figcaption>4.4 Rèn luyện (Rubric V2): cảnh báo <code>[MISSING_EVIDENCE]</code> cho mục tự chấm thiếu ảnh minh chứng và chip tên tiêu chí tiếng Việt tự nhiên.</figcaption>
         </figure>
         <div>
           <h3>Màn 4.4 · Điểm rèn luyện Rubric V2 (Nghiệp vụ 20)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>Nghiệp vụ 20 — Rubric 5 mục chặn trần đa tầng, chống trùng mã hoạt động TV5 và nén ảnh minh chứng WebP.</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), fallback session theo UID (chờ rule <code>conductTerms</code>).</dd></div>
-            <div><dt>Các bước</dt><dd>Mở tab 4.4 Rèn luyện &rarr; chọn tiêu chí <code>c1_1</code> &rarr; nhập hoạt động và 5 điểm &rarr; Lưu mục điểm &amp; minh chứng.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Cộng đúng 5 điểm vào mục 1 (5/20), hiển thị banner xác nhận và giữ nguyên trạng thái Điểm chính thức chưa đối soát.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 20 — Rubric 5 mục chặn trần đa tầng, chống trùng mã hoạt động, cảnh báo <code>MISSING_EVIDENCE</code> và nén ảnh minh chứng WebP.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), fallback session theo UID (chờ rule <code>conductTerms</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.4 Rèn luyện &rarr; chọn tiêu chí <code>Chuyên cần &amp; thái độ học tập (10đ)</code> &rarr; nhập hoạt động không đính ảnh (5 điểm) &rarr; Lưu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 5/100 tự đánh giá, giữ tách biệt Điểm chính thức chưa đối soát và bật banner cảnh báo <code>[MISSING_EVIDENCE]</code>.</dd></div>
           </dl>
         </div>
       </article>
@@ -708,16 +729,16 @@
       <article id="tv4-f415-graduation-progress">
         <figure>
           <a href="images/tv4/f415-graduation-progress.png">
-            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ và Degree Audit hiển thị MRV OPTIMAL, các khối kiến thức và điều kiện cần đối chiếu thêm" loading="lazy">
+            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ và Degree Audit hiển thị phần chỉnh tay phân bổ khối kiến thức và trạng thái môn tiên quyết" loading="lazy">
           </a>
-          <figcaption>4.5 Tiến độ: đối chiếu khối kiến thức theo thuật toán MRV Backtracking (OPTIMAL), cảnh báo quy chế chứng chỉ ngoài và danh sách môn nợ.</figcaption>
+          <figcaption>4.5 Tiến độ: mở UI chỉnh tay phân bổ khối kiến thức (<code>CSC10001</code>) và nhãn tiên quyết (<code>Sẵn sàng đăng ký</code> / <code>Cần học trước: CSC10002</code>).</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.5 · Tiến độ &amp; Degree Audit MRV (Nghiệp vụ 18)</h3>
+          <h3>Màn 4.5 · Tiến độ, Chỉnh tay khối &amp; Tiên quyết (Nghiệp vụ 18)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>Nghiệp vụ 18 — Engine Degree Audit MRV + Backtracking có giới hạn, tách biệt <code>UNKNOWN_RULE</code>.</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), tính trực tiếp trên dữ liệu CTĐT và lượt học Firestore.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 4/138 TC (3%), trạng thái <code>Kiểm toán MRV: OPTIMAL</code>, tiến độ từng khối (Cơ sở ngành 4/19 TC) và danh sách 5 môn bắt buộc còn nợ.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 18 — Engine Degree Audit MRV + Backtracking, <code>manualOverrides</code> chỉnh tay khối kiến thức, tách biệt <code>UNKNOWN_RULE</code> và hiển thị tiên quyết môn còn nợ.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), tính trực tiếp trên dữ liệu CTĐT và lượt học Firestore.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị chip chỉnh tay khối (<code>Đại cương</code> / <code>Cơ sở ngành</code> / <code>Chuyên ngành</code>) cho <code>CSC10001</code>, mục chứng chỉ chưa rõ quy chế và 5 môn bắt buộc còn nợ với trạng thái tiên quyết chính xác.</dd></div>
           </dl>
         </div>
       </article>
