@@ -166,6 +166,21 @@ fun ConductScoreScreen(
                         }
                     }
 
+                    item {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            data.availableRubrics.forEach { template ->
+                                FilterChip(
+                                    selected = data.rubric.id == template.id,
+                                    onClick = { viewModel.selectRubric(template.id) },
+                                    label = { Text(template.title) }
+                                )
+                            }
+                        }
+                    }
+
                     computation?.let { comp ->
                         item {
                             Card(

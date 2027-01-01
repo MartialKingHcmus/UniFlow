@@ -87,14 +87,15 @@ class FakePerformanceRepository(
     override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow.asStateFlow()
 
     override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) {
+        val scaleTable = policyFlow.value.scaleTable
         val weighted = gpaUseCase.calculateWeightedScore10(assessments)
-        val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it) }
+        val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it, scaleTable) }
         val courseById = coursesFlow.value.associateBy { it.id }
         attemptsFlow.update { list ->
             list.map { attempt ->
                 if (attempt.id != attemptId) return@map attempt
                 val course = courseById[attempt.courseId]
-                val passed = (converted?.first ?: 0.0) >= 1.0
+                val passed = weighted?.let { gpaUseCase.isPassingScore(it, scaleTable) } ?: false
                 attempt.copy(
                     assessments = assessments,
                     score10 = weighted,

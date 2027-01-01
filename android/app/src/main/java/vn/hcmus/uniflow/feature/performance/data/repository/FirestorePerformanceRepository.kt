@@ -177,9 +177,12 @@ class FirestorePerformanceRepository(
             val resolvedSemesterId = course?.semester ?: current.semesterId
             val resolvedCredits = course?.credits ?: current.credits
 
+            val policySnap = policiesCol().document("default").get(Source.SERVER).awaitResult()
+            val policy = FirestorePerformanceMapper.mapPolicy("default", policySnap.data)
+
             val weighted = gpaUseCase.calculateWeightedScore10(assessments)
-            val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it) }
-            val passed = (converted?.first ?: 0.0) >= 1.0
+            val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it, policy.scaleTable) }
+            val passed = weighted?.let { gpaUseCase.isPassingScore(it, policy.scaleTable) } ?: false
             val updated = current.copy(
                 semesterId = resolvedSemesterId,
                 credits = resolvedCredits,

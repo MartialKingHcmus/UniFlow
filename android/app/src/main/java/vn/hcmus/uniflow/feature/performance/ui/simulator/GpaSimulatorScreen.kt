@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingScalePreset
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 
@@ -182,6 +183,33 @@ fun GpaSimulatorScreen(
                                     label = { Text(pol.label) }
                                 )
                             }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Thang quy đổi điểm 10 → 4",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            GradingScalePreset.entries.forEach { preset ->
+                                FilterChip(
+                                    selected = data.gradingPolicy.activePreset() == preset,
+                                    onClick = { viewModel.selectScalePreset(preset) },
+                                    label = { Text(preset.label) }
+                                )
+                            }
+                        }
+                        if (!data.gradingPolicy.verifiedWithUniversity) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Thang điểm cấu hình cục bộ — chưa xác nhận chính thức với phòng Đào tạo.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 

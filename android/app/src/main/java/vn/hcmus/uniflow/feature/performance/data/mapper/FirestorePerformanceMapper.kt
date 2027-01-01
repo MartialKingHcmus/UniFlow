@@ -16,6 +16,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumSourceType
 import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradeScaleBand
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
@@ -219,9 +220,21 @@ object FirestorePerformanceMapper {
         )
     }
 
+    /**
+     * Writes strictly keys allowed by PR #30 `validGradingPolicy`:
+     * `['scaleTable', 'retakePolicy', 'verifiedWithUniversity', 'updatedAt']`.
+     */
     fun policyToMap(policy: GradingPolicy): Map<String, Any> = mapOf(
         "retakePolicy" to policy.retakePolicy.name,
-        "verifiedWithUniversity" to policy.verifiedWithUniversity
+        "verifiedWithUniversity" to policy.verifiedWithUniversity,
+        "scaleTable" to policy.scaleTable.map { band ->
+            mapOf(
+                "minScore10" to band.minScore10,
+                "score4" to band.score4,
+                "letter" to band.letter,
+                "isPassing" to band.isPassing
+            )
+        }
     )
 
     fun mapPolicy(id: String, data: Map<String, Any?>?): GradingPolicy {
@@ -229,7 +242,20 @@ object FirestorePerformanceMapper {
         val rawRetake = (data["retakePolicy"] as? String)?.trim()
         val policy = RetakePolicy.entries.firstOrNull { it.name == rawRetake } ?: RetakePolicy.BEST
         val verified = (data["verifiedWithUniversity"] as? Boolean) ?: false
-        return GradingPolicy(id = id, retakePolicy = policy, verifiedWithUniversity = verified)
+        val parsedScale = (data["scaleTable"] as? List<*>)?.mapNotNull { raw ->
+            val m = raw as? Map<*, *> ?: return@mapNotNull null
+            val min10 = (m["minScore10"] as? Number)?.toDouble() ?: return@mapNotNull null
+            val s4 = (m["score4"] as? Number)?.toDouble() ?: return@mapNotNull null
+            val letter = (m["letter"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val passing = (m["isPassing"] as? Boolean) ?: (s4 >= 1.0)
+            GradeScaleBand(minScore10 = min10, score4 = s4, letter = letter, isPassing = passing)
+        }?.takeIf { it.isNotEmpty() } ?: GradingPolicy.defaultMoetScaleTable()
+        return GradingPolicy(
+            id = id,
+            retakePolicy = policy,
+            verifiedWithUniversity = verified,
+            scaleTable = parsedScale
+        )
     }
 
     fun goalToMap(goal: GraduationGoal): Map<String, Any> = mapOf(

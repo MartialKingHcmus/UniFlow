@@ -5,7 +5,8 @@ enum class ConductClassification(val label: String) {
     GOOD("Tốt"),
     FAIR("Khá"),
     AVERAGE("Trung bình"),
-    BELOW_AVERAGE("Yếu / Kém");
+    WEAK("Yếu"),
+    POOR("Kém");
 
     companion object {
         fun fromScore(score: Int): ConductClassification = when {
@@ -13,7 +14,8 @@ enum class ConductClassification(val label: String) {
             score >= 80 -> GOOD
             score >= 65 -> FAIR
             score >= 50 -> AVERAGE
-            else -> BELOW_AVERAGE
+            score >= 35 -> WEAK
+            else -> POOR
         }
     }
 }
