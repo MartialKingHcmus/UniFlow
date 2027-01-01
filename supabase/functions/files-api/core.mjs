@@ -22,6 +22,9 @@ export const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024 - 1; // Strictly < 20 MiB (2
 export const MAX_FILE_NAME_LENGTH = 120;
 export const DEFAULT_SIGNED_URL_TTL_SECONDS = 600; // 10 minutes (spec: 5-15 min)
 export const DEFAULT_INTENT_TTL_SECONDS = 900; // 15 minutes
+// Supabase upload URLs have a fixed two-hour lifetime. Leave time for uploads
+// that were already in flight when the URL expired.
+export const SIGNED_UPLOAD_RETENTION_MS = (2 * 60 * 60 + 5 * 60) * 1000;
 export const DEFAULT_CLEANUP_LEASE_SECONDS = 120;
 export const DEFAULT_MAX_CLEANUP_ITEMS = 50;
 export const HARD_MAX_CLEANUP_ITEMS = 200;
@@ -231,7 +234,7 @@ export async function computePayloadHash(payload) {
 }
 
 function randomId(prefix) {
-  const raw = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const raw = crypto.randomUUID().replace(/-/g, "");
   return `${prefix}_${raw}`;
 }
 
@@ -271,9 +274,29 @@ function resolveIdempotencyKey(req, body) {
   return { ok: true, key };
 }
 
+export class FileApiError extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+function abort(status, code, message, extra) {
+  throw new FileApiError(status, code, message, extra);
+}
+
+export function readOperation(snapshot, payloadHash) {
+  if (!snapshot) return null;
+  if (snapshot.payloadHash !== payloadHash) {
+    abort(409, "CONFLICT", "Idempotency-Key was already used with a different payload.", { retryable: false });
+  }
+  return snapshot;
+}
+
 /**
- * Builds the HTTP request handler for UniFlow PoC 1 `/v1/files/*` & cleanup endpoint.
- *
+ * Builds the HTTP handler using a transactional metadata store and private storage.
  * @param {{
  *   authVerifier: (token: string) => Promise<{ uid: string }>,
  *   metadataStore: any,
@@ -283,519 +306,259 @@ function resolveIdempotencyKey(req, body) {
  *   signedUrlTtlSec?: number,
  *   intentTtlSec?: number,
  *   cleanupLeaseSec?: number,
+ *   signedUploadRetentionMs?: number,
  * }} deps
  */
-export function createFilesApiHandler(deps) {
-  const {
-    authVerifier,
-    metadataStore,
-    storageAdapter,
-    cronSecret,
-    now = () => Date.now(),
-    signedUrlTtlSec = DEFAULT_SIGNED_URL_TTL_SECONDS,
-    intentTtlSec = DEFAULT_INTENT_TTL_SECONDS,
-    cleanupLeaseSec = DEFAULT_CLEANUP_LEASE_SECONDS,
-  } = deps;
-
+export function createFilesApiHandler({
+  authVerifier,
+  metadataStore,
+  storageAdapter,
+  cronSecret,
+  now = () => Date.now(),
+  signedUrlTtlSec = DEFAULT_SIGNED_URL_TTL_SECONDS,
+  intentTtlSec = DEFAULT_INTENT_TTL_SECONDS,
+  cleanupLeaseSec = DEFAULT_CLEANUP_LEASE_SECONDS,
+  signedUploadRetentionMs = SIGNED_UPLOAD_RETENTION_MS,
+}) {
   async function requireUser(req) {
     const token = extractBearerToken(req);
-    if (!token) {
-      return { ok: false, response: errorResponse(401, "UNAUTHENTICATED", "Missing Authorization Bearer token.") };
-    }
+    if (!token) abort(401, "UNAUTHENTICATED", "Missing Authorization Bearer token.");
+    let user;
     try {
-      const user = await authVerifier(token);
-      if (!user || !user.uid) {
-        return { ok: false, response: errorResponse(401, "UNAUTHENTICATED", "Invalid user identity.") };
-      }
-      return { ok: true, uid: user.uid };
-    } catch (err) {
-      const code = err?.code === "UNAVAILABLE" ? "UNAVAILABLE" : "UNAUTHENTICATED";
-      const status = code === "UNAVAILABLE" ? 503 : 401;
-      return { ok: false, response: errorResponse(status, code, err?.message || "Invalid or expired token.") };
+      user = await authVerifier(token);
+    } catch (error) {
+      if (error?.code === "UNAVAILABLE") abort(503, "UNAVAILABLE", "Authentication is temporarily unavailable.");
+      abort(401, "UNAUTHENTICATED", "Invalid or expired token.");
     }
+    if (!user?.uid || !SAFE_ID_REGEX.test(user.uid)) abort(401, "UNAUTHENTICATED", "Invalid user identity.");
+    return user.uid;
   }
 
-  async function handleUploadIntent(req) {
-    const auth = await requireUser(req);
-    if (!auth.ok) return auth.response;
+  async function readBody(req) {
+    const body = await readJsonBody(req);
+    if (!body.ok) abort(400, "INVALID_ARGUMENT", body.message);
+    return body.value;
+  }
 
-    const bodyRes = await readJsonBody(req);
-    if (!bodyRes.ok) return errorResponse(400, "INVALID_ARGUMENT", bodyRes.message);
-    const body = bodyRes.value;
-
-    const idemRes = resolveIdempotencyKey(req, body);
-    if (!idemRes.ok) return errorResponse(400, "INVALID_ARGUMENT", idemRes.message);
-    const requestId = idemRes.key;
-
+  async function handleUploadIntent(uid, body, requestId) {
     if (body.objectPath !== undefined) {
-      return errorResponse(
-        400,
-        "INVALID_ARGUMENT",
-        "Client must not supply objectPath; paths are server-generated.",
-        requestId,
-      );
+      abort(400, "INVALID_ARGUMENT", "Client must not supply objectPath; paths are server-generated.");
     }
 
     const scope = body.scope || "LEARNING_DOC";
-    if (scope !== "LEARNING_DOC") {
-      return errorResponse(400, "INVALID_ARGUMENT", `Scope ${scope} is not enabled on this endpoint yet.`, requestId);
-    }
+    if (scope !== "LEARNING_DOC") abort(400, "INVALID_ARGUMENT", "This endpoint only accepts LEARNING_DOC.");
 
-    const meta = validateUploadMetadata({
-      fileName: body.fileName,
-      mimeType: body.mimeType,
-      sizeBytes: body.sizeBytes,
-      sha256: body.sha256,
-    });
-    if (!meta.ok) {
-      return errorResponse(meta.status, meta.code, meta.message, requestId);
-    }
+    const meta = validateUploadMetadata(body);
+    if (!meta.ok) abort(meta.status, meta.code, meta.message);
 
     const courseId = typeof body.courseId === "string" && body.courseId.trim() ? body.courseId.trim() : null;
-    if (courseId && !SAFE_ID_REGEX.test(courseId)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "Invalid courseId.", requestId);
-    }
+    if (courseId && !SAFE_ID_REGEX.test(courseId)) abort(400, "INVALID_ARGUMENT", "Invalid courseId.");
 
     const requestedDocId = typeof body.documentId === "string" && body.documentId.trim() ? body.documentId.trim() : null;
-    if (requestedDocId && !SAFE_ID_REGEX.test(requestedDocId)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "Invalid documentId.", requestId);
+    if (requestedDocId && !SAFE_ID_REGEX.test(requestedDocId)) abort(400, "INVALID_ARGUMENT", "Invalid documentId.");
+
+    const expectedVersion = body.expectedVersion ?? null;
+    if (expectedVersion !== null && (!requestedDocId || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1)) {
+      abort(400, "INVALID_ARGUMENT", "expectedVersion requires a documentId and a positive integer.");
     }
 
     const payloadHash = await computePayloadHash({
-      scope,
-      courseId,
-      documentId: requestedDocId,
-      fileName: meta.fileName,
-      mimeType: meta.mimeType,
-      sizeBytes: meta.sizeBytes,
-      sha256: meta.sha256,
-      expectedVersion: body.expectedVersion ?? null,
+      scope, courseId, documentId: requestedDocId, fileName: meta.fileName,
+      mimeType: meta.mimeType, sizeBytes: meta.sizeBytes, sha256: meta.sha256, expectedVersion,
     });
-
-    const existingIdem = await metadataStore.getIdempotency(auth.uid, "upload-intent", requestId);
-    if (existingIdem) {
-      if (existingIdem.payloadHash !== payloadHash) {
-        return errorResponse(
-          409,
-          "CONFLICT",
-          "Idempotency-Key was already used with a different payload.",
-          requestId,
-          { retryable: false },
-        );
-      }
-      // Never persist signedUploadUrl; issue a fresh short-lived URL on idempotent replay.
-      const freshUpload = await storageAdapter.createSignedUploadUrl(
-        BUCKET_NAME,
-        existingIdem.result.objectPath,
-        signedUrlTtlSec,
-      );
-      return jsonResponse(201, {
-        ...existingIdem.result,
-        signedUploadUrl: freshUpload.signedUploadUrl,
-      });
-    }
 
     const nowMs = now();
-    let docId = requestedDocId || randomId("doc");
-    let versionNumber = 1;
-    let docVersion = 1;
-
-    if (requestedDocId) {
-      const existingDoc = await metadataStore.getDocument(requestedDocId);
-      if (existingDoc) {
-        if (existingDoc.ownerUid !== auth.uid) {
-          return errorResponse(403, "PERMISSION_DENIED", "You do not own this document.", requestId);
-        }
-        if (body.expectedVersion !== undefined && existingDoc.version !== body.expectedVersion) {
-          return errorResponse(
-            409,
-            "STALE_VERSION",
-            "Document version has changed; reload before uploading a new version.",
-            requestId,
-            { retryable: false },
-          );
-        }
-        versionNumber = (existingDoc.latestVersionNumber || 0) + 1;
-        docVersion = (existingDoc.version || 1) + 1;
-      }
-    }
-
-    const versionId = `v${versionNumber}`;
-    const intentId = randomId("int");
-    const objectPath = buildCanonicalObjectPath({
-      scope: "LEARNING_DOC",
-      uid: auth.uid,
-      docId,
-      versionNumber,
-      sha256: meta.sha256,
-      safeName: meta.safeName,
-    });
     const expiresAtMs = nowMs + intentTtlSec * 1000;
-    const expiresAt = new Date(expiresAtMs).toISOString();
-
-    // Persist metadata without signedUploadUrl.
-    await metadataStore.upsertPendingUpload({
-      documentId: docId,
-      ownerUid: auth.uid,
-      courseId,
-      fileName: meta.fileName,
-      mimeType: meta.mimeType,
-      sizeBytes: meta.sizeBytes,
-      sha256: meta.sha256,
-      versionId,
-      versionNumber,
-      docVersion,
-      intentId,
-      objectPath,
-      uploadIntentKey: requestId,
-      createdAtMs: nowMs,
-      expiresAtMs,
+    const result = await metadataStore.reserveUpload({
+      ownerUid: uid, requestId, payloadHash, requestedDocId,
+      documentId: requestedDocId || randomId("doc"),
+      intentId: randomId("int"), expectedVersion, courseId,
+      ...meta,
+      nowMs, expiresAtMs,
+      cleanupAtMs: Math.max(expiresAtMs, nowMs + signedUploadRetentionMs),
     });
 
-    const uploadGrant = await storageAdapter.createSignedUploadUrl(
-      BUCKET_NAME,
-      objectPath,
-      signedUrlTtlSec,
-    );
-
-    const stableResult = { intentId, documentId: docId, versionId, objectPath, expiresAt };
-    await metadataStore.saveIdempotency(auth.uid, "upload-intent", requestId, {
-      payloadHash,
-      result: stableResult,
-      createdAtMs: nowMs,
-    });
-
-    return jsonResponse(201, {
-      ...stableResult,
-      signedUploadUrl: uploadGrant.signedUploadUrl,
-    });
+    const uploadGrant = await storageAdapter.createSignedUploadUrl(BUCKET_NAME, result.objectPath);
+    return jsonResponse(201, { ...result, signedUploadUrl: uploadGrant.signedUploadUrl });
   }
 
-  async function handleFinalize(req) {
-    const auth = await requireUser(req);
-    if (!auth.ok) return auth.response;
-
-    const bodyRes = await readJsonBody(req);
-    if (!bodyRes.ok) return errorResponse(400, "INVALID_ARGUMENT", bodyRes.message);
-    const body = bodyRes.value;
-
-    const idemRes = resolveIdempotencyKey(req, body);
-    if (!idemRes.ok) return errorResponse(400, "INVALID_ARGUMENT", idemRes.message);
-    const requestId = idemRes.key;
-
+  async function handleFinalize(req, uid, body, requestId) {
     const intentId = typeof body.intentId === "string" ? body.intentId.trim() : "";
     const versionId = typeof body.versionId === "string" ? body.versionId.trim() : "";
     if (!SAFE_ID_REGEX.test(intentId) || !SAFE_ID_REGEX.test(versionId)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "Missing or invalid intentId/versionId.", requestId);
+      abort(400, "INVALID_ARGUMENT", "Missing or invalid intentId/versionId.");
     }
 
     const payloadHash = await computePayloadHash({ intentId, versionId });
-    const existingIdem = await metadataStore.getIdempotency(auth.uid, "finalize", requestId);
-    if (existingIdem) {
-      if (existingIdem.payloadHash !== payloadHash) {
-        return errorResponse(409, "CONFLICT", "Idempotency-Key reused with different payload.", requestId);
-      }
-      return jsonResponse(200, existingIdem.result);
+    const operation = { ownerUid: uid, requestId, payloadHash, intentId, versionId };
+    const { record, result } = await metadataStore.beginFinalize({ ...operation, nowMs: now() });
+    if (result) return jsonResponse(200, result);
+
+    const object = await storageAdapter.statObject(BUCKET_NAME, record.objectPath);
+    if (!object) abort(409, "OBJECT_MISSING", "Uploaded object was not found in storage.", { retryable: true });
+    if (object.sizeBytes !== record.sizeBytes) {
+      abort(409, "SIZE_MISMATCH", "Uploaded object size does not match the declared size.", { retryable: false });
+    }
+    if (!object.sha256 || object.sha256.toLowerCase() !== record.sha256) {
+      abort(409, "HASH_MISMATCH", "Uploaded object sha256 does not match the declared digest.", { retryable: false });
+    }
+    if (object.mimeType && object.mimeType !== record.mimeType) {
+      abort(409, "MIME_MISMATCH", "Uploaded object content type does not match the declared MIME.", { retryable: false });
     }
 
-    const record = await metadataStore.getVersionByIntent(intentId, versionId);
-    if (!record) {
-      return errorResponse(404, "NOT_FOUND", "Upload intent not found.", requestId);
-    }
-    if (record.ownerUid !== auth.uid) {
-      return errorResponse(403, "PERMISSION_DENIED", "You do not own this upload intent.", requestId);
-    }
-
-    if (record.status === "READY") {
-      const result = {
-        status: "READY",
-        documentId: record.documentId,
-        versionId: record.versionId,
-        sha256: record.sha256,
-        sizeBytes: record.sizeBytes,
-        duplicateWarning: Boolean(record.duplicateWarning),
-      };
-      return jsonResponse(200, result);
-    }
-
-    const nowMs = now();
-    if (record.expiresAtMs && nowMs > record.expiresAtMs) {
-      return errorResponse(410, "GONE", "Upload intent has expired; request a new upload-intent.", requestId);
-    }
-
-    const objStat = await storageAdapter.statObject(BUCKET_NAME, record.objectPath);
-    if (!objStat) {
-      return errorResponse(409, "OBJECT_MISSING", "Uploaded object was not found in storage.", requestId, {
-        retryable: true,
-      });
-    }
-    if (objStat.sizeBytes !== record.sizeBytes) {
-      return errorResponse(
-        409,
-        "SIZE_MISMATCH",
-        `Uploaded object size (${objStat.sizeBytes}) does not match declared sizeBytes (${record.sizeBytes}).`,
-        requestId,
-        { retryable: false },
-      );
-    }
-    if (objStat.sha256 && objStat.sha256.toLowerCase() !== record.sha256) {
-      return errorResponse(
-        409,
-        "HASH_MISMATCH",
-        "Uploaded object sha256 does not match declared digest.",
-        requestId,
-        { retryable: false },
-      );
-    }
-
-    const duplicateWarning = await metadataStore.hasDuplicateReadySha(
-      auth.uid,
-      record.courseId,
-      record.sha256,
-      record.documentId,
-    );
-
-    await metadataStore.markVersionReady({
-      documentId: record.documentId,
-      versionId: record.versionId,
-      finalizeKey: requestId,
-      sizeBytes: objStat.sizeBytes,
-      duplicateWarning,
-      updatedAtMs: nowMs,
-    });
-
-    const result = {
-      status: "READY",
-      documentId: record.documentId,
-      versionId: record.versionId,
-      sha256: record.sha256,
-      sizeBytes: objStat.sizeBytes,
-      duplicateWarning,
-    };
-    await metadataStore.saveIdempotency(auth.uid, "finalize", requestId, {
-      payloadHash,
-      result,
-      createdAtMs: nowMs,
-    });
-    return jsonResponse(200, result);
+    const finalized = await metadataStore.commitFinalize({ ...operation, nowMs: now() });
+    return jsonResponse(200, finalized);
   }
 
-  async function handleDownloadUrl(req) {
-    const auth = await requireUser(req);
-    if (!auth.ok) return auth.response;
+  async function resolveDownload(uid, documentId, versionId, purpose) {
+    const doc = await metadataStore.getDocument(documentId);
+    if (!doc) abort(404, "NOT_FOUND", "Document not found.");
+    if (["DELETED", "DELETING"].includes(doc.status)) abort(410, "GONE", "Document has been deleted.");
 
-    const bodyRes = await readJsonBody(req);
-    if (!bodyRes.ok) return errorResponse(400, "INVALID_ARGUMENT", bodyRes.message);
-    const body = bodyRes.value;
+    const target = versionId || doc.currentVersionId;
+    const version = target ? await metadataStore.getVersion(documentId, target) : null;
+    if (!version || version.status !== "READY") {
+      if (["DELETED", "DELETING"].includes(version?.status)) abort(410, "GONE", "Document version has been deleted.");
+      abort(404, "NOT_FOUND", "Ready document version not found.");
+    }
 
+    if (doc.ownerUid !== uid) {
+      const nowMs = now();
+      const grant = await metadataStore.getPackGrant(uid, documentId, version.versionId, purpose, nowMs);
+      if (!grant) abort(403, "PERMISSION_DENIED", "You do not have access to this document.");
+      if (["REVOKED", "EXPIRED"].includes(grant.status) || (grant.expiresAtMs && grant.expiresAtMs <= nowMs)) {
+        abort(410, "GONE", "Share grant has been revoked or expired.");
+      }
+      if (grant.status !== "ACTIVE" || !grantAllowsPurpose(grant.rights, purpose)) {
+        abort(403, "PERMISSION_DENIED", "Grant does not allow this purpose.");
+      }
+    }
+    return version;
+  }
+
+  async function handleDownloadUrl(uid, body) {
     const documentId = typeof body.documentId === "string" ? body.documentId.trim() : "";
     const versionId = typeof body.versionId === "string" ? body.versionId.trim() : "";
     const purpose = typeof body.purpose === "string" ? body.purpose.trim().toUpperCase() : "READ";
-
-    if (!SAFE_ID_REGEX.test(documentId)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "Invalid documentId.");
+    if (!SAFE_ID_REGEX.test(documentId) || (versionId && !SAFE_ID_REGEX.test(versionId))) {
+      abort(400, "INVALID_ARGUMENT", "Invalid documentId/versionId.");
     }
-    if (!ALLOWED_PURPOSES.has(purpose)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "purpose must be READ, DOWNLOAD, or PREVIEW.");
-    }
+    if (!ALLOWED_PURPOSES.has(purpose)) abort(400, "INVALID_ARGUMENT", "purpose must be READ, DOWNLOAD, or PREVIEW.");
 
-    const doc = await metadataStore.getDocument(documentId);
-    if (!doc) {
-      return errorResponse(404, "NOT_FOUND", "Document not found.");
-    }
-    if (doc.status === "DELETED" || doc.status === "DELETING") {
-      return errorResponse(410, "GONE", "Document has been deleted.");
-    }
-
-    const targetVersionId = versionId || doc.currentVersionId;
-    const version = targetVersionId ? await metadataStore.getVersion(documentId, targetVersionId) : null;
-    if (!version || version.status !== "READY") {
-      if (version && (version.status === "DELETED" || version.status === "DELETING")) {
-        return errorResponse(410, "GONE", "Document version has been deleted.");
-      }
-      return errorResponse(404, "NOT_FOUND", "Ready document version not found.");
-    }
-
-    const nowMs = now();
-    if (doc.ownerUid !== auth.uid) {
-      const grant = await metadataStore.getPackGrant(auth.uid, documentId, version.versionId);
-      if (!grant) {
-        return errorResponse(403, "PERMISSION_DENIED", "You do not have access to this document.");
-      }
-      if (grant.status === "REVOKED" || grant.status === "EXPIRED" || (grant.expiresAtMs && grant.expiresAtMs <= nowMs)) {
-        return errorResponse(410, "GONE", "Share grant has been revoked or expired.");
-      }
-      const rights = new Set(Array.isArray(grant.rights) ? grant.rights : []);
-      const allowed = purpose === "PREVIEW"
-        ? rights.has("READ") || rights.has("PREVIEW")
-        : rights.has(purpose);
-      if (!allowed) {
-        return errorResponse(403, "PERMISSION_DENIED", `Grant does not allow ${purpose}.`);
-      }
-    }
-
-    const signed = await storageAdapter.createSignedDownloadUrl(
-      BUCKET_NAME,
-      version.objectPath,
-      signedUrlTtlSec,
-    );
-    const expiresAt = new Date(nowMs + signedUrlTtlSec * 1000).toISOString();
-
+    const version = await resolveDownload(uid, documentId, versionId, purpose);
+    const signedAt = now();
+    const signed = await storageAdapter.createSignedDownloadUrl(BUCKET_NAME, version.objectPath, signedUrlTtlSec);
+    // Do not return an URL if access changed during the external signing call.
+    await resolveDownload(uid, documentId, version.versionId, purpose);
     return jsonResponse(200, {
       signedUrl: signed.signedUrl,
-      expiresAt,
+      expiresAt: new Date(signedAt + signedUrlTtlSec * 1000).toISOString(),
       contentType: version.mimeType,
     });
   }
 
-  async function handleDeleteFile(req, fileId) {
-    const auth = await requireUser(req);
-    if (!auth.ok) return auth.response;
-
-    if (!SAFE_ID_REGEX.test(fileId)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "Invalid fileId.");
+  async function handleDeleteFile(uid, documentId, body, requestId) {
+    if (!SAFE_ID_REGEX.test(documentId)) abort(400, "INVALID_ARGUMENT", "Invalid fileId.");
+    if (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1) {
+      abort(400, "INVALID_ARGUMENT", "expectedVersion must be a positive integer.");
     }
 
-    const bodyRes = await readJsonBody(req);
-    if (!bodyRes.ok) return errorResponse(400, "INVALID_ARGUMENT", bodyRes.message);
-    const body = bodyRes.value;
-
-    const idemRes = resolveIdempotencyKey(req, body);
-    if (!idemRes.ok) return errorResponse(400, "INVALID_ARGUMENT", idemRes.message);
-    const requestId = idemRes.key;
-
-    if (!Number.isInteger(body.expectedVersion)) {
-      return errorResponse(400, "INVALID_ARGUMENT", "expectedVersion must be an integer.", requestId);
+    const payloadHash = await computePayloadHash({ documentId, expectedVersion: body.expectedVersion });
+    const deletion = {
+      ownerUid: uid, documentId, requestId, payloadHash,
+      expectedVersion: body.expectedVersion,
+      operationId: randomId("op"),
+    };
+    const { result, complete } = await metadataStore.beginDelete({ ...deletion, nowMs: now() });
+    if (!complete) {
+      const paths = await metadataStore.listDeletionPaths(uid, documentId);
+      await storageAdapter.deleteObjects(BUCKET_NAME, paths);
+      await metadataStore.commitDelete({ ...deletion, operationId: result.operationId, nowMs: now() });
     }
-
-    const doc = await metadataStore.getDocument(fileId);
-    if (!doc) {
-      return errorResponse(404, "NOT_FOUND", "Document not found.", requestId);
-    }
-    if (doc.ownerUid !== auth.uid) {
-      return errorResponse(403, "PERMISSION_DENIED", "You do not own this document.", requestId);
-    }
-    if (doc.version !== body.expectedVersion) {
-      return errorResponse(
-        409,
-        "STALE_VERSION",
-        "Document version has changed; reload before deleting.",
-        requestId,
-        { retryable: false },
-      );
-    }
-
-    const refKinds = await metadataStore.getReferenceKinds(fileId);
-    if (Array.isArray(refKinds) && refKinds.length > 0) {
-      return errorResponse(
-        409,
-        "REFERENCED",
-        "Document is referenced by other modules and cannot be deleted.",
-        requestId,
-        { refKinds, retryable: false },
-      );
-    }
-
-    const nowMs = now();
-    const operationId = randomId("op");
-    const objectPaths = await metadataStore.markDocumentDeleting(fileId, nowMs);
-    await storageAdapter.deleteObjects(BUCKET_NAME, objectPaths);
-    await metadataStore.markDocumentDeleted(fileId, nowMs);
-
-    return jsonResponse(202, { status: "DELETING", operationId });
+    return jsonResponse(202, result);
   }
 
   async function handleCleanupOrphans(req) {
-    if (!cronSecret || typeof cronSecret !== "string") {
-      return errorResponse(500, "INTERNAL", "Cleanup cron secret is not configured.");
-    }
-    const providedSecret = req.headers.get("x-cron-secret") || req.headers.get("X-Cron-Secret") || "";
-    const bearer = extractBearerToken(req);
-
-    if (!providedSecret) {
-      if (bearer) {
-        return errorResponse(403, "PERMISSION_DENIED", "Cleanup endpoint is internal-only for cron.");
-      }
-      return errorResponse(401, "UNAUTHENTICATED", "Missing X-Cron-Secret header.");
-    }
-    if (!constantTimeEqual(providedSecret, cronSecret)) {
-      return errorResponse(401, "UNAUTHENTICATED", "Invalid X-Cron-Secret header.");
+    if (!cronSecret) abort(500, "INTERNAL", "Cleanup cron secret is not configured.");
+    const providedSecret = req.headers.get("x-cron-secret");
+    if (extractBearerToken(req)) abort(403, "PERMISSION_DENIED", "Cleanup endpoint is internal-only for cron.");
+    if (!providedSecret || !constantTimeEqual(providedSecret, cronSecret)) {
+      abort(401, "UNAUTHENTICATED", "Missing or invalid X-Cron-Secret.");
     }
 
-    const bodyRes = await readJsonBody(req);
-    if (!bodyRes.ok) return errorResponse(400, "INVALID_ARGUMENT", bodyRes.message);
-    const body = bodyRes.value;
-
-    const dryRun = Boolean(body.dryRun);
+    const body = await readBody(req);
+    const dryRun = body.dryRun === true;
     const maxItems = Math.min(
       Math.max(1, Number.isInteger(body.maxItems) ? body.maxItems : DEFAULT_MAX_CLEANUP_ITEMS),
       HARD_MAX_CLEANUP_ITEMS,
     );
-
     const leaseId = randomId("lease");
-    const nowMs = now();
-    const leaseAcquired = await metadataStore.acquireCleanupLease(leaseId, nowMs, cleanupLeaseSec * 1000);
-    if (!leaseAcquired) {
-      return errorResponse(409, "LEASE_HELD", "Another cleanup-orphans run holds the active lease.", null, {
-        retryable: true,
-      });
-    }
+    const leaseAcquired = await metadataStore.acquireCleanupLease(leaseId, now(), cleanupLeaseSec * 1000);
+    if (!leaseAcquired) abort(409, "LEASE_HELD", "Another cleanup-orphans run holds the active lease.", { retryable: true });
 
-    let scanned = 0;
-    let deleted = 0;
-    let skippedReferenced = 0;
-    let errors = 0;
-
+    const counts = { scanned: 0, deleted: 0, skippedReferenced: 0, errors: 0 };
     try {
-      const candidates = await metadataStore.listExpiredOrphanCandidates(nowMs, maxItems);
-      for (const candidate of candidates) {
-        scanned++;
+      for (const candidate of await metadataStore.listExpiredOrphanCandidates(now(), maxItems)) {
+        counts.scanned++;
         try {
-          // Re-check latest state to avoid racing with a late finalize or new reference.
-          const latest = await metadataStore.getVersion(candidate.documentId, candidate.versionId);
-          if (!latest || latest.status === "READY" || latest.status === "DELETED") {
-            continue;
+          const claim = await metadataStore.claimOrphan({ ...candidate, leaseId, nowMs: now(), dryRun });
+          if (claim?.referenced) {
+            counts.skippedReferenced++;
+          } else if (claim?.objectPath) {
+            if (!dryRun) {
+              await storageAdapter.deleteObjects(BUCKET_NAME, [claim.objectPath]);
+              await metadataStore.commitOrphan({ ...candidate, leaseId, nowMs: now() });
+            }
+            counts.deleted++;
           }
-          const refs = await metadataStore.getReferenceKinds(candidate.documentId);
-          if (Array.isArray(refs) && refs.length > 0) {
-            skippedReferenced++;
-            continue;
-          }
-          if (!dryRun) {
-            await storageAdapter.deleteObjects(BUCKET_NAME, [latest.objectPath]);
-            await metadataStore.markVersionDeleted(candidate.documentId, candidate.versionId, nowMs);
-          }
-          deleted++;
         } catch {
-          errors++;
+          counts.errors++;
         }
       }
-      return jsonResponse(200, { scanned, deleted, skippedReferenced, errors });
+      return jsonResponse(200, counts);
     } finally {
       await metadataStore.releaseCleanupLease(leaseId);
     }
   }
 
   return async function handleRequest(req) {
-    const url = new URL(req.url);
-    const path = url.pathname.replace(/\/+$/, "");
+    const path = new URL(req.url).pathname
+      .replace(/^\/(?:functions\/v1\/)?files-api(?=\/|$)/, "")
+      .replace(/\/+$/, "");
+    let requestId;
+    try {
+      if (req.method === "POST" && path === "/v1/maintenance/cleanup-orphans") {
+        return await handleCleanupOrphans(req);
+      }
+      const isPost = req.method === "POST";
+      const deleteMatch = req.method === "DELETE" && path.match(/^\/v1\/files\/([^/]+)$/);
+      const upload = isPost && path === "/v1/files/upload-intent";
+      const finalize = isPost && path === "/v1/files/finalize";
+      const download = isPost && path === "/v1/files/download-url";
+      if (!upload && !finalize && !download && !deleteMatch) {
+        abort(404, "NOT_FOUND", "Route not found.");
+      }
+      const uid = await requireUser(req);
+      const body = await readBody(req);
+      if (download) return await handleDownloadUrl(uid, body);
 
-    if (req.method === "POST" && path === "/v1/files/upload-intent") {
-      return handleUploadIntent(req);
+      const idem = resolveIdempotencyKey(req, body);
+      if (!idem.ok) abort(400, "INVALID_ARGUMENT", idem.message);
+      requestId = idem.key;
+      if (upload) return await handleUploadIntent(uid, body, requestId);
+      if (finalize) return await handleFinalize(req, uid, body, requestId);
+      return await handleDeleteFile(uid, deleteMatch[1], body, requestId);
+    } catch (error) {
+      if (error instanceof FileApiError) {
+        return errorResponse(error.status, error.code, error.message, requestId, error.extra);
+      }
+      // Transport errors can include signed URLs or credentials. Keep the response generic.
+      return errorResponse(503, "UNAVAILABLE", "File services are temporarily unavailable.", requestId, { retryable: true });
     }
-    if (req.method === "POST" && path === "/v1/files/finalize") {
-      return handleFinalize(req);
-    }
-    if (req.method === "POST" && path === "/v1/files/download-url") {
-      return handleDownloadUrl(req);
-    }
-    if (req.method === "POST" && path === "/v1/maintenance/cleanup-orphans") {
-      return handleCleanupOrphans(req);
-    }
-    const deleteMatch = req.method === "DELETE" && path.match(/^\/v1\/files\/([^/]+)$/);
-    if (deleteMatch) {
-      return handleDeleteFile(req, decodeURIComponent(deleteMatch[1]));
-    }
-    return errorResponse(404, "NOT_FOUND", `Route not found: ${req.method} ${path}`);
   };
+}
+
+export function grantAllowsPurpose(rights, purpose) {
+  if (!Array.isArray(rights)) return false;
+  return rights.includes(purpose) || (purpose === "PREVIEW" && rights.includes("READ"));
 }

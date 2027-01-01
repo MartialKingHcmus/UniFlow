@@ -1,6 +1,6 @@
 {
+  "nodeModulesDir": "auto",
   "compilerOptions": {
-    "strict": true,
-    "allowJs": true
+    "strict": true
   }
 }

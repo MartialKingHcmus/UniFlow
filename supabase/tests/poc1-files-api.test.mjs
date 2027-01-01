@@ -4,6 +4,8 @@ import {
   BUCKET_NAME,
   MAX_FILE_SIZE_BYTES,
   buildCanonicalObjectPath,
+  FileApiError,
+  readOperation,
   createFilesApiHandler,
 } from "../functions/files-api/core.mjs";
 import { verifyFirebaseIdToken } from "../functions/files-api/jwt.mjs";
@@ -60,118 +62,115 @@ function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T1
   const objects = new Map(); // objectPath -> { sizeBytes, sha256 }
   let activeLease = null;
 
+  const keyOf = (input, op) => `${input.ownerUid}:${op}:${input.requestId}`;
+  const ready = (record) => ({
+    status: "READY", documentId: record.documentId, versionId: record.versionId,
+    sha256: record.sha256, sizeBytes: record.sizeBytes, duplicateWarning: Boolean(record.duplicateWarning),
+  });
+  const active = (record) => ["INTENT_CREATED", "PENDING", "VERIFYING"].includes(record.status);
   const metadataStore = {
-    async getIdempotency(uid, op, key) {
-      return idempotency.get(`${uid}:${op}:${key}`) ?? null;
+    async reserveUpload(input) {
+      const key = keyOf(input, "upload-intent");
+      const previous = readOperation(idempotency.get(key), input.payloadHash);
+      if (previous) {
+        const result = previous.result;
+        const version = intents.get(result.intentId);
+        if (!active(version) || version.expiresAtMs <= input.nowMs) {
+          throw new FileApiError(410, "GONE", "Intent expired.");
+        }
+        version.cleanupAtMs = Math.max(version.cleanupAtMs, input.cleanupAtMs);
+        return result;
+      }
+      const doc = docs.get(input.documentId);
+      if (doc && doc.ownerUid !== input.ownerUid) throw new FileApiError(403, "PERMISSION_DENIED", "Not owner.");
+      if (input.expectedVersion !== null && doc?.version !== input.expectedVersion) {
+        throw new FileApiError(409, "STALE_VERSION", "Version changed.");
+      }
+      const versionNumber = (doc?.latestVersionNumber || 0) + 1;
+      const versionId = "v" + versionNumber;
+      const objectPath = buildCanonicalObjectPath({
+        scope: "LEARNING_DOC", uid: input.ownerUid, docId: input.documentId,
+        versionNumber, sha256: input.sha256, safeName: input.safeName,
+      });
+      docs.set(input.documentId, {
+        ...doc, ownerUid: input.ownerUid, documentId: input.documentId,
+        status: doc?.status ?? "PENDING", currentVersionId: doc?.currentVersionId ?? null,
+        latestVersionNumber: versionNumber, version: (doc?.version || 0) + 1,
+      });
+      const record = { ...input, versionId, versionNumber, objectPath, status: "INTENT_CREATED" };
+      versions.set(`${input.documentId}/${versionId}`, record);
+      intents.set(input.intentId, record);
+      const result = {
+        documentId: input.documentId, versionId, objectPath, intentId: input.intentId,
+        expiresAt: new Date(input.expiresAtMs).toISOString(),
+      };
+      idempotency.set(key, { payloadHash: input.payloadHash, result });
+      return result;
     },
-    async saveIdempotency(uid, op, key, value) {
-      idempotency.set(`${uid}:${op}:${key}`, structuredClone(value));
+    async beginFinalize(input) {
+      const key = keyOf(input, "finalize");
+      const replay = readOperation(idempotency.get(key), input.payloadHash);
+      if (replay?.result) return { result: replay.result };
+      const record = intents.get(input.intentId);
+      if (!record || input.versionId !== record.versionId) throw new FileApiError(404, "NOT_FOUND", "Missing intent.");
+      if (record.ownerUid !== input.ownerUid) throw new FileApiError(403, "PERMISSION_DENIED", "Not owner.");
+      if (record.status === "READY") {
+        const result = ready(record);
+        idempotency.set(key, { payloadHash: input.payloadHash, result });
+        return { result };
+      }
+      if (record.expiresAtMs <= input.nowMs) throw new FileApiError(410, "GONE", "Intent expired.");
+      if (!replay) idempotency.set(key, { payloadHash: input.payloadHash, result: null });
+      return { record };
+    },
+    async commitFinalize(input) {
+      const { record, result } = await this.beginFinalize(input);
+      if (result) return result;
+      record.duplicateWarning = [...versions.values()].some((other) =>
+        other.ownerUid === record.ownerUid && other.courseId === record.courseId && other.sha256 === record.sha256 &&
+        other.status === "READY" && other.documentId !== record.documentId);
+      record.status = "READY";
+      const doc = docs.get(record.documentId);
+      doc.status = "READY";
+      doc.currentVersionId = record.versionId;
+      doc.sizeBytes = record.sizeBytes;
+      const finalized = ready(record);
+      idempotency.set(keyOf(input, "finalize"), { payloadHash: input.payloadHash, result: finalized });
+      return finalized;
     },
     async getDocument(docId) {
-      const d = docs.get(docId);
-      return d ? structuredClone(d) : null;
+      return docs.get(docId) ?? null;
     },
     async getVersion(docId, versionId) {
-      const v = versions.get(`${docId}/${versionId}`);
-      return v ? structuredClone(v) : null;
-    },
-    async getVersionByIntent(intentId, versionId) {
-      const key = intents.get(`${intentId}/${versionId}`);
-      if (!key) return null;
-      const v = versions.get(key);
-      return v ? structuredClone(v) : null;
-    },
-    async upsertPendingUpload(p) {
-      const existing = docs.get(p.documentId);
-      docs.set(p.documentId, {
-        documentId: p.documentId,
-        ownerUid: p.ownerUid,
-        courseId: p.courseId,
-        fileName: p.fileName,
-        mimeType: p.mimeType,
-        sizeBytes: p.sizeBytes,
-        status: existing?.status === "READY" ? "READY" : "PENDING",
-        currentVersionId: existing?.currentVersionId ?? null,
-        latestVersionNumber: p.versionNumber,
-        version: p.docVersion,
-        deletedAt: null,
-        updatedAtMs: p.createdAtMs,
-      });
-      const rec = {
-        documentId: p.documentId,
-        ownerUid: p.ownerUid,
-        courseId: p.courseId,
-        fileName: p.fileName,
-        mimeType: p.mimeType,
-        sizeBytes: p.sizeBytes,
-        sha256: p.sha256,
-        versionId: p.versionId,
-        versionNumber: p.versionNumber,
-        intentId: p.intentId,
-        objectPath: p.objectPath,
-        uploadIntentKey: p.uploadIntentKey,
-        finalizeKey: null,
-        status: "INTENT_CREATED",
-        duplicateWarning: false,
-        createdAtMs: p.createdAtMs,
-        expiresAtMs: p.expiresAtMs,
-      };
-      versions.set(`${p.documentId}/${p.versionId}`, rec);
-      intents.set(`${p.intentId}/${p.versionId}`, `${p.documentId}/${p.versionId}`);
-    },
-    async hasDuplicateReadySha(uid, courseId, sha256, excludeDocId) {
-      for (const v of versions.values()) {
-        if (
-          v.ownerUid === uid &&
-          v.courseId === courseId &&
-          v.sha256 === sha256 &&
-          v.status === "READY" &&
-          v.documentId !== excludeDocId
-        ) {
-          return true;
-        }
-      }
-      return false;
-    },
-    async markVersionReady({ documentId, versionId, finalizeKey, sizeBytes, duplicateWarning, updatedAtMs }) {
-      const v = versions.get(`${documentId}/${versionId}`);
-      v.status = "READY";
-      v.finalizeKey = finalizeKey;
-      v.sizeBytes = sizeBytes;
-      v.duplicateWarning = duplicateWarning;
-      const d = docs.get(documentId);
-      d.status = "READY";
-      d.currentVersionId = versionId;
-      d.sizeBytes = sizeBytes;
-      d.updatedAtMs = updatedAtMs;
+      return versions.get(`${docId}/${versionId}`) ?? null;
     },
     async getPackGrant(targetUid, documentId, versionId) {
       return grants.get(`${targetUid}/${documentId}/${versionId}`) ?? null;
     },
-    async getReferenceKinds(docId) {
-      return refKinds.get(docId) ?? [];
+    async beginDelete(input) {
+      const key = keyOf(input, "delete");
+      const replay = readOperation(idempotency.get(key), input.payloadHash);
+      if (replay) return replay;
+      const doc = docs.get(input.documentId);
+      if (!doc) throw new FileApiError(404, "NOT_FOUND", "Missing document.");
+      if (doc.ownerUid !== input.ownerUid) throw new FileApiError(403, "PERMISSION_DENIED", "Not owner.");
+      if (doc.version !== input.expectedVersion) throw new FileApiError(409, "STALE_VERSION", "Version changed.");
+      const kinds = refKinds.get(input.documentId) ?? [];
+      if (kinds.length) throw new FileApiError(409, "REFERENCED", "Still referenced.", { refKinds: kinds });
+      doc.status = "DELETING";
+      const operation = {
+        payloadHash: input.payloadHash, result: { status: "DELETING", operationId: input.operationId }, complete: false,
+      };
+      idempotency.set(key, operation);
+      return operation;
     },
-    async markDocumentDeleting(docId, nowMs) {
-      const d = docs.get(docId);
-      d.status = "DELETING";
-      d.updatedAtMs = nowMs;
-      const paths = [];
-      for (const v of versions.values()) {
-        if (v.documentId === docId && v.status !== "DELETED") {
-          v.status = "DELETING";
-          paths.push(v.objectPath);
-        }
-      }
-      return paths;
+    async listDeletionPaths(_uid, docId) {
+      return [...versions.values()].filter((v) => v.documentId === docId).map((v) => v.objectPath);
     },
-    async markDocumentDeleted(docId, nowMs) {
-      const d = docs.get(docId);
-      d.status = "DELETED";
-      d.deletedAt = nowMs;
-      d.updatedAtMs = nowMs;
-      for (const v of versions.values()) {
-        if (v.documentId === docId) v.status = "DELETED";
-      }
+    async commitDelete(input) {
+      docs.get(input.documentId).status = "DELETED";
+      for (const version of versions.values()) if (version.documentId === input.documentId) version.status = "DELETED";
+      idempotency.get(keyOf(input, "delete")).complete = true;
     },
     async acquireCleanupLease(leaseId, nowMs, ttlMs) {
       if (activeLease && activeLease.expiresAtMs > nowMs) return false;
@@ -182,30 +181,27 @@ function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T1
       if (activeLease?.leaseId === leaseId) activeLease = null;
     },
     async listExpiredOrphanCandidates(nowMs, maxItems) {
-      const out = [];
-      for (const v of versions.values()) {
-        if (
-          ["INTENT_CREATED", "PENDING", "ORPHAN_CANDIDATE"].includes(v.status) &&
-          v.expiresAtMs <= nowMs
-        ) {
-          out.push({ documentId: v.documentId, versionId: v.versionId });
-          if (out.length >= maxItems) break;
-        }
-      }
-      return out;
+      return [...intents.values()]
+        .filter((record) => active(record) && record.cleanupAtMs <= nowMs)
+        .slice(0, maxItems).map((record) => ({ intentId: record.intentId }));
     },
-    async markVersionDeleted(docId, versionId) {
-      const v = versions.get(`${docId}/${versionId}`);
-      if (v) v.status = "DELETED";
+    async claimOrphan({ intentId }) {
+      const version = intents.get(intentId);
+      if (version.status === "READY" || version.status === "DELETED") return null;
+      if (refKinds.get(version.documentId)?.length) return { referenced: true };
+      return { objectPath: version.objectPath };
+    },
+    async commitOrphan({ intentId }) {
+      intents.get(intentId).status = "DELETED";
     },
   };
 
   let signedCounter = 0;
   const storageAdapter = {
-    async createSignedUploadUrl(bucket, objectPath, ttlSec) {
+    async createSignedUploadUrl(bucket, objectPath) {
       assert.equal(bucket, BUCKET_NAME);
       return {
-        signedUploadUrl: `https://storage.local/upload/${bucket}/${objectPath}?sig=${++signedCounter}&ttl=${ttlSec}`,
+        signedUploadUrl: `https://storage.local/upload/${bucket}/${objectPath}?sig=${++signedCounter}`,
       };
     },
     async createSignedDownloadUrl(bucket, objectPath, ttlSec) {
@@ -233,6 +229,7 @@ function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T1
     storageAdapter,
     cronSecret: CRON_SECRET,
     now: () => clockMs,
+    signedUploadRetentionMs: 0,
   });
 
   async function tokenFor(uid, overrides = {}) {
@@ -335,7 +332,7 @@ test("PoC 1 Happy Path & Isolation: Account A upload->finalize->download; Accoun
     },
   });
   assert.equal(intentRes.status, 201);
-  assert.match(intentRes.json.objectPath, /^users\/uidA\/docs\/doc_[a-f0-9]{12}\/v1\/e3b0c442_chuong_3_compose\.pdf$/);
+  assert.match(intentRes.json.objectPath, /^users\/uidA\/docs\/doc_[a-f0-9]{32}\/v1\/e3b0c442_chuong_3_compose\.pdf$/);
   assert.equal(h.getDocRaw(intentRes.json.documentId).signedUploadUrl, undefined);
 
   // Account B cannot finalize A's intent

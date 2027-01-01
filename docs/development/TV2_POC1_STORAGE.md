@@ -1,38 +1,46 @@
-# TV2 PoC 1 — Private Storage Edge API (`uniflow-private`)
+# TV2 PoC 1 — Private Storage Edge API
 
-> **Nhánh:** `feature/tv2-an-poc1-storage-edge` (tách từ `develop @ f5315fd`)  
-> **Phạm vi:** Hiện thực prototype Edge Function và bộ kiểm thử cổng PoC 1 cho nghiệp vụ **TV2 `06` Workspace tài liệu** (dùng chung được với TV3 `13`, TV2 `10`, TV4 `17/20`), bám đúng [`docs/schema/SCHEMA_V2.md`](../schema/SCHEMA_V2.md) và [`docs/UNIFLOW_ENGINEERING_V2.html`](../UNIFLOW_ENGINEERING_V2.html).
+PoC cho UniFlow V2 · TV2 ``06`` Workspace tài liệu. API dùng Firebase Auth, Firestore và bucket Supabase private ``uniflow-private``. [Schema V2](../schema/SCHEMA_V2.md) · [Đặc tả kỹ thuật V2](../UNIFLOW_ENGINEERING_V2.html)
 
-## 1. Thành phần đã tạo
+## Luồng file
 
-| File | Vai trò |
+| Endpoint | Hành vi |
 |---|---|
-| [`supabase/migrations/202612250001_uniflow_private_bucket.sql`](../../supabase/migrations/202612250001_uniflow_private_bucket.sql) | Tạo bucket private **`uniflow-private`** (`public = false`, giới hạn `20,971,519 bytes` `< 20 MiB`, union MIME của TV2 + TV3 bao gồm `text/csv`). Không mở client storage policy trực tiếp. |
-| [`supabase/functions/files-api/jwt.mjs`](../../supabase/functions/files-api/jwt.mjs) | Xác thực **Firebase ID Token (RS256)** bằng WebCrypto thuần (kiểm tra `alg`, `kid`, JWKS SecureToken, `iss`, `aud`, `sub`, `exp`, `iat`, `auth_time`). |
-| [`supabase/functions/files-api/core.mjs`](../../supabase/functions/files-api/core.mjs) | Logic thuần Web-standard ESM (chạy được trên cả **Deno** và **Node 22/24**) cho 5 endpoint chuẩn V2. |
-| [`supabase/functions/files-api/index.ts`](../../supabase/functions/files-api/index.ts) | Entrypoint Supabase Edge (`Deno.serve`) nối `Supabase Storage REST adapter` cho `uniflow-private` (Firestore Admin adapter chờ provisioning project dùng chung). |
-| [`supabase/tests/poc1-files-api.test.mjs`](../../supabase/tests/poc1-files-api.test.mjs) | Bộ test tự động kiểm chứng toàn bộ gate của PoC 1 bằng cặp khóa RSA-2048 thật. |
+| ``POST /v1/files/upload-intent`` | Kiểm tên, MIME và dung lượng ``< 20 MiB``. Firestore transaction giữ ``documentId``, phiên bản, intent và kết quả idempotency cùng lúc. Edge sinh object path, trả URL upload chỉ cho phép tạo object. |
+| ``POST /v1/files/finalize`` | Kiểm owner, intent và thời hạn. Đọc bytes qua tài khoản Storage phía server để đối chiếu dung lượng, SHA-256 và MIME. Firestore chỉ đưa phiên bản sang ``READY`` sau khi đối chiếu thành công. |
+| ``POST /v1/files/download-url`` | Kiểm owner hoặc grant của snapshot hiện hành. Xác nhận quyền lần nữa sau khi xin URL từ Storage. URL download hết hạn sau 10 phút. |
+| ``DELETE /v1/files/{fileId}`` | Kiểm owner, ``expectedVersion`` và tham chiếu trong cùng transaction. Sau khi khóa tài liệu ở ``DELETING``, xóa object rồi ghi tombstone ``DELETED``. Retry cùng key tiếp tục thao tác đang dở. |
+| ``POST /v1/maintenance/cleanup-orphans`` | Chỉ nhận ``X-Cron-Secret``. Lease và transaction ngăn cleanup chồng lấn với finalize. Hỗ trợ ``dryRun``. |
 
-## 2. 5 Endpoint chuẩn V2
+Supabase cấp URL upload có hiệu lực hai giờ. Intent của UniFlow hết hạn sau 15 phút. Cleanup chờ thêm khoảng đệm năm phút sau hạn dùng dài nhất của URL upload đã cấp. Sau khi xóa tài liệu, marker vẫn tồn tại đủ lâu để dọn tệp mà URL cũ có thể tải lại. Cấp hoặc thu hồi grant tác động đến URL download phát hành sau đó. [Supabase signed upload URLs](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl) · [Supabase upload FAQ](https://supabase.com/docs/guides/storage/uploads/faq)
 
-| Endpoint | Xác thực | Hành vi chính & mã lỗi |
-|---|---|---|
-| `POST /v1/files/upload-intent` | Bearer Firebase JWT + `Idempotency-Key` | Kiểm tra tên (`<= 120`), MIME (9 loại TV2), size (`< 20 MiB`), `sha256`. Sinh `objectPath` phía server (`users/{uid}/docs/{docId}/v{v}/{sha8}_{safeName}`), **từ chối** `objectPath` từ client (`400`). Replay cùng key + cùng payload trả lại cùng `intentId`/`documentId`; khác payload trả `409`. **Không lưu `signedUploadUrl` vào Firestore.** |
-| `POST /v1/files/finalize` | Bearer Firebase JWT + `Idempotency-Key` | Kiểm tra owner (`403`), hết hạn intent (`410`), object thực tế tồn tại & khớp `sizeBytes`/`sha256` (`409`), trả `duplicateWarning` nếu trùng hash trong cùng môn, chuyển trạng thái sang `READY`. |
-| `POST /v1/files/download-url` | Bearer Firebase JWT | Kiểm tra owner hoặc `packGrant` `ACTIVE` (quyền `READ`/`DOWNLOAD`/`PREVIEW`). Grant đã `REVOKED`/`EXPIRED` hoặc doc `DELETED` trả `410`. Trả Signed URL ngắn hạn (`10 phút`), không lưu/log URL. |
-| `DELETE /v1/files/{fileId}` | Bearer Firebase JWT + `Idempotency-Key` | Kiểm tra owner (`403`), `expectedVersion` (`409 STALE_VERSION`), reference count (`409 REFERENCED` trả `refKinds` và giữ nguyên bytes). Hợp lệ → đánh dấu `DELETING`, xóa bytes, đánh dấu `DELETED`, trả `202`. |
-| `POST /v1/maintenance/cleanup-orphans` | `X-Cron-Secret` (constant-time) | Chặn user Bearer token (`403`) và secret sai (`401`). Giữ lease (`409 LEASE_HELD`), quét intent/orphan hết hạn, re-check `status != READY` & `refKinds == []` trước khi xóa, hỗ trợ `dryRun`. |
+## Firestore và phân quyền
 
-## 3. Chạy kiểm thử local ngay (Node 24)
+- Tài liệu và phiên bản nằm tại ``users/{uid}/documents/{docId}/versions/{versionId}``. Tài liệu có ``provider: "SUPABASE"`` do server quản lý. Owner đọc được và có thể sửa topic, tag hoặc vị trí đọc. Rules vẫn cho phép thao tác trên tài liệu legacy như trước.
+- Các collection ``fileDocumentOwners``, ``fileUploadIntents``, ``fileMaintenance``, ``users/{uid}/fileOperations`` và ``users/{uid}/fileReadyHashes`` phục vụ tra owner, cleanup và idempotency. Firebase client không ghi được các đường dẫn này. Ledger không chứa signed URL.
+- Producer ghi tham chiếu qua server vào ``users/{uid}/documents/{docId}/fileReferences/{refId}``. Transaction tạo tham chiếu kiểm tra tài liệu và phiên bản vẫn cho phép tham chiếu. Với Study Pack, bản ghi có ``kind: "PACK"``, ``packId``, ``snapshotId``, ``versionId``. Khi cấp URL, Edge kiểm tra pack ``PUBLISHED``, snapshot bất biến chứa đúng file, và grant hiện tại trong ``studyPacks/{packId}/grants/{targetUid}``. Các producer chéo phân hệ sẽ dùng contract này khi nối vào PoC.
+
+## Chạy kiểm thử local
+
+Yêu cầu Node 22+, Deno 2.9.10, JDK 25 (JDK 21 chạy được với Firebase CLI 15.39) và Firebase CLI 15.39. Chạy từ thư mục gốc repo.
 
 ```powershell
 node --test supabase/tests/poc1-files-api.test.mjs
+deno check --config supabase/functions/files-api/deno.json supabase/functions/files-api/index.ts
+firebase emulators:exec --only auth,firestore --project demo-uniflow --config firebase/firebase.json 'deno run -A --config supabase/functions/files-api/deno.json supabase/tests/firestore-files-api.integration.mjs'
 ```
 
-## 4. Trạng thái kiểm chứng trung thực
+Bộ integration dùng Auth và Firestore Emulator thật cùng Storage HTTP fixture. Kịch bản bao gồm A/B, Firestore Rules cũ và mới, cấp/thu hồi grant, retry sau lỗi Storage, tranh chấp phiên bản, kiểm tra hash từ bytes và cleanup sau khi URL upload hết hiệu lực. Workflow ``File API PoC CI`` chạy cùng các kiểm tra này.
 
-- **Đã kiểm chứng (local automated gates):** Xem kết quả chạy `node --test supabase/tests/poc1-files-api.test.mjs` trên nhánh `feature/tv2-an-poc1-storage-edge` (JWT RS256 thật, happy path A, cô lập B `403`, grant/revoke `410`, idempotency/conflict `409`, validation `400/413/415`, expiry `410`, duplicate hash warning, delete `STALE_VERSION`/`REFERENCED`, cron `cleanup-orphans` & lease).
-- **Chưa kiểm chứng (live cloud — phụ thuộc provisioning):**
-  - Chưa triển khai migration SQL & Edge Function lên **Supabase Free** live (cần Tech Lead cấp `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FIREBASE_SERVICE_ACCOUNT_BASE64`, `UNIFLOW_CRON_SECRET`).
-  - Chưa nối `metadataStore` thật sang Firestore Admin (`preferRest: true` theo pattern của TV3 `bootstrap.ts`).
-  - Chưa kiểm thử end-to-end Android/Web Upload → Supabase Storage thật bằng 2 tài khoản `A`/`B`.
+## Smoke test môi trường PoC
+
+Trên môi trường do Tech Lead cấp, cần áp dụng migration private bucket, Firestore Rules và triển khai ``files-api``. Entrypoint yêu cầu ``FIREBASE_PROJECT_ID``, ``FIREBASE_SERVICE_ACCOUNT_BASE64``, ``SUPABASE_URL``, ``SUPABASE_SERVICE_ROLE_KEY`` và ``UNIFLOW_CRON_SECRET``. Có thể cấu hình ``UNIFLOW_WEB_ORIGINS`` bằng danh sách origin Firebase Hosting được phép, phân cách bằng dấu phẩy. Chỉ đưa thông tin xác thực server qua secret store. Gateway dùng cấu hình riêng cho ``files-api`` vì Edge tự xác minh Firebase ID token và xác thực Cron. [Supabase Function Configuration](https://supabase.com/docs/guides/functions/function-configuration)
+
+Cấp hai Firebase ID token ngắn hạn cho tài khoản test A và B qua secret store của runner. Chạy smoke test trên project test đã cấp riêng.
+
+```powershell
+# Runner đã được cấp UNIFLOW_POC_EDGE_URL, UNIFLOW_POC_FIREBASE_TOKEN_A và UNIFLOW_POC_FIREBASE_TOKEN_B.
+node supabase/tests/hosted-files-api-smoke.mjs
+```
+
+``UNIFLOW_POC_EDGE_URL`` có dạng ``https://<poc-project>.supabase.co/functions/v1/files-api``. Smoke tạo một file thử, xác nhận A upload/finalize/download được, B bị từ chối, rồi dọn file thử. Kiểm tra tiếp việc thu hồi grant và chạy Cron cleanup trong môi trường PoC. Luồng từ Web Upload sang Android thuộc tích hợp client của ``06`` và cần nghiệm thu riêng trên hai client.
