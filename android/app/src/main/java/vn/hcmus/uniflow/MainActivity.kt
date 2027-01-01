@@ -87,7 +87,12 @@ class MainActivity : AppCompatActivity() {
                             try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
                             finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
                         } }, theme = { save { repository.setTheme(it) } }, density = { save { repository.setDensity(it) } },
-                        date = { save { repository.setDate(it) } }, time = { save { repository.setTime(it) } })
+                        date = { save { repository.setDate(it) } }, time = { save { repository.setTime(it) } },
+                        avatar = {
+                            if (current != null) key(current.scope) {
+                                AccountAvatar(current, FirebaseServices.sessionCoordinator.state, FirebaseServices.authRepository::currentUid)
+                            }
+                        })
                 }
             }
         }

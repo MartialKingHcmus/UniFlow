@@ -680,6 +680,20 @@
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
+      <article id="tv3-private-avatar">
+        <figure>
+          <a href="images/tv3/private-avatar/light.png"><img src="images/tv3/private-avatar/light.png" alt="Hộp tài khoản với avatar trong giao diện sáng" loading="lazy"></a>
+          <a href="images/tv3/private-avatar/dark.png"><img src="images/tv3/private-avatar/dark.png" alt="Hộp tài khoản với avatar trong giao diện tối" loading="lazy"></a>
+        </figure>
+        <div>
+          <h3>Cài đặt · Ảnh đại diện riêng trên thiết bị</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd><code>45b0d52</code> · Android 17 AVD · tài khoản và ảnh thử nghiệm.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Cài đặt → Tài khoản trong bài instrumentation, chụp hai giao diện và đổi từ tài khoản A sang B.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiện trong cả hai giao diện với tài khoản A. Khi đổi sang B, ảnh của A biến mất. Bài kiểm thử A/B đạt.</dd></div>
+          </dl>
+        </div>
+      </article>
       <article class="text-only" id="tv3-pr16-review"><div><h3>PR #16 · Xử lý review và runtime 17/12</h3><p>Đã đồng bộ develop e3d851e và gỡ toàn bộ diff trong package Academic/Learning/Performance/Career. Shared Auth/Settings/Project vẫn cần Khoa review. Build/lint, 73 JVM, 4 unit backend, 10 Rules, 58 kiểm tra Project Emulator và 17 instrumentation tests (1 full runtime + 16 regression) qua. Bản này đã cài và mở trên Realme RMX5062; automation và ảnh dưới đây chỉ chạy trên AVD.</p><p>Đã sửa hai lỗi phát hiện khi chạy thật: SDK Functions kiểm tra định dạng key demo, và Settings tạo lại Activity liên tục khi đổi theme. Khóa demo là giả; root .env/.secret.local không commit. Các hạn chế runtime trong mục 14/12 là kết quả lịch sử, được thay bằng kết quả có phạm vi ở đây; không tuyên bố Cloud backend đã deploy.</p></div></article>
       <article id="tv3-pr16-workspace">
         <figure><a href="images/tv3/review-2026-12-17/project-list.png"><img src="images/tv3/review-2026-12-17/project-list.png" alt="Project Workspace · F3.01/F3.14 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
