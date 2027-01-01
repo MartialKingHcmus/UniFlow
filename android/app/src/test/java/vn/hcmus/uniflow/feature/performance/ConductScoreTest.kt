@@ -1,28 +1,38 @@
 package vn.hcmus.uniflow.feature.performance
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductAuditWarningCode
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
+import vn.hcmus.uniflow.feature.performance.domain.model.RubricTemplateFactory
 import vn.hcmus.uniflow.feature.performance.domain.usecase.ComputeConductScoreUseCase
 import vn.hcmus.uniflow.feature.performance.domain.usecase.EvidenceImageSizing
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductUiState
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
 
 class ConductScoreTest {
 
     private val computeUseCase = ComputeConductScoreUseCase()
 
     @Test
-    fun `conduct classification matches university thresholds`() {
+    fun `conduct classification matches 6-tier university thresholds`() {
         assertEquals(ConductClassification.EXCELLENT, ConductClassification.fromScore(90))
         assertEquals(ConductClassification.GOOD, ConductClassification.fromScore(85))
         assertEquals(ConductClassification.FAIR, ConductClassification.fromScore(70))
         assertEquals(ConductClassification.AVERAGE, ConductClassification.fromScore(50))
-        assertEquals(ConductClassification.BELOW_AVERAGE, ConductClassification.fromScore(49))
+        assertEquals(ConductClassification.WEAK, ConductClassification.fromScore(49))
+        assertEquals(ConductClassification.WEAK, ConductClassification.fromScore(35))
+        assertEquals(ConductClassification.POOR, ConductClassification.fromScore(34))
+        assertEquals(ConductClassification.POOR, ConductClassification.fromScore(0))
     }
 
     @Test
@@ -33,7 +43,27 @@ class ConductScoreTest {
 
         val low = ConductRecord("2", "HK2", -5, 0, 0)
         assertEquals(0, low.totalScore)
-        assertEquals(ConductClassification.BELOW_AVERAGE, low.classification)
+        assertEquals(ConductClassification.POOR, low.classification)
+    }
+
+    @Test
+    fun `hcmus ctsv rubric sums to 100 with 25-20-20-15-20 caps and ConductViewModel switches rubric`() = runBlocking {
+        val ctsv = RubricTemplateFactory.hcmusCtsvRubric()
+        assertEquals(100, ctsv.maxTotal)
+        assertEquals(listOf(25, 20, 20, 15, 20), ctsv.sections.map { it.maxPoints })
+        assertEquals(100, ctsv.sections.sumOf { it.maxPoints })
+
+        val repo = FakePerformanceRepository()
+        val vm = ConductViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        val initial = vm.uiState.first() as ConductUiState.Success
+        assertEquals(RubricTemplateFactory.defaultHcmusRubric().id, initial.data.rubric.id)
+        assertEquals(2, initial.data.availableRubrics.size)
+
+        vm.selectRubric(ctsv.id)
+        val switched = vm.uiState.first() as ConductUiState.Success
+        assertEquals(ctsv.id, switched.data.rubric.id)
+        assertEquals(listOf(25, 20, 20, 15, 20), switched.data.rubric.sections.map { it.maxPoints })
+        vm.dispose()
     }
 
     @Test

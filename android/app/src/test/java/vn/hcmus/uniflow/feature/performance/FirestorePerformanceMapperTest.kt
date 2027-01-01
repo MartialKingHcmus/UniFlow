@@ -320,9 +320,21 @@ class FirestorePerformanceMapperTest {
         @Suppress("UNCHECKED_CAST")
         assertEquals(4.0, (scenarioMap["courseScoreOverrides4"] as Map<String, Double>)["c1"])
 
-        val policyMap = FirestorePerformanceMapper.policyToMap(GradingPolicy(retakePolicy = RetakePolicy.LATEST))
+        val policyMap = FirestorePerformanceMapper.policyToMap(
+            GradingPolicy(
+                retakePolicy = RetakePolicy.LATEST,
+                verifiedWithUniversity = false,
+                scaleTable = GradingPolicy.hcmusDraftScaleTable()
+            )
+        )
         assertEquals("LATEST", policyMap["retakePolicy"])
         assertEquals(false, policyMap["verifiedWithUniversity"])
+        // Strictly subset of PR #30 validGradingPolicy allowed keys (updatedAt added by repo).
+        assertTrue(setOf("scaleTable", "retakePolicy", "verifiedWithUniversity").containsAll(policyMap.keys))
+        val parsedPolicy = FirestorePerformanceMapper.mapPolicy("default", policyMap)
+        assertEquals(RetakePolicy.LATEST, parsedPolicy.retakePolicy)
+        assertFalse(parsedPolicy.verifiedWithUniversity)
+        assertEquals(GradingPolicy.hcmusDraftScaleTable(), parsedPolicy.scaleTable)
 
         val goalMap = FirestorePerformanceMapper.goalToMap(GraduationGoal(targetGpa = 5.0, totalRequiredCredits = 0))
         assertEquals(4.0, goalMap["targetGpa"])

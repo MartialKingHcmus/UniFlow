@@ -1,6 +1,9 @@
 package vn.hcmus.uniflow.feature.performance
 
+import java.io.File
 import java.net.SocketTimeoutException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,12 +22,16 @@ import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepos
 import vn.hcmus.uniflow.feature.performance.data.repository.PerformanceAcademicSummaryRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductComputationResult
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.usecase.ComputeAcademicSummaryUseCase
+import vn.hcmus.uniflow.feature.performance.domain.usecase.EvidenceStorageGateway
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductUiState
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
 
 class EdgeAdaptersAndSummaryTest {
 
@@ -122,6 +129,40 @@ class EdgeAdaptersAndSummaryTest {
         assertEquals("https://edge.uniflow.test/v1/ai/curriculum-extract", sent.url)
         assertEquals("Bearer tok_1", sent.headers["Authorization"])
         assertEquals("req_cur_1", sent.headers["Idempotency-Key"])
+        val sentJson = SimpleJson.parse(String(sent.bodyBytes!!, Charsets.UTF_8)) as Map<*, *>
+        val sentRanges = sentJson["pageRanges"] as List<*>
+        assertEquals(1, sentRanges.size)
+        val firstRange = sentRanges.first() as Map<*, *>
+        assertEquals(1L, firstRange["start"])
+        assertEquals(10L, firstRange["end"])
+    }
+
+    @Test
+    fun `curriculum extractor parses fallbackNote and PR 34 structured error codes`() = runBlocking {
+        val okTransport = QueueTransport { _, _ ->
+            EdgeHttpResponse(
+                200,
+                """{"draftCourses":[],"warnings":[],"fallbackNote":"Mở PDF đối chiếu thủ công."}"""
+            )
+        }
+        val okExtractor = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, okTransport)
+        val okDraft = okExtractor.extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).getOrThrow()
+        assertEquals("Mở PDF đối chiếu thủ công.", okDraft.fallbackNote)
+
+        val err403Transport = QueueTransport { _, _ ->
+            EdgeHttpResponse(403, """{"error":{"code":"PERMISSION_DENIED","message":"Không có quyền"}}""")
+        }
+        val err403 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, err403Transport)
+            .extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).exceptionOrNull() as EdgeApiException
+        assertEquals("PERMISSION_DENIED", err403.errorCode)
+
+        val err503Transport = QueueTransport { _, _ ->
+            EdgeHttpResponse(503, """{"error":{"code":"AI_UNAVAILABLE"},"fallbackNote":"Dùng CSV mẫu."}""")
+        }
+        val err503 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, err503Transport, maxRetries = 0)
+            .extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).exceptionOrNull() as EdgeApiException
+        assertEquals("AI_UNAVAILABLE", err503.errorCode)
+        assertTrue(err503.message.contains("Dùng CSV mẫu."))
     }
 
     @Test
@@ -228,5 +269,111 @@ class EdgeAdaptersAndSummaryTest {
             assertEquals(expectedCode, err.errorCode)
             assertFalse("Must not leak signedUploadUrl", err.message.contains("secret-token-xyz"))
         }
+    }
+
+    @Test
+    fun `evidence gateway sanitizes safe ids, uses LEARNING_DOC scope, parses PR 32 errors, and requests download url`() = runBlocking {
+        val sampleBytes = byteArrayOf(1, 2, 3, 4)
+        val safeIdRegex = Regex("^[A-Za-z0-9_-]{1,128}$")
+        val secretDownloadUrl = "https://storage.supabase.test/object/sign/secret-download-abc"
+        val transport = QueueTransport { req, _ ->
+            when {
+                req.url.endsWith("/v1/files/upload-intent") -> EdgeHttpResponse(
+                    201,
+                    """{"intentId":"int_2","versionId":"v1","objectPath":"users/u1/docs/d1/v1/abc.jpg","signedUploadUrl":"https://storage.supabase.test/up/secret"}"""
+                )
+                req.method == "PUT" -> EdgeHttpResponse(200, "")
+                req.url.endsWith("/v1/files/finalize") -> EdgeHttpResponse(200, """{"status":"READY"}""")
+                req.url.endsWith("/v1/files/download-url") -> EdgeHttpResponse(
+                    200,
+                    """{"signedUrl":"$secretDownloadUrl","expiresAt":"2027-01-01T12:00:00Z","contentType":"image/jpeg"}"""
+                )
+                else -> EdgeHttpResponse(404, "")
+            }
+        }
+        val gw = EdgeEvidenceStorageGateway(
+            baseUrl = "https://edge.uniflow.test",
+            tokenProvider = BearerTokenProvider { "tok_u1" },
+            transport = transport,
+            requestIdGenerator = { "req:ev 1/alpha" }
+        )
+        val path = gw.uploadEvidence("HK1:2026", "entry 1/x", "proof.jpg", sampleBytes, "image/jpeg").getOrThrow()
+        assertEquals("users/u1/docs/d1/v1/abc.jpg", path)
+
+        val intentReq = transport.recordedRequests[0]
+        val intentPayload = SimpleJson.parse(String(intentReq.bodyBytes!!, Charsets.UTF_8)) as Map<*, *>
+        assertEquals("LEARNING_DOC", intentPayload["scope"])
+        assertTrue(safeIdRegex.matches(intentPayload["documentId"] as String))
+        assertTrue(safeIdRegex.matches(intentPayload["requestId"] as String))
+        assertEquals(intentPayload["requestId"], intentReq.headers["Idempotency-Key"])
+
+        val finalizeReq = transport.recordedRequests[2]
+        assertTrue(safeIdRegex.matches(finalizeReq.headers["Idempotency-Key"]!!))
+
+        val download = gw.requestDownloadUrl("doc:1 2", "v:1", "PREVIEW").getOrThrow()
+        assertEquals(secretDownloadUrl, download.signedUrl)
+        assertEquals("image/jpeg", download.contentType)
+        val dlReq = transport.recordedRequests[3]
+        assertNull(dlReq.headers["Idempotency-Key"])
+        val dlPayload = SimpleJson.parse(String(dlReq.bodyBytes!!, Charsets.UTF_8)) as Map<*, *>
+        assertTrue(safeIdRegex.matches(dlPayload["documentId"] as String))
+        assertEquals("PREVIEW", dlPayload["purpose"])
+
+        for (serverCode in listOf("SIZE_MISMATCH", "HASH_MISMATCH", "MIME_MISMATCH", "OBJECT_MISSING")) {
+            val errTransport = QueueTransport { req, _ ->
+                when {
+                    req.url.endsWith("/upload-intent") -> EdgeHttpResponse(
+                        201,
+                        """{"intentId":"int_e","versionId":"v1","objectPath":"users/u1/x.jpg","signedUploadUrl":"https://storage.supabase.test/up/tok"}"""
+                    )
+                    req.method == "PUT" -> EdgeHttpResponse(200, "")
+                    else -> EdgeHttpResponse(
+                        409,
+                        """{"error":{"code":"$serverCode","message":"Err https://leak.example.test/secret"}}"""
+                    )
+                }
+            }
+            val errGw = EdgeEvidenceStorageGateway("https://edge.uniflow.test", BearerTokenProvider { "tok" }, errTransport, maxRetries = 0)
+            val ex = errGw.uploadEvidence("HK1", "e1", "e1.jpg", sampleBytes, "image/jpeg").exceptionOrNull() as EdgeApiException
+            assertEquals(serverCode, ex.errorCode)
+            assertFalse(ex.message.contains("leak.example.test"))
+        }
+    }
+
+    @Test
+    fun `ConductViewModel persists returned storagePath when evidence upload succeeds`() = runBlocking {
+        val tempFile = File.createTempFile("uniflow_ev_", ".jpg").apply {
+            writeBytes(byteArrayOf(11, 22, 33, 44))
+            deleteOnExit()
+        }
+        val repo = FakePerformanceRepository()
+        val fakeGw = object : EvidenceStorageGateway {
+            override suspend fun uploadEvidence(
+                termId: String,
+                entryId: String,
+                fileName: String,
+                webpBytes: ByteArray,
+                contentType: String
+            ): Result<String> = Result.success("users/u1/docs/ev_${termId}_${entryId}/v1/proof.jpg")
+        }
+        val vm = ConductViewModel(repository = repo, storageGateway = fakeGw, dispatcher = Dispatchers.Unconfined)
+        val field = ConductViewModel::class.java.getDeclaredField("pendingEvidence").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val pendingFlow = field.get(vm) as kotlinx.coroutines.flow.MutableStateFlow<ConductEvidenceRef?>
+        pendingFlow.value = ConductEvidenceRef(
+            localPath = tempFile.absolutePath,
+            fileName = tempFile.name,
+            compressedBytes = 4
+        )
+        vm.addRubricEntry("c4_2", "Hiến máu có ảnh", "hm_1", "5", false)
+        val state = kotlinx.coroutines.withTimeout(5_000) {
+            vm.uiState.first { st ->
+                val content = (st as? ConductUiState.Success)?.data ?: return@first false
+                content.entries.any { it.title == "Hiến máu có ảnh" && it.evidence?.storagePath != null }
+            }
+        } as ConductUiState.Success
+        val saved = state.data.entries.first { it.title == "Hiến máu có ảnh" }
+        assertTrue(saved.evidence?.storagePath?.endsWith("/proof.jpg") == true)
+        vm.dispose()
     }
 }
