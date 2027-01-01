@@ -6,13 +6,18 @@ on:
       - develop
     paths:
       - 'android/**'
+      - 'firebase/**'
       - '.github/workflows/android-build.yml'
   push:
     branches:
       - develop
     paths:
       - 'android/**'
+      - 'firebase/**'
       - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -49,5 +54,34 @@ jobs:
       - name: Create demo Google Services config for debug CI
         run: node ../firebase/tests/write-demo-google-services.mjs
 
+      - name: Run Android unit tests and lint
+        run: ./gradlew testDebugUnitTest lintDebug --no-daemon --stacktrace
+
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+  rules:
+    name: Firebase Rules smoke (Emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java for Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run Auth, Firestore and Storage Rules smoke tests
+        run: |
+          npx --yes --package firebase-tools@14.14.0 firebase emulators:exec \
+            --config firebase/firebase.json --project demo-uniflow \
+            --only auth,firestore,storage \
+            'node firebase/tests/emulator-smoke.mjs && node firebase/tests/storage-smoke.mjs'
