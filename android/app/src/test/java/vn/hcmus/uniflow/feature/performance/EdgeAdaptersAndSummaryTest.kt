@@ -114,9 +114,18 @@ class EdgeAdaptersAndSummaryTest {
             baseUrl = "https://edge.uniflow.test/",
             tokenProvider = BearerTokenProvider { "tok_1" },
             transport = transport,
-            requestIdGenerator = { "req_cur_1" }
+            requestIdGenerator = { "req_cur_1" },
+            endpointEnabled = true
         )
-        val result = extractor.extractFromDocument("ctdt.pdf", "application/pdf", byteArrayOf(1, 2, 3), "CNTT", "K24")
+        val result = extractor.extractFromDocument(
+            fileName = "ctdt.pdf",
+            mimeType = "application/pdf",
+            bytes = byteArrayOf(1, 2, 3),
+            majorHint = "CNTT",
+            cohortHint = "K24",
+            docId = "doc_ctdt_1",
+            versionId = "v1"
+        )
         assertTrue(result.isSuccess)
         val draft = result.getOrThrow()
         assertEquals(1, draft.items.size)
@@ -130,11 +139,28 @@ class EdgeAdaptersAndSummaryTest {
         assertEquals("Bearer tok_1", sent.headers["Authorization"])
         assertEquals("req_cur_1", sent.headers["Idempotency-Key"])
         val sentJson = SimpleJson.parse(String(sent.bodyBytes!!, Charsets.UTF_8)) as Map<*, *>
+        val sentDocRef = sentJson["docRef"] as Map<*, *>
+        assertEquals("doc_ctdt_1", sentDocRef["docId"])
+        assertEquals("v1", sentDocRef["versionId"])
         val sentRanges = sentJson["pageRanges"] as List<*>
         assertEquals(1, sentRanges.size)
         val firstRange = sentRanges.first() as Map<*, *>
         assertEquals(1L, firstRange["start"])
         assertEquals(10L, firstRange["end"])
+    }
+
+    @Test
+    fun `curriculum extractor fails closed by default without sending HTTP requests`() = runBlocking {
+        val transport = QueueTransport { _, _ -> EdgeHttpResponse(200, "{}") }
+        val extractor = EdgeCurriculumAiExtractor(
+            baseUrl = "https://edge.uniflow.test/",
+            tokenProvider = BearerTokenProvider { "tok_1" },
+            transport = transport
+        )
+        val err = extractor.extractFromDocument("ctdt.pdf", "application/pdf", byteArrayOf(1, 2, 3))
+            .exceptionOrNull() as EdgeApiException
+        assertEquals("NOT_DEPLOYED", err.errorCode)
+        assertEquals(0, transport.recordedRequests.size)
     }
 
     @Test
@@ -145,21 +171,21 @@ class EdgeAdaptersAndSummaryTest {
                 """{"draftCourses":[],"warnings":[],"fallbackNote":"Mở PDF đối chiếu thủ công."}"""
             )
         }
-        val okExtractor = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, okTransport)
+        val okExtractor = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, okTransport, endpointEnabled = true)
         val okDraft = okExtractor.extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).getOrThrow()
         assertEquals("Mở PDF đối chiếu thủ công.", okDraft.fallbackNote)
 
         val err403Transport = QueueTransport { _, _ ->
             EdgeHttpResponse(403, """{"error":{"code":"PERMISSION_DENIED","message":"Không có quyền"}}""")
         }
-        val err403 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, err403Transport)
+        val err403 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, err403Transport, endpointEnabled = true)
             .extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).exceptionOrNull() as EdgeApiException
         assertEquals("PERMISSION_DENIED", err403.errorCode)
 
         val err503Transport = QueueTransport { _, _ ->
             EdgeHttpResponse(503, """{"error":{"code":"AI_UNAVAILABLE"},"fallbackNote":"Dùng CSV mẫu."}""")
         }
-        val err503 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, err503Transport, maxRetries = 0)
+        val err503 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, err503Transport, maxRetries = 0, endpointEnabled = true)
             .extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).exceptionOrNull() as EdgeApiException
         assertEquals("AI_UNAVAILABLE", err503.errorCode)
         assertTrue(err503.message.contains("Dùng CSV mẫu."))
@@ -182,7 +208,8 @@ class EdgeAdaptersAndSummaryTest {
                     "tok_old"
                 }
             },
-            transport = transport401
+            transport = transport401,
+            endpointEnabled = true
         )
         assertTrue(extractor401.extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).isSuccess)
         assertEquals(1, refreshCalls)
@@ -191,7 +218,7 @@ class EdgeAdaptersAndSummaryTest {
 
         for (code in listOf(403, 415, 422)) {
             val t = QueueTransport { _, _ -> EdgeHttpResponse(code, "") }
-            val ex = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, t)
+            val ex = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, t, endpointEnabled = true)
             val err = ex.extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).exceptionOrNull() as EdgeApiException
             assertEquals(code, err.statusCode)
             assertEquals(1, t.recordedRequests.size)
@@ -201,7 +228,7 @@ class EdgeAdaptersAndSummaryTest {
     @Test
     fun `curriculum extractor handles 429 Retry-After and retries 503 or timeout with same idempotency key`() = runBlocking {
         val t429 = QueueTransport { _, _ -> EdgeHttpResponse(429, "", mapOf("Retry-After" to "30")) }
-        val ex429 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, t429)
+        val ex429 = EdgeCurriculumAiExtractor("https://edge.uniflow.test", BearerTokenProvider { "tok" }, t429, endpointEnabled = true)
         val err429 = ex429.extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).exceptionOrNull() as EdgeApiException
         assertEquals(429, err429.statusCode)
         assertEquals("RATE_LIMITED", err429.errorCode)
@@ -219,11 +246,27 @@ class EdgeAdaptersAndSummaryTest {
             tokenProvider = BearerTokenProvider { "tok" },
             transport = tRetry,
             maxRetries = 2,
-            requestIdGenerator = { "stable_key_99" }
+            requestIdGenerator = { "stable_key_99" },
+            endpointEnabled = true
         )
         assertTrue(exRetry.extractFromDocument("a.pdf", "application/pdf", byteArrayOf(1)).isSuccess)
         assertEquals(3, tRetry.recordedRequests.size)
         assertTrue(tRetry.recordedRequests.all { it.headers["Idempotency-Key"] == "stable_key_99" })
+    }
+
+    @Test
+    fun `evidence gateway fails closed by default and never sends conduct evidence under LEARNING_DOC`() = runBlocking {
+        val transport = QueueTransport { _, _ -> EdgeHttpResponse(201, "{}") }
+        val defaultGw = EdgeEvidenceStorageGateway(
+            baseUrl = "https://edge.uniflow.test",
+            tokenProvider = BearerTokenProvider { "tok_u1" },
+            transport = transport
+        )
+        val uploadErr = defaultGw.uploadEvidence("HK1", "e1", "e1.webp", byteArrayOf(1, 2)).exceptionOrNull() as EdgeApiException
+        assertEquals("CONDUCT_SCOPE_NOT_SUPPORTED", uploadErr.errorCode)
+        val downloadErr = defaultGw.requestDownloadUrl("doc_1").exceptionOrNull() as EdgeApiException
+        assertEquals("CONDUCT_SCOPE_NOT_SUPPORTED", downloadErr.errorCode)
+        assertEquals(0, transport.recordedRequests.size)
     }
 
     @Test
@@ -245,13 +288,15 @@ class EdgeAdaptersAndSummaryTest {
             baseUrl = "https://edge.uniflow.test",
             tokenProvider = BearerTokenProvider { "tok_u1" },
             transport = transport,
-            requestIdGenerator = { "req_ev_1" }
+            requestIdGenerator = { "req_ev_1" },
+            conductScopeSupported = true
         )
         val res = gw.uploadEvidence("HK1", "e1", "e1.webp", sampleBytes)
         assertEquals("users/u1/conduct/HK1/e1.webp", res.getOrThrow())
         assertEquals(3, transport.recordedRequests.size)
         val intentPayload = SimpleJson.parse(String(transport.recordedRequests[0].bodyBytes!!, Charsets.UTF_8)) as Map<*, *>
         assertEquals(SimpleJson.sha256Hex(sampleBytes), intentPayload["sha256"])
+        assertEquals(EdgeEvidenceStorageGateway.CONDUCT_SCOPE, intentPayload["scope"])
 
         for ((status, expectedCode) in listOf(409 to "CONFLICT", 410 to "INTENT_EXPIRED", 429 to "RATE_LIMITED")) {
             val failTransport = QueueTransport { req, _ ->
@@ -264,7 +309,13 @@ class EdgeAdaptersAndSummaryTest {
                     EdgeHttpResponse(status, "")
                 }
             }
-            val failGw = EdgeEvidenceStorageGateway("https://edge.uniflow.test", BearerTokenProvider { "tok" }, failTransport, maxRetries = 0)
+            val failGw = EdgeEvidenceStorageGateway(
+                "https://edge.uniflow.test",
+                BearerTokenProvider { "tok" },
+                failTransport,
+                maxRetries = 0,
+                conductScopeSupported = true
+            )
             val err = failGw.uploadEvidence("HK1", "e2", "e2.webp", sampleBytes).exceptionOrNull() as EdgeApiException
             assertEquals(expectedCode, err.errorCode)
             assertFalse("Must not leak signedUploadUrl", err.message.contains("secret-token-xyz"))
@@ -272,15 +323,25 @@ class EdgeAdaptersAndSummaryTest {
     }
 
     @Test
-    fun `evidence gateway sanitizes safe ids, uses LEARNING_DOC scope, parses PR 32 errors, and requests download url`() = runBlocking {
+    fun `evidence gateway produces collision-free safe ids, keeps CONDUCT_EVIDENCE scope, and requests download url`() = runBlocking {
         val sampleBytes = byteArrayOf(1, 2, 3, 4)
         val safeIdRegex = Regex("^[A-Za-z0-9_-]{1,128}$")
+        val idA = EdgeEvidenceStorageGateway.stableSafeId("ev", "HK1:2026", "e1")
+        val idB = EdgeEvidenceStorageGateway.stableSafeId("ev", "HK1 2026", "e1")
+        val idC = EdgeEvidenceStorageGateway.stableSafeId("ev", "HK1", "2026_e1")
+        val longPrefix = "a".repeat(120)
+        val idLong1 = EdgeEvidenceStorageGateway.stableSafeId("ev", "${longPrefix}_alpha", "e1")
+        val idLong2 = EdgeEvidenceStorageGateway.stableSafeId("ev", "${longPrefix}_beta", "e1")
+        val allIds = listOf(idA, idB, idC, idLong1, idLong2)
+        assertEquals(allIds.size, allIds.toSet().size)
+        assertTrue(allIds.all { safeIdRegex.matches(it) })
+
         val secretDownloadUrl = "https://storage.supabase.test/object/sign/secret-download-abc"
         val transport = QueueTransport { req, _ ->
             when {
                 req.url.endsWith("/v1/files/upload-intent") -> EdgeHttpResponse(
                     201,
-                    """{"intentId":"int_2","versionId":"v1","objectPath":"users/u1/docs/d1/v1/abc.jpg","signedUploadUrl":"https://storage.supabase.test/up/secret"}"""
+                    """{"intentId":"int_2","versionId":"v1","objectPath":"users/u1/conduct/d1/v1/abc.jpg","signedUploadUrl":"https://storage.supabase.test/up/secret"}"""
                 )
                 req.method == "PUT" -> EdgeHttpResponse(200, "")
                 req.url.endsWith("/v1/files/finalize") -> EdgeHttpResponse(200, """{"status":"READY"}""")
@@ -295,14 +356,15 @@ class EdgeAdaptersAndSummaryTest {
             baseUrl = "https://edge.uniflow.test",
             tokenProvider = BearerTokenProvider { "tok_u1" },
             transport = transport,
-            requestIdGenerator = { "req:ev 1/alpha" }
+            requestIdGenerator = { "req:ev 1/alpha" },
+            conductScopeSupported = true
         )
         val path = gw.uploadEvidence("HK1:2026", "entry 1/x", "proof.jpg", sampleBytes, "image/jpeg").getOrThrow()
-        assertEquals("users/u1/docs/d1/v1/abc.jpg", path)
+        assertEquals("users/u1/conduct/d1/v1/abc.jpg", path)
 
         val intentReq = transport.recordedRequests[0]
         val intentPayload = SimpleJson.parse(String(intentReq.bodyBytes!!, Charsets.UTF_8)) as Map<*, *>
-        assertEquals("LEARNING_DOC", intentPayload["scope"])
+        assertEquals("CONDUCT_EVIDENCE", intentPayload["scope"])
         assertTrue(safeIdRegex.matches(intentPayload["documentId"] as String))
         assertTrue(safeIdRegex.matches(intentPayload["requestId"] as String))
         assertEquals(intentPayload["requestId"], intentReq.headers["Idempotency-Key"])
@@ -333,7 +395,13 @@ class EdgeAdaptersAndSummaryTest {
                     )
                 }
             }
-            val errGw = EdgeEvidenceStorageGateway("https://edge.uniflow.test", BearerTokenProvider { "tok" }, errTransport, maxRetries = 0)
+            val errGw = EdgeEvidenceStorageGateway(
+                "https://edge.uniflow.test",
+                BearerTokenProvider { "tok" },
+                errTransport,
+                maxRetries = 0,
+                conductScopeSupported = true
+            )
             val ex = errGw.uploadEvidence("HK1", "e1", "e1.jpg", sampleBytes, "image/jpeg").exceptionOrNull() as EdgeApiException
             assertEquals(serverCode, ex.errorCode)
             assertFalse(ex.message.contains("leak.example.test"))

@@ -181,6 +181,29 @@ class GpaCalculationTest {
         assertEquals(CourseStatus.FAILED, updated.status)
         assertFalse(updated.isPassed)
         assertFalse(updated.countsAsEarned)
+
+        // projectAttemptsWithScale recomputes read-only copy without mutating original attempt.
+        val originalMoet = CourseAttempt(
+            id = "att_moet",
+            userId = "u1",
+            courseId = "c1",
+            score10 = 4.5,
+            score4 = 1.0,
+            letterGrade = "D",
+            isPassed = true,
+            countsTowardGpa = true,
+            countsAsEarned = true,
+            status = CourseStatus.PASSED
+        )
+        val projected = gpaUseCase.projectAttemptsWithScale(listOf(originalMoet), hcmus).single()
+        assertEquals(0.0, projected.score4!!, 0.01)
+        assertEquals("F", projected.letterGrade)
+        assertFalse(projected.isPassed)
+        assertFalse(projected.countsAsEarned)
+        assertEquals(CourseStatus.FAILED, projected.status)
+        // Original stays immutable.
+        assertEquals(1.0, originalMoet.score4!!, 0.01)
+        assertTrue(originalMoet.isPassed)
     }
 }
 

@@ -24,15 +24,17 @@ class ConductScoreTest {
     private val computeUseCase = ComputeConductScoreUseCase()
 
     @Test
-    fun `conduct classification matches 6-tier university thresholds`() {
+    fun `conduct classification matches HCMUS Dieu 18 5-tier thresholds`() {
         assertEquals(ConductClassification.EXCELLENT, ConductClassification.fromScore(90))
         assertEquals(ConductClassification.GOOD, ConductClassification.fromScore(85))
+        assertEquals(ConductClassification.GOOD, ConductClassification.fromScore(80))
         assertEquals(ConductClassification.FAIR, ConductClassification.fromScore(70))
+        assertEquals(ConductClassification.AVERAGE, ConductClassification.fromScore(69))
+        assertEquals(ConductClassification.AVERAGE, ConductClassification.fromScore(65))
         assertEquals(ConductClassification.AVERAGE, ConductClassification.fromScore(50))
         assertEquals(ConductClassification.WEAK, ConductClassification.fromScore(49))
-        assertEquals(ConductClassification.WEAK, ConductClassification.fromScore(35))
-        assertEquals(ConductClassification.POOR, ConductClassification.fromScore(34))
-        assertEquals(ConductClassification.POOR, ConductClassification.fromScore(0))
+        assertEquals(ConductClassification.WEAK, ConductClassification.fromScore(34))
+        assertEquals(ConductClassification.WEAK, ConductClassification.fromScore(0))
     }
 
     @Test
@@ -43,15 +45,32 @@ class ConductScoreTest {
 
         val low = ConductRecord("2", "HK2", -5, 0, 0)
         assertEquals(0, low.totalScore)
-        assertEquals(ConductClassification.POOR, low.classification)
+        assertEquals(ConductClassification.WEAK, low.classification)
     }
 
     @Test
-    fun `hcmus ctsv rubric sums to 100 with 25-20-20-15-20 caps and ConductViewModel switches rubric`() = runBlocking {
+    fun `hcmus ctsv rubric aligns 1962-HD-KHTN section order and 25-20-20-15-20 caps without changing ids`() = runBlocking {
         val ctsv = RubricTemplateFactory.hcmusCtsvRubric()
+        assertEquals("rubric_hcmus_ctsv_v2", ctsv.id)
         assertEquals(100, ctsv.maxTotal)
+        assertEquals(listOf("sec_2", "sec_1", "sec_3", "sec_4", "sec_5"), ctsv.sections.map { it.id })
         assertEquals(listOf(25, 20, 20, 15, 20), ctsv.sections.map { it.maxPoints })
         assertEquals(100, ctsv.sections.sumOf { it.maxPoints })
+        assertTrue(ctsv.sections[0].title.contains("nội quy", ignoreCase = true))
+        assertTrue(ctsv.sections[1].title.contains("học tập", ignoreCase = true))
+
+        // Existing c1_1 (học tập) and c2_1 (nội quy) still map to sec_1 (cap 20) and sec_2 (cap 25).
+        val scored = computeUseCase.compute(
+            termId = "HK1",
+            entries = listOf(
+                ConductEntry("e1", "HK1", "c1_1", "Chuyên cần", points = 10.0),
+                ConductEntry("e2", "HK1", "c2_1", "Nội quy", points = 15.0)
+            ),
+            rubric = ctsv
+        )
+        assertEquals(10, scored.sectionScores["sec_1"])
+        assertEquals(15, scored.sectionScores["sec_2"])
+        assertEquals(25, scored.selfAssessedScore)
 
         val repo = FakePerformanceRepository()
         val vm = ConductViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
