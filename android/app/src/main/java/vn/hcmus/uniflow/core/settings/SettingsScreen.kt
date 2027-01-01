@@ -29,7 +29,8 @@ import vn.hcmus.uniflow.core.designsystem.DialogSystemBars
 fun SettingsScreen(settings: UserSettings, email: String?, signedIn: Boolean,
     busy: Boolean, error: Boolean, dismiss: () -> Unit, signOut: () -> Unit,
     theme: (ThemeMode) -> Unit, density: (DisplayDensity) -> Unit,
-    date: (DateStyle) -> Unit, time: (TimeStyle) -> Unit) {
+    date: (DateStyle) -> Unit, time: (TimeStyle) -> Unit,
+    avatar: @Composable () -> Unit = {}) {
     var picker by rememberSaveable { mutableStateOf<String?>(null) }
     var account by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
@@ -97,7 +98,12 @@ fun SettingsScreen(settings: UserSettings, email: String?, signedIn: Boolean,
             } }, confirmButton = {}, dismissButton = { TextButton(onClick = { picker = null }) { Text(stringResource(R.string.common_cancel)) } })
     }
     if (account && signedIn) AlertDialog(onDismissRequest = { account = false }, title = { DialogSystemBars(); Text(stringResource(R.string.settings_account)) },
-        text = { Text(email ?: stringResource(R.string.settings_current_account)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(email ?: stringResource(R.string.settings_current_account))
+                avatar()
+            }
+        },
         confirmButton = { TextButton(onClick = { account = false; confirmSignOut = true }, enabled = !busy) { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { account = false }) { Text(stringResource(R.string.common_close)) } })
     if (confirmSignOut) AlertDialog(onDismissRequest = { confirmSignOut = false }, title = { DialogSystemBars(); Text(stringResource(R.string.settings_sign_out_title)) },

@@ -264,4 +264,7 @@
     <string name="auth_to_signin">Already have an account? Sign in</string>
     <string name="auth_to_signup">New to UniFlow? Create an account</string>
     <string name="project_former_member">Former member</string>
+    <string name="settings_avatar">Profile photo</string>
+    <string name="settings_change_avatar">Change profile photo</string>
+    <string name="settings_avatar_local">This photo is stored on this device for the current account.</string>
 </resources>

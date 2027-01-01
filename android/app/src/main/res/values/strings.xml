@@ -264,4 +264,7 @@
     <string name="auth_to_signin">Đã có tài khoản? Đăng nhập</string>
     <string name="auth_to_signup">Chưa có tài khoản? Đăng ký</string>
     <string name="project_former_member">Thành viên trước đây</string>
+    <string name="settings_avatar">Ảnh đại diện</string>
+    <string name="settings_change_avatar">Đổi ảnh đại diện</string>
+    <string name="settings_avatar_local">Ảnh chỉ lưu trên thiết bị này cho tài khoản hiện tại.</string>
 </resources>
