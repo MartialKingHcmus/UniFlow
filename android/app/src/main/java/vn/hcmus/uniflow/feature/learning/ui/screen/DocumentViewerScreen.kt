@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -67,6 +68,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import vn.hcmus.uniflow.feature.learning.domain.model.NoteSource
 import vn.hcmus.uniflow.feature.learning.di.LearningContainer
 import vn.hcmus.uniflow.feature.learning.domain.model.ViewerContent
 import vn.hcmus.uniflow.feature.learning.domain.model.ViewerLimits
@@ -86,9 +88,12 @@ fun DocumentViewerRoute(
     documentId: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    sourceVersionId: String? = null,
+    initialPage: Int = 1,
+    onCreateNote: ((String, NoteSource) -> Unit)? = null,
     viewModel: DocumentViewerViewModel = viewModel(
         key = "document_viewer:${container.ownerUid}:$documentId",
-        factory = container.provideDocumentViewerViewModelFactory(documentId),
+        factory = container.provideDocumentViewerViewModelFactory(documentId, sourceVersionId, initialPage),
     ),
 ) {
 
@@ -106,6 +111,7 @@ fun DocumentViewerRoute(
         snackbarHostState = snackbarHostState,
         scrollToPageRequests = viewModel.scrollToPageRequests,
         renderPdfPage = viewModel::renderPdfPage,
+        onCreateNote = onCreateNote,
         onNavigateBack = onNavigateBack,
         onEvent = viewModel::onEvent,
         modifier = modifier,
@@ -122,6 +128,7 @@ fun DocumentViewerScreen(
     onNavigateBack: () -> Unit,
     onEvent: (DocumentViewerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onCreateNote: ((String, NoteSource) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -131,6 +138,16 @@ fun DocumentViewerScreen(
                 navigationIcon = {
                     TextButton(onClick = onNavigateBack) {
                         Text(text = "←")
+                    }
+                },
+                actions = {
+                    val ready = uiState as? DocumentViewerUiState.Success
+                    val version = ready?.sourceVersionId
+                    if (onCreateNote != null && ready != null && version != null &&
+                        ready.courseId.isNotBlank() && ready.content is ViewerContent.Pdf) {
+                        TextButton(onClick = {
+                            onCreateNote(ready.courseId, NoteSource(ready.documentId, version, ready.currentPage + 1))
+                        }) { Text("Ghi chú") }
                     }
                 },
                 title = {
@@ -310,6 +327,8 @@ fun PdfViewerContent(
             val viewportWidthPx = constraints.maxWidth.coerceAtLeast(1)
             val renderWidthPx = (viewportWidthPx * zoomScale).toInt().coerceAtLeast(viewportWidthPx)
             val zoomedWidthDp = maxWidth * zoomScale
+            val pagePadding = 12.dp
+            val lastPageMinHeight = (maxHeight - pagePadding * 2).coerceAtLeast(0.dp)
 
             Box(
                 modifier = Modifier
@@ -333,19 +352,22 @@ fun PdfViewerContent(
                             }
                         )
                         .padding(horizontal = 12.dp),
-                    contentPadding = PaddingValues(vertical = 12.dp),
+                    contentPadding = PaddingValues(vertical = pagePadding),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(
                         count = pageCount,
                         key = { it },
                     ) { pageIndex ->
-                        PdfPageCard(
-                            pageIndex = pageIndex,
-                            renderWidthPx = renderWidthPx,
-                            cardWidth = zoomedWidthDp - 24.dp,
-                            renderPdfPage = renderPdfPage,
-                        )
+                        // Preserve room to align even a short final page with the top of the viewer.
+                        Box(Modifier.heightIn(min = if (pageIndex == pageCount - 1) lastPageMinHeight else 0.dp)) {
+                            PdfPageCard(
+                                pageIndex = pageIndex,
+                                renderWidthPx = renderWidthPx,
+                                cardWidth = zoomedWidthDp - 24.dp,
+                                renderPdfPage = renderPdfPage,
+                            )
+                        }
                     }
                 }
             }

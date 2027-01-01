@@ -42,6 +42,8 @@ open class BaseDocumentViewerViewModel<B : Any>(
     maxCachedPages: Int = ViewerLimits.PDF_PAGE_CACHE_MAX_PAGES,
     onEvictBitmap: (Int, B) -> Unit = { _, _ -> },
     externalScope: CoroutineScope? = null,
+    private val sourceVersionId: String? = null,
+    initialPage: Int = 1,
 ) : ViewModel() {
 
     private val scope: CoroutineScope = externalScope ?: viewModelScope
@@ -56,9 +58,11 @@ open class BaseDocumentViewerViewModel<B : Any>(
     private var loadJob: Job? = null
     private var generation = 0L
 
+    private var currentPageIndex = (initialPage.coerceAtLeast(1) - 1)
     private var savedPage: Int
-        get() = savedStateHandle?.get<Int>(KEY_CURRENT_PAGE) ?: 0
+        get() = savedStateHandle?.get<Int>(KEY_CURRENT_PAGE) ?: currentPageIndex
         set(value) {
+            currentPageIndex = value
             savedStateHandle?.set(KEY_CURRENT_PAGE, value)
         }
 
@@ -147,7 +151,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
         )
 
         loadJob = scope.launch {
-            val result = prepareDocumentForViewingUseCase(documentId)
+            val result = prepareDocumentForViewingUseCase(documentId, sourceVersionId)
             if (loadGeneration != generation) return@launch
             val prepared = result.getOrElse { error ->
                 if (error is CancellationException) throw error
@@ -208,6 +212,17 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         return@launch
                     }
 
+                    if (sourceVersionId != null && savedPage >= source.pageCount) {
+                        source.close()
+                        _uiState.value = DocumentViewerUiState.Error(
+                            documentId = documentId,
+                            fileName = fileName,
+                            showMockBanner = showMockBanner,
+                            reason = ViewerFailureReason.NOT_FOUND,
+                            message = "Trang ghi chú không có trong phiên bản tài liệu này.",
+                        )
+                        return@launch
+                    }
                     pdfPageSource = source
                     val restoredPage = clampPage(savedPage, source.pageCount)
                     savedPage = restoredPage
@@ -223,6 +238,8 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         zoomScale = restoredZoom,
                         content = content.copy(pageCount = source.pageCount),
                         renderGeneration = loadGeneration,
+                        sourceVersionId = prepared.document.sourceVersionId,
+                        courseId = prepared.document.courseId,
                     )
                     if (restoredPage > 0) {
                         _scrollToPageRequests.tryEmit(restoredPage)
@@ -356,6 +373,8 @@ class DocumentViewerViewModel(
     externalDocumentOpener: ExternalDocumentOpener,
     savedStateHandle: SavedStateHandle? = null,
     showMockBanner: Boolean = false,
+    sourceVersionId: String? = null,
+    initialPage: Int = 1,
 ) : BaseDocumentViewerViewModel<Bitmap>(
     documentId = documentId,
     prepareDocumentForViewingUseCase = prepareDocumentForViewingUseCase,
@@ -363,4 +382,6 @@ class DocumentViewerViewModel(
     externalDocumentOpener = externalDocumentOpener,
     savedStateHandle = savedStateHandle,
     showMockBanner = showMockBanner,
+    sourceVersionId = sourceVersionId,
+    initialPage = initialPage,
 )

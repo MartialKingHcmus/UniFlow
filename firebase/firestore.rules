@@ -280,6 +280,38 @@ service cloud.firestore {
         allow update: if owner(uid) && validDeadline() &&
           request.resource.data.createdAt == resource.data.createdAt;
       }
+      match /notes/{noteId} {
+        function validNote(d) {
+          return d.keys().hasAll(['ownerUid', 'courseId', 'docId', 'sourceVersionId',
+              'pageNumber', 'topic', 'title', 'body', 'status', 'version', 'createdAt', 'updatedAt']) &&
+            d.keys().hasOnly(['ownerUid', 'courseId', 'docId', 'sourceVersionId',
+              'pageNumber', 'topic', 'title', 'body', 'status', 'version', 'createdAt', 'updatedAt']) &&
+            d.ownerUid == uid && nonBlank(d.courseId) &&
+            d.docId is string && d.docId.matches('^[A-Za-z0-9_-]+$') &&
+            d.sourceVersionId is string && d.sourceVersionId.matches('^v[1-9][0-9]*$') &&
+            d.pageNumber is int && d.pageNumber >= 1 && d.pageNumber <= 2147483647 &&
+            d.topic is string && d.topic.size() <= 120 &&
+            nonBlank(d.title) && d.title.size() <= 120 && nonBlank(d.body) && d.body.size() <= 20000 &&
+            d.status in ['UNRESOLVED', 'REVIEW_NEEDED', 'CLARIFIED'] &&
+            d.version is int && d.version >= 1 &&
+            d.createdAt is timestamp && d.updatedAt is timestamp;
+        }
+        function sourceExists(d) {
+          let doc = get(/databases/$(database)/documents/users/$(uid)/documents/$(d.docId));
+          let version = get(/databases/$(database)/documents/users/$(uid)/documents/$(d.docId)/versions/$(d.sourceVersionId));
+          return doc.data.courseId == d.courseId && doc.data.status == 'READY' &&
+            version.data.status == 'READY' && version.data.mimeType == 'application/pdf';
+        }
+        allow read, delete: if owner(uid);
+        allow create: if owner(uid) && validNote(request.resource.data) &&
+          request.resource.data.version == 1 && request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time && sourceExists(request.resource.data);
+        allow update: if owner(uid) && validNote(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['topic', 'title', 'body', 'status', 'version', 'updatedAt']) &&
+          request.resource.data.version == resource.data.version + 1 &&
+          request.resource.data.updatedAt == request.time;
+      }
       match /documents/{documentId} {
         function managedFile(data) {
           return data.get('provider', '') == 'SUPABASE';

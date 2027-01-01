@@ -33,6 +33,8 @@ sealed interface DocumentViewerUiState {
         override val actionMessage: String? = null,
         val content: ViewerContent,
         val renderGeneration: Long = 0L,
+        val sourceVersionId: String? = null,
+        val courseId: String = "",
     ) : DocumentViewerUiState
 
     data class Empty(
