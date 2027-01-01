@@ -4,8 +4,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.os.Build
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -107,6 +111,9 @@ class LearningSourceNotesInstrumentedTest {
                     capture(context, "tv2-source-note-list.png")
                     tapText("Mở nguồn · v1 · Trang 2")
                     awaitText("Trang 2/2")
+                    ui.waitUntil(timeoutMillis = 30_000) {
+                        ui.onAllNodesWithContentDescription("Trang 2").fetchSemanticsNodes().isNotEmpty()
+                    }
                     capture(context, "tv2-source-note-viewer.png")
                 } finally {
                     activity.close()
@@ -139,8 +146,9 @@ class LearningSourceNotesInstrumentedTest {
 
     private fun capture(context: Context, fileName: String) {
         if (InstrumentationRegistry.getArguments().getString("captureEvidence") != "true") return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         ui.waitForIdle()
-        val screenshot = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+        val screenshot = ui.onRoot().captureToImage().asAndroidBitmap()
         try {
             File(context.filesDir, fileName).outputStream().use {
                 check(screenshot.compress(Bitmap.CompressFormat.PNG, 100, it))
