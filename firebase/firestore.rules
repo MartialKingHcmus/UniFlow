@@ -90,6 +90,136 @@ service cloud.firestore {
         (!('courseId' in data) || data.courseId == null || nonBlank(data.courseId)) &&
         (!('semesterId' in data) || data.semesterId == null || nonBlank(data.semesterId));
     }
+    // TV4 V2 private documents. Accept the explicit transitional mapper fields
+    // in PR #26, alongside canonical timestamps, during the client migration.
+    // Domain algorithms (DAG, nested arrays, score derivation) remain client-tested;
+    // these rules enforce ownership, bounded scalar values and document shape.
+    function optionalTimestamp(d, field) {
+      return !(field in d) || d[field] is timestamp;
+    }
+    function timestampOrEpoch(d, canonical, legacy) {
+      return (canonical in d || legacy in d) &&
+        optionalTimestamp(d, canonical) &&
+        (!(legacy in d) || (d[legacy] is int && d[legacy] >= 0));
+    }
+    function nullableRange(value, max) {
+      return value == null || (value is number && value >= 0 && value <= max);
+    }
+    function optionalStringOrNull(d, field) {
+      return !(field in d) || d[field] == null || d[field] is string;
+    }
+    function optionalMapOrNull(d, field) {
+      return !(field in d) || d[field] == null || d[field] is map;
+    }
+    function validGpaScenario(d) {
+      return d.keys().hasAll(['name', 'courseScoreOverrides4', 'simulatedGpa']) &&
+        d.keys().hasOnly(['name', 'courseScoreOverrides4', 'simulatedGpa',
+          'createdAt', 'createdAtEpochMs', 'updatedAt']) &&
+        nonBlank(d.name) && d.courseScoreOverrides4 is map &&
+        nullableRange(d.simulatedGpa, 4) &&
+        timestampOrEpoch(d, 'createdAt', 'createdAtEpochMs') &&
+        optionalTimestamp(d, 'updatedAt');
+    }
+    function validGradingPolicy(d) {
+      return d.keys().hasAll(['retakePolicy', 'verifiedWithUniversity']) &&
+        d.keys().hasOnly(['scaleTable', 'retakePolicy', 'verifiedWithUniversity', 'updatedAt']) &&
+        d.retakePolicy in ['BEST', 'LATEST'] &&
+        d.verifiedWithUniversity is bool &&
+        (!('scaleTable' in d) || d.scaleTable is list) &&
+        optionalTimestamp(d, 'updatedAt');
+    }
+    // The current TV4 client stores its private graduation goal under this fixed ID.
+    // Keep that distinct from grading policy maps; no general arbitrary documents.
+    function validGraduationGoal(d) {
+      return d.keys().hasAll(['classification', 'targetGpa', 'totalRequiredCredits']) &&
+        d.keys().hasOnly(['classification', 'targetGpa', 'totalRequiredCredits', 'updatedAt']) &&
+        nonBlank(d.classification) && d.targetGpa is number &&
+        d.targetGpa >= 0 && d.targetGpa <= 4 &&
+        d.totalRequiredCredits is int && d.totalRequiredCredits > 0 &&
+        optionalTimestamp(d, 'updatedAt');
+    }
+    function validCurriculumVersion(d) {
+      return d.keys().hasAll(['major', 'cohort', 'versionNumber', 'sourceFileId',
+          'sourceType', 'retakePolicy', 'allowSplitCourseCredits', 'equivalences', 'blocks', 'items']) &&
+        d.keys().hasOnly(['major', 'cohort', 'versionNumber', 'sourceFileId', 'sourceType',
+          'retakePolicy', 'allowSplitCourseCredits', 'equivalences', 'blocks', 'items',
+          'confirmedAt', 'confirmedAtEpochMs', 'updatedAt']) &&
+        nonBlank(d.major) && nonBlank(d.cohort) &&
+        d.versionNumber is int && d.versionNumber >= 1 &&
+        optionalStringOrNull(d, 'sourceFileId') &&
+        d.sourceType in ['CSV', 'PDF', 'IMAGE', 'MANUAL'] &&
+        d.retakePolicy in ['BEST', 'LATEST'] && d.allowSplitCourseCredits is bool &&
+        d.equivalences is list && d.blocks is list && d.items is list && d.items.size() > 0 &&
+        timestampOrEpoch(d, 'confirmedAt', 'confirmedAtEpochMs') &&
+        optionalTimestamp(d, 'updatedAt');
+    }
+    function validDegreeAudit(d) {
+      return d.keys().hasAll(['curriculumVersionId', 'algorithmVersion', 'allocationStatus',
+          'maxExpandedStates', 'maxTimeMs', 'allocationResult', 'blockSummaries', 'unknownRules']) &&
+        d.keys().hasOnly(['curriculumVersionId', 'algorithmVersion', 'allocationStatus',
+          'maxExpandedStates', 'maxTimeMs', 'allocationResult', 'blockSummaries', 'unknownRules',
+          'missingMandatoryCourses', 'totalEarnedCredits', 'totalRequiredCredits',
+          'computedAt', 'computedAtEpochMs', 'updatedAt']) &&
+        nonBlank(d.curriculumVersionId) && d.algorithmVersion == 'constrained-mrv-v2' &&
+        d.allocationStatus in ['OPTIMAL', 'HEURISTIC_FALLBACK_BOUNDED'] &&
+        d.maxExpandedStates is int && d.maxExpandedStates > 0 &&
+        d.maxTimeMs is int && d.maxTimeMs > 0 &&
+        d.allocationResult is map && d.blockSummaries is list && d.unknownRules is list &&
+        (!('missingMandatoryCourses' in d) || d.missingMandatoryCourses is list) &&
+        (!('totalEarnedCredits' in d) ||
+          (d.totalEarnedCredits is int && d.totalEarnedCredits >= 0)) &&
+        (!('totalRequiredCredits' in d) ||
+          (d.totalRequiredCredits is int && d.totalRequiredCredits >= 0)) &&
+        timestampOrEpoch(d, 'computedAt', 'computedAtEpochMs') &&
+        optionalTimestamp(d, 'updatedAt');
+    }
+    function validReportVersion(d) {
+      return d.keys().hasAll(['title', 'semesterRange', 'includedSections', 'includeSimulation',
+          'chartSelections', 'commentary', 'missingDataSnapshot', 'pageCount', 'versionNumber']) &&
+        d.keys().hasOnly(['title', 'semesterRange', 'fromSemester', 'toSemester',
+          'includedSections', 'includeSimulation', 'chartSelections', 'commentary',
+          'missingDataSnapshot', 'pageCount', 'versionNumber', 'createdAt', 'createdAtEpochMs', 'updatedAt']) &&
+        nonBlank(d.title) && d.semesterRange is map &&
+        d.semesterRange.keys().hasAll(['fromSemesterId', 'toSemesterId']) &&
+        d.semesterRange.keys().hasOnly(['fromSemesterId', 'toSemesterId']) &&
+        nonBlank(d.semesterRange.fromSemesterId) && nonBlank(d.semesterRange.toSemesterId) &&
+        (!('fromSemester' in d) || d.fromSemester == d.semesterRange.fromSemesterId) &&
+        (!('toSemester' in d) || d.toSemester == d.semesterRange.toSemesterId) &&
+        d.includedSections is list && d.includedSections.size() > 0 &&
+        d.includeSimulation is bool && d.chartSelections is list && d.commentary is string &&
+        d.missingDataSnapshot is list && d.pageCount is int && d.pageCount >= 1 &&
+        d.versionNumber is int && d.versionNumber >= 1 &&
+        timestampOrEpoch(d, 'createdAt', 'createdAtEpochMs') &&
+        optionalTimestamp(d, 'updatedAt');
+    }
+    function validConductTerm(d) {
+      return d.keys().hasAll(['rubricId', 'selfAssessedScore', 'officialScore',
+          'maxTotal', 'version', 'updatedAt']) &&
+        d.keys().hasOnly(['rubricId', 'selfAssessedScore', 'officialScore', 'maxTotal',
+          'version', 'updatedAt', 'semesterCode', 'studyScore', 'communityScore', 'movementScore']) &&
+        nonBlank(d.rubricId) && d.maxTotal is int && d.maxTotal > 0 && d.maxTotal <= 100 &&
+        nullableRange(d.selfAssessedScore, d.maxTotal) &&
+        nullableRange(d.officialScore, d.maxTotal) &&
+        d.version is int && d.version >= 1 && d.updatedAt is timestamp &&
+        (!('semesterCode' in d) || nonBlank(d.semesterCode)) &&
+        (!('studyScore' in d) || (d.studyScore is number && d.studyScore >= 0 && d.studyScore <= 100)) &&
+        (!('communityScore' in d) || (d.communityScore is number && d.communityScore >= 0 && d.communityScore <= 100)) &&
+        (!('movementScore' in d) || (d.movementScore is number && d.movementScore >= 0 && d.movementScore <= 100));
+    }
+    function validConductEntry(d, termId) {
+      return d.keys().hasAll(['criterionId', 'title', 'points', 'updatedAt']) &&
+        d.keys().hasOnly(['termId', 'criterionId', 'title', 'points', 'activityRefId',
+          'evidenceFileRef', 'capturedAt', 'isOfficial', 'evidence', 'createdAt', 'createdAtEpochMs', 'updatedAt']) &&
+        (!('termId' in d) || d.termId == termId) &&
+        nonBlank(d.criterionId) && nonBlank(d.title) &&
+        d.points is number && d.points >= 0 && d.points <= 100 &&
+        optionalStringOrNull(d, 'activityRefId') &&
+        optionalMapOrNull(d, 'evidenceFileRef') && optionalMapOrNull(d, 'evidence') &&
+        (!('isOfficial' in d) || d.isOfficial is bool) &&
+        (!('capturedAt' in d) || d.capturedAt == null || d.capturedAt is timestamp) &&
+        timestampOrEpoch(d, 'createdAt', 'createdAtEpochMs') &&
+        d.updatedAt is timestamp;
+    }
     match /users/{uid} {
       allow read, write: if false; // profile schema and mutations await owner review
       match /semesters/{semesterId} {
@@ -104,6 +234,41 @@ service cloud.firestore {
       }
       match /courseAttempts/{attemptId} {
         allow read, write: if owner(uid);
+      }
+      // Explicit paths only; no recursive user-wide grant.
+      match /gpaScenarios/{scenarioId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validGpaScenario(request.resource.data);
+      }
+      match /gradingPolicies/{policyId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) &&
+          (policyId == 'goal' ? validGraduationGoal(request.resource.data) :
+            validGradingPolicy(request.resource.data));
+      }
+      match /curricula/{curriculumId} {
+        allow read: if owner(uid);
+        allow write: if false;
+        match /versions/{versionId} {
+          allow read: if owner(uid);
+          allow create: if owner(uid) && validCurriculumVersion(request.resource.data);
+        }
+      }
+      match /degreeAudits/{auditId} {
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validDegreeAudit(request.resource.data);
+      }
+      match /reportVersions/{reportId} {
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validReportVersion(request.resource.data);
+      }
+      match /conductTerms/{termId} {
+        allow read: if owner(uid);
+        allow create, update: if owner(uid) && validConductTerm(request.resource.data);
+        match /entries/{entryId} {
+          allow read, delete: if owner(uid);
+          allow create, update: if owner(uid) && validConductEntry(request.resource.data, termId);
+        }
       }
       match /events/{eventId} {
         allow read, delete: if owner(uid);

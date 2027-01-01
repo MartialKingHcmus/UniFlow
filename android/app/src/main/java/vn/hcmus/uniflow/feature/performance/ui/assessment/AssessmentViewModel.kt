@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -39,7 +40,11 @@ class AssessmentViewModel(
                 validationError
             ) { courses, attempts, expandedId, feedback, error ->
                 if (attempts.isEmpty()) {
-                    AssessmentUiState.Empty("Chưa có kết quả môn học nào.")
+                    AssessmentUiState.Empty(
+                        message = "Chưa có kết quả môn học nào.",
+                        canInitializeAttempts = courses.isNotEmpty(),
+                        validationError = error
+                    )
                 } else {
                     val courseMap = courses.associateBy { it.id }
                     val rows = attempts.mapNotNull { attempt ->
@@ -47,7 +52,11 @@ class AssessmentViewModel(
                         CourseResultRow(course = course, attempt = attempt)
                     }
                     if (rows.isEmpty()) {
-                        AssessmentUiState.Empty("Chưa có môn học khớp với bảng điểm.")
+                        AssessmentUiState.Empty(
+                            message = "Chưa có môn học khớp với bảng điểm.",
+                            canInitializeAttempts = courses.isNotEmpty(),
+                            validationError = error
+                        )
                     } else {
                         AssessmentUiState.Success(
                             AssessmentContent(
@@ -102,16 +111,39 @@ class AssessmentViewModel(
 
         validationError.value = null
         scope.launch {
-            repository.saveAssessments(attemptId, parsed)
-            feedbackMessage.value = "Đã lưu điểm thành phần và quy đổi thang 4."
+            runCatching { repository.saveAssessments(attemptId, parsed) }
+                .onSuccess { feedbackMessage.value = "Đã lưu điểm thành phần và quy đổi thang 4." }
+                .onFailure { err -> validationError.value = err.message ?: "Không thể lưu điểm lên Firestore." }
         }
     }
 
     fun addRetake(courseId: String) {
         validationError.value = null
         scope.launch {
-            repository.addRetakeAttempt(courseId)
-            feedbackMessage.value = "Đã thêm lần học cải thiện / học lại."
+            runCatching { repository.addRetakeAttempt(courseId) }
+                .onSuccess { feedbackMessage.value = "Đã thêm lần học cải thiện / học lại." }
+                .onFailure { err -> validationError.value = err.message ?: "Không thể thêm lượt học lại." }
+        }
+    }
+
+    fun initializeMissingAttempts() {
+        validationError.value = null
+        scope.launch {
+            runCatching {
+                val courses = repository.observeCourses().first()
+                val existingCourseIds = repository.observeCourseAttempts().first().map { it.courseId }.toSet()
+                val missing = courses.filterNot { it.id in existingCourseIds }
+                for (course in missing) {
+                    repository.addRetakeAttempt(course.id)
+                }
+                missing.size
+            }.onSuccess { count ->
+                if (count > 0) {
+                    feedbackMessage.value = "Đã khởi tạo bảng điểm cho $count môn học."
+                }
+            }.onFailure { err ->
+                validationError.value = err.message ?: "Không thể khởi tạo bảng điểm."
+            }
         }
     }
 

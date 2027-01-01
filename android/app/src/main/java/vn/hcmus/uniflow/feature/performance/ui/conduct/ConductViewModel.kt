@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,9 +20,10 @@ import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceReposit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConductViewModel(
-    private val repository: PerformanceRepository = FakePerformanceRepository.instance
+    private val repository: PerformanceRepository = FakePerformanceRepository.instance,
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val feedbackMessage = MutableStateFlow<String?>(null)
     private val validationError = MutableStateFlow<String?>(null)
     private val retryTrigger = MutableStateFlow(0)
@@ -33,14 +35,26 @@ class ConductViewModel(
                 feedbackMessage,
                 validationError
             ) { records, message, error ->
+                val canSave = repository.supportsConductPersistence
                 if (records.isEmpty()) {
-                    ConductUiState.Empty("Chưa có dữ liệu điểm rèn luyện.")
+                    val emptyMsg = if (canSave) {
+                        "Chưa có dữ liệu điểm rèn luyện."
+                    } else {
+                        "Lưu điểm rèn luyện lên Firestore chưa hỗ trợ trong bản producer này (sẽ tích hợp ở PR 2 — 17–20)."
+                    }
+                    ConductUiState.Empty(
+                        message = emptyMsg,
+                        feedbackMessage = message,
+                        validationError = error,
+                        canSave = canSave
+                    )
                 } else {
                     ConductUiState.Success(
                         ConductContent(
                             records = records,
                             feedbackMessage = message,
-                            validationError = error
+                            validationError = error,
+                            canSave = canSave
                         )
                     )
                 }
@@ -78,16 +92,22 @@ class ConductViewModel(
 
         validationError.value = null
         scope.launch {
-            repository.saveConductRecord(
-                ConductRecord(
-                    id = "cr_${code.lowercase()}",
-                    semesterCode = code,
-                    studyScore = study,
-                    communityScore = community,
-                    movementScore = movement
+            runCatching {
+                repository.saveConductRecord(
+                    ConductRecord(
+                        id = "cr_${code.lowercase()}",
+                        semesterCode = code,
+                        studyScore = study,
+                        communityScore = community,
+                        movementScore = movement
+                    )
                 )
-            )
-            feedbackMessage.value = "Đã lưu điểm rèn luyện $code."
+            }.onSuccess {
+                feedbackMessage.value = "Đã lưu điểm rèn luyện $code."
+            }.onFailure { err ->
+                feedbackMessage.value = null
+                validationError.value = err.message ?: "Không thể lưu điểm rèn luyện."
+            }
         }
     }
 

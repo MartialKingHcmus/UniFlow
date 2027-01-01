@@ -29,5 +29,8 @@ data class CourseAttempt(
         score10 != null -> CourseStatus.FAILED
         else -> CourseStatus.PLANNED
     },
-    val assessments: List<AssessmentScore> = emptyList()
+    val assessments: List<AssessmentScore> = emptyList(),
+    val semesterId: String = "",
+    val credits: Int = 0,
+    val countsAsEarned: Boolean = isPassed
 )

@@ -17,7 +17,11 @@ data class AssessmentContent(
 
 sealed interface AssessmentUiState {
     data object Loading : AssessmentUiState
-    data class Empty(val message: String) : AssessmentUiState
+    data class Empty(
+        val message: String,
+        val canInitializeAttempts: Boolean = false,
+        val validationError: String? = null
+    ) : AssessmentUiState
     data class Error(val message: String) : AssessmentUiState
     data class Success(val data: AssessmentContent) : AssessmentUiState
 }

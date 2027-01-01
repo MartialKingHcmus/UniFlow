@@ -41,13 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AcademicRoadmapScreen(
-    viewModel: RoadmapViewModel = remember { RoadmapViewModel() }
+    viewModel: RoadmapViewModel = remember { RoadmapViewModel(PerformanceContainer.currentRepository()) }
 ) {
     DisposableEffect(viewModel) {
         onDispose { viewModel.dispose() }
@@ -86,18 +87,83 @@ fun AcademicRoadmapScreen(
                 }
             }
             is RoadmapUiState.Empty -> {
-                Box(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(innerPadding),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = currentState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    item {
+                        Text(
+                            text = currentState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    item {
+                        OutlinedButton(onClick = { showAddForm = !showAddForm }) {
+                            Text(if (showAddForm) "Đóng" else "+ Thêm môn")
+                        }
+                    }
+                    currentState.feedbackMessage?.let { msg ->
+                        item {
+                            AssistChip(
+                                onClick = { viewModel.clearFeedback() },
+                                label = { Text("$msg (Chạm để ẩn)") }
+                            )
+                        }
+                    }
+                    if (!showAddForm && currentState.validationError != null) {
+                        item {
+                            Text(
+                                text = currentState.validationError,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    if (showAddForm) {
+                        item {
+                            AddCourseFormCard(
+                                codeInput = codeInput,
+                                onCodeChange = {
+                                    codeInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                nameInput = nameInput,
+                                onNameChange = {
+                                    nameInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                creditsInput = creditsInput,
+                                onCreditsChange = {
+                                    creditsInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                semesterInput = semesterInput,
+                                onSemesterChange = {
+                                    semesterInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                isRequiredInput = isRequiredInput,
+                                onRequiredChange = { isRequiredInput = it },
+                                blockInput = blockInput,
+                                onBlockChange = { blockInput = it },
+                                validationError = currentState.validationError,
+                                onSubmit = {
+                                    viewModel.addCourse(
+                                        codeText = codeInput,
+                                        nameText = nameInput,
+                                        creditsText = creditsInput,
+                                        semesterNumberText = semesterInput,
+                                        isRequired = isRequiredInput,
+                                        knowledgeBlock = blockInput
+                                    )
+                                }
+                            )
+                        }
+                    }
                 }
             }
             is RoadmapUiState.Error -> {
@@ -157,109 +223,43 @@ fun AcademicRoadmapScreen(
 
                     if (showAddForm) {
                         item {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                            ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
-                                    Text(
-                                        text = "Thêm môn học vào CTĐT",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold
+                            AddCourseFormCard(
+                                codeInput = codeInput,
+                                onCodeChange = {
+                                    codeInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                nameInput = nameInput,
+                                onNameChange = {
+                                    nameInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                creditsInput = creditsInput,
+                                onCreditsChange = {
+                                    creditsInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                semesterInput = semesterInput,
+                                onSemesterChange = {
+                                    semesterInput = it
+                                    viewModel.clearValidationError()
+                                },
+                                isRequiredInput = isRequiredInput,
+                                onRequiredChange = { isRequiredInput = it },
+                                blockInput = blockInput,
+                                onBlockChange = { blockInput = it },
+                                validationError = data.validationError,
+                                onSubmit = {
+                                    viewModel.addCourse(
+                                        codeText = codeInput,
+                                        nameText = nameInput,
+                                        creditsText = creditsInput,
+                                        semesterNumberText = semesterInput,
+                                        isRequired = isRequiredInput,
+                                        knowledgeBlock = blockInput
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    OutlinedTextField(
-                                        value = codeInput,
-                                        onValueChange = {
-                                            codeInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Mã môn (VD: CSC14005)") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedTextField(
-                                        value = nameInput,
-                                        onValueChange = {
-                                            nameInput = it
-                                            viewModel.clearValidationError()
-                                        },
-                                        label = { Text("Tên môn học") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
-                                            value = creditsInput,
-                                            onValueChange = {
-                                                creditsInput = it
-                                                viewModel.clearValidationError()
-                                            },
-                                            label = { Text("Tín chỉ") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        OutlinedTextField(
-                                            value = semesterInput,
-                                            onValueChange = {
-                                                semesterInput = it
-                                                viewModel.clearValidationError()
-                                            },
-                                            label = { Text("Kỳ (1-8)") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(
-                                            checked = isRequiredInput,
-                                            onCheckedChange = { isRequiredInput = it }
-                                        )
-                                        Text("Môn bắt buộc", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        KnowledgeBlock.entries.forEach { block ->
-                                            FilterChip(
-                                                selected = blockInput == block,
-                                                onClick = { blockInput = block },
-                                                label = { Text(block.displayName) }
-                                            )
-                                        }
-                                    }
-                                    data.validationError?.let { err ->
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = err,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Button(
-                                        onClick = {
-                                            viewModel.addCourse(
-                                                codeText = codeInput,
-                                                nameText = nameInput,
-                                                creditsText = creditsInput,
-                                                semesterNumberText = semesterInput,
-                                                isRequired = isRequiredInput,
-                                                knowledgeBlock = blockInput
-                                            )
-                                        }
-                                    ) {
-                                        Text("Lưu môn học")
-                                    }
                                 }
-                            }
+                            )
                         }
                     }
 
@@ -326,6 +326,105 @@ fun AcademicRoadmapScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddCourseFormCard(
+    codeInput: String,
+    onCodeChange: (String) -> Unit,
+    nameInput: String,
+    onNameChange: (String) -> Unit,
+    creditsInput: String,
+    onCreditsChange: (String) -> Unit,
+    semesterInput: String,
+    onSemesterChange: (String) -> Unit,
+    isRequiredInput: Boolean,
+    onRequiredChange: (Boolean) -> Unit,
+    blockInput: KnowledgeBlock,
+    onBlockChange: (KnowledgeBlock) -> Unit,
+    validationError: String?,
+    onSubmit: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = "Thêm môn học vào CTĐT",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = codeInput,
+                onValueChange = onCodeChange,
+                label = { Text("Mã môn (VD: CSC14005)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = nameInput,
+                onValueChange = onNameChange,
+                label = { Text("Tên môn học") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = creditsInput,
+                    onValueChange = onCreditsChange,
+                    label = { Text("Tín chỉ") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = semesterInput,
+                    onValueChange = onSemesterChange,
+                    label = { Text("Kỳ (1-8)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = isRequiredInput,
+                    onCheckedChange = onRequiredChange
+                )
+                Text("Môn bắt buộc", style = MaterialTheme.typography.bodySmall)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                KnowledgeBlock.entries.forEach { block ->
+                    FilterChip(
+                        selected = blockInput == block,
+                        onClick = { onBlockChange(block) },
+                        label = { Text(block.displayName) }
+                    )
+                }
+            }
+            validationError?.let { err ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(onClick = onSubmit) {
+                Text("Lưu môn học")
             }
         }
     }
