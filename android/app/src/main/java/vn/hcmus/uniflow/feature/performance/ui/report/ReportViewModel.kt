@@ -28,6 +28,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.BuildAcademicReportUseCase
+import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 import vn.hcmus.uniflow.feature.performance.domain.usecase.DegreeAuditUseCase
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,7 +36,8 @@ class ReportViewModel(
     private val repository: PerformanceRepository,
     private val reportUseCase: BuildAcademicReportUseCase = BuildAcademicReportUseCase(),
     private val degreeAuditUseCase: DegreeAuditUseCase = DegreeAuditUseCase(),
-    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
+    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -98,16 +100,17 @@ class ReportViewModel(
                     val toSem = cfg.draft.toSemester.ifBlank { semesters.lastOrNull() ?: fromSem }
                     val activeCurriculum = cfg.versions.maxByOrNull { it.versionNumber }
                     val activePolicy = core.policy.retakePolicy
-                    // Always compute live preview audit from current data & policy;
-                    // savedAuditSnapshot is strictly an immutable historical reference.
+                    // Always compute live preview audit from current data & policy (including active
+                    // scaleTable) without mutating persisted attempts or historical snapshots.
+                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(core.attempts, core.policy.scaleTable)
                     val liveAudit = degreeAuditUseCase.solveDegreeAudit(
                         curriculum = activeCurriculum,
                         courses = core.courses,
-                        realAttempts = core.attempts,
+                        realAttempts = previewAttempts,
                         retakePolicyOverride = activePolicy
                     )
 
-                    val missing = reportUseCase.computeCompletenessReview(core.courses, core.attempts, liveAudit)
+                    val missing = reportUseCase.computeCompletenessReview(core.courses, previewAttempts, liveAudit)
                     val document = reportUseCase.buildPaginatedReport(
                         title = cfg.draft.title,
                         fromSemester = fromSem,
@@ -117,7 +120,7 @@ class ReportViewModel(
                         chartSelections = cfg.draft.chartSelections,
                         commentary = cfg.draft.commentary,
                         courses = core.courses,
-                        attempts = core.attempts,
+                        attempts = previewAttempts,
                         audit = liveAudit,
                         conductRecords = core.conduct,
                         scenarios = core.scenarios,

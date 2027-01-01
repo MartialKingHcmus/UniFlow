@@ -13,8 +13,8 @@ data class GradeScaleBand(
 )
 
 enum class GradingScalePreset(val label: String) {
-    MOET_TT08_2021("Chuẩn Bộ GD&ĐT (Đạt ≥ 4.0)"),
-    HCMUS_PASS_5_0("Mẫu HCMUS dự thảo (Đạt ≥ 5.0)")
+    MOET_TT08_2021("Dự thảo Bộ GD&ĐT (TT 08/2021 — Đạt ≥ 4.0)"),
+    HCMUS_PASS_5_0("Dự thảo HCMUS (Đạt ≥ 5.0)")
 }
 
 data class GradingPolicy(

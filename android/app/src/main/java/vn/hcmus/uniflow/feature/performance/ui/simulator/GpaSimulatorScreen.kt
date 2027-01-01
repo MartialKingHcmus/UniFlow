@@ -206,7 +206,7 @@ fun GpaSimulatorScreen(
                         if (!data.gradingPolicy.verifiedWithUniversity) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Thang điểm cấu hình cục bộ — chưa xác nhận chính thức với phòng Đào tạo.",
+                                text = "Cả 2 thang điểm đều là dự thảo cục bộ (chưa xác nhận chính thức với trường). Đổi thang điểm chỉ tính lại preview hiện hành và áp dụng cho lần lưu điểm mới, không ghi đè điểm hay snapshot đã lưu.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

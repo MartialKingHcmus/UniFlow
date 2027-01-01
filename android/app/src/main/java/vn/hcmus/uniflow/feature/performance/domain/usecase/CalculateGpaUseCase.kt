@@ -45,6 +45,29 @@ class CalculateGpaUseCase {
         scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable()
     ): Boolean = resolveScaleBand(score10, scaleTable).isPassing
 
+    /**
+     * Re-evaluates attempts that have `score10` under [scaleTable] strictly for in-memory
+     * preview without mutating persisted Firestore documents or immutable snapshots.
+     */
+    fun projectAttemptsWithScale(
+        attempts: List<CourseAttempt>,
+        scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable()
+    ): List<CourseAttempt> {
+        if (scaleTable.isEmpty()) return attempts
+        return attempts.map { attempt ->
+            val s10 = attempt.score10 ?: return@map attempt
+            val (s4, letter) = toScore4AndLetter(s10, scaleTable)
+            val passed = isPassingScore(s10, scaleTable)
+            attempt.copy(
+                score4 = s4,
+                letterGrade = letter,
+                isPassed = passed,
+                countsAsEarned = passed,
+                status = if (passed) CourseStatus.PASSED else CourseStatus.FAILED
+            )
+        }
+    }
+
     private fun resolveScaleBand(
         score10: Double,
         scaleTable: List<GradeScaleBand>

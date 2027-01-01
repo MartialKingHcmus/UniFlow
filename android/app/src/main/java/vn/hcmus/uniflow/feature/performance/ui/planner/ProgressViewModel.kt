@@ -21,6 +21,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.UnknownRuleItem
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
+import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateProgressUseCase
 import vn.hcmus.uniflow.feature.performance.domain.usecase.DegreeAuditUseCase
 
@@ -30,7 +31,8 @@ class ProgressViewModel(
     private val progressUseCase: CalculateProgressUseCase = CalculateProgressUseCase(),
     dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     private val auditUseCase: DegreeAuditUseCase = DegreeAuditUseCase(),
-    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val retryTrigger = MutableStateFlow(0)
@@ -52,13 +54,14 @@ class ProgressViewModel(
                     ProgressUiState.Empty("Chưa có dữ liệu chương trình đào tạo để thống kê tiến độ.")
                 } else {
                     val retakePolicy = policy.retakePolicy
+                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable)
                     val summary = progressUseCase.summarize(
                         courses = courses,
-                        attempts = attempts,
+                        attempts = previewAttempts,
                         totalRequiredCredits = goal.totalRequiredCredits,
                         retakePolicy = retakePolicy
                     )
-                    val attemptsByCourse = attempts.groupBy { it.courseId }
+                    val attemptsByCourse = previewAttempts.groupBy { it.courseId }
                     val passedCodes = courses.filter { course ->
                         val list = attemptsByCourse[course.id].orEmpty()
                         if (list.isEmpty()) return@filter false
@@ -74,7 +77,7 @@ class ProgressViewModel(
                         auditUseCase.solveDegreeAudit(
                             curriculum = versions.firstOrNull(),
                             courses = courses,
-                            realAttempts = attempts,
+                            realAttempts = previewAttempts,
                             totalRequiredCredits = goal.totalRequiredCredits,
                             externalUnknownRules = listOf(
                                 UnknownRuleItem(
