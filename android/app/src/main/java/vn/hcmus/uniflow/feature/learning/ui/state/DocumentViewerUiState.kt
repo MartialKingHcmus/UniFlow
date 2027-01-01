@@ -32,6 +32,7 @@ sealed interface DocumentViewerUiState {
         override val zoomScale: Float,
         override val actionMessage: String? = null,
         val content: ViewerContent,
+        val renderGeneration: Long = 0L,
     ) : DocumentViewerUiState
 
     data class Empty(

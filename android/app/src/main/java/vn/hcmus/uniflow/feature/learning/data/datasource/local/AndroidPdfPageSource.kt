@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,28 +20,20 @@ import vn.hcmus.uniflow.feature.learning.domain.repository.PdfPageSourceFactory
 import vn.hcmus.uniflow.feature.learning.domain.usecase.computePageRenderSize
 
 class AndroidPdfPageSource(
-    private val parcelFileDescriptor: ParcelFileDescriptor,
     private val pdfRenderer: PdfRenderer,
 ) : PdfPageSource<Bitmap> {
 
     private val renderMutex = Mutex()
-    private val closed = AtomicBoolean(false)
+    private val lifecycle = Any()
+    private var closeRequested = false
+    private var rendering = false
 
-    override val pageCount: Int
-        get() = pdfRenderer.pageCount
+    override val pageCount: Int = pdfRenderer.pageCount
 
     override suspend fun renderPage(
         pageIndex: Int,
         targetWidthPx: Int,
     ): Result<Bitmap> = renderMutex.withLock {
-        if (closed.get()) {
-            return@withLock Result.failure(
-                ViewerException(
-                    reason = ViewerFailureReason.UNAVAILABLE,
-                    message = "Trình đọc PDF đã đóng.",
-                )
-            )
-        }
         if (pageIndex !in 0 until pageCount) {
             return@withLock Result.failure(
                 ViewerException(
@@ -49,38 +43,59 @@ class AndroidPdfPageSource(
             )
         }
 
-        return@withLock withContext(Dispatchers.IO) {
-            runCatching {
-                pdfRenderer.openPage(pageIndex).use { page ->
-                    val renderSize = computePageRenderSize(
-                        pageW = page.width,
-                        pageH = page.height,
-                        targetWidthPx = targetWidthPx,
+        withContext(Dispatchers.IO) {
+            synchronized(lifecycle) {
+                if (closeRequested) {
+                    return@withContext Result.failure(
+                        ViewerException(ViewerFailureReason.UNAVAILABLE, "Trình đọc PDF đã đóng.")
                     )
-                    val bitmap = Bitmap.createBitmap(
-                        renderSize.widthPx,
-                        renderSize.heightPx,
-                        Bitmap.Config.ARGB_8888,
-                    )
-                    bitmap.eraseColor(Color.WHITE)
-                    page.render(
-                        bitmap,
-                        null,
-                        null,
-                        PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY,
-                    )
-                    bitmap
                 }
-            }.recoverCatching { error ->
-                throw mapPdfError(error)
+                rendering = true
+            }
+
+            try {
+                val bitmap = pdfRenderer.openPage(pageIndex).use { page ->
+                    val renderSize = computePageRenderSize(page.width, page.height, targetWidthPx)
+                    val image = Bitmap.createBitmap(renderSize.widthPx, renderSize.heightPx, Bitmap.Config.ARGB_8888)
+                    try {
+                        image.eraseColor(Color.WHITE)
+                        page.render(image, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        image
+                    } catch (error: Exception) {
+                        image.recycle()
+                        throw error
+                    }
+                }
+                Result.success(bitmap)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Result.failure(mapPdfError(error))
+            } finally {
+                val shouldClose = synchronized(lifecycle) {
+                    rendering = false
+                    closeRequested
+                }
+                if (shouldClose) closeRenderer()
             }
         }
     }
 
     override fun close() {
-        if (closed.compareAndSet(false, true)) {
-            runCatching { pdfRenderer.close() }
-            runCatching { parcelFileDescriptor.close() }
+        val shouldClose = synchronized(lifecycle) {
+            if (closeRequested) return
+            closeRequested = true
+            !rendering
+        }
+        if (shouldClose) closeRenderer()
+    }
+
+    private fun closeRenderer() {
+        try {
+            // PdfRenderer owns its file descriptor after successful construction.
+            pdfRenderer.close()
+        } catch (error: Exception) {
+            Log.w("AndroidPdfPageSource", "Cannot close PDF renderer", error)
         }
     }
 
@@ -105,9 +120,21 @@ class AndroidPdfPageSourceFactory(
     private val passwordPdfProvider: () -> Boolean = { false },
 ) : PdfPageSourceFactory<Bitmap> {
 
-    override suspend fun open(file: File): Result<PdfPageSource<Bitmap>> = withContext(Dispatchers.IO) {
+    override suspend fun open(file: File): Result<PdfPageSource<Bitmap>> {
+        var opened: AndroidPdfPageSource? = null
+        return try {
+            withContext(Dispatchers.IO) {
+                openSource(file).onSuccess { opened = it }
+            }
+        } catch (error: CancellationException) {
+            opened?.close()
+            throw error
+        }
+    }
+
+    private fun openSource(file: File): Result<AndroidPdfPageSource> {
         if (passwordPdfProvider()) {
-            return@withContext Result.failure(
+            return Result.failure(
                 ViewerException(
                     reason = ViewerFailureReason.PASSWORD_PROTECTED_PDF,
                     message = "Tệp PDF được bảo vệ bằng mật khẩu, chưa hỗ trợ xem.",
@@ -115,12 +142,15 @@ class AndroidPdfPageSourceFactory(
             )
         }
         var pfd: ParcelFileDescriptor? = null
-        try {
+        var renderer: PdfRenderer? = null
+        return try {
             pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            val renderer = PdfRenderer(pfd)
-            Result.success(AndroidPdfPageSource(pfd, renderer))
+            renderer = PdfRenderer(pfd)
+            val source = AndroidPdfPageSource(renderer)
+            renderer = null
+            pfd = null
+            Result.success(source)
         } catch (se: SecurityException) {
-            runCatching { pfd?.close() }
             Result.failure(
                 ViewerException(
                     reason = ViewerFailureReason.PASSWORD_PROTECTED_PDF,
@@ -128,8 +158,15 @@ class AndroidPdfPageSourceFactory(
                     cause = se,
                 )
             )
+        } catch (missing: FileNotFoundException) {
+            Result.failure(
+                ViewerException(
+                    reason = ViewerFailureReason.UNAVAILABLE,
+                    message = "Bản sao PDF không còn trong bộ nhớ đệm. Vui lòng thử lại.",
+                    cause = missing,
+                )
+            )
         } catch (ioe: IOException) {
-            runCatching { pfd?.close() }
             Result.failure(
                 ViewerException(
                     reason = ViewerFailureReason.CORRUPT_PDF,
@@ -138,7 +175,6 @@ class AndroidPdfPageSourceFactory(
                 )
             )
         } catch (iae: IllegalArgumentException) {
-            runCatching { pfd?.close() }
             Result.failure(
                 ViewerException(
                     reason = ViewerFailureReason.CORRUPT_PDF,
@@ -146,6 +182,13 @@ class AndroidPdfPageSourceFactory(
                     cause = iae,
                 )
             )
+        } finally {
+            val ownedRenderer = renderer
+            if (ownedRenderer != null) {
+                runCatching { ownedRenderer.close() }
+            } else {
+                runCatching { pfd?.close() }
+            }
         }
     }
 }

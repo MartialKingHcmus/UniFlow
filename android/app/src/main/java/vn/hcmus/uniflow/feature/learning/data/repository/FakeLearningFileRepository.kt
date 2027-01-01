@@ -2,13 +2,18 @@ package vn.hcmus.uniflow.feature.learning.data.repository
 
 import java.io.File
 import java.io.InputStream
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
 import vn.hcmus.uniflow.core.model.FileScope
@@ -37,11 +42,13 @@ class FakeLearningFileRepository(
         val ownerUid: String,
         val sizeBytes: Long,
         val file: File,
+        val fromAsset: Boolean = false,
     )
 
     private data class CacheKey(val uid: String, val documentId: String)
 
     private val storedEntries = ConcurrentHashMap<CacheKey, StoredEntry>()
+    private val cacheMutex = Mutex()
 
     override fun upload(request: UploadRequest): Flow<UploadState> = flow {
         emit(UploadState.Validating)
@@ -245,64 +252,80 @@ class FakeLearningFileRepository(
             )
         }
 
-        val docDir = documentCacheDir(key)
-        if (corruptPdfProvider() && ref.storagePath.endsWith(".pdf", ignoreCase = true)) {
-            val corruptFile = withContext(Dispatchers.IO) {
-                docDir.mkdirs()
-                File(docDir, CORRUPT_TEST_FILE_NAME).apply {
-                    writeBytes("NOT_A_VALID_PDF_CORRUPT_CONTENT".toByteArray())
+        return try {
+            cacheMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    checkCacheOwner(currentUid)
+                    val docDir = documentCacheDir(key)
+                    if (corruptPdfProvider() && ref.storagePath.endsWith(".pdf", ignoreCase = true)) {
+                        val corruptFile = File(docDir, CORRUPT_TEST_FILE_NAME)
+                        writeCacheFile("NOT_A_VALID_PDF_CORRUPT_CONTENT".byteInputStream(), corruptFile, currentUid)
+                        return@withContext Result.success(corruptFile)
+                    }
+
+                    val entry = storedEntries[key]
+                    if (entry != null && entry.file.isFile && entry.file.length() == entry.sizeBytes) {
+                        return@withContext Result.success(entry.file)
+                    }
+                    if (entry != null && !entry.fromAsset) {
+                        return@withContext Result.failure(
+                            StorageException(
+                                code = StorageErrorCodes.UNAVAILABLE,
+                                message = "Bản sao của tệp tải lên bị thiếu hoặc chưa đầy đủ.",
+                            )
+                        )
+                    }
+
+                    val input = assetStreamProvider?.invoke(ref.storagePath) ?: return@withContext Result.failure(
+                        StorageException(
+                            code = StorageErrorCodes.NOT_FOUND,
+                            message = "Không tìm thấy tệp mẫu trong bộ nhớ đệm hoặc assets.",
+                        )
+                    )
+                    val target = File(docDir, ref.storagePath.substringAfterLast('/'))
+                    val size = writeCacheFile(input, target, currentUid)
+                    storedEntries[key] = StoredEntry(ref, currentUid, size, target, fromAsset = true)
+                    Result.success(target)
                 }
             }
-            return Result.success(corruptFile)
-        }
-
-        val cachedFromEntry = existingEntry?.file?.takeIf {
-            it.exists() && it.name != CORRUPT_TEST_FILE_NAME
-        }
-        if (cachedFromEntry != null) {
-            return Result.success(cachedFromEntry)
-        }
-
-        val existingDiskFile = withContext(Dispatchers.IO) {
-            docDir.listFiles()
-                ?.firstOrNull { it.isFile && it.name != CORRUPT_TEST_FILE_NAME && it.length() > 0L }
-        }
-        if (existingDiskFile != null) {
-            storedEntries[key] = StoredEntry(
-                ref = ref,
-                ownerUid = currentUid,
-                sizeBytes = existingDiskFile.length(),
-                file = existingDiskFile,
-            )
-            return Result.success(existingDiskFile)
-        }
-
-        val assetStream = assetStreamProvider?.invoke(ref.storagePath)
-            ?: return Result.failure(
+        } catch (error: StorageException) {
+            Result.failure(error)
+        } catch (error: IOException) {
+            Result.failure(
                 StorageException(
-                    code = StorageErrorCodes.NOT_FOUND,
-                    message = "Không tìm thấy tệp mẫu trong bộ nhớ đệm hoặc assets.",
+                    code = StorageErrorCodes.UNAVAILABLE,
+                    message = "Không thể đọc hoặc ghi tệp trong bộ nhớ đệm. Vui lòng thử lại.",
+                    cause = error,
                 )
             )
-
-        val fileName = ref.storagePath.substringAfterLast('/', "document.bin")
-        val targetFile = File(docDir, fileName)
-        val sizeBytes = withContext(Dispatchers.IO) {
-            docDir.mkdirs()
-            assetStream.use { input ->
-                targetFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
-            targetFile.length()
         }
-        storedEntries[key] = StoredEntry(
-            ref = ref,
-            ownerUid = currentUid,
-            sizeBytes = sizeBytes,
-            file = targetFile,
-        )
-        return Result.success(targetFile)
+    }
+
+    private suspend fun writeCacheFile(input: InputStream, target: File, ownerUid: String): Long {
+        var temp: File? = null
+        try {
+            val size = input.use { stream ->
+                val directory = target.parentFile ?: throw IOException("Missing cache directory")
+                if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create cache directory")
+                val pending = File.createTempFile(".download-", ".tmp", directory)
+                temp = pending
+                pending.outputStream().use { output -> stream.copyTo(output) }
+            }
+            currentCoroutineContext().ensureActive()
+            checkCacheOwner(ownerUid)
+            // A legacy, unverified file cannot become visible as a successful cache entry.
+            if (target.exists() && !target.delete()) throw IOException("Cannot replace invalid cache file")
+            if (!checkNotNull(temp).renameTo(target)) throw IOException("Cannot publish cache file")
+            return size
+        } finally {
+            temp?.delete()
+        }
+    }
+
+    private fun checkCacheOwner(ownerUid: String) {
+        if (uidProvider() != ownerUid) {
+            throw StorageException(StorageErrorCodes.PERMISSION_DENIED, "Tài khoản đã thay đổi.")
+        }
     }
 
     override suspend fun delete(ref: DocumentRef): Result<Unit> {
@@ -342,9 +365,11 @@ class FakeLearningFileRepository(
             )
         }
         withContext(Dispatchers.IO) {
-            documentCacheDir(key).deleteRecursively()
+            cacheMutex.withLock {
+                documentCacheDir(key).deleteRecursively()
+                storedEntries.remove(key)
+            }
         }
-        storedEntries.remove(key)
         return Result.success(Unit)
     }
 

@@ -1,6 +1,8 @@
 package vn.hcmus.uniflow.feature.learning.domain.usecase
 
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.core.model.DocumentRef
@@ -30,7 +32,19 @@ class PrepareDocumentForViewingUseCase(
     private val pdfPageCountProvider: suspend (File) -> Result<Int>,
     private val maxTextBytes: Int = ViewerLimits.MAX_TEXT_PREVIEW_BYTES,
 ) {
-    suspend operator fun invoke(documentId: String): Result<PreparedDocument> {
+    suspend operator fun invoke(documentId: String): Result<PreparedDocument> = try {
+        prepare(documentId)
+    } catch (error: IOException) {
+        Result.failure(
+            ViewerException(
+                reason = ViewerFailureReason.UNAVAILABLE,
+                message = "Không thể đọc bản sao tài liệu. Vui lòng thử lại.",
+                cause = error,
+            )
+        )
+    }
+
+    private suspend fun prepare(documentId: String): Result<PreparedDocument> {
         if (documentId.isBlank()) {
             return Result.failure(
                 ViewerException(
@@ -62,6 +76,8 @@ class PrepareDocumentForViewingUseCase(
             return Result.failure(mapStorageError(error))
         }
 
+        if (!cachedFile.isFile) throw IOException("Cached document is missing")
+
         val kind = detectViewerKind(document.mimeType, document.fileName)
         val content: ViewerContent = when (kind) {
             ViewerKind.PDF -> {
@@ -69,6 +85,7 @@ class PrepareDocumentForViewingUseCase(
                     ViewerContent.Pdf(file = cachedFile, pageCount = 0)
                 } else {
                     val pageCount = pdfPageCountProvider(cachedFile).getOrElse { error ->
+                        if (error is CancellationException || error is IOException) throw error
                         return Result.failure(
                             error as? ViewerException ?: ViewerException(
                                 reason = ViewerFailureReason.CORRUPT_PDF,
@@ -103,6 +120,7 @@ class PrepareDocumentForViewingUseCase(
     }
 
     private fun mapLearningError(error: Throwable): ViewerException {
+        if (error is CancellationException || error is IOException) throw error
         val code = (error as? LearningException)?.code
         val reason = when (code) {
             LearningErrorCode.UNAUTHENTICATED -> ViewerFailureReason.UNAUTHENTICATED
@@ -121,6 +139,7 @@ class PrepareDocumentForViewingUseCase(
     }
 
     private fun mapStorageError(error: Throwable): ViewerException {
+        if (error is CancellationException || error is IOException) throw error
         val code = (error as? StorageException)?.code
         val reason = when (code) {
             StorageErrorCodes.UNAUTHENTICATED -> ViewerFailureReason.UNAUTHENTICATED

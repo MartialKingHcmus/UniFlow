@@ -7,9 +7,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,12 +51,15 @@ class DocumentViewerViewModelTest {
 
     private class FakePdfPageSource(
         override val pageCount: Int,
+        private val name: String = "bitmap",
+        private val beforeRender: suspend () -> Unit = {},
     ) : PdfPageSource<String> {
         var closed: Boolean = false
             private set
 
         override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): Result<String> {
-            return Result.success("bitmap_page_${pageIndex}_w$targetWidthPx")
+            beforeRender()
+            return Result.success("${name}_page_${pageIndex}_w$targetWidthPx")
         }
 
         override fun close() {
@@ -123,7 +128,9 @@ class DocumentViewerViewModelTest {
             val success = vm.uiState.first { it !is DocumentViewerUiState.Loading } as DocumentViewerUiState.Success
             assertEquals(8, success.pageCount)
             assertEquals("bitmap_page_0_w1080", vm.renderPdfPage(0, 1080).getOrThrow())
-            assertEquals(1, vm.cachedPageCount())
+            assertEquals("bitmap_page_0_w1440", vm.renderPdfPage(0, 1440).getOrThrow())
+            assertEquals("bitmap_page_0_w1080", vm.renderPdfPage(0, 1080).getOrThrow())
+            assertEquals(2, vm.cachedPageCount())
 
             vm.closeResources()
             assertTrue(fakeSource.closed)
@@ -247,6 +254,63 @@ class DocumentViewerViewModelTest {
             val restored = vm2.uiState.first { it !is DocumentViewerUiState.Loading } as DocumentViewerUiState.Success
             assertEquals(4, restored.currentPage)
             assertEquals(2.0f, restored.zoomScale, 0.001f)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `retry and back discard in-flight PDF renders`() = runBlocking {
+        val firstStarted = CompletableDeferred<Unit>()
+        val firstRender = CompletableDeferred<Unit>()
+        val secondStarted = CompletableDeferred<Unit>()
+        val secondRender = CompletableDeferred<Unit>()
+        val oldSource = FakePdfPageSource(3, "old") { firstStarted.complete(Unit); firstRender.await() }
+        val newSource = FakePdfPageSource(3, "new") { secondStarted.complete(Unit); secondRender.await() }
+        var opens = 0
+        var failOpen = true
+        val factory = object : PdfPageSourceFactory<String> {
+            override suspend fun open(file: File): Result<PdfPageSource<String>> =
+                Result.success(if (opens++ == 0) oldSource else newSource)
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val vm = createViewModel(
+                docId = "doc_pdf",
+                docs = listOf(pdfDoc("doc_pdf")),
+                pageSourceFactory = factory,
+                pdfPageCountProvider = { Result.success(3) },
+                behaviorProvider = { FakeBehavior(delayMs = 0L, failOpen = failOpen) },
+                scope = scope,
+            )
+            withTimeout(5_000) {
+                val failure = vm.uiState.first { it is DocumentViewerUiState.Error } as DocumentViewerUiState.Error
+                assertEquals(ViewerFailureReason.UNAVAILABLE, failure.reason)
+
+                failOpen = false
+                vm.onEvent(DocumentViewerUiEvent.Retry)
+                val beforeRetry = vm.uiState.first { it is DocumentViewerUiState.Success } as DocumentViewerUiState.Success
+                val oldRender = async { vm.renderPdfPage(0, 1080) }
+                firstStarted.await()
+
+                vm.onEvent(DocumentViewerUiEvent.Retry)
+                val afterRetry = vm.uiState.first {
+                    it is DocumentViewerUiState.Success && it.renderGeneration != beforeRetry.renderGeneration
+                }
+                assertTrue(afterRetry is DocumentViewerUiState.Success)
+                assertTrue(oldSource.closed)
+                firstRender.complete(Unit)
+                assertTrue(oldRender.await().isFailure)
+                assertEquals(0, vm.cachedPageCount())
+
+                val delayed = async { vm.renderPdfPage(0, 1440) }
+                secondStarted.await()
+                vm.closeResources()
+                secondRender.complete(Unit)
+                assertTrue(newSource.closed)
+                assertTrue(delayed.await().isFailure)
+                assertEquals(0, vm.cachedPageCount())
+            }
         } finally {
             scope.cancel()
         }

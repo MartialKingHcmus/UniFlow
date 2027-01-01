@@ -4,7 +4,12 @@ import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,12 +46,15 @@ open class BaseDocumentViewerViewModel<B : Any>(
 
     private val scope: CoroutineScope = externalScope ?: viewModelScope
 
-    private val pageCache = PageBitmapCache<Int, B>(
+    private data class PageKey(val generation: Long, val index: Int, val widthPx: Int)
+
+    private val pageCache = PageBitmapCache<PageKey, B>(
         maxEntries = maxCachedPages,
-        onEvict = onEvictBitmap,
+        onEvict = { key, bitmap -> onEvictBitmap(key.index, bitmap) },
     )
     private var pdfPageSource: PdfPageSource<B>? = null
     private var loadJob: Job? = null
+    private var generation = 0L
 
     private var savedPage: Int
         get() = savedStateHandle?.get<Int>(KEY_CURRENT_PAGE) ?: 0
@@ -96,37 +104,40 @@ open class BaseDocumentViewerViewModel<B : Any>(
         pageIndex: Int,
         targetWidthPx: Int,
     ): Result<B> {
-        pageCache.get(pageIndex)?.let { cached ->
-            return Result.success(cached)
+        val key = PageKey(generation, pageIndex, targetWidthPx)
+        val source = pdfPageSource ?: return Result.failure(pdfUnavailable())
+        pageCache.get(key)?.let { return Result.success(it) }
+
+        val result = source.renderPage(pageIndex, targetWidthPx)
+        currentCoroutineContext().ensureActive()
+        if (key.generation != generation || pdfPageSource !== source) {
+            return Result.failure(pdfUnavailable())
         }
-        val source = pdfPageSource ?: return Result.failure(
-            ViewerException(
-                reason = ViewerFailureReason.UNAVAILABLE,
-                message = "Nguồn PDF chưa sẵn sàng.",
-            )
-        )
-        return source.renderPage(pageIndex, targetWidthPx).onSuccess { rendered ->
-            pageCache.put(pageIndex, rendered)
-        }
+        return result.onSuccess { pageCache.put(key, it) }
     }
 
     internal fun cachedPageCount(): Int = pageCache.size()
 
+    private fun pdfUnavailable(): ViewerException =
+        ViewerException(ViewerFailureReason.UNAVAILABLE, "Nguồn PDF chưa sẵn sàng.")
+
     internal fun closeResources() {
-        pdfPageSource?.close()
+        generation += 1
+        loadJob?.cancel()
+        val source = pdfPageSource
         pdfPageSource = null
         pageCache.evictAll()
+        source?.close()
     }
 
     override fun onCleared() {
-        loadJob?.cancel()
         closeResources()
         super.onCleared()
     }
 
     private fun loadDocument() {
-        loadJob?.cancel()
         closeResources()
+        val loadGeneration = generation
 
         _uiState.value = DocumentViewerUiState.Loading(
             documentId = documentId,
@@ -136,7 +147,10 @@ open class BaseDocumentViewerViewModel<B : Any>(
         )
 
         loadJob = scope.launch {
-            val prepared = prepareDocumentForViewingUseCase(documentId).getOrElse { error ->
+            val result = prepareDocumentForViewingUseCase(documentId)
+            if (loadGeneration != generation) return@launch
+            val prepared = result.getOrElse { error ->
+                if (error is CancellationException) throw error
                 val viewerError = error as? ViewerException
                 _uiState.value = DocumentViewerUiState.Error(
                     documentId = documentId,
@@ -161,13 +175,23 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         return@launch
                     }
 
-                    val source = pdfPageSourceFactory.open(content.file).getOrElse { error ->
+                    val sourceResult = try {
+                        pdfPageSourceFactory.open(content.file)
+                    } catch (error: IOException) {
+                        Result.failure(error)
+                    }
+                    if (loadGeneration != generation || !isActive) {
+                        sourceResult.getOrNull()?.close()
+                        return@launch
+                    }
+                    val source = sourceResult.getOrElse { error ->
+                        if (error is CancellationException) throw error
                         val viewerError = error as? ViewerException
                         _uiState.value = DocumentViewerUiState.Error(
                             documentId = documentId,
                             fileName = fileName,
                             showMockBanner = showMockBanner,
-                            reason = viewerError?.reason ?: ViewerFailureReason.CORRUPT_PDF,
+                            reason = viewerError?.reason ?: ViewerFailureReason.UNAVAILABLE,
                             message = viewerError?.message ?: "Không thể mở tệp PDF.",
                         )
                         return@launch
@@ -198,6 +222,7 @@ open class BaseDocumentViewerViewModel<B : Any>(
                         pageCount = source.pageCount,
                         zoomScale = restoredZoom,
                         content = content.copy(pageCount = source.pageCount),
+                        renderGeneration = loadGeneration,
                     )
                     if (restoredPage > 0) {
                         _scrollToPageRequests.tryEmit(restoredPage)

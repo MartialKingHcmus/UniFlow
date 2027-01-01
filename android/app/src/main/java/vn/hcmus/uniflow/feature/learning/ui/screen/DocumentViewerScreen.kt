@@ -43,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -203,14 +204,16 @@ fun DocumentViewerScreen(
                     is DocumentViewerUiState.Success -> {
                         when (val content = uiState.content) {
                             is ViewerContent.Pdf -> {
-                                PdfViewerContent(
-                                    pageCount = uiState.pageCount,
-                                    currentPage = uiState.currentPage,
-                                    zoomScale = uiState.zoomScale,
-                                    scrollToPageRequests = scrollToPageRequests,
-                                    renderPdfPage = renderPdfPage,
-                                    onEvent = onEvent,
-                                )
+                                key(uiState.renderGeneration) {
+                                    PdfViewerContent(
+                                        pageCount = uiState.pageCount,
+                                        currentPage = uiState.currentPage,
+                                        zoomScale = uiState.zoomScale,
+                                        scrollToPageRequests = scrollToPageRequests,
+                                        renderPdfPage = renderPdfPage,
+                                        onEvent = onEvent,
+                                    )
+                                }
                             }
 
                             is ViewerContent.Image -> {
