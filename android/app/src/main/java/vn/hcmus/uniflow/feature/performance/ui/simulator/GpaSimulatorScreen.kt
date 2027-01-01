@@ -164,6 +164,12 @@ fun GpaSimulatorScreen(
                                         (sim.maxPossibleGpa?.let { " · Trần tối đa: $it" } ?: ""),
                                     style = MaterialTheme.typography.bodySmall
                                 )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Thang quy đổi: ${data.gradingPolicy.presetDisplayLabel()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
                             }
                         }
                     }

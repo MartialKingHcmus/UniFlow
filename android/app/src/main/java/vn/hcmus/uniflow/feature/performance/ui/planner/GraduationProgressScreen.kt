@@ -153,6 +153,12 @@ fun GraduationProgressScreen(
                                     text = "GPA thật: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc",
                                     style = MaterialTheme.typography.bodySmall
                                 )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Thang điểm: ${currentState.gradingPolicy.presetDisplayLabel()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
                                 if (audit != null) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Row(

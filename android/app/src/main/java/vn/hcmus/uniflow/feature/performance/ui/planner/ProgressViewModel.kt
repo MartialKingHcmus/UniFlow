@@ -95,6 +95,7 @@ class ProgressViewModel(
                         degreeAudit = audit,
                         manualOverrides = overrides,
                         passedCourseCodes = passedCodes,
+                        gradingPolicy = policy,
                         feedbackMessage = feedback
                     )
                 }

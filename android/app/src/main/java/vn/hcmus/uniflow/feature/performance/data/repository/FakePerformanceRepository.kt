@@ -96,6 +96,7 @@ class FakePerformanceRepository(
                 if (attempt.id != attemptId) return@map attempt
                 val course = courseById[attempt.courseId]
                 val passed = weighted?.let { gpaUseCase.isPassingScore(it, scaleTable) } ?: false
+                val excludedFromEarned = (attempt.isPassed || attempt.status == CourseStatus.PASSED) && !attempt.countsAsEarned
                 attempt.copy(
                     assessments = assessments,
                     score10 = weighted,
@@ -103,7 +104,7 @@ class FakePerformanceRepository(
                     letterGrade = converted?.second,
                     isPassed = passed,
                     countsTowardGpa = weighted != null,
-                    countsAsEarned = passed,
+                    countsAsEarned = if (excludedFromEarned) false else passed,
                     status = when {
                         weighted == null -> CourseStatus.STUDYING
                         passed -> CourseStatus.PASSED

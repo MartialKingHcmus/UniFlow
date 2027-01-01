@@ -5,6 +5,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportMissingItem
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
@@ -86,7 +87,8 @@ class BuildAcademicReportUseCase(
     fun computeCompletenessReview(
         courses: List<Course>,
         attempts: List<CourseAttempt>,
-        audit: DegreeAuditReport?
+        audit: DegreeAuditReport?,
+        policy: GradingPolicy? = null
     ): List<ReportMissingItem> {
         val missing = mutableListOf<ReportMissingItem>()
         val courseMap = courses.associateBy { it.id }
@@ -106,6 +108,12 @@ class BuildAcademicReportUseCase(
                 label = "${rule.title}: ${rule.reason}"
             )
         }
+        if (policy != null && !policy.verifiedWithUniversity) {
+            missing += ReportMissingItem(
+                code = "UNVERIFIED_GRADING_POLICY",
+                label = "Thang điểm (${policy.activePreset().label}) là dự thảo cục bộ, chưa xác nhận chính thức với phòng Đào tạo."
+            )
+        }
         return missing.distinctBy { it.code }
     }
 
@@ -123,7 +131,8 @@ class BuildAcademicReportUseCase(
         conductRecords: List<ConductRecord>,
         scenarios: List<GpaScenario>,
         pageSpec: ReportPageSpec = ReportPageSpec(),
-        retakePolicy: RetakePolicy = RetakePolicy.BEST
+        retakePolicy: RetakePolicy = RetakePolicy.BEST,
+        gradingPolicy: GradingPolicy = GradingPolicy(retakePolicy = retakePolicy)
     ): PaginatedReportDocument {
         val safeTitle = title.trim().ifEmpty { "Báo cáo học tập & Tiến độ tốt nghiệp" }
         val blocks = mutableListOf<ReportLayoutBlock>()
@@ -143,6 +152,7 @@ class BuildAcademicReportUseCase(
                     "GPA tích lũy thực tế: ${gpa?.toString() ?: "Chưa có điểm"} / 4.00",
                     "Tín chỉ tích lũy: $earned / ${audit?.totalRequiredCredits ?: 138} TC",
                     "Quy chế tính điểm: ${retakePolicy.label}",
+                    "Thang điểm: ${gradingPolicy.presetDisplayLabel()}",
                     "Số môn đã ghi nhận: ${courses.size} môn"
                 )
             )

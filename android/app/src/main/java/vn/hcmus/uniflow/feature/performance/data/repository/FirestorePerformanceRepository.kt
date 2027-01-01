@@ -183,6 +183,7 @@ class FirestorePerformanceRepository(
             val weighted = gpaUseCase.calculateWeightedScore10(assessments)
             val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it, policy.scaleTable) }
             val passed = weighted?.let { gpaUseCase.isPassingScore(it, policy.scaleTable) } ?: false
+            val excludedFromEarned = (current.isPassed || current.status == CourseStatus.PASSED) && !current.countsAsEarned
             val updated = current.copy(
                 semesterId = resolvedSemesterId,
                 credits = resolvedCredits,
@@ -192,7 +193,7 @@ class FirestorePerformanceRepository(
                 letterGrade = converted?.second,
                 isPassed = passed,
                 countsTowardGpa = weighted != null,
-                countsAsEarned = passed,
+                countsAsEarned = if (excludedFromEarned) false else passed,
                 status = when {
                     weighted == null -> CourseStatus.STUDYING
                     passed -> CourseStatus.PASSED

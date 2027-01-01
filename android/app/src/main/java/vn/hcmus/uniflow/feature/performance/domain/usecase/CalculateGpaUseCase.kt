@@ -48,6 +48,8 @@ class CalculateGpaUseCase {
     /**
      * Re-evaluates attempts that have `score10` under [scaleTable] strictly for in-memory
      * preview without mutating persisted Firestore documents or immutable snapshots.
+     * Preserves explicit earned-credit exclusion (`countsAsEarned = false` on passed non-earned
+     * courses such as GDTC/GDQP/conditional courses).
      */
     fun projectAttemptsWithScale(
         attempts: List<CourseAttempt>,
@@ -58,11 +60,12 @@ class CalculateGpaUseCase {
             val s10 = attempt.score10 ?: return@map attempt
             val (s4, letter) = toScore4AndLetter(s10, scaleTable)
             val passed = isPassingScore(s10, scaleTable)
+            val excludedFromEarned = (attempt.isPassed || attempt.status == CourseStatus.PASSED) && !attempt.countsAsEarned
             attempt.copy(
                 score4 = s4,
                 letterGrade = letter,
                 isPassed = passed,
-                countsAsEarned = passed,
+                countsAsEarned = if (excludedFromEarned) false else passed,
                 status = if (passed) CourseStatus.PASSED else CourseStatus.FAILED
             )
         }

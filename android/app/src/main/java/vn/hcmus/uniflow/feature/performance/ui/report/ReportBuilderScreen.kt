@@ -113,6 +113,14 @@ fun ReportBuilderScreen(
                     )
                 }
             }
+            if (!state.activeGradingPolicy.verifiedWithUniversity) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Thang điểm: ${state.activeGradingPolicy.presetDisplayLabel()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         state.statusMessage?.let { msg ->
