@@ -32,8 +32,8 @@ class PrepareDocumentForViewingUseCase(
     private val pdfPageCountProvider: suspend (File) -> Result<Int>,
     private val maxTextBytes: Int = ViewerLimits.MAX_TEXT_PREVIEW_BYTES,
 ) {
-    suspend operator fun invoke(documentId: String): Result<PreparedDocument> = try {
-        prepare(documentId)
+    suspend operator fun invoke(documentId: String, versionId: String? = null): Result<PreparedDocument> = try {
+        prepare(documentId, versionId)
     } catch (error: IOException) {
         Result.failure(
             ViewerException(
@@ -44,7 +44,7 @@ class PrepareDocumentForViewingUseCase(
         )
     }
 
-    private suspend fun prepare(documentId: String): Result<PreparedDocument> {
+    private suspend fun prepare(documentId: String, versionId: String?): Result<PreparedDocument> {
         if (documentId.isBlank()) {
             return Result.failure(
                 ViewerException(
@@ -54,9 +54,9 @@ class PrepareDocumentForViewingUseCase(
             )
         }
 
-        val document = documentRepository.get(documentId).getOrElse { error ->
-            return Result.failure(mapLearningError(error))
-        }
+        val lookup = if (versionId == null) documentRepository.get(documentId)
+        else documentRepository.getVersion(documentId, versionId)
+        val document = lookup.getOrElse { return Result.failure(mapLearningError(it)) }
 
         if (document.status != DocumentStatus.READY) {
             return Result.failure(
@@ -72,7 +72,10 @@ class PrepareDocumentForViewingUseCase(
             storagePath = document.storagePath,
             scope = FileScope.PRIVATE,
         )
-        val cachedFile = fileRepository.openToCache(ref).getOrElse { error ->
+        val resolvedVersion = versionId ?: document.sourceVersionId
+        val cached = if (resolvedVersion == null) fileRepository.openToCache(ref)
+            else fileRepository.openToCache(ref, resolvedVersion)
+        val cachedFile = cached.getOrElse { error ->
             return Result.failure(mapStorageError(error))
         }
 

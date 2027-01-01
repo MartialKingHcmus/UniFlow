@@ -2,17 +2,21 @@ import { DOCUMENT_LIMITS, USE_MOCK } from './config.js';
 import { createAuthService, MOCK_ACCOUNTS } from './auth.js';
 import { createDocumentService } from './documents.js';
 import { createUploaderService, UPLOAD_TASK_STATE } from './uploader.js';
+import { createFileApi } from './file-api.js';
+import { createFirebaseAuth, createFirestoreDocuments, FIREBASE_SETTINGS } from './firebase-client.js';
 import { formatFileSize, getFileCategory } from './validator.js';
 
-const authService = createAuthService({ useMock: USE_MOCK });
-const documentService = createDocumentService({ useMock: USE_MOCK });
-const uploaderService = createUploaderService({
-  useMock: USE_MOCK,
-  documentService,
-});
+const settings = USE_MOCK ? null : FIREBASE_SETTINGS;
+const authService = settings ? createFirebaseAuth(settings) : createAuthService({ useMock: USE_MOCK });
+const fileApi = settings && createFileApi({ endpoint: settings.endpoint, getToken: authService.token });
+const documentService = settings ? createFirestoreDocuments({ settings, auth: authService, fileApi })
+  : createDocumentService({ useMock: USE_MOCK });
+const uploaderService = createUploaderService({ useMock: USE_MOCK, documentService, fileApi });
 
-const courses = documentService.listCourses();
-let selectedCourseId = courses[0]?.courseId || '';
+let courses = [];
+let selectedCourseId = '';
+let documentRevision = 0;
+let completedUploads = new Set();
 let courseRevision = 0;
 let uploadSession = null;
 let toastTimer = null;
@@ -84,15 +88,18 @@ function populateCourses() {
   courseSelect.value = selectedCourseId;
 }
 
-function renderDocuments() {
+async function renderDocuments() {
   const user = authService.getCurrentUser();
   if (!user) return;
 
-  const result = documentService.listReadyDocuments({
+  const revision = ++documentRevision;
+  const session = uploadSession;
+  const result = await documentService.listReadyDocuments({
     uid: user.uid,
     courseId: selectedCourseId,
   });
 
+  if (documentRevision !== revision || session !== uploadSession) return;
   documentListEl.replaceChildren();
 
   if (!result.ok) {
@@ -151,13 +158,15 @@ function renderDocuments() {
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn btn--ghost-danger';
     deleteBtn.textContent = 'Xóa';
-    deleteBtn.addEventListener('click', () => {
+    deleteBtn.addEventListener('click', async () => {
       const confirmed = window.confirm(`Xóa tài liệu "${doc.fileName}" khỏi danh sách?`);
       if (!confirmed) return;
-      const res = documentService.deleteDocument({
+      const res = await documentService.deleteDocument({
         uid: user.uid,
         documentId: doc.documentId,
+        version: doc.version,
       });
+      if (session !== uploadSession) return;
       if (res.ok) {
         showToast(`Đã xóa "${doc.fileName}".`, 'success');
       } else {
@@ -295,6 +304,10 @@ async function handleSelectedFiles(fileList) {
   if (files.length === 0) return;
 
   const courseId = selectedCourseId;
+  if (!courseId) {
+    showToast('Hãy chọn môn học trước khi tải tài liệu.', 'error');
+    return;
+  }
   const revision = courseRevision;
   const isCurrentCourse = () => courseRevision === revision;
   for (const file of files) {
@@ -405,7 +418,17 @@ resetDemoBtn.addEventListener('click', () => {
 });
 
 // Init
-document.getElementById('demoEntry').hidden = USE_MOCK;
+document.getElementById('demoEntry').hidden = USE_MOCK || Boolean(settings);
+document.getElementById('demoLoginDivider').hidden = !USE_MOCK;
+document.getElementById('demoLoginButtons').hidden = !USE_MOCK;
+if (settings) {
+  document.getElementById('loginTitle').textContent = 'Đăng nhập UniFlow';
+  document.getElementById('loginDescription').textContent = 'Dùng tài khoản UniFlow để tải tài liệu theo môn học.';
+  emailInput.value = '';
+  emailInput.placeholder = 'Email sinh viên';
+  passwordInput.value = '';
+  passwordInput.placeholder = 'Nhập mật khẩu';
+}
 mockBanner.hidden = !USE_MOCK;
 mockToolsPanel.hidden = !USE_MOCK;
 limitHintEl.textContent = `Hỗ trợ PDF, JPG, PNG, TXT, DOCX, PPTX, XLSX, CSV · Dung lượng < ${DOCUMENT_LIMITS.LIMIT_MIB} MiB`;
@@ -413,10 +436,23 @@ limitHintEl.textContent = `Hỗ trợ PDF, JPG, PNG, TXT, DOCX, PPTX, XLSX, CSV 
 populateCourses();
 
 documentService.subscribe(() => renderDocuments());
-uploaderService.subscribe((tasks) => renderUploadQueue(tasks));
+uploaderService.subscribe((tasks) => {
+  renderUploadQueue(tasks);
+  if (settings) {
+    const finished = tasks.filter((task) => task.state === UPLOAD_TASK_STATE.SUCCESS);
+    if (finished.some((task) => !completedUploads.has(task.taskId))) renderDocuments();
+    completedUploads = new Set(finished.map((task) => task.taskId));
+  }
+});
 
-authService.onAuthStateChanged((user) => {
+authService.onAuthStateChanged(async (user) => {
   uploadSession = uploaderService.setAccount(user?.uid);
+  const session = uploadSession;
+  courseRevision++;
+  courses = [];
+  selectedCourseId = '';
+  populateCourses();
+  courseDocCount.textContent = '0 tài liệu';
   clearTimeout(toastTimer);
   toastEl.textContent = '';
   toastEl.classList.remove('is-visible');
@@ -425,13 +461,23 @@ authService.onAuthStateChanged((user) => {
   userEmailEl.textContent = '';
   userUidEl.textContent = '';
   const signedIn = Boolean(user);
-  loginSection.hidden = !USE_MOCK || signedIn;
+  loginSection.hidden = !(USE_MOCK || settings) || signedIn;
   workspaceSection.hidden = !signedIn;
   userChip.hidden = !signedIn;
 
   if (signedIn) {
     userEmailEl.textContent = user.email;
     userUidEl.textContent = `UID: ${user.uid}`;
-    renderDocuments();
+    try {
+      const items = await documentService.listCourses(user.uid);
+      if (session !== uploadSession) return;
+      courses = items;
+      selectedCourseId = courses[0]?.courseId ?? '';
+      populateCourses();
+      renderDocuments();
+      if (!courses.length) showToast('Chưa có môn học. Hãy thêm môn trong UniFlow.', 'info');
+    } catch {
+      if (session === uploadSession) showToast('Không thể tải danh sách môn học.', 'error');
+    }
   }
 });

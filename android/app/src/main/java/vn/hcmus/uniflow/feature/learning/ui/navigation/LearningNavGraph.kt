@@ -16,6 +16,12 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import vn.hcmus.uniflow.BuildConfig
+import vn.hcmus.uniflow.feature.learning.data.datasource.remote.HttpLearningFilesApi
+import vn.hcmus.uniflow.feature.learning.data.datasource.remote.awaitLearning
+import vn.hcmus.uniflow.feature.learning.data.repository.EdgeLearningFileRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.FirestoreLearningDocumentRepository
+import vn.hcmus.uniflow.feature.learning.domain.storage.StorageException
 import vn.hcmus.uniflow.core.auth.AuthState
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.feature.learning.data.repository.AcademicCourseRepository
@@ -96,12 +102,34 @@ private fun WithLearningAccount(
         key = "learning:$uid",
         factory = viewModelFactory {
             initializer {
-                val courses = AcademicCourseRepository(uid, FirebaseServices.courseRepository, FirebaseServices.semesterRepository)
+                val courses = AcademicCourseRepository(uid, FirebaseServices.courseRepository,
+                    FirebaseServices.semesterRepository)
+                val documents = BuildConfig.LEARNING_FILES_API_URL.takeIf(String::isNotBlank)?.let {
+                    FirestoreLearningDocumentRepository(FirebaseServices.firestore, uid, auth::currentUid)
+                }
+                val files = documents?.let {
+                    val api = HttpLearningFilesApi(
+                        endpoint = BuildConfig.LEARNING_FILES_API_URL,
+                        token = { forceRefresh ->
+                            val user = FirebaseServices.auth.currentUser?.takeIf { it.uid == uid }
+                                ?: throw StorageException("UNAUTHENTICATED", "Phiên đăng nhập đã thay đổi.")
+                            val token = user.getIdToken(forceRefresh).awaitLearning().token
+                            if (auth.currentUid() != uid || token.isNullOrBlank()) {
+                                throw StorageException("UNAUTHENTICATED", "Phiên đăng nhập đã thay đổi.")
+                            }
+                            token
+                        },
+                        allowEmulatorHttp = BuildConfig.USE_FIREBASE_EMULATORS,
+                    )
+                    EdgeLearningFileRepository(uid, auth::currentUid, appContext.cacheDir, documents, api)
+                }
                 LearningContainer(
                     ownerUid = uid,
                     cacheDir = appContext.cacheDir,
                     appAssetManager = appContext.assets,
                     academicRepository = courses,
+                    remoteDocuments = documents,
+                    remoteFiles = files,
                     currentUid = auth::currentUid,
                 )
             }

@@ -20,6 +20,7 @@ data class DocumentItem(
     val createdAt: Long,
     val updatedAt: Long,
     val schemaVersion: Int = 1,
+    val sourceVersionId: String? = null,
 ) {
     val type: DocumentType
         get() = documentTypeFromMime(mimeType)

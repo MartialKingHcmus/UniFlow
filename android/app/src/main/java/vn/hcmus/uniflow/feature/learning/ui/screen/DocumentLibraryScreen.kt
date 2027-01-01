@@ -286,9 +286,9 @@ fun DocumentLibraryScreen(
                                         dismissKeyboard()
                                         onEvent(DocumentLibraryUiEvent.DocumentClicked(document.documentId))
                                     },
-                                    onRenameClick = {
-                                        onEvent(DocumentLibraryUiEvent.RequestRename(document))
-                                    },
+                                    onRenameClick = if (document.sourceVersionId == null) {
+                                        { onEvent(DocumentLibraryUiEvent.RequestRename(document)) }
+                                    } else null,
                                     onDeleteClick = {
                                         onEvent(DocumentLibraryUiEvent.RequestDelete(document))
                                     },

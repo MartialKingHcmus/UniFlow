@@ -10,5 +10,5 @@ export const FIREBASE_CONFIG = Object.freeze({
   apiKey: 'REPLACE_WITH_FIREBASE_API_KEY',
   authDomain: 'REPLACE_WITH_PROJECT_ID.firebaseapp.com',
   projectId: 'REPLACE_WITH_PROJECT_ID',
-  storageBucket: 'REPLACE_WITH_PROJECT_ID.firebasestorage.app',
+  endpoint: '', // https://<project-ref>.supabase.co/functions/v1/files-api
 });
