@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import vn.hcmus.uniflow.core.auth.AuthState
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
+import vn.hcmus.uniflow.feature.learning.data.repository.AcademicCourseRepository
 import vn.hcmus.uniflow.feature.learning.di.LearningContainer
 import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentLibraryRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentViewerRoute
@@ -94,7 +95,16 @@ private fun WithLearningAccount(
         viewModelStoreOwner = graph,
         key = "learning:$uid",
         factory = viewModelFactory {
-            initializer { LearningContainer(uid, appContext.cacheDir, appContext.assets, auth::currentUid) }
+            initializer {
+                val courses = AcademicCourseRepository(uid, FirebaseServices.courseRepository, FirebaseServices.semesterRepository)
+                LearningContainer(
+                    ownerUid = uid,
+                    cacheDir = appContext.cacheDir,
+                    appAssetManager = appContext.assets,
+                    academicRepository = courses,
+                    currentUid = auth::currentUid,
+                )
+            }
         },
     )
     key(uid) { content(container) }

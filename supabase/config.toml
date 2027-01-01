@@ -1,0 +1,5 @@
+project_id = "uniflow-poc1"
+
+[functions.files-api]
+# The function validates Firebase ID tokens and separately authenticates internal cron.
+verify_jwt = false

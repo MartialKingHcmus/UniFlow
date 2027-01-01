@@ -281,7 +281,23 @@ service cloud.firestore {
           request.resource.data.createdAt == resource.data.createdAt;
       }
       match /documents/{documentId} {
-        allow read, write: if owner(uid);
+        function managedFile(data) {
+          return data.get('provider', '') == 'SUPABASE';
+        }
+        allow read: if owner(uid);
+        allow create: if owner(uid) && !managedFile(request.resource.data);
+        allow update: if owner(uid) && (
+          (!managedFile(resource.data) && !managedFile(request.resource.data)) ||
+          (managedFile(resource.data) &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['topic', 'tags', 'lastPage', 'scrollOffset']))
+        );
+        allow delete: if owner(uid) && !managedFile(resource.data);
+
+        match /versions/{versionId} {
+          allow read: if owner(uid);
+          allow write: if false;
+        }
       }
       match /applications/{applicationId} {
         allow read, write: if owner(uid);
