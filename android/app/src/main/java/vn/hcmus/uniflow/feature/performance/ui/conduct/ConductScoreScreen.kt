@@ -36,11 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConductScoreScreen(
-    viewModel: ConductViewModel = remember { ConductViewModel() }
+    viewModel: ConductViewModel = remember { ConductViewModel(PerformanceContainer.currentRepository()) }
 ) {
     DisposableEffect(viewModel) {
         onDispose { viewModel.dispose() }
@@ -89,8 +90,17 @@ fun ConductScoreScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    currentState.validationError?.let { err ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
+                        enabled = currentState.canSave,
                         onClick = {
                             viewModel.saveSelfAssessment("HK1_2027_2028", "30", "26", "28")
                         }
@@ -205,6 +215,7 @@ fun ConductScoreScreen(
                                 }
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
+                                    enabled = data.canSave,
                                     onClick = {
                                         viewModel.saveSelfAssessment(
                                             semesterCode = semesterInput,

@@ -31,12 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GpaSimulatorScreen(
-    viewModel: SimulatorViewModel = remember { SimulatorViewModel() }
+    viewModel: SimulatorViewModel = remember { SimulatorViewModel(PerformanceContainer.currentRepository()) }
 ) {
     val state by viewModel.uiState.collectAsState()
 

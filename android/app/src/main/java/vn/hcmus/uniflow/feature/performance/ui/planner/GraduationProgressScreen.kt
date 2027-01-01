@@ -32,11 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GraduationProgressScreen(
-    viewModel: ProgressViewModel = remember { ProgressViewModel() }
+    viewModel: ProgressViewModel = remember { ProgressViewModel(PerformanceContainer.currentRepository()) }
 ) {
     DisposableEffect(viewModel) {
         onDispose { viewModel.dispose() }

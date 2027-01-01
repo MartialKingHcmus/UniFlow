@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.update
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseIdPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
@@ -33,12 +34,41 @@ class FakePerformanceRepository(
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
     override suspend fun addCourse(course: Course): Boolean {
-        val normalizedCode = course.code.trim().uppercase()
-        if (coursesFlow.value.any { it.code.equals(normalizedCode, ignoreCase = true) }) {
+        val normalizedCode = CourseIdPolicy.normalizeCourseCode(course.code)
+        if (coursesFlow.value.any { CourseIdPolicy.normalizeCourseCode(it.code) == normalizedCode }) {
             return false
         }
-        coursesFlow.update { it + course.copy(code = normalizedCode) }
+        val canonicalId = CourseIdPolicy.canonicalCourseId(normalizedCode)
+        val occupant = coursesFlow.value.firstOrNull { it.id == canonicalId }
+        if (occupant != null) {
+            throw IllegalStateException(
+                "Xung đột ID tài liệu '$canonicalId': đã thuộc về môn '${occupant.code}', không thể ghi bằng mã '$normalizedCode'."
+            )
+        }
+        coursesFlow.update {
+            it + course.copy(
+                id = canonicalId,
+                code = normalizedCode,
+                name = course.name.trim(),
+                semester = course.semester.trim()
+            )
+        }
         return true
+    }
+
+    override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> {
+        if (courses.isEmpty()) return emptyMap()
+        var resolvedMap: Map<String, String> = emptyMap()
+        coursesFlow.update { current ->
+            val reconciled = CourseIdPolicy.reconcileCoursesByCode(current, courses)
+            resolvedMap = reconciled.codeToCourseId
+            val updatedById = reconciled.resolvedCourses.associateBy { it.id }
+            val merged = current.map { updatedById[it.id] ?: it }
+            val existingIds = current.map { it.id }.toSet()
+            val added = reconciled.resolvedCourses.filterNot { it.id in existingIds }
+            merged + added
+        }
+        return resolvedMap
     }
 
     override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow.asStateFlow()
@@ -46,9 +76,11 @@ class FakePerformanceRepository(
     override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) {
         val weighted = gpaUseCase.calculateWeightedScore10(assessments)
         val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it) }
+        val courseById = coursesFlow.value.associateBy { it.id }
         attemptsFlow.update { list ->
             list.map { attempt ->
                 if (attempt.id != attemptId) return@map attempt
+                val course = courseById[attempt.courseId]
                 val passed = (converted?.first ?: 0.0) >= 1.0
                 attempt.copy(
                     assessments = assessments,
@@ -57,17 +89,21 @@ class FakePerformanceRepository(
                     letterGrade = converted?.second,
                     isPassed = passed,
                     countsTowardGpa = weighted != null,
+                    countsAsEarned = passed,
                     status = when {
                         weighted == null -> CourseStatus.STUDYING
                         passed -> CourseStatus.PASSED
                         else -> CourseStatus.FAILED
-                    }
+                    },
+                    semesterId = course?.semester ?: attempt.semesterId,
+                    credits = course?.credits ?: attempt.credits
                 )
             }
         }
     }
 
     override suspend fun addRetakeAttempt(courseId: String) {
+        val course = coursesFlow.value.firstOrNull { it.id == courseId }
         attemptsFlow.update { list ->
             val nextNumber = (list.filter { it.courseId == courseId }.maxOfOrNull { it.attemptNumber } ?: 0) + 1
             list + CourseAttempt(
@@ -77,11 +113,14 @@ class FakePerformanceRepository(
                 attemptNumber = nextNumber,
                 status = CourseStatus.STUDYING,
                 countsTowardGpa = false,
+                countsAsEarned = false,
                 assessments = listOf(
                     AssessmentScore("Quá trình", 30.0, null),
                     AssessmentScore("Giữa kỳ", 20.0, null),
                     AssessmentScore("Cuối kỳ", 50.0, null)
-                )
+                ),
+                semesterId = course?.semester.orEmpty(),
+                credits = course?.credits ?: 0
             )
         }
     }
