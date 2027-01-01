@@ -216,13 +216,15 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                             },
-                            pickAvatar = { uri ->
+                            accountAvatar = {
                                 val session = current
-                                if (session != null && isCurrentSession(session)) save {
-                                    if (isCurrentSession(session)) {
-                                        DeviceAvatar.save(applicationContext, session.uid, uri)
-                                        if (isCurrentSession(session)) avatarRevision++
-                                    }
+                                if (session != null) key(session.scope) {
+                                    AccountAvatar(
+                                        session,
+                                        FirebaseServices.sessionCoordinator.state,
+                                        FirebaseServices.authRepository::currentUid,
+                                        onSaved = { if (isCurrentSession(session)) avatarRevision++ },
+                                    )
                                 }
                             },
                             openNotifications = {

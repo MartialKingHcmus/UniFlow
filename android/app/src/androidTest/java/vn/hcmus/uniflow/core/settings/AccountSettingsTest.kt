@@ -29,7 +29,6 @@ class AccountSettingsTest {
                     dismiss = {},
                     signOut = { signOuts++ },
                     updateAccount = { _, _, _, _ -> },
-                    pickAvatar = {},
                     openNotifications = {},
                     theme = {},
                     density = {},

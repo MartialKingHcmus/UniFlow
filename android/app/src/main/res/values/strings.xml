@@ -425,4 +425,6 @@
     <string name="academic_pending_title">Không gian học tập</string>
     <string name="learning_documents_pending">Thư viện tài liệu đang được phát triển.</string>
     <string name="learning_document_viewer_pending">Trình xem tài liệu đang được phát triển.</string>
+    <string name="settings_avatar">Ảnh đại diện</string>
+    <string name="settings_avatar_local">Ảnh chỉ lưu trên thiết bị này cho tài khoản hiện tại.</string>
 </resources>

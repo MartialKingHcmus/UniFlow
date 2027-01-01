@@ -1,11 +1,7 @@
 package vn.hcmus.uniflow.core.settings
 
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.compose.animation.AnimatedContent
@@ -62,7 +58,7 @@ fun SettingsScreen(
     dismiss: () -> Unit,
     signOut: () -> Unit,
     updateAccount: (String, String, String, String) -> Unit,
-    pickAvatar: (Uri) -> Unit,
+    accountAvatar: @Composable () -> Unit = {},
     openNotifications: () -> Unit,
     theme: (ThemeMode) -> Unit,
     density: (DisplayDensity) -> Unit,
@@ -106,9 +102,6 @@ fun SettingsScreen(
         AppearanceStyle.FROSTED to stringResource(R.string.settings_frosted),
         AppearanceStyle.CLASSIC to stringResource(R.string.settings_classic)
     )
-    val avatarPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> uri?.let(pickAvatar) }
 
     Dialog(
         onDismissRequest = dismiss,
@@ -156,9 +149,6 @@ fun SettingsScreen(
                                 "profile" -> ProfileSettingsPage(
                                     email, displayName, avatar, signedIn, busy,
                                     openAccount = { page = "account" },
-                                    pickAvatar = {
-                                        avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                    },
                                     openPage = { page = it },
                                     openNotifications = { page = "notifications" },
                                     theme = themes.first { it.first == settings.theme }.second,
@@ -174,6 +164,7 @@ fun SettingsScreen(
                                     signOut = { confirmSignOut = true }
                                 )
                                 "account" -> AccountSettingsPage(
+                                    avatar = accountAvatar,
                                     email = email,
                                     name = name,
                                     onNameChange = { name = it.take(80) },
@@ -314,7 +305,6 @@ private fun ProfileSettingsPage(
     signedIn: Boolean,
     busy: Boolean,
     openAccount: () -> Unit,
-    pickAvatar: () -> Unit,
     openPage: (String) -> Unit,
     openNotifications: () -> Unit,
     theme: String,
@@ -331,16 +321,16 @@ private fun ProfileSettingsPage(
 ) {
     Column(Modifier.fillMaxWidth().padding(top = AppSpacing.xSmall, bottom = AppSpacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
-            onClick = pickAvatar,
+            onClick = openAccount,
             enabled = signedIn && !busy,
-            modifier = Modifier.size(64.dp).testTag("change-avatar"),
+            modifier = Modifier.size(64.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Box {
                 ProfileAvatar(email, avatar, Modifier.fillMaxSize(), stringResource(R.string.settings_change_avatar))
                 Surface(
-                    onClick = pickAvatar,
+                    onClick = openAccount,
                     enabled = signedIn && !busy,
                     modifier = Modifier.align(Alignment.BottomEnd).size(26.dp),
                     shape = CircleShape,
@@ -420,6 +410,7 @@ private fun ProfileSettingsPage(
 
 @Composable
 private fun AccountSettingsPage(
+    avatar: @Composable () -> Unit,
     email: String?,
     name: String,
     onNameChange: (String) -> Unit,
@@ -436,6 +427,7 @@ private fun AccountSettingsPage(
 ) {
     PreferenceGroup(stringResource(R.string.settings_account_details)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            avatar()
             OutlinedTextField(
                 name, onNameChange, Modifier.fillMaxWidth().testTag("account-display-name"),
                 label = { Text(stringResource(R.string.settings_display_name)) }, singleLine = true,
