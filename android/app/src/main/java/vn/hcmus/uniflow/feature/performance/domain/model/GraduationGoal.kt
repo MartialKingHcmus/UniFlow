@@ -22,5 +22,8 @@ data class SimulationResult(
     val earnedCredits: Int,
     val remainingCredits: Int,
     val requiredAverage: Double,
-    val isFeasible: Boolean
+    val isFeasible: Boolean,
+    val nullableCurrentGpa: Double? = if (gpaCredits > 0) currentGpa else null,
+    val alreadyAchieved: Boolean = false,
+    val maxPossibleGpa: Double? = null
 )

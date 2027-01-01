@@ -32,10 +32,22 @@ import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.firebase.FirestoreCourseRepository
 import vn.hcmus.uniflow.core.firebase.FirestoreSemesterRepository
 import vn.hcmus.uniflow.feature.performance.data.repository.FirestorePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumSourceType
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
+import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
 @RunWith(AndroidJUnit4::class)
@@ -641,19 +653,250 @@ class FirestorePerformanceInstrumentedTest {
                 } catch (_: IllegalStateException) {
                     // Expected
                 }
+            }
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
 
-                // Conduct save must fail fast rather than faking RAM success.
-                val repoB = FirestorePerformanceRepository(
+    @Test
+    fun allSixV2CollectionsPersistReadBackImmutableAndCrossUserDenied() {
+        val uidA = signInNewUser("perf-v2-a")
+        val semesterId = "HK1_2026_2027"
+        val scenarioId = "sc_v2_1"
+        val curriculumId = "cv_v1_test"
+        val auditId = "audit_v2_1"
+        val reportId = "rep_v1_test"
+        val termId = "cr_hk1_2026_2027"
+        val entryId = "ce_v2_1"
+
+        try {
+            runBlocking {
+                val repoA = FirestorePerformanceRepository(
                     db = FirebaseServices.firestore,
                     auth = FirebaseServices.authRepository,
-                    ownerUid = uidB,
+                    ownerUid = uidA,
                 )
-                try {
-                    repoB.saveConductRecord(ConductRecord("cr_1", semesterId, 20, 20, 20))
-                    fail("Expected UnsupportedOperationException for conduct write before Rules V2 PR")
-                } catch (_: UnsupportedOperationException) {
-                    // Expected
+
+                val goal = GraduationGoal(GraduationClassification.EXCELLENT, 3.6, 140)
+                val policy = GradingPolicy(retakePolicy = RetakePolicy.LATEST, verifiedWithUniversity = true)
+                val scenario = GpaScenario(scenarioId, "Cải thiện CTDL", mapOf("c_ctdl" to 3.5), 3.6, 1700000000L)
+                val curriculum = CurriculumVersion(
+                    id = curriculumId,
+                    major = "Khoa học máy tính",
+                    cohort = "K24",
+                    versionNumber = 1,
+                    sourceType = CurriculumSourceType.CSV,
+                    items = listOf(Course("c_csc13009", "CSC13009", "MAD", 4, semesterId, 5)),
+                    confirmedAtEpochMs = 1700000001L
+                )
+                val audit = DegreeAuditReport(
+                    id = auditId,
+                    curriculumVersionId = curriculumId,
+                    allocationStatus = AuditAllocationStatus.OPTIMAL,
+                    allocationResult = mapOf("CSC13009" to "blk_specialized"),
+                    blockSummaries = emptyList(),
+                    unknownRules = emptyList(),
+                    missingMandatoryCourses = emptyList(),
+                    totalEarnedCredits = 4,
+                    totalRequiredCredits = 140,
+                    computedAtEpochMs = 1700000002L
+                )
+                val report = ReportVersion(
+                    id = reportId,
+                    title = "Báo cáo học vụ HK1",
+                    fromSemester = semesterId,
+                    toSemester = semesterId,
+                    includedSections = listOf(ReportSectionKind.GPA_SUMMARY),
+                    includeSimulation = false,
+                    pageCount = 2,
+                    versionNumber = 1,
+                    createdAtEpochMs = 1700000003L
+                )
+                val conductTerm = ConductRecord(termId, semesterId, 28, 25, 30)
+                val conductEntry = ConductEntry(
+                    id = entryId,
+                    termId = termId,
+                    criterionId = "c1_1",
+                    title = "Chuyên cần đầy đủ",
+                    points = 10.0,
+                    createdAtEpochMs = 1700000004L
+                )
+
+                withTimeout(30_000) {
+                    repoA.updateGraduationGoal(goal)
+                    repoA.updateGradingPolicy(policy)
+                    repoA.saveScenario(scenario)
+                    repoA.saveCurriculumVersion(curriculum, replaceCourses = true)
+                    repoA.saveDegreeAuditSnapshot(audit)
+                    repoA.saveReportVersion(report)
+                    repoA.saveConductRecord(conductTerm)
+                    repoA.saveConductEntry(conductEntry)
                 }
+
+                // Restart / Read-back using a brand-new repository instance (zero shared RAM).
+                val freshRepo = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                val goalBack = withTimeout(30_000) {
+                    freshRepo.observeGraduationGoal().first { it.totalRequiredCredits == 140 }
+                }
+                assertEquals(GraduationClassification.EXCELLENT, goalBack.classification)
+                val policyBack = withTimeout(30_000) {
+                    freshRepo.observeGradingPolicy().first { it.retakePolicy == RetakePolicy.LATEST }
+                }
+                assertTrue(policyBack.verifiedWithUniversity)
+                val scenariosBack = withTimeout(30_000) {
+                    freshRepo.observeScenarios().first { list -> list.any { it.id == scenarioId } }
+                }
+                assertEquals("Cải thiện CTDL", scenariosBack.first { it.id == scenarioId }.name)
+                val curriculaBack = withTimeout(30_000) {
+                    freshRepo.observeCurriculumVersions().first { list -> list.any { it.id == curriculumId } }
+                }
+                assertEquals("Khoa học máy tính", curriculaBack.first { it.id == curriculumId }.major)
+                val auditBack = withTimeout(30_000) {
+                    freshRepo.observeLatestDegreeAudit().first { it?.id == auditId }
+                }
+                assertEquals(curriculumId, auditBack?.curriculumVersionId)
+                val reportsBack = withTimeout(30_000) {
+                    freshRepo.observeReportVersions().first { list -> list.any { it.id == reportId } }
+                }
+                assertEquals("Báo cáo học vụ HK1", reportsBack.first { it.id == reportId }.title)
+                val termsBack = withTimeout(30_000) {
+                    freshRepo.observeConductRecords().first { list -> list.any { it.id == termId } }
+                }
+                assertEquals(83, termsBack.first { it.id == termId }.totalScore)
+                val entriesBack = withTimeout(30_000) {
+                    freshRepo.observeConductEntries(termId).first { list -> list.any { it.id == entryId } }
+                }
+                assertEquals("Chuyên cần đầy đủ", entriesBack.first { it.id == entryId }.title)
+
+                // Immutable snapshots must deny overwrites under PR #30 Rules.
+                assertPermissionDenied("overwrite immutable curriculumVersion") {
+                    runBlocking { repoA.saveCurriculumVersion(curriculum, replaceCourses = false) }
+                }
+                assertPermissionDenied("overwrite immutable degreeAudit") {
+                    runBlocking { repoA.saveDegreeAuditSnapshot(audit) }
+                }
+                assertPermissionDenied("overwrite immutable reportVersion") {
+                    runBlocking { repoA.saveReportVersion(report) }
+                }
+            }
+
+            // Switch to User B and verify cross-UID PERMISSION_DENIED on all 6 V2 collections.
+            signInNewUser("perf-v2-b")
+            val userADoc = FirebaseServices.firestore.collection("users").document(uidA)
+            val protectedPaths = listOf(
+                "gradingPolicies/goal",
+                "gradingPolicies/default",
+                "gpaScenarios/$scenarioId",
+                "curricula/default/versions/$curriculumId",
+                "degreeAudits/$auditId",
+                "reportVersions/$reportId",
+                "conductTerms/$termId",
+                "conductTerms/$termId/entries/$entryId",
+            )
+            for (path in protectedPaths) {
+                assertPermissionDenied("B cannot read A $path") {
+                    awaitTask("read $path", FirebaseServices.firestore.document("users/$uidA/$path").get(Source.SERVER))
+                }
+            }
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun saveCurriculumVersionAtomicNoPartialWriteAndReconcilesLegacyV0() {
+        val uidA = signInNewUser("perf-atomic")
+        val userDoc = FirebaseServices.firestore.collection("users").document(uidA)
+        val semesterId = "demo-semester"
+        val legacyCourseId = "demo-course-1"
+        val seedCreatedAt = Timestamp(Date(1788220800000L))
+
+        try {
+            awaitTask(
+                "seed v0 legacy semester",
+                userDoc.collection("semesters").document(semesterId).set(
+                    mapOf("label" to "Học kỳ demo", "createdAt" to seedCreatedAt)
+                ),
+            )
+            awaitTask(
+                "seed v0 legacy course",
+                userDoc.collection("courses").document(legacyCourseId).set(
+                    mapOf(
+                        "semesterId" to semesterId,
+                        "courseCode" to "CSC1000",
+                        "courseName" to "Môn demo",
+                        "credits" to 3,
+                        "status" to "STUDYING",
+                        "createdAt" to seedCreatedAt,
+                        "updatedAt" to seedCreatedAt,
+                    )
+                ),
+            )
+
+            runBlocking {
+                val repoA = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                val validVersion = CurriculumVersion(
+                    id = "cv_atomic_1",
+                    major = "CNTT",
+                    cohort = "K24",
+                    versionNumber = 1,
+                    sourceType = CurriculumSourceType.CSV,
+                    items = listOf(
+                        Course("c_csc1000", "csc1000", "Môn demo (CTĐT v1)", 3, semesterId, 1),
+                        Course("tmp_mad", "CSC13009", "MAD", 4, semesterId, 5),
+                    ),
+                    confirmedAtEpochMs = 1700000010L
+                )
+                withTimeout(30_000) { repoA.saveCurriculumVersion(validVersion, replaceCourses = true) }
+
+                val coursesAfterValid = awaitTask(
+                    "read reconciled courses",
+                    userDoc.collection("courses").get(Source.SERVER),
+                ).documents.associateBy { it.id }
+                assertEquals(2, coursesAfterValid.size)
+                assertTrue(coursesAfterValid.containsKey(legacyCourseId))
+                assertFalse(coursesAfterValid.containsKey("c_csc1000"))
+                assertEquals("STUDYING", coursesAfterValid[legacyCourseId]?.getString("status"))
+                assertEquals(seedCreatedAt, coursesAfterValid[legacyCourseId]?.getTimestamp("createdAt"))
+                assertTrue(coursesAfterValid.containsKey("c_csc13009"))
+
+                // Stored curriculumVersion.items must hold reconciled legacy doc ID!
+                val storedVersion = withTimeout(30_000) {
+                    repoA.observeCurriculumVersions().first { list -> list.any { it.id == "cv_atomic_1" } }
+                        .first { it.id == "cv_atomic_1" }
+                }
+                assertEquals(
+                    setOf(legacyCourseId, "c_csc13009"),
+                    storedVersion.items.map { it.id }.toSet()
+                )
+
+                // NO PARTIAL WRITE: duplicate immutable version ID carrying new course CSC99999 must roll back!
+                val failingVersion = validVersion.copy(
+                    id = "cv_atomic_1", // immutable create rejects duplicate ID
+                    versionNumber = 2,
+                    items = listOf(
+                        Course("tmp_new", "CSC99999", "Không được ghi lẻ", 4, semesterId, 6)
+                    )
+                )
+                assertPermissionDenied("duplicate immutable curriculumVersion rolls back batch") {
+                    runBlocking { repoA.saveCurriculumVersion(failingVersion, replaceCourses = true) }
+                }
+
+                val coursesAfterFail = awaitTask(
+                    "verify no partial course write",
+                    userDoc.collection("courses").get(Source.SERVER),
+                ).documents.associateBy { it.id }
+                assertEquals(2, coursesAfterFail.size)
+                assertFalse(coursesAfterFail.containsKey("c_csc99999"))
             }
         } finally {
             FirebaseServices.auth.signOut()
