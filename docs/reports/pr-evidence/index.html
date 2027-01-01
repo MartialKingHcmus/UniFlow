@@ -339,6 +339,61 @@
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">
       <h2 id="tv2-title">TV2 · Huỳnh Vĩnh An · Learning &amp; Web Upload</h2>
+      <article id="tv2-f204-web-login">
+        <figure>
+          <a href="images/tv2/f204-web-login.png">
+            <img src="images/tv2/f204-web-login.png" alt="Màn hình đăng nhập UniFlow Web Upload ở chế độ mock kèm nút vào nhanh hai tài khoản" loading="lazy">
+          </a>
+          <figcaption>Màn đăng nhập <code>web-upload/public/index.html</code> khi chưa xác thực — banner mock mode hiển thị rõ, phần workspace được ẩn đúng qua thuộc tính <code>[hidden]</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Màn đăng nhập (F2.04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (màn đăng nhập và chọn nhanh tài khoản mock)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>461ab34</code> · Chromium (headless, 1280×900), serve tĩnh <code>web-upload/public</code>, <code>?mode=mock</code> (không gọi Firebase thật).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở trang gốc, chọn <strong>Mở bản minh họa</strong>, sau đó thử một email ngoài danh sách demo.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ hiển thị thẻ đăng nhập, banner thông báo chế độ mock và hai nút chọn tài khoản demo; vùng workspace và nút đăng xuất bị ẩn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Trang gốc ẩn form đăng nhập. Bản minh họa mở theo lựa chọn của người dùng và từ chối email ngoài danh sách demo.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f204-web-workspace">
+        <figure>
+          <a href="images/tv2/f204-web-workspace.png">
+            <img src="images/tv2/f204-web-workspace.png" alt="Không gian tải tài liệu UniFlow Web Upload với tệp review_ready.txt ở trạng thái READY" loading="lazy">
+          </a>
+          <figcaption>Không gian làm việc của <code>mock_uid_an</code> sau khi đăng nhập — giới hạn hiển thị <code>&lt; 20 MiB</code> khớp <code>firebase/storage.rules</code> và Android <code>DocumentLimits</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Không gian tải tài liệu (F2.04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (chọn môn, vùng kéo thả, danh sách tài liệu <code>READY</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>461ab34</code> · Chromium (1280×900), <code>?mode=mock</code>, tài khoản <code>mock_uid_an</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập tài khoản A, chọn môn CSC10008 và tải tệp <code>review_ready.txt</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tệp hiển thị trong hàng đợi và được đưa vào danh sách <code>READY</code> của môn đã chọn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Tệp tải xong và vẫn xuất hiện dành riêng cho A khi A đăng nhập lại.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f204-web-account-isolation">
+        <figure>
+          <a href="images/tv2/f204-web-account-isolation.png">
+            <img src="images/tv2/f204-web-account-isolation.png" alt="Không gian làm việc của tài khoản khác không thấy tài liệu hoặc hàng đợi của tài khoản A" loading="lazy">
+          </a>
+          <figcaption>Tài khoản B không thấy tên tệp đang tải hoặc đã thất bại của tài khoản A.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Cách ly theo tài khoản (F2.04 / A04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (cô lập dữ liệu theo <code>UID</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>461ab34</code> · Chromium (1280×900), <code>?mode=mock</code>, tài khoản <code>mock_uid_other</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Từ A, mô phỏng một upload thất bại, đăng xuất và vào B. Lặp lại khi upload của A đang chạy.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>B không thấy dữ liệu hoặc nút thử lại của A. Tác vụ cũ không tạo tài liệu <code>READY</code> sau khi chuyển tài khoản.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hàng đợi của B trống. Khi quay về A, chỉ tệp đã hoàn tất trước khi đổi tài khoản còn trong thư viện.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra F2.04 trên <code>461ab34</code> bằng <code>node --test web-upload/tests/web-upload.test.mjs</code>. Đạt <strong>17/17 test</strong> gồm cô lập hàng đợi A/B khi xác thực tệp, đang tải, đang hoàn tất và đã thất bại, cùng kiểm tra phiên và môn khi đọc header bất đồng bộ. Smoke test Chromium xác nhận qua giao diện. Workflow <code>Web Upload CI</code> chạy bộ test Node khi PR đổi phần Web Upload. Đồng bộ app/web với Storage private thuộc PoC 1 cloud.</p>
       <article id="tv2-f201-my-courses-grid">
         <figure>
           <a href="images/tv2/f201-my-courses-grid.png">
