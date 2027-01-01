@@ -50,10 +50,21 @@ export function createUploaderService({
   const tasks = new Map();
   const abortFlags = new Map();
   const listeners = new Set();
+  let activeSession = null;
+
+  function isCurrentSession(session) {
+    return Boolean(session) && session === activeSession;
+  }
+
+  function getTasks() {
+    return Array.from(tasks.values(), ({ _payload, ...task }) => task);
+  }
 
   function emit() {
-    const snapshot = Array.from(tasks.values()).map((t) => ({ ...t }));
+    const session = activeSession;
+    const snapshot = getTasks();
     for (const cb of listeners) {
+      if (activeSession !== session) break;
       cb(snapshot);
     }
   }
@@ -68,7 +79,9 @@ export function createUploaderService({
   }
 
   async function runUploadPipeline(taskId, payload) {
-    const { uid, courseId, fileName, mimeType, sizeBytes, headBytes } = payload;
+    const { session, courseId, fileName, mimeType, sizeBytes, headBytes } = payload;
+    if (!isCurrentSession(session)) return;
+    const { uid } = session;
     const task = tasks.get(taskId);
     if (!task) return;
 
@@ -80,14 +93,20 @@ export function createUploaderService({
       errorMessage: null,
     });
 
-    if (!useMock) {
+    function stopIfInactive() {
+      if (!isCurrentSession(session) || !tasks.has(taskId)) return true;
+      if (!abortFlags.get(taskId)) return false;
+      documentService.discardPending({ uid, documentId: task.documentId });
       updateTask(taskId, {
-        state: UPLOAD_TASK_STATE.FAILED,
-        errorCode: ERROR_CODES.UNAVAILABLE,
-        errorMessage: 'Firebase Storage chưa được kích hoạt.',
+        state: UPLOAD_TASK_STATE.CANCELLED,
+        errorCode: null,
+        errorMessage: 'Đã hủy tải lên.',
+        canRetry: false,
       });
-      return;
+      return true;
     }
+
+    if (stopIfInactive()) return;
 
     const validation = validateUploadFile({
       fileName,
@@ -138,16 +157,7 @@ export function createUploaderService({
         await delay(stepDelay);
       }
 
-      if (abortFlags.get(taskId)) {
-        documentService.discardPending({ uid, documentId: task.documentId });
-        updateTask(taskId, {
-          state: UPLOAD_TASK_STATE.CANCELLED,
-          errorCode: null,
-          errorMessage: 'Đã hủy tải lên.',
-          canRetry: false,
-        });
-        return;
-      }
+      if (stopIfInactive()) return;
 
       const pct = PROGRESS_STEPS[i];
 
@@ -166,6 +176,8 @@ export function createUploaderService({
 
       updateTask(taskId, { progress: pct });
     }
+
+    if (stopIfInactive()) return;
 
     // Mô phỏng upload bytes xong 100% nhưng ghi metadata READY bị lỗi → retry dùng CÙNG documentId
     if (behavior.failMetadataAfterUpload) {
@@ -205,21 +217,36 @@ export function createUploaderService({
 
     subscribe(listener) {
       listeners.add(listener);
-      listener(Array.from(tasks.values()).map((t) => ({ ...t })));
+      listener(getTasks());
       return () => listeners.delete(listener);
     },
 
-    getTasks() {
-      return Array.from(tasks.values()).map((t) => ({ ...t }));
+    getTasks,
+    isCurrentSession,
+
+    setAccount(uid) {
+      const previous = activeSession;
+      const previousTasks = [...tasks.values()];
+      activeSession = useMock && uid ? Object.freeze({ uid }) : null;
+      tasks.clear();
+      abortFlags.clear();
+      for (const task of previousTasks) {
+        if (task.state !== UPLOAD_TASK_STATE.SUCCESS && task.state !== UPLOAD_TASK_STATE.CANCELLED) {
+          documentService.discardPending({ uid: previous.uid, documentId: task.documentId });
+        }
+      }
+      emit();
+      return activeSession;
     },
 
     /**
      * Bắt đầu tải 1 tệp. Trả về { taskId, documentId, promise }.
      */
-    enqueue({ uid, courseId, fileName, mimeType, sizeBytes, headBytes = null }) {
+    enqueue({ session, courseId, fileName, mimeType, sizeBytes, headBytes = null }) {
+      if (!isCurrentSession(session)) return null;
       const documentId = generateDocumentId();
       const taskId = `task_${documentId}`;
-      const payload = { uid, courseId, fileName, mimeType, sizeBytes, headBytes };
+      const payload = { session, courseId, fileName, mimeType, sizeBytes, headBytes };
 
       tasks.set(taskId, {
         taskId,
@@ -234,10 +261,22 @@ export function createUploaderService({
         canRetry: false,
         _payload: payload,
       });
-      emit();
-
       const promise = runUploadPipeline(taskId, payload);
       return { taskId, documentId, promise };
+    },
+
+    async enqueueFile(file, { session, courseId, isCurrentCourse }) {
+      if (!isCurrentSession(session) || !isCurrentCourse()) return null;
+      const headBytes = await readHeadBytes(file);
+      if (!isCurrentSession(session) || !isCurrentCourse()) return null;
+      return this.enqueue({
+        session,
+        courseId,
+        fileName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        headBytes,
+      });
     },
 
     /**
@@ -258,7 +297,8 @@ export function createUploaderService({
      */
     retry(taskId) {
       const task = tasks.get(taskId);
-      if (!task || task.state !== UPLOAD_TASK_STATE.FAILED || !task.canRetry) {
+      if (!task || !isCurrentSession(task._payload.session) ||
+          task.state !== UPLOAD_TASK_STATE.FAILED || !task.canRetry) {
         return null;
       }
       return runUploadPipeline(taskId, task._payload);
@@ -271,13 +311,18 @@ export function createUploaderService({
           task.state === UPLOAD_TASK_STATE.CANCELLED
         ) {
           tasks.delete(id);
+          abortFlags.delete(id);
         }
       }
       emit();
     },
 
     dismissTask(taskId) {
+      const task = tasks.get(taskId);
+      if (task?.state !== UPLOAD_TASK_STATE.FAILED) return;
+      documentService.discardPending({ uid: task._payload.session.uid, documentId: task.documentId });
       tasks.delete(taskId);
+      abortFlags.delete(taskId);
       emit();
     },
   };

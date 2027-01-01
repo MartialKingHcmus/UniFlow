@@ -44,7 +44,7 @@ export function createAuthService({
   useMock = USE_MOCK,
   storage = getDefaultStorage(),
 } = {}) {
-  let currentUser = loadPersistedUser(storage);
+  let currentUser = useMock ? loadPersistedUser(storage) : null;
   const listeners = new Set();
 
   function notify() {
@@ -114,13 +114,14 @@ export function createAuthService({
       }
 
       const matched = MOCK_ACCOUNTS.find((a) => a.email.toLowerCase() === normalizedEmail);
-      currentUser = matched
-        ? { ...matched }
-        : {
-            uid: MOCK_ACCOUNTS[0].uid,
-            email: normalizedEmail,
-            displayName: 'Sinh viên UniFlow (Mock)',
-          };
+      if (!matched) {
+        return {
+          ok: false,
+          code: ERROR_CODES.INVALID_ARGUMENT,
+          message: 'Email này không thuộc tài khoản minh họa. Hãy chọn một tài khoản demo.',
+        };
+      }
+      currentUser = { ...matched };
 
       persist(currentUser);
       notify();
@@ -141,9 +142,10 @@ function loadPersistedUser(storage) {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.uid === 'string' && typeof parsed.email === 'string') {
-      return parsed;
-    }
+    const account = MOCK_ACCOUNTS.find((candidate) =>
+      candidate.uid === parsed?.uid && candidate.email === parsed?.email
+    );
+    if (account) return { ...account };
   } catch {
     // Ignore corrupted mock session data.
   }

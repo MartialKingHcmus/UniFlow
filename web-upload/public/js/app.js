@@ -1,7 +1,7 @@
 import { DOCUMENT_LIMITS, USE_MOCK } from './config.js';
 import { createAuthService, MOCK_ACCOUNTS } from './auth.js';
 import { createDocumentService } from './documents.js';
-import { createUploaderService, readHeadBytes, UPLOAD_TASK_STATE } from './uploader.js';
+import { createUploaderService, UPLOAD_TASK_STATE } from './uploader.js';
 import { formatFileSize, getFileCategory } from './validator.js';
 
 const authService = createAuthService({ useMock: USE_MOCK });
@@ -13,6 +13,8 @@ const uploaderService = createUploaderService({
 
 const courses = documentService.listCourses();
 let selectedCourseId = courses[0]?.courseId || '';
+let courseRevision = 0;
+let uploadSession = null;
 let toastTimer = null;
 
 // DOM references
@@ -284,25 +286,29 @@ function renderUploadQueue(tasks) {
 }
 
 async function handleSelectedFiles(fileList) {
-  const user = authService.getCurrentUser();
-  if (!user) {
+  const session = uploadSession;
+  if (!session) {
     showToast('Vui lòng đăng nhập trước khi tải tài liệu lên.', 'error');
     return;
   }
   const files = Array.from(fileList || []);
   if (files.length === 0) return;
 
+  const courseId = selectedCourseId;
+  const revision = courseRevision;
+  const isCurrentCourse = () => courseRevision === revision;
   for (const file of files) {
-    const headBytes = await readHeadBytes(file);
-    const { taskId, promise } = uploaderService.enqueue({
-      uid: user.uid,
-      courseId: selectedCourseId,
-      fileName: file.name,
-      mimeType: file.type,
-      sizeBytes: file.size,
-      headBytes,
-    });
+    let upload;
+    try {
+      upload = await uploaderService.enqueueFile(file, { session, courseId, isCurrentCourse });
+    } catch {
+      if (!uploaderService.isCurrentSession(session) || !isCurrentCourse()) return;
+      showToast('Không thể đọc tệp đã chọn. Vui lòng chọn lại.', 'error');
+      continue;
+    }
+    if (!upload) return;
 
+    const { taskId, promise } = upload;
     promise.then(() => {
       const doneTask = uploaderService.getTasks().find((t) => t.taskId === taskId);
       if (!doneTask) return;
@@ -348,6 +354,7 @@ logoutBtn.addEventListener('click', async () => {
 
 courseSelect.addEventListener('change', () => {
   selectedCourseId = courseSelect.value;
+  courseRevision += 1;
   renderDocuments();
 });
 
@@ -398,6 +405,7 @@ resetDemoBtn.addEventListener('click', () => {
 });
 
 // Init
+document.getElementById('demoEntry').hidden = USE_MOCK;
 mockBanner.hidden = !USE_MOCK;
 mockToolsPanel.hidden = !USE_MOCK;
 limitHintEl.textContent = `Hỗ trợ PDF, JPG, PNG, TXT, DOCX, PPTX, XLSX, CSV · Dung lượng < ${DOCUMENT_LIMITS.LIMIT_MIB} MiB`;
@@ -408,8 +416,16 @@ documentService.subscribe(() => renderDocuments());
 uploaderService.subscribe((tasks) => renderUploadQueue(tasks));
 
 authService.onAuthStateChanged((user) => {
+  uploadSession = uploaderService.setAccount(user?.uid);
+  clearTimeout(toastTimer);
+  toastEl.textContent = '';
+  toastEl.classList.remove('is-visible');
+  documentListEl.replaceChildren();
+  fileInput.value = '';
+  userEmailEl.textContent = '';
+  userUidEl.textContent = '';
   const signedIn = Boolean(user);
-  loginSection.hidden = signedIn;
+  loginSection.hidden = !USE_MOCK || signedIn;
   workspaceSection.hidden = !signedIn;
   userChip.hidden = !signedIn;
 

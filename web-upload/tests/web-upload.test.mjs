@@ -188,7 +188,7 @@ test('uploaderService: happy path PENDING -> Progress -> READY', async () => {
   });
 
   const { documentId, promise } = uploader.enqueue({
-    uid: 'mock_uid_an',
+    session: uploader.setAccount('mock_uid_an'),
     courseId: 'course_csc10008',
     fileName: 'Lecture_01.pdf',
     mimeType: 'application/pdf',
@@ -219,7 +219,7 @@ test('uploaderService: failUpload -> FAILED -> retry keeps SAME documentId -> RE
   });
 
   const { taskId, documentId, promise } = uploader.enqueue({
-    uid: 'mock_uid_an',
+    session: uploader.setAccount('mock_uid_an'),
     courseId: 'course_csc10008',
     fileName: 'Notes.txt',
     mimeType: 'text/plain',
@@ -261,7 +261,7 @@ test('uploaderService: failMetadataAfterUpload -> FAILED -> retry keeps SAME doc
   });
 
   const { taskId, documentId, promise } = uploader.enqueue({
-    uid: 'mock_uid_an',
+    session: uploader.setAccount('mock_uid_an'),
     courseId: 'course_csc10008',
     fileName: 'Slides.pdf',
     mimeType: 'application/pdf',
@@ -290,7 +290,7 @@ test('uploaderService: cancel mid-upload removes PENDING metadata cleanly', asyn
   });
 
   const { taskId, documentId, promise } = uploader.enqueue({
-    uid: 'mock_uid_an',
+    session: uploader.setAccount('mock_uid_an'),
     courseId: 'course_csc10008',
     fileName: 'CancelMe.txt',
     mimeType: 'text/plain',
@@ -309,3 +309,107 @@ test('uploaderService: cancel mid-upload removes PENDING metadata cleanly', asyn
   const found = docs._allRecordsUnsafe().find((d) => d.documentId === documentId);
   assert.equal(found, undefined);
 });
+
+test('authService only restores known mock accounts in the explicit demo mode', async () => {
+  const storage = memoryStorage();
+  const demo = createAuthService({ useMock: true, storage });
+  assert.equal((await demo.signIn({ email: 'unknown@example.test', password: '1234' })).ok, false);
+  assert.equal(demo.getCurrentUser(), null);
+  await demo.signIn({ uid: 'mock_uid_an' });
+
+  const regular = createAuthService({ storage });
+  assert.equal(regular.getCurrentUser(), null);
+  assert.equal((await regular.signIn({ uid: 'mock_uid_an' })).code, ERROR_CODES.UNAVAILABLE);
+  assert.equal(createAuthService({ useMock: true, storage }).getCurrentUser().uid, 'mock_uid_an');
+
+  storage.setItem('uniflow_web_upload_mock_session_v1', JSON.stringify({
+    uid: 'mock_uid_an', email: 'unknown@example.test',
+  }));
+  assert.equal(createAuthService({ useMock: true, storage }).getCurrentUser(), null);
+});
+
+const privateUpload = {
+  courseId: 'course_csc10008',
+  fileName: 'PrivateNotes.txt',
+  mimeType: 'text/plain',
+  sizeBytes: TEXT_BYTES.byteLength,
+  headBytes: TEXT_BYTES,
+};
+
+for (const phase of ['validating', 'uploading', 'finalizing', 'failed']) {
+  test('switching from A to B clears A queue during ' + phase, async () => {
+    const auth = createAuthService({ useMock: true, storage: memoryStorage() });
+    const docs = createDocumentService({ useMock: true, storage: memoryStorage() });
+    const uploader = createUploaderService({
+      useMock: true,
+      documentService: docs,
+      behavior: { failUpload: phase === 'failed', stepDelayMs: 1 },
+    });
+    let session;
+    auth.onAuthStateChanged((user) => { session = uploader.setAccount(user?.uid); });
+    await auth.signIn({ uid: 'mock_uid_an' });
+    const sessionA = session;
+    let switchAccount;
+    uploader.subscribe(([task]) => {
+      if (switchAccount || session !== sessionA || !task) return;
+      const target = {
+        validating: UPLOAD_TASK_STATE.VALIDATING,
+        uploading: UPLOAD_TASK_STATE.UPLOADING,
+        finalizing: UPLOAD_TASK_STATE.UPLOADING,
+        failed: UPLOAD_TASK_STATE.FAILED,
+      }[phase];
+      if (task.state === target && (phase !== 'finalizing' || task.progress === 100)) {
+        switchAccount = true;
+        switchAccount = auth.signOut().then(() => auth.signIn({ uid: 'mock_uid_other' }));
+      }
+    });
+
+    const upload = uploader.enqueue({ ...privateUpload, session: sessionA });
+    await upload.promise;
+    assert.ok(switchAccount);
+    await switchAccount;
+
+    assert.deepEqual(uploader.getTasks(), []);
+    assert.equal(uploader.retry(upload.taskId), null);
+    assert.equal(uploader.enqueue({ ...privateUpload, session: sessionA }), null);
+    assert.equal(docs.getDocument({ uid: 'mock_uid_an', documentId: upload.documentId }).code, ERROR_CODES.NOT_FOUND);
+    assert.equal(docs.getDocument({ uid: 'mock_uid_other', documentId: upload.documentId }).code, ERROR_CODES.NOT_FOUND);
+
+    const ownUpload = uploader.enqueue({ ...privateUpload, session, fileName: 'OtherNotes.txt' });
+    uploader.behavior.failUpload = false;
+    await ownUpload.promise;
+    assert.equal(docs.getDocument({ uid: 'mock_uid_other', documentId: ownUpload.documentId }).ok, true);
+  });
+}
+
+for (const change of ['account', 'same account signs in again', 'course']) {
+  test('file selection is revalidated after a header read across ' + change, async () => {
+    const docs = createDocumentService({ useMock: true, storage: memoryStorage() });
+    const uploader = createUploaderService({ useMock: true, documentService: docs });
+    const session = uploader.setAccount('mock_uid_an');
+    let resolveHeader;
+    const file = {
+      name: privateUpload.fileName,
+      type: privateUpload.mimeType,
+      size: privateUpload.sizeBytes,
+      slice: () => ({ arrayBuffer: () => new Promise((resolve) => { resolveHeader = resolve; }) }),
+    };
+    let currentCourse = true;
+    const selection = uploader.enqueueFile(file, {
+      session,
+      courseId: privateUpload.courseId,
+      isCurrentCourse: () => currentCourse,
+    });
+
+    if (change === 'course') {
+      currentCourse = false;
+    } else {
+      uploader.setAccount(null);
+      uploader.setAccount(change === 'account' ? 'mock_uid_other' : 'mock_uid_an');
+    }
+    resolveHeader(TEXT_BYTES.buffer);
+    assert.equal(await selection, null);
+    assert.deepEqual(uploader.getTasks(), []);
+    assert.equal(docs._allRecordsUnsafe().some((doc) => doc.fileName === file.name), false);
+  });
+}

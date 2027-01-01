@@ -1,12 +1,11 @@
 /**
  * UniFlow Web Upload — Configuration (F2.04, TV2)
  *
- * MOCK MODE: USE_MOCK = true.
- * Không import Firebase SDK từ CDN và không gọi mạng ở chế độ mock.
- * Khi chuyển sang Firebase thật: đặt USE_MOCK = false và điền giá trị cục bộ trong firebase-config.js.
+ * Bản demo chỉ bật khi người dùng chọn ?mode=mock.
+ * Chế độ demo chạy cục bộ, không tải Firebase SDK.
  */
 
-export const USE_MOCK = true;
+export const USE_MOCK = new URLSearchParams(globalThis.location?.search).get('mode') === 'mock';
 
 /**
  * Giới hạn dung lượng duy nhất — khớp với DocumentLimits trên Android và firebase/storage.rules (< 20 MiB).

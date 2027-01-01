@@ -2,9 +2,9 @@
 
 Trang web tĩnh gọn nhẹ để sinh viên tải tài liệu từ laptop (kéo thả / chọn tệp) vào đúng môn học trên UniFlow.
 
-## Trạng thái hiện tại: Chế độ Mock (`USE_MOCK = true`)
+## Bản minh họa (`?mode=mock`)
 
-> **Giới hạn quan trọng ở chế độ mock:** Dữ liệu ở chế độ `USE_MOCK = true` chỉ lưu cục bộ trong `localStorage` của trình duyệt này và **không đồng bộ sang ứng dụng Android**. Bản này kiểm chứng giao diện, bộ kiểm tra hợp lệ tệp (tên/MIME/dung lượng/magic bytes), máy trạng thái tải lên (`PENDING → READY / FAILED / CANCELLED`), hủy/thử lại cùng `documentId`, và cô lập dữ liệu theo `UID`. Đồng bộ thật laptop → Android cùng `UID` sẽ hoạt động khi chuyển `USE_MOCK = false` và nối Firebase.
+> **Giới hạn quan trọng ở chế độ mock:** Dữ liệu ở chế độ `USE_MOCK = true` chỉ lưu cục bộ trong `localStorage` của trình duyệt này và **không đồng bộ sang ứng dụng Android**. Bản này kiểm chứng giao diện, bộ kiểm tra hợp lệ tệp (tên/MIME/dung lượng/magic bytes), máy trạng thái tải lên (`PENDING → READY / FAILED / CANCELLED`), hủy/thử lại cùng `documentId`, và cô lập dữ liệu theo `UID`. Queue chỉ tồn tại trong phiên hiện tại. Đăng xuất hủy tác vụ chưa hoàn tất và xóa queue khỏi giao diện.
 
 ## Cấu trúc thư mục
 
@@ -45,7 +45,7 @@ npx serve web-upload/public -l 5000
 cd firebase; firebase emulators:start --only hosting
 ```
 
-Sau đó mở `http://localhost:5000` trên trình duyệt.
+Sau đó mở `http://localhost:5000/?mode=mock` trên trình duyệt, hoặc chọn **Mở bản minh họa** từ trang gốc. Chỉ hai tài khoản demo có sẵn đăng nhập được.
 
 ## Cách chạy unit test
 
@@ -55,8 +55,6 @@ Không cần cài `node_modules` (yêu cầu Node.js >= 20):
 node --test web-upload/tests/web-upload.test.mjs
 ```
 
-## Chuyển sang Firebase thật (giai đoạn sau)
+## Kết nối V2
 
-1. Điền giá trị public web config vào bản cục bộ của `public/js/firebase-config.js` (không commit secret, không bao giờ đặt Gemini/SePay key ở trình duyệt).
-2. Cài/nối Firebase Web SDK trong `auth.js`, `documents.js`, `uploader.js` (`uploadBytesResumable`), dùng chung `courses` của TV4 và `firebase/storage.rules`.
-3. Đổi `USE_MOCK = false` trong `public/js/config.js` để tự động ẩn banner `"Dữ liệu minh họa"` và panel mô phỏng lỗi.
+Luồng thật dùng Firebase Auth, Firestore metadata và File Edge API của PoC 1 với Supabase Storage private. Nghiệm thu khi tài khoản A upload qua intent/finalize, Android của A đọc được và tài khoản B nhận `403`.

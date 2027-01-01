@@ -32,12 +32,15 @@
         <strong>Dữ liệu minh họa (Mock mode)</strong> — Chưa kết nối Firebase thật; tệp chỉ lưu cục bộ trên trình duyệt này và chưa đồng bộ sang ứng dụng Android.
       </div>
 
-      <!-- Màn đăng nhập -->
-      <section id="loginSection" class="card login-card" aria-labelledby="loginTitle">
-        <h1 id="loginTitle" class="card__title">Đăng nhập UniFlow</h1>
-        <p class="card__desc">
-          Đăng nhập bằng cùng tài khoản UniFlow trên điện thoại để tải tài liệu vào đúng môn học.
-        </p>
+      <section id="demoEntry" class="card login-card" aria-labelledby="demoTitle">
+        <h1 id="demoTitle" class="card__title">UniFlow Web Upload</h1>
+        <p class="card__desc">Đăng nhập và đồng bộ tài liệu UniFlow chưa được kết nối.</p>
+        <a class="btn btn--primary" href="?mode=mock">Mở bản minh họa</a>
+      </section>
+
+      <section id="loginSection" class="card login-card" aria-labelledby="loginTitle" hidden>
+        <h1 id="loginTitle" class="card__title">Đăng nhập bản minh họa</h1>
+        <p class="card__desc">Dùng tài khoản demo có sẵn để thử tải tài liệu theo môn học.</p>
 
         <form id="loginForm" class="form" novalidate>
           <label class="field">
