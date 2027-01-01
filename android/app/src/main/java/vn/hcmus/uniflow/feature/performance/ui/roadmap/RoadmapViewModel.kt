@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseIdPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
@@ -43,7 +44,11 @@ class RoadmapViewModel(
                 combine(feedbackMessage, validationError) { f, e -> f to e }
             ) { courses, attempts, block, reqFilter, (feedback, error) ->
                 if (courses.isEmpty()) {
-                    RoadmapUiState.Empty("Chưa có môn học nào trong khung chương trình đào tạo.")
+                    RoadmapUiState.Empty(
+                        message = "Chưa có môn học nào trong khung chương trình đào tạo.",
+                        feedbackMessage = feedback,
+                        validationError = error
+                    )
                 } else {
                     val statusByCourse = resolveStatuses(courses, attempts)
                     val passedCredits = courses
@@ -136,22 +141,32 @@ class RoadmapViewModel(
 
         validationError.value = null
         scope.launch {
-            val added = repository.addCourse(
-                Course(
-                    id = "c_${code.lowercase()}_${System.currentTimeMillis()}",
-                    code = code,
-                    name = name,
-                    credits = credits,
-                    semester = "HK$semNum",
-                    semesterNumber = semNum,
-                    isRequired = isRequired,
-                    knowledgeBlock = knowledgeBlock
+            val courseId = runCatching { CourseIdPolicy.canonicalCourseId(code) }
+                .getOrElse { err ->
+                    validationError.value = err.message ?: "Mã môn học không hợp lệ."
+                    return@launch
+                }
+            runCatching {
+                repository.addCourse(
+                    Course(
+                        id = courseId,
+                        code = code,
+                        name = name,
+                        credits = credits,
+                        semester = "HK$semNum",
+                        semesterNumber = semNum,
+                        isRequired = isRequired,
+                        knowledgeBlock = knowledgeBlock
+                    )
                 )
-            )
-            if (added) {
-                feedbackMessage.value = "Đã thêm môn $code vào lộ trình kỳ $semNum."
-            } else {
-                validationError.value = "Mã môn $code đã tồn tại trong chương trình."
+            }.onSuccess { added ->
+                if (added) {
+                    feedbackMessage.value = "Đã thêm môn $code vào lộ trình kỳ $semNum."
+                } else {
+                    validationError.value = "Mã môn $code đã tồn tại trong chương trình."
+                }
+            }.onFailure { err ->
+                validationError.value = err.message ?: "Không thể lưu môn học lên Firestore."
             }
         }
     }

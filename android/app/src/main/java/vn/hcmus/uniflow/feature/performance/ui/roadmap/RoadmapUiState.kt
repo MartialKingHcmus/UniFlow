@@ -27,7 +27,11 @@ data class RoadmapContent(
 
 sealed interface RoadmapUiState {
     data object Loading : RoadmapUiState
-    data class Empty(val message: String) : RoadmapUiState
+    data class Empty(
+        val message: String,
+        val feedbackMessage: String? = null,
+        val validationError: String? = null
+    ) : RoadmapUiState
     data class Error(val message: String) : RoadmapUiState
     data class Success(val data: RoadmapContent) : RoadmapUiState
 }
