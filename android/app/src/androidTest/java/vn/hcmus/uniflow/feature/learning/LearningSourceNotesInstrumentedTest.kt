@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.MainActivity
+import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.HttpLearningFilesApi
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.awaitLearning
@@ -74,7 +75,7 @@ class LearningSourceNotesInstrumentedTest {
                 )
                 val context = InstrumentationRegistry.getInstrumentation().targetContext
                 val files = EdgeLearningFileRepository(uid, currentUid, context.cacheDir, metadata, network)
-                val container = LearningContainer(uid, context.cacheDir, context.assets, courses, metadata, files, notes, currentUid)
+                val container = LearningContainer(uid, context.cacheDir, context.assets, courses, metadata, files, sourceNotes = notes, currentUid = currentUid)
                 val bytes = twoPagePdf()
                 val params = UploadDocumentParams(courseId, uid, "lecture.pdf", "application/pdf", bytes.size.toLong(),
                     bytes.take(16).toByteArray(), { bytes.inputStream() })

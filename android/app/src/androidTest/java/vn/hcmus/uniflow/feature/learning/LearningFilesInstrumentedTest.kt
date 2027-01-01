@@ -71,7 +71,7 @@ class LearningFilesInstrumentedTest {
                 }
                 val context = InstrumentationRegistry.getInstrumentation().targetContext
                 val files = EdgeLearningFileRepository(uid, currentUid, context.cacheDir, metadata, api)
-                val container = LearningContainer(uid, context.cacheDir, context.assets, courses, metadata, files, currentUid)
+                val container = LearningContainer(uid, context.cacheDir, context.assets, courses, metadata, files, currentUid = currentUid)
                 val semesters = container.provideGetSemestersUseCase()().first { it.getOrNull()?.isNotEmpty() == true }.getOrThrow()
                 assertEquals("Học kỳ 1", semesters.single().name)
                 val summaries = container.provideGetCourseSummariesUseCase()("semester-1")
