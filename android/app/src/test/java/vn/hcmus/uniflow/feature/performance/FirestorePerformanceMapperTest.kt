@@ -13,12 +13,22 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import vn.hcmus.uniflow.feature.performance.data.mapper.FirestorePerformanceMapper
+import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumSourceType
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductUiState
@@ -202,7 +212,9 @@ class FirestorePerformanceMapperTest {
     fun `RoadmapViewModel uses canonical ID and surfaces persistence failures without fake success`() = runBlocking {
         var capturedCourse: Course? = null
         val failingRepo = object : PerformanceRepository {
-            private val courses = MutableStateFlow<List<Course>>(emptyList())
+            private val courses = MutableStateFlow(
+                listOf(Course("c_csc10001", "CSC10001", "NMLT", 4, "HK1", 1))
+            )
             override fun observeCourses(): Flow<List<Course>> = courses
             override suspend fun addCourse(course: Course): Boolean {
                 capturedCourse = course
@@ -216,24 +228,45 @@ class FirestorePerformanceMapperTest {
             override suspend fun updateGraduationGoal(goal: GraduationGoal) = Unit
             override fun observeConductRecords(): Flow<List<ConductRecord>> = flowOf(emptyList())
             override suspend fun saveConductRecord(record: ConductRecord) = Unit
+            override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> = flowOf(emptyList())
+            override suspend fun saveConductEntry(entry: ConductEntry) = Unit
+            override suspend fun deleteConductEntry(termId: String, entryId: String) = Unit
+            override fun observeScenarios(): Flow<List<GpaScenario>> = flowOf(emptyList())
+            override suspend fun saveScenario(scenario: GpaScenario) = Unit
+            override suspend fun deleteScenario(scenarioId: String) = Unit
+            override fun observeGradingPolicy(): Flow<GradingPolicy> = flowOf(GradingPolicy())
+            override suspend fun updateGradingPolicy(policy: GradingPolicy) = Unit
+            override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = flowOf(emptyList())
+            override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) {
+                throw IllegalStateException("PERMISSION_DENIED: Curriculum blocked")
+            }
+            override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = flowOf(null)
+            override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) = Unit
+            override fun observeReportVersions(): Flow<List<ReportVersion>> = flowOf(emptyList())
+            override suspend fun saveReportVersion(version: ReportVersion) = Unit
         }
 
         val vm = RoadmapViewModel(failingRepo, Dispatchers.Unconfined)
         vm.addCourse("csc14005", "Xử lý ảnh", "4", "6", true, KnowledgeBlock.SPECIALIZED)
 
         assertEquals("c_csc14005", capturedCourse?.id)
-        val state = vm.uiState.first()
-        assertTrue(state is RoadmapUiState.Empty)
-        val empty = state as RoadmapUiState.Empty
-        assertNull(empty.feedbackMessage)
-        assertEquals("PERMISSION_DENIED: Firestore blocked", empty.validationError)
+        val state = vm.uiState.first() as RoadmapUiState.Success
+        assertNull(state.data.feedbackMessage)
+        assertEquals("PERMISSION_DENIED: Firestore blocked", state.data.validationError)
+
+        // Commit draft must keep draft open and surface error honestly when saveCurriculumVersion fails.
+        vm.loadSampleCsvDraft()
+        vm.commitImportDraft("CNTT", "K24")
+        val afterImport = vm.uiState.first() as RoadmapUiState.Success
+        assertNotNull(afterImport.data.importDraft)
+        assertNull(afterImport.data.feedbackMessage)
+        assertEquals("PERMISSION_DENIED: Curriculum blocked", afterImport.data.validationError)
         vm.dispose()
     }
 
     @Test
-    fun `ConductViewModel disables saving and reports failure without fake success when unsupported`() = runBlocking {
-        val unsupportedRepo = object : PerformanceRepository {
-            override val supportsConductPersistence: Boolean = false
+    fun `ConductViewModel reports persistence failure without fake success`() = runBlocking {
+        val failingRepo = object : PerformanceRepository {
             override fun observeCourses(): Flow<List<Course>> = flowOf(emptyList())
             override suspend fun addCourse(course: Course): Boolean = false
             override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> = emptyMap()
@@ -244,19 +277,105 @@ class FirestorePerformanceMapperTest {
             override suspend fun updateGraduationGoal(goal: GraduationGoal) = Unit
             override fun observeConductRecords(): Flow<List<ConductRecord>> = flowOf(emptyList())
             override suspend fun saveConductRecord(record: ConductRecord) {
-                throw UnsupportedOperationException("Conduct Rules V2 chưa mở")
+                throw IllegalStateException("PERMISSION_DENIED: conductTerms")
             }
+            override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> = flowOf(emptyList())
+            override suspend fun saveConductEntry(entry: ConductEntry) {
+                throw IllegalStateException("PERMISSION_DENIED: conductEntries")
+            }
+            override suspend fun deleteConductEntry(termId: String, entryId: String) = Unit
+            override fun observeScenarios(): Flow<List<GpaScenario>> = flowOf(emptyList())
+            override suspend fun saveScenario(scenario: GpaScenario) = Unit
+            override suspend fun deleteScenario(scenarioId: String) = Unit
+            override fun observeGradingPolicy(): Flow<GradingPolicy> = flowOf(GradingPolicy())
+            override suspend fun updateGradingPolicy(policy: GradingPolicy) = Unit
+            override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = flowOf(emptyList())
+            override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) = Unit
+            override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = flowOf(null)
+            override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) = Unit
+            override fun observeReportVersions(): Flow<List<ReportVersion>> = flowOf(emptyList())
+            override suspend fun saveReportVersion(version: ReportVersion) = Unit
         }
 
-        val vm = ConductViewModel(unsupportedRepo, Dispatchers.Unconfined)
-        val initial = vm.uiState.first() as ConductUiState.Empty
-        assertFalse(initial.canSave)
-        assertTrue(initial.message.contains("chưa hỗ trợ"))
-
+        val vm = ConductViewModel(repository = failingRepo, dispatcher = Dispatchers.Unconfined)
         vm.saveSelfAssessment("HK1_2027_2028", "30", "26", "28")
-        val afterSave = vm.uiState.first() as ConductUiState.Empty
-        assertNull(afterSave.feedbackMessage)
-        assertEquals("Conduct Rules V2 chưa mở", afterSave.validationError)
+        val state = vm.uiState.first() as ConductUiState.Success
+        assertNull(state.data.feedbackMessage)
+        assertEquals("PERMISSION_DENIED: conductTerms", state.data.validationError)
+
+        vm.addRubricEntry("c1_1", "Test entry", "", "5", false)
+        val afterEntry = vm.uiState.first() as ConductUiState.Success
+        assertNull(afterEntry.data.feedbackMessage)
+        assertEquals("PERMISSION_DENIED: conductEntries", afterEntry.data.validationError)
         vm.dispose()
+    }
+
+    @Test
+    fun `V2 mappers satisfy PR 30 firestore rules field contracts`() {
+        val scenarioMap = FirestorePerformanceMapper.scenarioToMap(
+            GpaScenario("sc_1", "Giả lập", mapOf("c1" to 4.5), simulatedGpa = 3.8, createdAtEpochMs = -5L)
+        )
+        assertEquals(3.8, scenarioMap["simulatedGpa"])
+        assertEquals(0L, scenarioMap["createdAtEpochMs"])
+        @Suppress("UNCHECKED_CAST")
+        assertEquals(4.0, (scenarioMap["courseScoreOverrides4"] as Map<String, Double>)["c1"])
+
+        val policyMap = FirestorePerformanceMapper.policyToMap(GradingPolicy(retakePolicy = RetakePolicy.LATEST))
+        assertEquals("LATEST", policyMap["retakePolicy"])
+        assertEquals(false, policyMap["verifiedWithUniversity"])
+
+        val goalMap = FirestorePerformanceMapper.goalToMap(GraduationGoal(targetGpa = 5.0, totalRequiredCredits = 0))
+        assertEquals(4.0, goalMap["targetGpa"])
+        assertEquals(1, goalMap["totalRequiredCredits"])
+
+        val reportMap = FirestorePerformanceMapper.reportVersionToMap(
+            ReportVersion(
+                id = "r1",
+                title = "  ",
+                fromSemester = "",
+                toSemester = "",
+                includedSections = emptyList(),
+                includeSimulation = true,
+                pageCount = 0,
+                versionNumber = 0,
+                createdAtEpochMs = 100L
+            )
+        )
+        @Suppress("UNCHECKED_CAST")
+        val range = reportMap["semesterRange"] as Map<String, String>
+        assertEquals("ALL", range["fromSemesterId"])
+        assertEquals("ALL", range["toSemesterId"])
+        assertEquals(1, reportMap["pageCount"])
+        assertEquals(1, reportMap["versionNumber"])
+        assertEquals(listOf(ReportSectionKind.GPA_SUMMARY.name), reportMap["includedSections"])
+
+        val auditMap = FirestorePerformanceMapper.degreeAuditToMap(
+            DegreeAuditReport(
+                id = "a1",
+                curriculumVersionId = "",
+                allocationStatus = AuditAllocationStatus.OPTIMAL,
+                allocationResult = mapOf("CSC1000" to "blk_foundation"),
+                blockSummaries = emptyList(),
+                unknownRules = emptyList(),
+                missingMandatoryCourses = emptyList(),
+                totalEarnedCredits = 0,
+                totalRequiredCredits = 138,
+                computedAtEpochMs = 200L
+            )
+        )
+        assertEquals("constrained-mrv-v2", auditMap["algorithmVersion"])
+        assertEquals("default_v1", auditMap["curriculumVersionId"])
+
+        val curriculumMap = FirestorePerformanceMapper.curriculumVersionToMap(
+            CurriculumVersion(
+                id = "cv_1",
+                major = "CNTT",
+                cohort = "K24",
+                versionNumber = 1,
+                sourceType = CurriculumSourceType.CSV,
+                items = listOf(Course("demo-course-1", "CSC1000", "Môn demo", 3, "demo-semester", 1))
+            )
+        )
+        assertEquals(1, (curriculumMap["items"] as List<*>).size)
     }
 }
