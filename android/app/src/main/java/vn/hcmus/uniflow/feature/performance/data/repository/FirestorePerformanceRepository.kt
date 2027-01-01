@@ -10,38 +10,41 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import vn.hcmus.uniflow.core.auth.AuthRepository
 import vn.hcmus.uniflow.feature.performance.data.mapper.FirestorePerformanceMapper
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseIdPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 
 /**
- * Safe Firestore-backed producer repository for TV4 (`users/{uid}/courses`,
- * `users/{uid}/semesters`, `users/{uid}/courseAttempts`), scoped strictly by [ownerUid].
+ * Real Firestore-backed [PerformanceRepository] for TV4 (`16`–`20`), scoped strictly by [ownerUid].
  *
- * - Never swallows `PERMISSION_DENIED` or reports RAM-only persistence as saved.
- * - Uses canonical deterministic course IDs (`CourseIdPolicy`) and server-side reconciliation
- *   by normalized `code` to preserve existing/legacy document IDs across imports/reimports.
- * - Writes `courseAttempts` exclusively in canonical `SCHEMA_V2.md` §5 format and dual-reads
- *   legacy V1 documents.
- * - [observeGraduationGoal]/[updateGraduationGoal] hold an **in-session simulator target only**
- *   (NOT persisted to Firestore; `gradingPolicies` Rules belong to the V2 Rules PR).
- * - [saveConductRecord] fails fast with [UnsupportedOperationException] until `conductTerms`
- *   Rules are opened in the V2 Rules PR.
+ * - Preserves 100% of PR #31 producer guarantees:
+ *   - Collision-free `CourseIdPolicy`, dual-read `code`/`courseCode`, metadata preservation.
+ *   - Transaction create-if-absent in `addCourse` and concurrent-safe retry loop in `addRetakeAttempt`.
+ *   - Canonical `SCHEMA_V2.md` §5 `courseAttempts` writes with dual-read migration for legacy V1.
+ * - ZERO RAM fallbacks: all 6 V2 collections (`gpaScenarios`, `gradingPolicies`,
+ *   `curricula/{id}/versions`, `degreeAudits`, `reportVersions`, `conductTerms` + `entries`)
+ *   read and write directly to Firestore under PR #30 owner-only Rules, propagating errors honestly.
+ * - `saveCurriculumVersion` reconciles courses by normalized `code`/`courseCode` and writes
+ *   `semesters` + `courses` + immutable `curriculumVersion` in a SINGLE atomic `WriteBatch`
+ *   (zero partial writes).
  */
 class FirestorePerformanceRepository(
     private val db: FirebaseFirestore,
@@ -50,12 +53,9 @@ class FirestorePerformanceRepository(
     private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
 ) : PerformanceRepository {
 
-    override val supportsConductPersistence: Boolean = false
+    override val supportsConductPersistence: Boolean = true
 
     private val mutex = Mutex()
-
-    // In-session simulator target only (explicitly not persisted to Firestore).
-    private val sessionSimulatorGoalFlow = MutableStateFlow(GraduationGoal())
 
     override fun observeCourses(): Flow<List<Course>> = observeCollection(coursesCol()) { snapshot ->
         snapshot.documents.mapNotNull { doc -> FirestorePerformanceMapper.mapCourse(doc.id, doc.data) }
@@ -254,20 +254,222 @@ class FirestorePerformanceRepository(
         throw IllegalStateException("Không thể tạo lượt học mới cho $courseId do xung đột đồng thời.")
     }
 
-    /** In-session simulator target only; NOT persisted to Firestore. */
-    override fun observeGraduationGoal(): Flow<GraduationGoal> = sessionSimulatorGoalFlow.asStateFlow()
-
-    /** Updates the in-session simulator target only; NOT persisted to Firestore. */
-    override suspend fun updateGraduationGoal(goal: GraduationGoal) {
-        sessionSimulatorGoalFlow.value = goal
+    override fun observeGraduationGoal(): Flow<GraduationGoal> = callbackFlow {
+        requireOwner()
+        val reg = policiesCol().document("goal").addSnapshotListener { snap, err ->
+            if (auth.currentUid() != ownerUid) {
+                close()
+            } else if (err != null) {
+                close(err)
+            } else {
+                trySend(FirestorePerformanceMapper.mapGoal(snap?.data))
+            }
+        }
+        awaitClose { reg.remove() }
     }
 
-    override fun observeConductRecords(): Flow<List<ConductRecord>> = flowOf(emptyList())
+    override suspend fun updateGraduationGoal(goal: GraduationGoal) {
+        mutex.withLock {
+            requireOwner()
+            policiesCol().document("goal").set(
+                FirestorePerformanceMapper.goalToMap(goal) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+        }
+    }
+
+    override fun observeConductRecords(): Flow<List<ConductRecord>> = observeCollection(conductTermsCol()) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapConduct(doc.id, doc.data)
+        }.sortedBy { it.semesterCode }
+    }
 
     override suspend fun saveConductRecord(record: ConductRecord) {
-        throw UnsupportedOperationException(
-            "Lưu điểm rèn luyện lên Firestore chưa bật trong bản producer này (sẽ tích hợp ở PR 2 — 17–20)."
-        )
+        mutex.withLock {
+            requireOwner()
+            conductTermsCol().document(record.id).set(
+                FirestorePerformanceMapper.conductToMap(record) +
+                    ("updatedAt" to FieldValue.serverTimestamp()),
+                SetOptions.merge()
+            ).awaitResult()
+        }
+    }
+
+    override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> = observeCollection(
+        conductTermsCol().document(termId).collection("entries")
+    ) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapConductEntry(doc.id, termId, doc.data)
+        }.sortedByDescending { it.createdAtEpochMs }
+    }
+
+    override suspend fun saveConductEntry(entry: ConductEntry) {
+        mutex.withLock {
+            requireOwner()
+            val normalizedEntry = entry.copy(termId = entry.termId.trim())
+            conductTermsCol().document(normalizedEntry.termId)
+                .collection("entries")
+                .document(normalizedEntry.id)
+                .set(
+                    FirestorePerformanceMapper.conductEntryToMap(normalizedEntry) +
+                        ("updatedAt" to FieldValue.serverTimestamp())
+                ).awaitResult()
+        }
+    }
+
+    override suspend fun deleteConductEntry(termId: String, entryId: String) {
+        mutex.withLock {
+            requireOwner()
+            conductTermsCol().document(termId.trim())
+                .collection("entries")
+                .document(entryId)
+                .delete()
+                .awaitResult()
+        }
+    }
+
+    override fun observeScenarios(): Flow<List<GpaScenario>> = observeCollection(scenariosCol()) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapScenario(doc.id, doc.data)
+        }.sortedByDescending { it.createdAtEpochMs }
+    }
+
+    override suspend fun saveScenario(scenario: GpaScenario) {
+        mutex.withLock {
+            requireOwner()
+            scenariosCol().document(scenario.id).set(
+                FirestorePerformanceMapper.scenarioToMap(scenario) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+        }
+    }
+
+    override suspend fun deleteScenario(scenarioId: String) {
+        mutex.withLock {
+            requireOwner()
+            scenariosCol().document(scenarioId).delete().awaitResult()
+        }
+    }
+
+    override fun observeGradingPolicy(): Flow<GradingPolicy> = callbackFlow {
+        requireOwner()
+        val reg = policiesCol().document("default").addSnapshotListener { snap, err ->
+            if (auth.currentUid() != ownerUid) {
+                close()
+            } else if (err != null) {
+                close(err)
+            } else {
+                trySend(FirestorePerformanceMapper.mapPolicy("default", snap?.data))
+            }
+        }
+        awaitClose { reg.remove() }
+    }
+
+    override suspend fun updateGradingPolicy(policy: GradingPolicy) {
+        mutex.withLock {
+            requireOwner()
+            policiesCol().document("default").set(
+                FirestorePerformanceMapper.policyToMap(policy) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+        }
+    }
+
+    override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = observeCollection(curriculumVersionsCol()) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapCurriculumVersion(doc.id, doc.data)
+        }.sortedByDescending { it.versionNumber }
+    }
+
+    /**
+     * Reconciles courses by normalized `code`/`courseCode` (preserving legacy IDs and rejecting
+     * collisions before any write), then writes `semesters` + `courses` + immutable
+     * `curriculumVersion` in ONE single atomic [WriteBatch] so partial writes are impossible.
+     */
+    override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) {
+        mutex.withLock {
+            requireOwner()
+            require(version.items.isNotEmpty()) { "Chương trình đào tạo phải có ít nhất 1 môn học." }
+            require(version.items.size <= MAX_ATOMIC_CURRICULUM_COURSES) {
+                "Số môn trong 1 lần lưu atomic vượt giới hạn $MAX_ATOMIC_CURRICULUM_COURSES môn."
+            }
+
+            val existing = coursesCol().get(Source.SERVER).awaitResult()
+                .documents.mapNotNull { FirestorePerformanceMapper.mapCourse(it.id, it.data) }
+            val reconciled = CourseIdPolicy.reconcileCoursesByCode(existing, version.items)
+            val reconciledVersion = version.copy(items = reconciled.resolvedCourses)
+
+            val batch = db.batch()
+            if (replaceCourses) {
+                val writtenSemesters = mutableSetOf<String>()
+                for (course in reconciled.resolvedCourses) {
+                    val semId = course.semester.trim()
+                    if (semId.isNotEmpty() && writtenSemesters.add(semId)) {
+                        batch.set(
+                            semestersCol().document(semId),
+                            FirestorePerformanceMapper.semesterToMap(semId, course.semesterNumber) +
+                                ("updatedAt" to FieldValue.serverTimestamp()),
+                            SetOptions.merge()
+                        )
+                    }
+                    val payload = FirestorePerformanceMapper.courseToMap(course) +
+                        if (course.id in reconciled.createdIds) {
+                            mapOf(
+                                "createdAt" to FieldValue.serverTimestamp(),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        } else {
+                            mapOf("updatedAt" to FieldValue.serverTimestamp())
+                        }
+                    batch.set(
+                        coursesCol().document(course.id),
+                        payload,
+                        SetOptions.merge()
+                    )
+                }
+            }
+
+            // Immutable create: if this fails or collides with an existing version ID,
+            // Firestore rolls back the entire batch atomically (zero partial course writes).
+            batch.set(
+                curriculumVersionsCol().document(reconciledVersion.id),
+                FirestorePerformanceMapper.curriculumVersionToMap(reconciledVersion) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            )
+            batch.commit().awaitResult()
+        }
+    }
+
+    override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = observeCollection(degreeAuditsCol()) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapDegreeAudit(doc.id, doc.data)
+        }.maxByOrNull { it.computedAtEpochMs }
+    }
+
+    override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) {
+        mutex.withLock {
+            requireOwner()
+            degreeAuditsCol().document(report.id).set(
+                FirestorePerformanceMapper.degreeAuditToMap(report) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+        }
+    }
+
+    override fun observeReportVersions(): Flow<List<ReportVersion>> = observeCollection(reportVersionsCol()) { snapshot ->
+        snapshot.documents.mapNotNull { doc ->
+            FirestorePerformanceMapper.mapReportVersion(doc.id, doc.data)
+        }.sortedByDescending { it.versionNumber }
+    }
+
+    override suspend fun saveReportVersion(version: ReportVersion) {
+        mutex.withLock {
+            requireOwner()
+            reportVersionsCol().document(version.id).set(
+                FirestorePerformanceMapper.reportVersionToMap(version) +
+                    ("updatedAt" to FieldValue.serverTimestamp())
+            ).awaitResult()
+        }
     }
 
     private fun <T> observeCollection(
@@ -291,6 +493,12 @@ class FirestorePerformanceRepository(
     private fun coursesCol() = userDoc().collection("courses")
     private fun semestersCol() = userDoc().collection("semesters")
     private fun attemptsCol() = userDoc().collection("courseAttempts")
+    private fun scenariosCol() = userDoc().collection("gpaScenarios")
+    private fun policiesCol() = userDoc().collection("gradingPolicies")
+    private fun conductTermsCol() = userDoc().collection("conductTerms")
+    private fun curriculumVersionsCol() = userDoc().collection("curricula").document("default").collection("versions")
+    private fun degreeAuditsCol() = userDoc().collection("degreeAudits")
+    private fun reportVersionsCol() = userDoc().collection("reportVersions")
 
     private fun requireOwner() {
         check(ownerUid.isNotBlank() && auth.currentUid() == ownerUid) {
@@ -312,6 +520,7 @@ class FirestorePerformanceRepository(
 
     companion object {
         private const val BATCH_COURSE_CHUNK_SIZE = 200
+        private const val MAX_ATOMIC_CURRICULUM_COURSES = 200
         private const val MAX_RETAKE_CLAIM_RETRIES = 20
     }
 }
