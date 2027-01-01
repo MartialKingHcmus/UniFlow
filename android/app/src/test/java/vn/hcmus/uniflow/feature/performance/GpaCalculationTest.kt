@@ -205,5 +205,58 @@ class GpaCalculationTest {
         assertEquals(1.0, originalMoet.score4!!, 0.01)
         assertTrue(originalMoet.isPassed)
     }
+
+    @Test
+    fun `projectAttemptsWithScale and saveAssessments preserve countsAsEarned false on passed non-earned courses`() = runBlocking {
+        val gdtc = Course("c_gdtc", "PE001", "Giáo dục thể chất", 2, "HK1", 1, true, KnowledgeBlock.GENERAL)
+        val nonEarnedPassed = CourseAttempt(
+            id = "att_gdtc",
+            userId = "u1",
+            courseId = "c_gdtc",
+            score10 = 8.0,
+            score4 = 3.5,
+            letterGrade = "B+",
+            isPassed = true,
+            countsTowardGpa = false,
+            countsAsEarned = false,
+            status = CourseStatus.PASSED
+        )
+
+        for (scale in listOf(GradingPolicy.defaultMoetScaleTable(), GradingPolicy.hcmusDraftScaleTable())) {
+            val projected = gpaUseCase.projectAttemptsWithScale(listOf(nonEarnedPassed), scale).single()
+            assertTrue(projected.isPassed)
+            assertEquals(CourseStatus.PASSED, projected.status)
+            assertFalse("Non-earned passed course must stay countsAsEarned=false", projected.countsAsEarned)
+            assertEquals(0, gpaUseCase.calculateEarnedCredits(listOf(gdtc), listOf(projected)))
+        }
+
+        // Repository saveAssessments must also preserve countsAsEarned=false when updating an already-excluded passed attempt.
+        val repo = FakePerformanceRepository(gpaUseCase)
+        repo.saveAssessments(
+            "att_1",
+            listOf(
+                AssessmentScore("Quá trình", 50.0, 9.0),
+                AssessmentScore("Cuối kỳ", 50.0, 9.0)
+            )
+        )
+        val att1Before = repo.observeCourseAttempts().first().first { it.id == "att_1" }
+        assertTrue(att1Before.countsAsEarned)
+
+        val field = FakePerformanceRepository::class.java.getDeclaredField("attemptsFlow").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val flow = field.get(repo) as kotlinx.coroutines.flow.MutableStateFlow<List<CourseAttempt>>
+        flow.value = flow.value.map { if (it.id == "att_1") it.copy(countsAsEarned = false, countsTowardGpa = false) else it }
+
+        repo.saveAssessments(
+            "att_1",
+            listOf(
+                AssessmentScore("Quá trình", 50.0, 8.5),
+                AssessmentScore("Cuối kỳ", 50.0, 8.5)
+            )
+        )
+        val att1After = repo.observeCourseAttempts().first().first { it.id == "att_1" }
+        assertTrue(att1After.isPassed)
+        assertFalse("saveAssessments must preserve countsAsEarned=false", att1After.countsAsEarned)
+    }
 }
 

@@ -1,11 +1,13 @@
 package vn.hcmus.uniflow.feature.performance
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
@@ -74,5 +76,59 @@ class ReportBuilderTest {
         assertTrue(doc.pages.isNotEmpty())
         assertEquals(1, doc.missingItems.size)
         assertTrue(doc.missingItems.first().code.contains("CSC13009"))
+    }
+
+    @Test
+    fun `report summary displays draft preset label when unverified and omits draft tag when verified`() {
+        val courses = listOf(Course("c1", "CSC10001", "NMLT", 4, "HK1", 1, true, KnowledgeBlock.FOUNDATION))
+        val attempts = listOf(CourseAttempt("a1", "u1", "c1", score10 = 8.5, score4 = 4.0, letterGrade = "A", isPassed = true))
+
+        val draftPolicy = GradingPolicy(
+            scaleTable = GradingPolicy.hcmusDraftScaleTable(),
+            verifiedWithUniversity = false
+        )
+        val draftDoc = useCase.buildPaginatedReport(
+            title = "Báo cáo dự thảo",
+            fromSemester = "HK1",
+            toSemester = "HK1",
+            includedSections = setOf(ReportSectionKind.GPA_SUMMARY),
+            includeSimulation = false,
+            chartSelections = emptySet(),
+            commentary = "",
+            courses = courses,
+            attempts = attempts,
+            audit = null,
+            conductRecords = emptyList(),
+            scenarios = emptyList(),
+            gradingPolicy = draftPolicy
+        )
+        val draftLines = draftDoc.pages.flatMap { it.blocks }
+            .filterIsInstance<ReportLayoutBlock.SummaryCardBlock>()
+            .flatMap { it.lines }
+        assertTrue(draftLines.any { it.contains("HCMUS") && it.contains("DỰ THẢO") })
+
+        val draftMissing = useCase.computeCompletenessReview(courses, attempts, null, draftPolicy)
+        assertTrue(draftMissing.any { it.code == "UNVERIFIED_GRADING_POLICY" })
+
+        val verifiedPolicy = draftPolicy.copy(verifiedWithUniversity = true)
+        val verifiedDoc = useCase.buildPaginatedReport(
+            title = "Báo cáo chính thức",
+            fromSemester = "HK1",
+            toSemester = "HK1",
+            includedSections = setOf(ReportSectionKind.GPA_SUMMARY),
+            includeSimulation = false,
+            chartSelections = emptySet(),
+            commentary = "",
+            courses = courses,
+            attempts = attempts,
+            audit = null,
+            conductRecords = emptyList(),
+            scenarios = emptyList(),
+            gradingPolicy = verifiedPolicy
+        )
+        val verifiedLines = verifiedDoc.pages.flatMap { it.blocks }
+            .filterIsInstance<ReportLayoutBlock.SummaryCardBlock>()
+            .flatMap { it.lines }
+        assertFalse(verifiedLines.any { it.contains("DỰ THẢO") })
     }
 }
