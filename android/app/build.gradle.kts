@@ -12,6 +12,10 @@ val firebaseEnvironment = providers.gradleProperty("firebaseEnvironment").getOrE
 require(firebaseEnvironment in setOf("emulator", "cloud")) { "firebaseEnvironment must be emulator or cloud" }
 val firebaseFunctionsRegion = providers.gradleProperty("firebaseFunctionsRegion").getOrElse("us-central1")
 require(firebaseFunctionsRegion.matches(Regex("[a-z]+(?:-[a-z]+)+[0-9]+"))) { "Invalid Firebase Functions region" }
+val learningFilesApiUrl = providers.gradleProperty("learningFilesApiUrl").getOrElse("")
+require(learningFilesApiUrl.isEmpty() || learningFilesApiUrl.matches(Regex("https?://[a-zA-Z0-9.:-]+(/[a-zA-Z0-9_/-]+)?"))) {
+    "learningFilesApiUrl must be a base endpoint URL"
+}
 val cloudServicesFile = layout.projectDirectory.file("google-services.json").asFile
 if (firebaseEnvironment == "cloud") {
     require(cloudServicesFile.isFile) { "Cloud debug requires android/app/google-services.json from your Firebase project" }
@@ -38,6 +42,7 @@ android {
         buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", "\"$firebaseFunctionsRegion\"")
         buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
+        buildConfigField("String", "LEARNING_FILES_API_URL", "\"$learningFilesApiUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

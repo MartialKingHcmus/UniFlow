@@ -1,5 +1,7 @@
 # TV1 Võ Minh Khoa — start here
 
+> **[Đặc tả TV1 hiện hành](../../members/tv1-academic.html#scope-update)** · [SCHEMA_V2.md](../schema/SCHEMA_V2.md) gồm đúng 5 nghiệp vụ cốt lõi: `01` Thời khóa biểu và xung đột · `02` Deadline và workload · `03` Time blocking · `04` Kết nối lịch ngoài · `05` Lịch ngoài app và ghi nhanh (không dùng Generative AI). Nội dung bên dưới là ghi chú bàn giao lịch sử baseline v3.1 để truy vết mã cũ.
+
 Business owner and editable area: `feature.academic`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv1-academic.html). Full feature IDs, screens, priority and acceptance stay there.
 
 - **P0 first:** F1.01 Dashboard, F1.02 Timetable, F1.04 Calendar, F1.05 Deadline, F1.07 conflicts, F1.11 reminders.

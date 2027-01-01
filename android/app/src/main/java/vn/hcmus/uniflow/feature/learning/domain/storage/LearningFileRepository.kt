@@ -12,6 +12,7 @@ data class UploadRequest(
     val fileName: String,
     val mimeType: String,
     val sizeBytes: Long,
+    val courseId: String? = null,
     val openInputStream: () -> InputStream?,
 )
 
@@ -22,11 +23,19 @@ data class StoredFileInfo(
 )
 
 interface LearningFileRepository {
+    val managesMetadata: Boolean get() = false
+
     fun upload(request: UploadRequest): Flow<UploadState>
 
     suspend fun get(ref: DocumentRef): Result<StoredFileInfo>
 
     suspend fun download(ref: DocumentRef): Result<File>
 
+    suspend fun openToCache(ref: DocumentRef): Result<File>
+
+    suspend fun openToCache(ref: DocumentRef, versionId: String?): Result<File> = openToCache(ref)
+
     suspend fun delete(ref: DocumentRef): Result<Unit>
+
+    suspend fun delete(ref: DocumentRef, expectedVersion: Int): Result<Unit> = delete(ref)
 }

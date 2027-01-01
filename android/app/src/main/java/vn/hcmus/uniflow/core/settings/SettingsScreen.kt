@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,7 +54,7 @@ fun SettingsScreen(
     settings: UserSettings,
     email: String?,
     displayName: String?,
-    avatarUrl: String?,
+    avatar: ImageBitmap?,
     signedIn: Boolean,
     passwordProvider: Boolean,
     busy: Boolean,
@@ -153,7 +154,7 @@ fun SettingsScreen(
                         ) {
                             when (currentPage) {
                                 "profile" -> ProfileSettingsPage(
-                                    email, displayName, avatarUrl, signedIn, busy,
+                                    email, displayName, avatar, signedIn, busy,
                                     openAccount = { page = "account" },
                                     pickAvatar = {
                                         avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -309,7 +310,7 @@ fun SettingsScreen(
 private fun ProfileSettingsPage(
     email: String?,
     displayName: String?,
-    avatarUrl: String?,
+    avatar: ImageBitmap?,
     signedIn: Boolean,
     busy: Boolean,
     openAccount: () -> Unit,
@@ -337,7 +338,7 @@ private fun ProfileSettingsPage(
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Box {
-                ProfileAvatar(email, avatarUrl, Modifier.fillMaxSize(), stringResource(R.string.settings_change_avatar))
+                ProfileAvatar(email, avatar, Modifier.fillMaxSize(), stringResource(R.string.settings_change_avatar))
                 Surface(
                     onClick = pickAvatar,
                     enabled = signedIn && !busy,

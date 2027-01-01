@@ -1,5 +1,7 @@
 # UniFlow repository readiness — 28/11/2026
 
+> **Báo cáo lịch sử (28/11/2026).** Hiện trạng mã nguồn mới nhất (`HEAD d77bbf0` vs `origin/develop 6460d7a`) và kế hoạch 25 nghiệp vụ xem tại [README.md](README.md), [index.html#development-readiness](index.html#development-readiness) và [UNIFLOW_ENGINEERING_V2.html#reuse-tv1](docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1).
+
 ## Scope and pre-edit findings
 
 Initial working tree was clean on branch `docs/redesign-website`; remote had `main` and no `develop`. Root baseline assigned TV2 An / TV3 Nam, while duplicate `docs/` baseline, archived report, generators and placeholder CODEOWNERS used the opposite assignment. README directed running a generator that overwrote the hand-edited site. Android had collaboration/progress placeholders; Express REST/Drive stubs conflicted with the Firebase Functions target. Schema/API docs were placeholders; Firestore denied all.

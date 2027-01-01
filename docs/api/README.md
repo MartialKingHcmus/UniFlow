@@ -1,5 +1,7 @@
 # Firebase API contract v0
 
+> **Tài liệu tham chiếu baseline v0 (lịch sử).** Nội dung bên dưới mô tả bộ Firebase Callable Functions trên nhánh mã hiện hành (`origin/develop` `6460d7a`). Đối với kế hoạch cloud không nâng Blaze (chuyển sang Supabase Edge Functions), xem [hợp đồng API đề xuất V2](../UNIFLOW_ENGINEERING_V2.html#api-contracts), [SCHEMA_V2.md](../schema/SCHEMA_V2.md) và [lộ trình chuyển đổi callable](../UNIFLOW_ENGINEERING_V2.html#callable-migration).
+
 Android and Web use Firebase Auth SDK for identity, Firestore SDK plus rules for owner CRUD, and Storage SDK plus rules for file bytes. Privileged calls use callable Functions; scheduler uses scheduled Functions; SePay P2 uses an HTTPS onRequest webhook. [Express backend](../../backend/README.md) is archived. Names below match `functions/src/index.ts`; exports are fail-closed skeletons unless stated.
 
 | Function | Trigger | Owner | Auth / authorization | Request → response | Errors / retry |

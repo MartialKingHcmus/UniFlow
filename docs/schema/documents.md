@@ -1,5 +1,7 @@
 # TV2 — Document Metadata and Firebase Storage
 
+> **Schema nền v0 (lịch sử):** Chuẩn hiện hành xem **[SCHEMA_V2.md](SCHEMA_V2.md)** (bytes trên **Supabase Storage Free private**, `uploadIntentKey`/`finalizeKey`, `reserveStableSnapshotId`). Xem thêm [TV2](../../members/tv2-learning.html#uf-06).
+
 - **Business owner:** TV2.
 - **Project access owner:** TV3.
 - **Technical/Rules owner:** TV1.

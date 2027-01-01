@@ -71,6 +71,7 @@ fun DocumentLibraryRoute(
     onNavigateBack: () -> Unit,
     onOpenDocument: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenNotes: (() -> Unit)? = null,
     viewModel: DocumentLibraryViewModel = viewModel(
         key = "document_library:${container.ownerUid}:$courseId",
         factory = container.provideDocumentLibraryViewModelFactory(courseId),
@@ -117,6 +118,7 @@ fun DocumentLibraryRoute(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
+        onOpenNotes = onOpenNotes,
         onLaunchUploadPicker = {
             openDocumentLauncher.launch(DocumentLimits.ALLOWED_MIME_TYPES.toTypedArray())
         },
@@ -134,6 +136,7 @@ fun DocumentLibraryScreen(
     onLaunchUploadPicker: () -> Unit,
     onEvent: (DocumentLibraryUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenNotes: (() -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -184,6 +187,7 @@ fun DocumentLibraryScreen(
                     )
                 },
                 actions = {
+                    if (onOpenNotes != null) TextButton(onClick = onOpenNotes) { Text("Ghi chú") }
                     TextButton(
                         onClick = {
                             dismissKeyboard()
@@ -286,9 +290,9 @@ fun DocumentLibraryScreen(
                                         dismissKeyboard()
                                         onEvent(DocumentLibraryUiEvent.DocumentClicked(document.documentId))
                                     },
-                                    onRenameClick = {
-                                        onEvent(DocumentLibraryUiEvent.RequestRename(document))
-                                    },
+                                    onRenameClick = if (document.sourceVersionId == null) {
+                                        { onEvent(DocumentLibraryUiEvent.RequestRename(document)) }
+                                    } else null,
                                     onDeleteClick = {
                                         onEvent(DocumentLibraryUiEvent.RequestDelete(document))
                                     },

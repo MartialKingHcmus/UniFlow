@@ -12,4 +12,5 @@ object StorageErrorCodes {
 class StorageException(
     val code: String,
     override val message: String,
-) : Exception(message)
+    cause: Throwable? = null,
+) : Exception(message, cause)

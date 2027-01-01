@@ -2,6 +2,7 @@ package vn.hcmus.uniflow.feature.learning.domain.usecase
 
 import vn.hcmus.uniflow.core.model.DocumentRef
 import vn.hcmus.uniflow.core.model.FileScope
+import vn.hcmus.uniflow.feature.learning.domain.model.DocumentStatus
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
 import vn.hcmus.uniflow.feature.learning.domain.model.LearningException
 import vn.hcmus.uniflow.feature.learning.domain.repository.DocumentRepository
@@ -23,6 +24,10 @@ class DeleteDocumentUseCase(
         }
 
         val item = documentRepository.get(documentId).getOrElse { return Result.failure(it) }
+        if (fileRepository.managesMetadata) {
+            val expectedVersion = if (item.status == DocumentStatus.DELETING) item.version - 1 else item.version
+            return fileRepository.delete(DocumentRef(documentId, item.storagePath, FileScope.PRIVATE), expectedVersion)
+        }
         val deletingItem = documentRepository.requestDelete(documentId)
             .getOrElse { return Result.failure(it) }
 

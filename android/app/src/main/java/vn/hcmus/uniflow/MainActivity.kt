@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -39,7 +41,6 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
-import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,7 +51,7 @@ import vn.hcmus.uniflow.core.auth.AuthScreen
 import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.designsystem.LocalUserEmail
-import vn.hcmus.uniflow.core.designsystem.LocalUserPhotoUrl
+import vn.hcmus.uniflow.core.designsystem.LocalUserPhoto
 import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
 import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
@@ -101,8 +102,18 @@ class MainActivity : AppCompatActivity() {
                 initial = SessionState.Bootstrapping
             )
             val current = sessionState as? SessionState.SignedIn
-            var avatarUrl by remember(current?.uid) {
-                mutableStateOf(FirebaseServices.auth.currentUser?.photoUrl?.toString())
+            fun isCurrentSession(session: SessionState.SignedIn): Boolean =
+                session.scope.isActive &&
+                    (FirebaseServices.sessionCoordinator.state.value as? SessionState.SignedIn)?.scope === session.scope &&
+                    FirebaseServices.authRepository.currentUid() == session.uid
+
+            var avatarRevision by remember(current?.scope) { mutableIntStateOf(0) }
+            val photo by key(current?.scope) {
+                produceState<ImageBitmap?>(null, avatarRevision) {
+                    val session = current ?: return@produceState
+                    val bitmap = DeviceAvatar.read(applicationContext, session.uid)
+                    if (isCurrentSession(session)) value = bitmap?.asImageBitmap()
+                }
             }
             var minimumSplashElapsed by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
@@ -112,13 +123,13 @@ class MainActivity : AppCompatActivity() {
             CompositionLocalProvider(
                 LocalUserSettings provides settings,
                 LocalUserEmail provides current?.email,
-                LocalUserPhotoUrl provides avatarUrl
+                LocalUserPhoto provides photo
             ) {
                 UniFlowTheme(darkTheme = dark) {
-                    val scope = rememberCoroutineScope()
+                    val scope = key(current?.scope) { rememberCoroutineScope() }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-                    var saving by remember { mutableStateOf(false) }
-                    var saveError by remember { mutableStateOf(false) }
+                    var saving by remember(current?.scope) { mutableStateOf(false) }
+                    var saveError by remember(current?.scope) { mutableStateOf(false) }
                     if (current == null) SideEffect {
                         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
                     }
@@ -160,81 +171,77 @@ class MainActivity : AppCompatActivity() {
                             UniFlowLoadingSplash(dark)
                         }
                     }
-                    if (settingsOpen) SettingsScreen(
-                        settings = settings,
-                        email = current?.email,
-                        displayName = FirebaseServices.auth.currentUser?.displayName,
-                        avatarUrl = avatarUrl,
-                        signedIn = current != null,
-                        passwordProvider = FirebaseServices.auth.currentUser?.providerData
-                            ?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true,
-                        busy = saving,
-                        error = saveError,
-                        dismiss = { settingsOpen = false },
-                        signOut = { save {
-                            try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
-                            finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
-                        } },
-                        updateAccount = { displayName, email, currentPassword, newPassword ->
-                            save {
-                                val user = checkNotNull(FirebaseServices.auth.currentUser) { "Sign in before editing account details" }
-                                val emailChanged = email != user.email
-                                val passwordChanged = newPassword.isNotBlank()
-                                if (emailChanged || passwordChanged) {
-                                    val passwordAccount = user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }
-                                    val credential = if (passwordAccount) {
-                                        require(currentPassword.isNotBlank()) { "Enter your current password to confirm this change" }
-                                        EmailAuthProvider.getCredential(checkNotNull(user.email), currentPassword)
-                                    } else {
-                                        GoogleAuthProvider.getCredential(FirebaseServices.googleSignIn.idToken(this@MainActivity), null)
+                    if (settingsOpen) key(current?.scope) {
+                        SettingsScreen(
+                            settings = settings,
+                            email = current?.email,
+                            displayName = FirebaseServices.auth.currentUser?.displayName,
+                            avatar = photo,
+                            signedIn = current != null,
+                            passwordProvider = FirebaseServices.auth.currentUser?.providerData
+                                ?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true,
+                            busy = saving,
+                            error = saveError,
+                            dismiss = { settingsOpen = false },
+                            signOut = { save {
+                                try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
+                                finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
+                            } },
+                            updateAccount = { displayName, email, currentPassword, newPassword ->
+                                save {
+                                    val user = checkNotNull(FirebaseServices.auth.currentUser) { "Sign in before editing account details" }
+                                    val emailChanged = email != user.email
+                                    val passwordChanged = newPassword.isNotBlank()
+                                    if (emailChanged || passwordChanged) {
+                                        val passwordAccount = user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }
+                                        val credential = if (passwordAccount) {
+                                            require(currentPassword.isNotBlank()) { "Enter your current password to confirm this change" }
+                                            EmailAuthProvider.getCredential(checkNotNull(user.email), currentPassword)
+                                        } else {
+                                            GoogleAuthProvider.getCredential(FirebaseServices.googleSignIn.idToken(this@MainActivity), null)
+                                        }
+                                        user.reauthenticate(credential).awaitResult()
                                     }
-                                    user.reauthenticate(credential).awaitResult()
+                                    if (displayName != user.displayName) {
+                                        user.updateProfile(UserProfileChangeRequest.Builder()
+                                            .setDisplayName(displayName.ifBlank { null }).build()).awaitResult()
+                                    }
+                                    if (emailChanged) {
+                                        require(email.contains('@')) { "Enter a valid email address" }
+                                        user.verifyBeforeUpdateEmail(email).awaitResult()
+                                    }
+                                    if (passwordChanged) {
+                                        require(newPassword.length >= 6) { "Password must contain at least 6 characters" }
+                                        user.updatePassword(newPassword).awaitResult()
+                                    }
                                 }
-                                if (displayName != user.displayName) {
-                                    user.updateProfile(UserProfileChangeRequest.Builder()
-                                        .setDisplayName(displayName.ifBlank { null }).build()).awaitResult()
+                            },
+                            pickAvatar = { uri ->
+                                val session = current
+                                if (session != null && isCurrentSession(session)) save {
+                                    if (isCurrentSession(session)) {
+                                        DeviceAvatar.save(applicationContext, session.uid, uri)
+                                        if (isCurrentSession(session)) avatarRevision++
+                                    }
                                 }
-                                if (emailChanged) {
-                                    require(email.contains('@')) { "Enter a valid email address" }
-                                    user.verifyBeforeUpdateEmail(email).awaitResult()
+                            },
+                            openNotifications = {
+                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                                } else {
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
                                 }
-                                if (passwordChanged) {
-                                    require(newPassword.length >= 6) { "Password must contain at least 6 characters" }
-                                    user.updatePassword(newPassword).awaitResult()
-                                }
-                            }
-                        },
-                        pickAvatar = { uri ->
-                            save {
-                                val contentType = contentResolver.getType(uri)?.lowercase()
-                                require(contentType in setOf("image/jpeg", "image/png", "image/webp")) {
-                                    "Choose a JPEG, PNG or WebP image"
-                                }
-                                val reference = FirebaseServices.currentUserAvatarStorageReference()
-                                reference.putFile(uri, StorageMetadata.Builder().setContentType(contentType).build()).awaitResult()
-                                val photoUri = reference.downloadUrl.awaitResult()
-                                checkNotNull(FirebaseServices.auth.currentUser).updateProfile(
-                                    UserProfileChangeRequest.Builder().setPhotoUri(photoUri).build()
-                                ).awaitResult()
-                                avatarUrl = photoUri.toString()
-                            }
-                        },
-                        openNotifications = {
-                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                            } else {
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                            }
-                            startActivity(intent)
-                        },
-                        theme = { save { repository.setTheme(it) } },
-                        density = { save { repository.setDensity(it) } },
-                        date = { save { repository.setDate(it) } },
-                        time = { save { repository.setTime(it) } },
-                        appearance = { save { repository.setAppearance(it) } },
-                        reduceMotion = { save { repository.setReduceMotion(it) } }
-                    )
+                                startActivity(intent)
+                            },
+                            theme = { save { repository.setTheme(it) } },
+                            density = { save { repository.setDensity(it) } },
+                            date = { save { repository.setDate(it) } },
+                            time = { save { repository.setTime(it) } },
+                            appearance = { save { repository.setAppearance(it) } },
+                            reduceMotion = { save { repository.setReduceMotion(it) } }
+                        )
+                    }
                 }
             }
 

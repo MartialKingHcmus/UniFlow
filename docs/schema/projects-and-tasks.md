@@ -1,5 +1,7 @@
 # TV3 — Projects, Membership, Tasks and Meetings
 
+> **Schema nền v0 (lịch sử):** Chuẩn hiện hành xem **[SCHEMA_V2.md](SCHEMA_V2.md)** (TV3 `11–15`, `capacityHours: number|null`, `stableActionId`, enum Kanban không có `REOPENED_BY_LEADER`). Xem thêm [TV3](../../members/tv3-project.html#scope-update).
+
 - **Owner:** TV3; **technical/Rules owner:** TV1; **project file coordination:** TV2 + TV3.
 - **Implementation status:** P0 on this branch is `LOCAL_IMPLEMENTED`; shared integration, Cloud deployment and owner/consumer review remain pending.
 - The `develop` snapshot before this feature used placeholder Project callables. This merged branch supplies the implementation below; direct client writes remain denied.

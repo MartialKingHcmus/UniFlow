@@ -16,6 +16,45 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- scope-style:start -->
+<style>
+.scope-update { margin-top: 2rem; }
+.scope-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0 1.25rem; }
+.scope-jump-card { display: block; padding: 0.75rem 0.9rem; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); text-decoration: none; color: inherit; transition: border-color .15s ease; }
+.scope-jump-card:hover { border-color: var(--accent-brand); }
+.scope-jump-card strong { color: var(--text-main); display: block; font-size: 0.92rem; margin-bottom: 0.25rem; }
+.scope-jump-card span { color: var(--text-muted); font-size: 0.78rem; }
+.scope-feature { margin-block: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); scroll-margin-top: 5rem; }
+.scope-feature-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; margin-bottom: 0.9rem; }
+.scope-feature-head h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+.scope-badge { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); color: var(--text-secondary); }
+.scope-summary-p { color: var(--text-secondary); margin: 0 0 1rem; font-size: 0.95rem; }
+.spec-grid { display: grid; gap: 0.85rem; }
+.spec-block { padding: 0.8rem 0.95rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-canvas); }
+.spec-block h4 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--text-main); font-weight: 700; }
+.spec-block p, .spec-block li { margin: 0.2rem 0; font-size: 0.89rem; line-height: 1.6; color: var(--text-secondary); }
+.spec-block ul { margin: 0.25rem 0; padding-inline-start: 1.2rem; }
+.spec-block pre { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; margin: 0.4rem 0 0; }
+.spec-block code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.84em; }
+.scope-update .plan-table { overflow-x: auto; margin-top: 0.45rem; }
+.scope-update table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.scope-update td, .scope-update th { padding: .5rem .6rem; text-align: start; vertical-align: top; border: 1px solid var(--border-default); }
+.scope-update th { background: var(--bg-surface-elevated); color: var(--text-main); }
+.scope-update td { color: var(--text-secondary); }
+.scope-banner-top { background: var(--bg-surface); border: 1px solid var(--accent-brand); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.scope-banner-top h2 { margin: 0 0 0.4rem; font-size: 1.05rem; color: var(--text-main); }
+.scope-banner-top p { margin: 0.25rem 0; font-size: 0.9rem; color: var(--text-secondary); }
+.scope-banner-links { display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; margin-top: 0.65rem; font-size: 0.86rem; }
+.scope-banner-links a { color: var(--accent-brand); font-weight: 600; text-decoration: none; }
+.scope-banner-links a:hover { text-decoration: underline; }
+
+
+.v31-divider { margin: 2rem 0 1.25rem; padding: 0.9rem 1.2rem; border-left: 4px solid #f59e0b; border-top: 1px solid var(--border-default); border-right: 1px solid var(--border-default); border-bottom: 1px solid var(--border-default); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--bg-surface); scroll-margin-top: 5rem; }
+.v31-divider h2 { margin: 0 0 0.25rem; font-size: 1.05rem; color: var(--text-main); }
+.v31-divider p { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+
+</style>
+<!-- scope-style:end -->
 </head>
 <body id="top">
 <div class="app-wrapper">
@@ -47,7 +86,7 @@
 <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="color: #10b981" viewbox="0 0 24 24" width="12">
 <polyline points="20 6 9 17 4 12"></polyline>
 </svg>
-          Baseline v3.1
+          Kế hoạch 25 nghiệp vụ · v2
         </span>
 <button class="search-trigger-btn" id="search-trigger-btn" title="Tìm kiếm (Ctrl+K)">
 <svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="15">
@@ -78,7 +117,7 @@
 </svg>
                 Overview
               </span>
-<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">74</span>
+<span class="badge" style="background: var(--bg-surface-elevated); color: var(--text-muted); font-size: 0.7rem;">25</span>
 </a>
 </li>
 </ul>
@@ -89,35 +128,35 @@
 <a class="sidebar-member-card tv1 active" href="../members/tv1-academic.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV1 – Khoa</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">11 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Planner &amp; Schedule</span>
 </a>
 <a class="sidebar-member-card tv2" href="../members/tv2-learning.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV2 – An</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">12 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">AI Learning &amp; Web Upload</span>
 </a>
 <a class="sidebar-member-card tv3" href="../members/tv3-project.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV3 – Nam</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">18 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Project &amp; Team Kanban</span>
 </a>
 <a class="sidebar-member-card tv4" href="../members/tv4-performance.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV4 – Hoàng</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">16 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Academic Performance &amp; GPA</span>
 </a>
 <a class="sidebar-member-card tv5" href="../members/tv5-career.html">
 <div class="sidebar-member-header">
 <span class="sidebar-member-name">TV5 – Đạt</span>
-<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">17 feats</span>
+<span class="badge badge-p0" style="font-size: 0.65rem; padding: 1px 4px;">5 core</span>
 </div>
 <span class="sidebar-member-role">Student Growth &amp; Opportunity</span>
 </a>
@@ -153,14 +192,27 @@
 </div>
 </div>
 </div>
-<p class="callout"><strong>Development status:</strong> Android feature hiện là skeleton. Xem <a href="../docs/development/tv1-academic.md">Start Here của thành viên</a>, <a href="../docs/development/CONTRACT_MATRIX.md">shared contracts</a> và <a href="../REPOSITORY_READINESS_REPORT.md">readiness report</a> trước khi code P0.</p>
+<div class="callout callout-warning">
+<div class="callout-icon">ℹ️</div>
+<div class="callout-body">
+<div class="callout-title">Trạng thái mã nguồn thực tế</div>
+<p style="margin: 0;">Không còn là skeleton. Trên nhánh <code>feature/tv1-academic</code> (<code>HEAD d77bbf0</code>) đã có <strong>Timetable CRUD Firestore + Conflict Detection</strong> (<code>TimetableScreen.kt</code>, <code>FirestoreTimetableRepository.kt</code>, <code>DetectScheduleConflict.kt</code>) và <strong>Deadline UI/Rules</strong> dùng <code>LocalDeadlineRepository</code>. Trên nhánh tích hợp <code>origin/develop</code> (<code>6460d7a</code>) đã có Timetable Firestore; Deadline chưa merge. Các nghiệp vụ <code>03</code> Time blocking, <code>04</code> Kết nối lịch ngoài và <code>05</code> Widget/Wallpaper/Ghi nhanh chưa có code triển khai. Xem <a href="../docs/development/tv1-academic.md">Start Here của TV1</a>, <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Ma trận thư viện</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">Bằng chứng reuse</a>.</p>
+</div>
+</div>
 <!-- Quick Nav Pills -->
 <div class="member-nav-pills">
-<a class="pill-btn active" href="#member-overview">Overview</a>
-<a class="pill-btn" href="#features-list">Features (11)</a>
-<a class="pill-btn" href="#screens-spec">5 Screens Spec</a>
-<a class="pill-btn" href="#implementation-guide">Implementation Guide</a>
-<a class="pill-btn" href="#ai-fallback">AI &amp; Fallback</a>
+<a class="pill-btn active" href="#member-overview">Tổng quan</a>
+<a class="pill-btn" href="#scope-update">5 Nghiệp vụ cốt lõi</a>
+<a class="pill-btn" href="#uf-01">01 · TKB & Xung đột</a>
+<a class="pill-btn" href="#uf-02">02 · Deadline</a>
+<a class="pill-btn" href="#uf-03">03 · Time Blocking</a>
+<a class="pill-btn" href="#uf-04">04 · Lịch ngoài</a>
+<a class="pill-btn" href="#uf-05">05 · Widget & Ghi nhanh</a>
+<a class="pill-btn" href="#scope-legacy-map">Ánh xạ mã cũ</a>
+<a class="pill-btn" href="#scope-acceptance">Nghiệm thu</a>
+<a class="pill-btn" href="../docs/UNIFLOW_ENGINEERING_V2.html">Kiến trúc V2 ↗</a>
+<a class="pill-btn" href="#screens-spec">Mockup &amp; Màn hình</a>
+<a class="pill-btn" href="#implementation-guide">Implementation</a>
 <a class="pill-btn" href="#module-structure">Folder Structure</a>
 <a class="pill-btn" href="#data-contracts">Data Contracts</a>
 <a class="pill-btn" href="#testing">Testing</a>
@@ -168,13 +220,12 @@
 <div class="callout callout-info">
 <div class="callout-icon">🎯</div>
 <div class="callout-body">
-<div class="callout-title">Mục tiêu nghiệp vụ của TV1</div>
-<p style="margin: 0;">
-            Giải quyết triệt để vấn đề quên lịch học, sót hạn nộp bài tập và xung đột thời gian biểu của sinh viên.
-            Kết hợp nhận diện ảnh TKB bằng <strong>Google ML Kit OCR chạy On-device</strong>, quét thông báo dời lịch/nghỉ học bằng <strong>Gemini API</strong>, và sử dụng <strong>thuật toán giao khoảng thời gian</strong> để phát hiện trùng lịch và gợi ý lịch ôn thi thông minh.
-          </p>
+<div class="callout-title">Mục tiêu nghiệp vụ của TV1 (Kế hoạch hiện hành · Không dùng AI)</div>
+<p style="margin: 0;">Giải quyết vấn đề quên lịch học, quá tải thời gian và xung đột lịch trình bằng các quy tắc giải thích được (<strong>không dùng Generative AI</strong>). Bao gồm: thời khóa biểu lặp + ngoại lệ từng buổi &amp; phát hiện xung đột (<code>01</code>), deadline &amp; cảnh báo thiếu giờ rảnh (<code>02</code>), tự động phân bổ thời gian Time Blocking (<code>03</code>), kết nối lịch ngoài một chiều từ Calendar Provider / Moodle ICS / Outlook (<code>04</code>), và cá nhân hóa lịch ngoài app + ghi nhận nhanh (<code>05</code>).</p>
 </div>
 </div>
+
+
 <!-- Diagram Overview -->
 <div class="diagram-card">
 <div class="diagram-header">
@@ -198,6 +249,274 @@
         </div>
 </div>
 </section>
+<!-- scope-supplement:start -->
+<section class="doc-section scope-update" id="scope-update">
+  <div class="doc-section-title">
+    <span>Đặc tả chi tiết hiện hành · TV1 (Kế hoạch và Thời gian cá nhân) · 5 nghiệp vụ cốt lõi</span>
+    <span class="badge badge-confirmed">Vòng 2 · Đủ 15 mục</span>
+  </div>
+  <p>Phụ trách: <strong>Võ Minh Khoa</strong> (MSSV: <code>24120194</code> · package <code>vn.hcmus.uniflow.feature.academic</code>). Không sử dụng Generative AI ở cả 5 nghiệp vụ (01–05). Mọi quy tắc đều giải thích được và chạy cục bộ/Firestore.</p>
+  <p>Liên kết kiến trúc dùng chung: <a href="../docs/UNIFLOW_ENGINEERING_V2.html#firebase-supabase-auth">Xác thực Firebase JWT ↔ Supabase</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#storage-lifecycle">Storage Private &amp; Vòng đời Upload</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#api-contracts">Hợp đồng API Edge</a> · <a href="../docs/schema/SCHEMA_V2.md">Schema V2 thống nhất</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#libraries-matrix">Thư viện Gradle thực tế</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Contract liên phân hệ</a>.</p>
+  <div class="scope-summary-grid">
+    <a class="scope-jump-card" href="#uf-01"><strong>01 · Quản lý thời khóa biểu và xử lý xung đột lịch</strong><span>Không AI · Nâng cấp F1.02/F1.07</span></a>
+    <a class="scope-jump-card" href="#uf-02"><strong>02 · Quản lý deadline, mức ưu tiên và khối lượng công việc</strong><span>Không AI · Nâng cấp F1.05</span></a>
+    <a class="scope-jump-card" href="#uf-03"><strong>03 · Lập kế hoạch học và tự động phân bổ thời gian (Time blocking)</strong><span>Không AI · Gộp F1.08/F1.09</span></a>
+    <a class="scope-jump-card" href="#uf-04"><strong>04 · Kết nối và đồng bộ lịch, deadline từ nguồn bên ngoài</strong><span>Không AI · Thay F1.06</span></a>
+    <a class="scope-jump-card" href="#uf-05"><strong>05 · Cá nhân hóa lịch ngoài ứng dụng và ghi nhận nhanh</strong><span>Không AI · Nâng cấp F1.10/F1.11</span></a>
+  </div>
+  <article class="scope-feature" id="uf-01" data-core-id="01">
+  <span id="01"></span>
+  <div class="scope-feature-head">
+    <h3>01. Quản lý thời khóa biểu và xử lý xung đột lịch</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F1.02/F1.07</span>
+  </div>
+  <p class="scope-summary-p">Lịch lặp theo tuần có hiệu lực, ngoại lệ từng buổi (học bù/nghỉ/đổi phòng), phát hiện overlap có giải thích, hiển thị sự kiện liên kết từ TV3/TV5 và OCR phụ trợ có review.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Giải quyết tình trạng sinh viên có lịch học lặp cả học kỳ nhưng thường xuyên phát sinh học bù, dời phòng hoặc họp đột xuất gây trùng lịch. <strong>Actor:</strong> Sinh viên (chủ sở hữu lịch); hệ thống đồng bộ TV3/TV5 (cung cấp sự kiện liên kết chỉ đọc).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn quản lý thời khóa biểu lặp theo tuần, sửa/hủy một buổi riêng mà không hỏng cả chuỗi và được cảnh báo ngay khi thêm ca/cuộc họp trùng giờ. <strong>Tiền điều kiện:</strong> Đã đăng nhập Firebase Auth, có ít nhất 1 học kỳ/môn học (có thể tạo nhanh). <strong>Đầu vào:</strong> chuỗi lịch (môn, thứ, giờ bắt đầu/kết thúc, ngày hiệu lực, múi giờ, phòng), ngoại lệ buổi đơn, ảnh TKB (tùy chọn). <strong>Đầu ra:</strong> danh sách ca học theo ngày/tuần/tháng, cặp xung đột kèm giải thích, dữ liệu lưu Firestore.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Chọn học kỳ và mở chế độ Ngày/Tuần/Tháng → (2) Nhấn Thêm ca học → (3) Chọn môn, thứ trong tuần, giờ, phòng, khoảng hiệu lực → (4) Hệ thống chạy kiểm tra xung đột với ca lặp + ca đơn + sự kiện liên kết → (5) Lưu chuỗi mới nếu hợp lệ. <strong>Luồng thay thế:</strong> Chọn một buổi cụ thể → chọn "Chỉ sửa buổi này" (tạo <code>OccurrenceException</code>) hoặc "Đổi cả chuỗi" hoặc "Thêm học bù". Nhánh OCR: chọn ảnh → trích bản nháp → bắt buộc review &amp; sửa tay trước khi bấm lưu. <strong>Ngoại lệ:</strong> Giờ kết thúc ≤ giờ bắt đầu, học kỳ rỗng, múi giờ không hợp lệ, xung đột phát sinh từ sự kiện liên kết TV3/TV5, dữ liệu legacy thiếu field lặp.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Các màn hình/sheet: (1) Màn <strong>Thời khóa biểu</strong> (segmented Ngày / Tuần / Tháng, chip lọc học kỳ, banner đếm xung đột); (2) Sheet <strong>Thêm/Sửa chuỗi ca học</strong>; (3) Dialog <strong>Chi tiết buổi &amp; phạm vi sửa</strong> ("Chỉ buổi này" / "Toàn bộ chuỗi" / "Đánh dấu nghỉ" / "Thêm học bù"); (4) Sheet <strong>Giải thích xung đột</strong> (so sánh 2 ca trùng + nút Dời giờ/Giữ cảnh báo); (5) Màn <strong>Review OCR</strong> (nếu dùng nhánh phụ trợ). Không hiển thị mã <code>F/P0</code> trên UI.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Shimmer khung lưới tuần/ngày khi mở lần đầu hoặc đổi học kỳ.</li><li><strong>Empty:</strong> Hiện thông báo chưa có ca học (chỉ hiện khi cả ca mới lẫn dữ liệu legacy trong phạm vi lọc đều trống) + nút Thêm ca học.</li><li><strong>Error:</strong> Banner lỗi có nút Thử lại khi Firestore lỗi mạng/parse; không mất dữ liệu đang nhập.</li><li><strong>Offline:</strong> Đọc snapshot cache Firestore cục bộ kèm nhãn "Đang ngoại tuyến · thay đổi chờ đồng bộ".</li><li><strong>Permission:</strong> Nếu bị từ chối truy cập (403/Rules) hiển thị cảnh báo phiên/tài khoản, không lộ dữ liệu UID khác.</li><li><strong>Success:</strong> Snackbar xác nhận lưu/hủy buổi và tự cuộn tới vị trí ca vừa tạo.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> So sánh trùng theo khoảng nửa mở <code>[start, end)</code> (ca 07:30–09:30 và 09:30–11:30 KHÔNG trùng). Sửa/hủy 1 buổi chỉ ghi exception cho <code>occurrenceDate</code>, không nhân bản cả chuỗi. Sự kiện liên kết từ TV3/TV5 chỉ xem tại TV1, muốn sửa phải điều hướng về nguồn. <strong>Validation:</strong> <code>effectiveTo &gt;= effectiveFrom</code>, <code>endMinutes &gt; startMinutes</code> (trừ ca qua nửa đêm phải chuẩn hóa ngày +1), <code>zoneId</code> hợp lệ. <strong>Trạng thái buổi:</strong> <code>SCHEDULED → MODIFIED | CANCELLED</code>; buổi bù có cờ <code>isMakeup = true</code>.</p></div>
+    <div class="spec-block" id="uf-01-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function expandAndDetectConflicts(series, exceptions, makeups, linkedEvents, fromDate, toDate):
+  items = []
+  for s in series:
+    assert isValidIanaTimezone(s.zoneId)
+    for d in eachDate(max(fromDate, s.effectiveFrom), min(toDate, s.effectiveTo)):
+      if d.weekday not in s.daysOfWeek: continue
+      ex = exceptions.get((s.id, d))
+      if ex?.kind == "CANCELLED": continue
+      start = ex?.newStart ?: toInstant(d, s.startTime, s.zoneId)
+      endDate = (s.endTime &lt;= s.startTime) ? d.plusDays(1) : d // ca học qua nửa đêm
+      end   = ex?.newEnd   ?: toInstant(endDate, s.endTime, s.zoneId)
+      assert end &gt; start
+      items.add(Occurrence(s.id, d, start, end, ex?.room ?: s.room, source="TIMETABLE"))
+  items.addAll(makeupsInRange(fromDate, toDate))
+  items.addAll(linkedEventsInRange(fromDate, toDate))
+  sort items by start asc
+  conflicts = []
+  for i in 0..len(items)-1:
+    for j in i+1..len(items)-1:
+      if items[j].start &gt;= items[i].end: break
+      if items[i].start &lt; items[j].end and items[j].start &lt; items[i].end:
+        conflicts.add(Pair(items[i], items[j], overlapMinutes(items[i], items[j])))
+  return (items, conflicts)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Dữ liệu đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Chuỗi CSC13009 T2 07:30–10:00 (01/09–30/12), exception <code>CANCELLED</code> ngày 28/12; cuộc họp nhóm 08:00–09:00 ngày 28/12</td><td>Ngày 28/12 <strong>không</strong> báo xung đột; các T2 khác vẫn giữ nguyên ca CSC13009.</td></tr><tr><td>Ca A 07:30–09:30 và Ca B 09:30–11:30</td><td><code>0 xung đột</code> (biên nửa mở liền kề hợp lệ).</td></tr><tr><td>Ca CSC10006 13:30–16:00 và phỏng vấn liên kết TV5 15:00–16:30</td><td>Cảnh báo trùng <strong>60 phút</strong>, ghi rõ "Lớp học trùng Phỏng vấn từ Phát triển".</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore paths (owner-only):</strong> <code>users/{uid}/events/{eventId}</code> (class series &amp; one-time events), <code>users/{uid}/events/{eventId}/exceptions/{occurrenceDate}</code> (<code>kind: MODIFIED|CANCELLED</code>, <code>newStart</code>, <code>newEnd</code>, <code>room</code>, <code>note</code>), <code>users/{uid}/linkedEvents/{sourceKey}</code> (projection từ TV3/TV5 chỉ đọc). <strong>Fields chính:</strong> <code>courseId</code>, <code>semesterId</code>, <code>daysOfWeek[]</code>, <code>startTime</code>, <code>endTime</code>, <code>effectiveFrom</code>, <code>effectiveTo</code>, <code>zoneId</code>, <code>room</code>, <code>isMakeup</code>, <code>updatedAt</code>. <strong>Quyền:</strong> <code>request.auth.uid == uid</code>. <strong>Vòng đời:</strong> xóa chuỗi đánh dấu tombstone hoặc xóa subcollection exceptions an toàn; dữ liệu legacy chỉ đọc để không làm mất lịch cũ.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Firestore SDK trực tiếp</strong> (owner-scoped offline cache &amp; realtime listener). Không cần Supabase Edge. Sự kiện liên kết đọc qua interface <code>LinkedEventRepository</code> (TV5) và <code>ProjectSummaryRepository</code> (TV3).</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Navigation Compose, ViewModel, Firebase Auth/Firestore (<strong>đã có</strong>). <em>Tùy chọn phụ trợ:</em> ML Kit Text Recognition on-device (<strong>đề xuất</strong>, chỉ nhánh OCR có review; fallback nhập tay). Không tự viết thuật toán OCR.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Bộ mở rộng lịch lặp có ngoại lệ (<code>RecurrenceExpander</code>), engine kiểm tra xung đột nửa mở kèm giải thích, mapper tương thích dữ liệu legacy, UI Ngày/Tuần/Tháng và màn review OCR.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (HEAD <code>d77bbf0</code> &amp; <code>origin/develop 6460d7a</code>):</strong> <code>feature/academic/ui/timetable/TimetableScreen.kt</code>, <code>TimetableViewModel.kt</code>, <code>FirestoreTimetableRepository.kt</code>, <code>FirestoreClassSessionMapper.kt</code>, <code>DetectScheduleConflict.kt</code>. <strong>Cần nâng cấp:</strong> thêm bảng <code>OccurrenceException</code>, chế độ xem Tháng, học bù, đọc sự kiện liên kết TV3/TV5 và lưu ý hạn chế client-side conflict check khi ghi đồng thời nhiều thiết bị.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Producer → Consumer:</strong> TV4 cung cấp <code>CourseRepository/SemesterRepository</code> (cùng <code>courseId/semesterId</code>); TV3/TV5 đẩy <code>LinkedEvent</code> chỉ đọc vào lịch; TV1 cung cấp dữ liệu free/busy cho TV3 (<code>14</code>). Quy tắc đổi/xóa: upsert theo <code>sourceKey</code>, thu hồi quyền làm rút projection.</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test biên liền kề, ca qua nửa đêm, sửa/hủy 1 buổi, dữ liệu legacy thiếu field; Integration Firestore Emulator cách ly 2 tài khoản <code>uidA/uidB</code>. <strong>Acceptance (Given/When/Then):</strong> Given đã có chuỗi T2 07:30–10:00, When thêm họp 08:00–09:00 cùng ngày và chọn hủy riêng buổi T2 đó, Then xung đột biến mất ở ngày đã hủy và vẫn còn ở các tuần sau. <strong>Demo:</strong> Mở tuần hiện tại → thêm cuộc họp trùng lớp → xem giải thích → sửa riêng 1 buổi học bù/hủy.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-02" data-core-id="02">
+  <span id="02"></span>
+  <div class="scope-feature-head">
+    <h3>02. Quản lý deadline, mức ưu tiên và khối lượng công việc</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F1.05</span>
+  </div>
+  <p class="scope-summary-p">Tổng hợp công việc cá nhân, bài tập, task TV3 và hồ sơ TV5; ước tính giờ còn lại, so sánh với giờ rảnh trước hạn, cảnh báo thiếu thời gian và giải thích thứ tự ưu tiên bằng quy tắc (không AI).</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Sinh viên thường chỉ nhìn ngày hết hạn mà không biết tổng số giờ cần làm có vượt quá thời gian rảnh còn lại hay không. <strong>Actor:</strong> Sinh viên (quản lý việc cá nhân); hệ thống TV3/TV5 (đồng bộ deadline nguồn).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn thấy toàn bộ deadline từ nhiều nguồn kèm đánh giá thiếu/đủ thời gian so với lịch rảnh thực tế để ưu tiên đúng việc. <strong>Tiền điều kiện:</strong> Đã đăng nhập; có lịch học ở <code>01</code> để tính giờ rảnh. <strong>Đầu vào:</strong> tiêu đề, hạn, loại nguồn, <code>estimatedMinutes</code>, <code>remainingMinutes</code>, <code>importance (1–5)</code>, khung giờ sinh viên sẵn sàng học. <strong>Đầu ra:</strong> danh sách xếp hạng ưu tiên có giải thích, cảnh báo <code>SHORTFALL</code>, biểu đồ tải theo ngày, action gửi sang <code>03</code>.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở tab Deadline → (2) Hệ thống gộp deadline cá nhân + projection TV3/TV5 → (3) Tính <code>freeMinutesBeforeDue</code> từ <code>01</code> → (4) Xếp hạng &amp; hiển thị thẻ lý do ưu tiên + biểu đồ tải → (5) Nhấn "Lập lịch thực hiện" để chuyển sang <code>03</code>. <strong>Luồng thay thế:</strong> Chỉnh nhanh <code>remainingMinutes</code> (ví dụ sau khi làm được 2 giờ) → biểu đồ tải &amp; cảnh báo cập nhật ngay. <strong>Ngoại lệ:</strong> Deadline chỉ có ngày (date-only) chuẩn hóa cuối ngày theo múi giờ người dùng (không gán giờ UTC sai); task TV3 bị chuyển người → rút khỏi danh sách.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình/sheet: (1) Màn <strong>Deadline &amp; Khối lượng</strong> (filter Tất cả / Sắp hạn / Nguy cơ trễ / Theo nguồn, biểu đồ tải cột theo 7 ngày tới); (2) Sheet <strong>Thêm/Sửa Deadline cá nhân</strong>; (3) Màn <strong>Chi tiết &amp; Giải thích ưu tiên</strong> (hiện từng thành phần điểm: độ gấp, độ quan trọng, tỷ lệ thiếu giờ + thanh trượt chỉnh giờ còn lại).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Skeleton card cho danh sách và vùng biểu đồ.</li><li><strong>Empty:</strong> "Chưa có deadline nào trong khoảng thời gian này" + CTA Thêm deadline.</li><li><strong>Error:</strong> Giữ danh sách cũ + banner Thử lại nếu không tải được projection TV3/TV5.</li><li><strong>Offline:</strong> Tính priority cục bộ từ cache lịch &amp; deadline.</li><li><strong>Permission:</strong> Projection TV3/TV5 bị revoke sẽ tự ẩn và báo nguồn đã ngắt liên kết.</li><li><strong>Success:</strong> Cập nhật tức thì điểm ưu tiên và mức cảnh báo.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Phân biệt rõ <code>estimatedMinutes</code> (tổng ước tính) và <code>remainingMinutes</code> (còn lại). Deadline quá hạn gắn nhãn <code>OVERDUE</code> tính động (không lưu trạng thái cứng). Khi <code>totalRemaining &gt; freeBeforeDue</code> bắt buộc hiển thị cảnh báo thiếu chính xác bao nhiêu phút/giờ. <strong>Validation:</strong> <code>remainingMinutes &gt;= 0</code>, <code>estimatedMinutes &gt; 0</code>, <code>importance</code> thuộc <code>1..5</code>. <strong>Trạng thái:</strong> <code>OPEN → DONE | CANCELLED</code> (chỉ áp cho việc cá nhân; task TV3 sửa trạng thái bên Đồ án).</p></div>
+    <div class="spec-block" id="uf-02-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function evaluateDeadlines(deadlines, fixedEvents, availableWindows, now):
+  for d in deadlines where d.status == "OPEN":
+    freeMin = sumMinutes(subtract(windowsBetween(now, d.dueAt, availableWindows), fixedEvents))
+    hoursLeft = max(0.0, (d.dueAt - now).hours)
+    urgency = clamp(1.0 - hoursLeft / 168.0, 0.0, 1.0)
+    risk = (d.remainingMinutes &lt;= 0) ? 0.0 : ((d.remainingMinutes &gt; freeMin) ? 1.0 : d.remainingMinutes / max(freeMin, 1))
+    impNorm = (d.importance - 1) / 4.0
+    d.priorityScore = round(100 * (0.45 * urgency + 0.30 * impNorm + 0.25 * risk))
+    d.shortfallMinutes = max(0, d.remainingMinutes - freeMin)
+    d.explanation = formatReasons(urgency, impNorm, d.shortfallMinutes)
+  // Kiểm tra tải cộng dồn theo hạn (chỉ xét các deadline còn OPEN)
+  openList = sort(deadlines.filter(x =&gt; x.status == "OPEN"), by = dueAt asc)
+  cumNeed = 0
+  for d in openList:
+    cumNeed += max(0, d.remainingMinutes)
+    freeUntil = sumFreeMinutes(now, d.dueAt)
+    d.cumulativeShortfall = max(0, cumNeed - freeUntil)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Bài tập Đồ án: cần <strong>6 giờ</strong> (360 phút), hạn sau 24 giờ; lịch học ở <code>01</code> chỉ để trống <strong>3 giờ</strong> (180 phút) trong khung giờ học</td><td>Cảnh báo <strong>Thiếu 3 giờ</strong> (<code>shortfallMinutes = 180</code>), điểm rủi ro <code>1.0</code>, lý do giải thích rõ ràng.</td></tr><tr><td>Việc A 2h hạn T4 + Việc B 3h hạn T5; tổng rảnh trước T4 là 2h, trước T5 là 4h</td><td>Việc A đủ giờ; kiểm tra cộng dồn tại T5 báo <strong>thiếu 1 giờ</strong> (5h &gt; 4h).</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore path:</strong> <code>users/{uid}/deadlines/{deadlineId}</code> (deadline cá nhân) + đọc projection <code>users/{uid}/workItemRefs/{sourceKey}</code> (từ TV3/TV5). <strong>Fields:</strong> <code>title</code>, <code>courseId?</code>, <code>dueAt</code> (hoặc <code>dueDate</code> + <code>zoneId</code>), <code>estimatedMinutes</code>, <code>remainingMinutes</code>, <code>importance</code>, <code>status</code>, <code>sourceType: PERSONAL|PROJECT|CAREER|QUIZ_REVIEW</code>, <code>sourceId?</code>, <code>updatedAt</code>. <strong>Quyền:</strong> owner-only.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Firestore SDK trực tiếp</strong> (owner CRUD). Đọc task TV3 qua <code>ProjectSummaryRepository</code> và hồ sơ TV5 qua <code>LinkedEventRepository</code>. Không gọi Edge API/AI.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Compose Material3, Canvas (vẽ biểu đồ tải theo ngày — nhẹ, không cần cài thêm chart lib), ViewModel/StateFlow (<strong>đã có</strong>).</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Bộ tính khoảng rảnh tích lũy (EDF cumulative workload), công thức điểm ưu tiên giải thích được, UI biểu đồ tải và trình chuyển dữ liệu sang <code>03</code>.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng (HEAD <code>d77bbf0</code>):</strong> <code>feature/academic/domain/model/Deadline.kt</code>, <code>domain/usecase/DeadlineRules.kt</code>, <code>ui/deadline/DeadlineScreen.kt</code>, <code>DeadlineViewModel.kt</code>, <code>data/repository/LocalDeadlineRepository.kt</code>. <strong>Cần nâng cấp:</strong> viết <code>FirestoreDeadlineRepository</code> thay local repository, hợp nhất với nhánh <code>origin/develop</code> (hiện chưa có Deadline), bổ sung tính <code>shortfall</code> và cumulative load.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Consumer từ:</strong> TV3 (<code>taskId</code> → <code>WorkItem</code>), TV5 (<code>applicationId</code> → deadline nộp), TV2 (<code>quizGap</code> → đề xuất ôn tập), TV4 (mục tiêu điểm → đề xuất học). <strong>Producer cho:</strong> <code>03</code> Time blocking.</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test 6h vs 3h, cumulative shortfall, deadline date-only đổi timezone, task trùng sourceKey không nhân đôi. <strong>Acceptance:</strong> Given sinh viên có 6h việc và chỉ 3h rảnh trước hạn, When mở màn Deadline, Then app cảnh báo thiếu 3h kèm giải thích và mở thẳng sang lập lịch <code>03</code>. <strong>Demo:</strong> Tạo việc 6h với lịch học dày → xem cảnh báo thiếu 3h → giảm remaining xuống 2h → cảnh báo tắt.</p></div>
+  </div>
+</article>
+<article class="scope-feature" id="uf-03" data-core-id="03">
+  <span id="03"></span>
+  <div class="scope-feature-head">
+    <h3>03. Lập kế hoạch học và tự động phân bổ thời gian (Time blocking)</h3>
+    <span class="scope-badge">Không AI · Gộp F1.08/F1.09</span>
+  </div>
+  <p class="scope-summary-p">Tìm thời gian rảnh theo lịch & khung giờ cho phép, chia việc dài thành phiên nhỏ, phân bổ heuristic EDF+Priority, khóa/di chuyển/từ chối phiên, preview trước khi lưu và báo rõ việc chưa xếp được.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Chuyển các deadline/mục tiêu ôn tập quá dài thành lịch học cụ thể khả thi trong ngày/tuần mà không làm quá tải sinh viên. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn hệ thống tự đề xuất chia nhỏ các việc lớn vào khoảng trống phù hợp, cho phép khóa/dời các phiên ưng ý trước khi xác nhận vào lịch. <strong>Tiền điều kiện:</strong> Có ít nhất 1 deadline/mục tiêu ở <code>02</code> và thiết lập khung giờ học cho phép. <strong>Đầu vào:</strong> tập việc cần xếp, khung giờ học, <code>quietHours</code>, độ dài phiên tối thiểu/tối đa, thời gian nghỉ giữa phiên, các block đã khóa. <strong>Đầu ra:</strong> phương án <code>StudyBlock[]</code> ở chế độ preview, danh sách <code>unscheduledItems[]</code> kèm lý do, lịch chính thức sau khi bấm Xác nhận.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Chọn các deadline hoặc mục tiêu ôn tập muốn xếp → (2) Cấu hình ràng buộc (khung giờ, min/max block, nghỉ giải lao) → (3) Bấm "Tạo đề xuất" → (4) Xem preview trực quan trên lưới tuần (block mới có viền nét đứt) → (5) Khóa, kéo/chọn giờ khác hoặc từ chối từng phiên → (6) Bấm Xác nhận để ghi Firestore. <strong>Luồng thay thế:</strong> Có sự kiện đột xuất mới hoặc chưa làm xong phiên cũ → bấm "Lập lại lịch phần chưa hoàn thành" (giữ nguyên các block đã <code>LOCKED</code>/<code>DONE</code>). <strong>Ngoại lệ:</strong> Không đủ chỗ trống → xếp tối đa có thể và liệt kê rõ số phút còn dư trong <code>unscheduledItems</code>.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình/sheet: (1) Màn <strong>Cấu hình điều kiện lập lịch</strong> (chọn ngày, quiet hours, min/max phiên); (2) Màn <strong>Preview Lưới thời gian</strong> (hiển thị diff trước/sau, chip lọc task, kéo thả hoặc tap đổi giờ); (3) Danh sách <strong>Việc chưa xếp được</strong> (nút mở rộng khung giờ hoặc điều chỉnh ước tính).</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo tính toán nhanh (chạy trên background dispatcher).</li><li><strong>Empty:</strong> Chưa có việc mở hoặc chưa đặt khung giờ rảnh → nút mở cấu hình.</li><li><strong>Error:</strong> Nếu block người dùng kéo tay bị trùng ca học cố định → cảnh báo và chặn lưu.</li><li><strong>Offline:</strong> Toàn bộ heuristic chạy 100% cục bộ trên máy; đồng bộ Firestore khi có mạng.</li><li><strong>Permission:</strong> Owner-only.</li><li><strong>Success:</strong> Lưu batch block đã xác nhận và hiện tóm tắt số giờ đã xếp / chưa xếp.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Dùng heuristic EDF (hạn sớm trước) + Priority, <strong>không cam kết tối ưu tuyệt đối</strong>. Block đã <code>LOCKED</code> hoặc <code>DONE</code> không bao giờ bị tự động dời khi re-plan. Không xếp vào <code>quietHours</code> hoặc đè lên lịch cố định từ <code>01</code>. <strong>Validation:</strong> <code>minBlock &gt;= 15</code> phút, <code>maxBlock &gt;= minBlock</code>, <code>breakMinutes &gt;= 0</code>. <strong>Trạng thái block:</strong> <code>DRAFT → SCHEDULED | LOCKED → DONE | SKIPPED | REJECTED</code>.</p></div>
+    <div class="spec-block" id="uf-03-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function plan(tasks, allowed, busy, locked, now, version):
+  assert validConstraints(tasks)
+  free = subtract(union(allowed), union(busy + locked))
+  free = clipStart(free, now)
+  for task in sortByDeadlineThenPriority(tasks):
+    remaining = task.remainingMinutes  // đã trừ phần DONE; không trừ hai lần
+    for slot in free while remaining &gt; 0:
+      usable = intersect(slot, [max(now, task.earliestStart), task.deadline))
+      while usable can fit minBlock and remaining &gt; 0:
+        block = chooseBlock(usable, remaining, minBlock, maxBlock)
+        propose(task, block)
+        free = subtract(free, block + requiredBreak)
+        remaining -= block.duration
+        usable = nextAvailableIntersection(free, slot, task.deadline)
+    reportUnscheduled(task.id, remaining)
+  return Preview(proposals, unscheduled, version)
+
+function confirm(preview):
+  current = readCurrentCalendarAndTaskVersions()
+  if current != preview.version: return STALE_PREVIEW_REPLAN
+  revalidateAllIntervalsAndPermissions(preview)
+  saveAtomicallyOrUseIdempotentChunks(preview)</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Task 240p hạn T5, <code>min=30, max=60, break=10</code>; slot rảnh 19:00–21:10 (130p)</td><td>Đặt 2 phiên: <code>19:00–20:00</code> (60p) và <code>20:10–21:10</code> (60p); còn 120p tìm slot ngày kế hoặc đưa vào <code>unscheduled</code>.</td></tr><tr><td>Phiên 19:00–20:00 đặt <code>LOCKED</code>; re-plan thêm task khẩn</td><td>Phiên khóa giữ nguyên, task khẩn xếp vào slot trống tiếp theo.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore paths:</strong> <code>users/{uid}/studyBlocks/{blockId}</code> (<code>deadlineId?</code>, <code>startAt</code>, <code>endAt</code>, <code>status</code>, <code>locked</code>, <code>planBatchId</code>, <code>source: MANUAL|AUTO</code>); <code>users/{uid}/plannerSettings/default</code> (<code>availableWindows</code>, <code>quietHours</code>, <code>minBlockMinutes</code>, <code>maxBlockMinutes</code>, <code>breakMinutes</code>). <strong>Quyền:</strong> owner-only.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p><strong>Firestore SDK trực tiếp</strong> (batch write sau khi người dùng xác nhận preview). Không gọi API ngoài hay AI.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p>Kotlin Coroutines (<code>Dispatchers.Default</code>), Compose Material3, Firestore SDK (<strong>đã có</strong>). Không cần thư viện solver nặng.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Thuật toán trừ/gộp khoảng thời gian, heuristic chia phiên EDF+Priority, cơ chế re-plan bảo toàn block khóa, UI preview diff &amp; danh sách chưa xếp được.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> Bộ kiểm tra xung đột <code>DetectScheduleConflict.kt</code> (HEAD/develop) để validate kéo tay không đè lịch cố định. <strong>Mới hoàn toàn:</strong> chưa có code Time blocking trong repo.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>01</code> (busy intervals), <code>02</code> (deadlines + remainingMinutes), TV2 <code>09</code> (đề xuất ôn topic yếu), TV4 <code>16</code> (mục tiêu điểm), TV5 <code>22</code> (task roadmap). <strong>Ghi:</strong> <code>studyBlocks</code> hiển thị chung lên lưới lịch <code>01</code>.</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử:</strong> Unit test gộp khoảng chồng nhau, break 10p, block khóa khi re-plan, task vượt slot báo unscheduled. <strong>Acceptance:</strong> Given 1 task 4h và slot rảnh không đủ, When bấm Tạo đề xuất, Then preview hiện các phiên đã chia nhỏ, khóa 1 phiên rồi re-plan không làm mất phiên đó, đồng thời báo rõ số phút chưa xếp được. <strong>Demo:</strong> Mở preview từ cảnh báo thiếu giờ ở <code>02</code> → khóa 1 phiên → re-plan → xác nhận lưu.</p></div>
+  </div>
+<p><strong>Quy tắc hiệu chỉnh và kiểm thử:</strong> Các block chỉ là bản xem trước. Trường hợp slot 09:00–11:00 và deadline 10:00 chỉ dùng phần trước 10:00. Hai việc cùng 60 phút và một slot 09:00–10:00 chỉ xếp được một việc. Khi lịch đổi sau preview phải tính lại trước xác nhận. Khi tổng effort lớn hơn thời gian rảnh, báo phút chưa bố trí; block khóa hoặc lịch bận được trừ trước.</p></article>
+<article class="scope-feature" id="uf-04" data-core-id="04">
+  <span id="04"></span>
+  <div class="scope-feature-head">
+    <h3>04. Kết nối và đồng bộ lịch, deadline từ nguồn bên ngoài</h3>
+    <span class="scope-badge">Không AI · Thay F1.06</span>
+  </div>
+  <p class="scope-summary-p">Kết nối một chiều từ Android Calendar Provider, Moodle iCalendar (.ics import / subscription) và Outlook (qua lịch thiết bị hoặc Microsoft Graph khi được cấp quyền); preview, chống trùng, xử lý đổi/hủy và ngắt kết nối.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Giúp sinh viên không phải gõ tay lại lịch học/deadline đã có trên lịch điện thoại, Moodle trường hoặc Outlook. <strong>Actor:</strong> Sinh viên; hệ thống nguồn ngoài (read-only).</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn chọn nguồn lịch bên ngoài, xem trước các mục sẽ nhập, chống trùng tự động khi đồng bộ lại và biết rõ khi nguồn lỗi hay đổi giờ. <strong>Tiền điều kiện:</strong> Đã đăng nhập; cấp quyền <code>READ_CALENDAR</code> (nếu dùng Calendar Provider) hoặc tệp/URL <code>.ics</code> hợp lệ hoặc OAuth consent (nếu dùng Graph). <strong>Đầu vào:</strong> nguồn đã chọn, cấu hình chu kỳ đồng bộ. <strong>Đầu ra:</strong> danh sách <code>ExternalSource</code>, preview mục mới/đổi/hủy, bản ghi lịch đồng bộ một chiều vào UniFlow.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính:</strong> (1) Mở Quản lý kết nối lịch → (2) Chọn loại nguồn: Lịch thiết bị (<code>CalendarContract</code>) / Tệp ICS (import 1 lần qua SAF) / URL Moodle ICS (subscription) / Outlook Graph (nếu tenant cho phép) → (3) Cấp quyền &amp; chọn lịch con → (4) Preview diff (Mới / Cập nhật / Đã hủy / Trùng bỏ qua) → (5) Xác nhận nhập. <strong>Luồng thay thế:</strong> Bấm "Đồng bộ ngay" hoặc nền WorkManager định kỳ; Ngắt kết nối (chọn "Giữ lại lịch đã nhập" hoặc "Xóa bản nhập từ nguồn này"). <strong>Ngoại lệ:</strong> URL ICS yêu cầu đăng nhập/401/404, tenant chặn Microsoft Graph, quyền <code>READ_CALENDAR</code> bị thu hồi. <strong>Cam kết an toàn:</strong> Tuyệt đối không đọc token hoặc dữ liệu private của app Outlook/Moodle đã đăng nhập.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình/sheet: (1) Màn <strong>Nguồn lịch đã kết nối</strong> (trạng thái, lần đồng bộ cuối, nút Sync/Ngắt); (2) Màn <strong>Chọn nguồn &amp; Cấu hình</strong> (phân biệt rõ "Nhập tệp ICS một lần" vs "Đăng ký nguồn cập nhật"); (3) Màn <strong>Đối chiếu Preview (Diff)</strong>; (4) Sheet <strong>Lịch sử đồng bộ &amp; Chi tiết lỗi</strong>.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo đang tải/phân tích nguồn bên ngoài (kèm nút Hủy).</li><li><strong>Empty:</strong> "Chưa kết nối nguồn nào" + thẻ hướng dẫn từng nguồn.</li><li><strong>Error:</strong> Giữ nguyên dữ liệu lần sync thành công cuối, hiển thị mã lỗi cụ thể (mạng / hết hạn token / URL không hợp lệ).</li><li><strong>Offline:</strong> Tạm dừng sync, cho phép xem lịch đã nhập trước đó kèm timestamp lần sync cuối.</li><li><strong>Permission:</strong> Khi từ chối <code>READ_CALENDAR</code> hiện nút mở Cài đặt hoặc chọn fallback nhập tệp <code>.ics</code> qua SAF.</li><li><strong>Success:</strong> Tóm tắt <code>+X mới, ~Y cập nhật, -Z hủy, N bỏ qua do trùng</code>.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Bản đầu <strong>đồng bộ một chiều vào UniFlow</strong>. Khóa chống trùng bắt buộc: <code>dedupKey = sha256(sourceType + "|" + sourceId + "|" + externalEventUid + "|" + (recurrenceId ?: "MASTER"))</code>. So sánh <code>sequence</code> / <code>lastModified</code> để quyết định cập nhật hay bỏ qua; sự kiện có <code>STATUS:CANCELLED</code> hoặc được nguồn xác nhận xóa trong snapshot đầy đủ, đúng phạm vi và hoàn tất mọi trang mới được đánh dấu hủy — <em>không</em> xóa dữ liệu khi fetch lỗi. <strong>Trạng thái nguồn:</strong> <code>CONNECTED | SYNCING | ERROR | DISCONNECTED</code>.</p></div>
+    <div class="spec-block" id="uf-04-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function sync(source, previousCursor, range):
+  pages = fetchAllPages(source, previousCursor, range)
+  if pages.failed or permissionRevoked: return preserveDataAndCursorWithError()
+  validateSourceAndCoverage(pages)
+  for event in pages.events:
+    key = stable(source.id, event.externalUid, event.recurrenceId)
+    current = findBySourceKey(key)
+    if event.isCancelled:
+      if current exists: markTombstone(current, event.revision)
+      else: recordCancellationTombstone(key, event.revision)
+      continue
+    if isStale(event, current): continue
+    upsertSameKey(key, event, event.timezone, event.revision)
+  // Một response 200 hoặc khoảng thời gian bị cắt không chứng minh xóa.
+  // Chỉ áp dụng absence-as-deletion nếu nguồn bảo đảm snapshot đầy đủ,
+  // mọi trang đã tải xong, đúng range và phiên bản; nếu không thì giữ dữ liệu.
+  reconcileOnlyAuthoritativeCompleteSnapshot(pages)
+  commitCursorAfterAllChanges(previousCursor, pages.nextCursor)
+
+function disconnect(source, choice):
+  stopJobsAndRevokeLocalGrant(source)
+  if choice == REMOVE_IMPORTED: removeOrUnlinkWithUserConfirmation()
+  else: retainSnapshotWithoutFurtherSync()</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Import lại cùng tệp <code>moodle.ics</code> 2 lần</td><td>Lần 2 tất cả mục vào <code>SKIP_UNCHANGED</code> (0 bản trùng).</td></tr><tr><td>Moodle đổi giờ nộp lab từ 18:00 sang 23:00 (<code>SEQUENCE: 1 → 2</code>)</td><td>Nhận diện cùng <code>dedupKey</code> → <code>UPDATE</code> giờ nộp, không tạo deadline thứ 2.</td></tr><tr><td>URL feed trả HTTP 500</td><td>Ghi trạng thái <code>ERROR</code>, <strong>giữ nguyên</strong> toàn bộ sự kiện lần sync trước.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Firestore paths:</strong> <code>users/{uid}/externalSources/{sourceId}</code> (<code>type: CALENDAR_PROVIDER|ICS_FILE|ICS_SUBSCRIPTION|MS_GRAPH</code>, <code>displayName</code>, <code>lastSyncAt</code>, <code>etag?</code>, <code>status</code>, <code>lastError?</code> — <em>không lưu token nhạy cảm thô trên Firestore</em>); <code>users/{uid}/externalEvents/{dedupKey}</code> (liên kết vào lịch <code>01</code> / deadline <code>02</code>). <strong>Quyền:</strong> owner-only.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Android <code>CalendarContract</code> content resolver (đọc lịch thiết bị), Android SAF <code>OpenDocument</code> (file <code>.ics</code>), HTTPS <code>If-None-Match</code> (Moodle ICS URL), Microsoft Graph <code>Calendars.Read</code> qua MSAL/PKCE (chỉ khi PoC tenant thành công).</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p><code>CalendarContract</code> &amp; SAF (platform sẵn), <code>WorkManager</code> (<strong>đề xuất</strong>), <code>ical4j</code> BSD-3-Clause hoặc parser RFC 5545 tối giản (<strong>cần PoC</strong>), MSAL Android MIT (<strong>cần PoC</strong>). Fallback luôn có nhập file <code>.ics</code> và nhập tay.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Adapter từng nguồn, thuật toán reconcile/chống trùng/xử lý đổi-hủy, chuẩn hóa timezone &amp; <code>RRULE</code>/<code>EXDATE</code>, màn preview diff và quản lý lịch sử sync.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> Model <code>ClassSession</code> &amp; <code>Deadline</code> để ánh xạ dữ liệu đã nhập. <strong>Mới hoàn toàn:</strong> chưa có code Calendar Provider / ICS / MSAL trong repo.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đẩy dữ liệu vào:</strong> <code>01</code> (sự kiện/lịch) và <code>02</code> (deadline nếu nguồn là Moodle assignment). Đánh dấu nguồn <code>sourceType</code> rõ ràng để không ghi đè ca học thủ công.</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (PoC CHƯA CHẠY):</strong> Test 1 file ICS Moodle thật với đổi giờ, hủy, timezone UTC↔ICT và import lặp 2 lần; test từ chối quyền <code>READ_CALENDAR</code>; test ngắt kết nối chọn giữ/xóa. <strong>Acceptance:</strong> Given đã import lịch từ nguồn A, When nguồn đổi giờ 1 buổi và sync lại, Then đúng buổi đó cập nhật giờ mới và không sinh bản trùng. <strong>Demo:</strong> Import ICS → sửa giờ trong ICS v2 → sync → xem diff 1 cập nhật.</p></div>
+  </div>
+<p><strong>Quy tắc hiệu chỉnh và kiểm thử:</strong> Phân biệt import ICS một lần, full snapshot có phạm vi và incremental sync token. Không suy xóa từ response thiếu trang, giới hạn range hay lỗi quyền. Test CANCELLED chưa tồn tại không tạo sự kiện; sự kiện phục hồi với revision mới được upsert lại; thay đổi timezone/recurrence và phân trang giữ cùng khóa; token hết hạn yêu cầu đồng bộ lại an toàn.</p></article>
+<article class="scope-feature" id="uf-05" data-core-id="05">
+  <span id="05"></span>
+  <div class="scope-feature-head">
+    <h3>05. Cá nhân hóa lịch ngoài ứng dụng và ghi nhận nhanh</h3>
+    <span class="scope-badge">Không AI · Nâng cấp F1.10/F1.11</span>
+  </div>
+  <p class="scope-summary-p">Thiết kế & preview lịch hiển thị ngoài app (chọn nội dung, nền/màu/bố cục, privacy mode), xuất ảnh tĩnh làm hình nền màn hình khóa, widget màn hình chính và luồng ghi nhanh có bước xác nhận.</p>
+  <div class="spec-grid">
+    <div class="spec-block"><h4>1. Mục tiêu, nhu cầu và actor</h4><p>Giúp sinh viên liếc nhanh lịch học/deadline ngay ngoài màn hình chính hoặc màn hình khóa và ghi chép ngay ý tưởng/dặn dò trước khi quên. <strong>Actor:</strong> Sinh viên.</p></div>
+    <div class="spec-block"><h4>2. User story, tiền điều kiện, đầu vào và đầu ra</h4><p><strong>User story:</strong> Là sinh viên, tôi muốn tùy chỉnh giao diện lịch (che bớt nội dung nhạy cảm), đặt làm hình nền màn hình khóa hoặc widget màn hình chính, và ghi nhanh việc mới chỉ với vài chạm rồi xác nhận sau. <strong>Tiền điều kiện:</strong> Đã đăng nhập (cho cấu hình &amp; đồng bộ dữ liệu); có lịch ở <code>01</code>/<code>02</code>. <strong>Đầu vào:</strong> lựa chọn nội dung hiển thị, màu/nền/bố cục, cờ ẩn chi tiết riêng tư, văn bản ghi nhanh. <strong>Đầu ra:</strong> ảnh bitmap tĩnh (đặt wallpaper khóa hoặc lưu Gallery), widget home cập nhật, bản ghi nháp <code>QuickCapture</code> được xác nhận thành Event/Deadline/Reminder.</p></div>
+    <div class="spec-block"><h4>3. Luồng chính, luồng thay thế và ngoại lệ</h4><p><strong>Luồng chính A (Tùy chỉnh &amp; Áp dụng):</strong> (1) Mở Trình thiết kế lịch ngoài app → (2) Chọn hiển thị lớp/deadline/nhắc việc + bật/tắt Ẩn chi tiết riêng tư → (3) Chọn nền/màu/bố cục → (4) Xem preview tỉ lệ thiết bị thật → (5) Nhấn "Đặt làm hình nền màn hình khóa" (hoặc Lưu ảnh / Cập nhật Widget). <strong>Luồng chính B (Ghi nhanh):</strong> Chạm nút Ghi nhanh trên widget/notification action/trong app → gõ nội dung ngắn → lưu vào hàng đợi <code>QuickCapture</code> → mở app (yêu cầu mở khóa nếu đang ở lock screen) → sửa &amp; chọn chuyển thành Sự kiện (<code>01</code>), Deadline (<code>02</code>) hoặc Nhắc việc. <strong>Ngoại lệ:</strong> Thiết bị/OEM chặn <code>WallpaperManager.FLAG_LOCK</code> → fallback lưu ảnh vào Gallery kèm hướng dẫn người dùng tự áp dụng; thiếu quyền Notification (Android 13+) → xin quyền rõ ràng.</p></div>
+    <div class="spec-block"><h4>4. Danh sách màn hình, thành phần UI, thao tác và điều hướng</h4><p>Màn hình/sheet: (1) Màn <strong>Trình thiết kế Lịch ngoài app</strong> (preview tỉ lệ màn khóa + thanh chọn nền/màu/bố cục/mật độ chữ/privacy mode); (2) Sheet <strong>Cấu hình Widget</strong>; (3) Sheet <strong>Ghi nhanh &amp; Hàng đợi chờ xác nhận</strong> (chuyển thành Event / Deadline / Reminder). <strong>Lưu ý trung thực:</strong> Hình nền khóa là <em>ảnh tĩnh</em>; không hứa ô nhập tùy ý hoặc lock-screen widget tương tác trên mọi thiết bị Android.</p></div>
+    <div class="spec-block"><h4>5. Trạng thái Loading, Empty, Error, Offline, Permission và Success</h4><ul><li><strong>Loading:</strong> Chỉ báo khi render bitmap độ phân giải cao.</li><li><strong>Empty:</strong> "Hôm nay không có lịch" hiển thị thẩm mỹ trên preview/widget.</li><li><strong>Error:</strong> Nếu render/set wallpaper lỗi → tự đề xuất "Lưu ảnh về máy".</li><li><strong>Offline:</strong> Render ảnh, widget và lưu nháp ghi nhanh đều chạy hoàn toàn offline.</li><li><strong>Permission:</strong> Khi từ chối thông báo Android 13+, ghi nhanh trong app &amp; widget vẫn dùng bình thường.</li><li><strong>Success:</strong> Báo đã áp dụng hình nền / đã ghim widget / đã chuyển ghi nhanh thành deadline.</li></ul></div>
+    <div class="spec-block"><h4>6. Business rules, validation và state machine</h4><p><strong>Quy tắc nghiệp vụ:</strong> Chế độ riêng tư mặc định trên màn khóa ẩn tên giảng viên, ghi chú nhạy cảm hoặc tên dự án nội bộ (có thể hiện dạng "Bận · Phòng I53" hoặc "2 việc đến hạn hôm nay"). Bản ghi nhanh <strong>không tự chèn thẳng</strong> vào thời khóa biểu/deadline mà bắt buộc qua bước review/xác nhận. Mọi thao tác thay đổi dữ liệu đều tuân theo cơ chế mở khóa &amp; Auth của Android. <strong>Trạng thái ghi nhanh:</strong> <code>DRAFT → CONVERTED_EVENT | CONVERTED_DEADLINE | CONVERTED_REMINDER | DISCARDED</code>.</p></div>
+    <div class="spec-block" id="uf-05-engineering"><h4>7. Thuật toán, công thức / pseudocode</h4><pre><code>function renderLockScreenSchedule(events, deadlines, cfg, screenSize):
+  filtered = applyPrivacyFilter(events, deadlines, cfg.showDetails, cfg.hiddenSources)
+  canvas = createBitmap(screenSize.width, screenSize.height)
+  drawBackground(canvas, cfg.backgroundStyle, cfg.accentColor)
+  // Chừa vùng an toàn cho đồng hồ hệ thống phía trên &amp; nút đèn pin/camera phía dưới
+  safeRect = insetRect(screenSize, topPct = 0.24, bottomPct = 0.14, sideDp = 24)
+  layoutRows = packItemsToFit(filtered, safeRect, cfg.density)
+  drawRowsWithEllipsis(canvas, layoutRows, overflowCount)
+  return canvas
+
+function convertQuickCapture(captureId, targetType, editedPayload, requestId):
+  return transaction():
+    cap = readQuickCapture(captureId)
+    if cap.status != "DRAFT": return cap.convertedRef // chống bấm đôi / retry tạo trùng
+    validate(editedPayload)
+    if targetType == "EVENT": ref = createInTimetable(editedPayload, sourceId = captureId)
+    else if targetType == "DEADLINE": ref = createInDeadlines(editedPayload, sourceId = captureId)
+    else: ref = scheduleLocalReminder(editedPayload, idempotencyKey = requestId)
+    updateCapture(captureId, status = "CONVERTED_" + targetType, convertedRef = ref)
+    return ref</code></pre></div>
+    <div class="spec-block"><h4>8. Ví dụ dữ liệu đầu vào và kết quả mong đợi</h4><div class="plan-table"><table><thead><tr><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody><tr><td>Bật Privacy Mode khi có họp "Phỏng vấn thực tập Công ty X"</td><td>Preview màn khóa chỉ hiển thị <code>15:00–16:00 · Lịch bận (đã ẩn chi tiết)</code>.</td></tr><tr><td>Ghi nhanh: "Nộp lab 3 thứ 6 23h"</td><td>Tạo <code>QuickCapture(DRAFT)</code>; mở sheet xác nhận gợi ý ngày thứ 6 23:00 → user bấm Xác nhận → xuất hiện ở <code>02</code>.</td></tr></tbody></table></div></div>
+    <div class="spec-block"><h4>9. Schema, collection, field, quan hệ, quyền và vòng đời dữ liệu</h4><p><strong>Local + Firestore:</strong> Cấu hình giao diện lưu <code>DataStore</code> (để widget/render nhanh offline) và đồng bộ <code>users/{uid}/widgetConfigs/default</code>; <code>users/{uid}/quickCaptures/{captureId}</code> (<code>rawText</code>, <code>createdAt</code>, <code>status</code>, <code>convertedRef?</code>). Ảnh wallpaper xuất cục bộ trong cache app hoặc MediaStore khi user chọn lưu. <strong>Quyền:</strong> owner-only.</p></div>
+    <div class="spec-block"><h4>10. API contract hoặc SDK sử dụng</h4><p>Android <code>WallpaperManager</code> (<code>FLAG_LOCK</code> / <code>FLAG_SYSTEM</code>), Jetpack Glance / <code>AppWidget</code>, <code>NotificationCompat</code> + <code>PendingIntent</code> deep link, <code>DataStore</code>, Firestore SDK.</p></div>
+    <div class="spec-block"><h4>11. Thư viện, lý do lựa chọn và giới hạn</h4><p><code>DataStore 1.3.0</code> (<strong>đã có trên develop</strong>), Jetpack Glance (<strong>đề xuất / cần PoC</strong>), Bitmap/Canvas &amp; <code>WallpaperManager</code> (platform sẵn). Fallback luôn có: lưu ảnh về Gallery + mở editor ghi nhanh trong app.</p></div>
+    <div class="spec-block"><h4>12. Phần nhóm tự xây dựng</h4><p>Bộ layout safe-zone tránh đồng hồ màn khóa, bộ lọc privacy, luồng preview → apply, widget provider và parser gợi ý nhẹ (rule-based, không AI) cho ghi nhanh.</p></div>
+    <div class="spec-block"><h4>13. Code hiện tại tái sử dụng và phần cần nâng cấp</h4><p><strong>Tái sử dụng:</strong> Nguồn dữ liệu <code>TimetableRepository</code> &amp; <code>DeadlineRepository</code>. <strong>Mới hoàn toàn:</strong> package <code>core/widget/.gitkeep</code> và <code>core/notification/.gitkeep</code> hiện đang rỗng.</p></div>
+    <div class="spec-block"><h4>14. Phụ thuộc và contract liên phân hệ</h4><p><strong>Đọc từ:</strong> <code>01</code> (ca học/sự kiện hôm nay), <code>02</code> (deadline sắp hạn). <strong>Ghi ngược vào:</strong> <code>01</code> hoặc <code>02</code> chỉ sau khi người dùng xác nhận trong sheet Ghi nhanh.</p></div>
+    <div class="spec-block"><h4>15. Kịch bản kiểm thử, tiêu chí nghiệm thu và demo</h4><p><strong>Kiểm thử (thiết bị thật CHƯA CHẠY):</strong> Test vùng an toàn đồng hồ trên tối thiểu 1 máy Android thật, bật/tắt Privacy Mode, đặt wallpaper khóa (và fallback lưu ảnh), tap widget mở đúng ghi nhanh. <strong>Acceptance:</strong> Given người dùng tùy chỉnh màu nền + bật ẩn chi tiết + preview, When áp dụng wallpaper hoặc lưu ảnh và ghi nhanh 1 dòng chuyển thành deadline, Then ảnh xuất đúng nội dung ẩn chi tiết và deadline mới xuất hiện ở <code>02</code>. <strong>Demo:</strong> Đổi theme &amp; privacy → preview → lưu/áp dụng → tạo quick capture → chuyển thành deadline.</p></div>
+  </div>
+</article>
+  <section id="scope-legacy-map"><h2>Đối chiếu mã cũ</h2>
+<div class="plan-table" tabindex="0"><table><thead><tr><th scope="col">Mã v3.1</th><th scope="col">Nghiệp vụ cũ</th><th scope="col">Xử lý</th><th scope="col">Đích hiện hành</th></tr></thead><tbody>
+<tr><td><span>F1.01</span></td><td>Academic Dashboard</td><td>Phụ trợ</td><td><a href="#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><span>F1.02</span></td><td>Timetable Management · giữ lõi nghiệp vụ, mở rộng theo scope</td><td>Nâng cấp</td><td><a href="#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><span>F1.03</span></td><td>Timetable OCR Import</td><td>Phụ trợ</td><td><a href="#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><span>F1.04</span></td><td>Academic Calendar</td><td>Nâng cấp</td><td><a href="#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><span>F1.05</span></td><td>Deadline Management</td><td>Nâng cấp</td><td><a href="#uf-02">Deadline và workload</a></td></tr>
+<tr><td><span>F1.06</span></td><td>Announcement Scanner</td><td>Thay thế</td><td><a href="#uf-04">Kết nối lịch ngoài</a></td></tr>
+<tr><td><span>F1.07</span></td><td>Schedule Conflict Detection</td><td>Nâng cấp</td><td><a href="#uf-01">Thời khóa biểu và xung đột</a></td></tr>
+<tr><td><span>F1.08</span></td><td>Smart Study Schedule</td><td>Gộp</td><td><a href="#uf-03">Time blocking</a></td></tr>
+<tr><td><span>F1.09</span></td><td>Exam Preparation Planner</td><td>Gộp</td><td><a href="#uf-03">Time blocking</a></td></tr>
+<tr><td><span>F1.10</span></td><td>Schedule Widget</td><td>Phụ trợ</td><td><a href="#uf-05">Lịch ngoài app và ghi nhanh</a></td></tr>
+<tr><td><span>F1.11</span></td><td>Smart Reminder</td><td>Phụ trợ</td><td><a href="#uf-05">Lịch ngoài app và ghi nhanh</a></td></tr>
+</tbody></table></div>
+</section>
+  <section id="scope-acceptance" style="margin-top:1.25rem;padding:1rem 1.25rem;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-surface);">
+    <h2>Nghiệm thu phân hệ và quy trình đề xuất cải tiến</h2>
+    <p>Chạy kịch bản kiểm thử ở từng nghiệp vụ với persistence thật (phân biệt rõ dữ liệu thật, mô phỏng và mock) và kiểm tra quyền truy cập chéo tài khoản. Mỗi bằng chứng nghiệm thu ghi rõ commit SHA, thiết bị/API Android, môi trường (Emulator hay cloud), dữ liệu đầu vào và kết quả thực tế.</p>
+    <p><strong>Quyền đề xuất cải tiến:</strong> Thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật tốt hơn với trưởng nhóm. Mỗi đề xuất cần nêu rõ nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng đến dữ liệu, tiến độ hoặc phân hệ liên quan. Sau khi thống nhất phải cập nhật đồng bộ kế hoạch và contract chung.</p>
+    <p>Xem thêm: <a href="../docs/UNIFLOW_PLAN_CURRENT.html#contracts">Hợp đồng tích hợp</a> · <a href="../docs/UNIFLOW_PLAN_CURRENT.html#roadmap">Roadmap &amp; PoC còn mở</a> · <a href="../docs/UNIFLOW_ENGINEERING_V2.html#open-decisions">Quyết định chờ trưởng nhóm chốt</a>.</p>
+  </section>
+</section>
+<!-- scope-supplement:end -->
+
+<div class="v31-divider" id="v31-archive">
+  <h2>Tài liệu &amp; Hình ảnh tham khảo (Baseline v3.1 — giữ nguyên để đối chiếu)</h2>
+  <p>Các bảng mã <code>F</code> cũ, mockup chi tiết từng màn hình (kèm phóng to), hướng dẫn triển khai, cấu trúc thư mục, data contract và kịch bản kiểm thử gốc được giữ hiển thị trực tiếp bên dưới. Khi triển khai mới, ưu tiên đối chiếu <strong>5 nghiệp vụ cốt lõi phía trên</strong> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html">Kiến trúc Kỹ thuật V2</a>.</p>
+</div>
 <!-- B. FEATURES LIST -->
 <section class="doc-section" id="features-list">
 <div class="doc-section-title">
@@ -323,7 +642,7 @@
 <p><strong>Cách đếm:</strong> 1 Feature ID có thể thuộc nhiều mức ưu tiên; tổng các bộ lọc có thể lớn hơn số Feature ID. P0 là phần thủ công/lõi, P1/P2 là phần mở rộng khi có ghi rõ.</p>
 </section>
 <!-- C. SCREENS SPECIFICATION -->
-<section class="doc-section" id="screens-spec">
+<section class="doc-section" id="screens-spec"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử. Các màn minh họa được nhóm theo baseline, số màn hình triển khai được quyết định theo luồng của năm nghiệp vụ.</p>
 <div class="doc-section-title">
 <span>C. Đặc tả chi tiết 5 Màn hình Android chính</span>
 <span class="badge badge-p0">5 Screens</span>
@@ -753,7 +1072,7 @@
 </div>
 </section>
 <!-- D. IMPLEMENTATION GUIDE & ALGORITHMS -->
-<section class="doc-section" id="implementation-guide"><div class="doc-section-title">
+<section class="doc-section" id="implementation-guide"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#uf-01-engineering">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>D. Hướng dẫn kỹ thuật &amp; Thuật toán cốt lõi</span>
 <span class="badge badge-confirmed">Engineering Guide</span>
 </div><p><strong>TKB OCR:</strong> chọn ảnh → OCR text + bounding boxes → gom dòng/cột theo mẫu → map môn/thứ/tiết/phòng → kiểm tra giờ hợp lệ và trùng → preview → lưu. MVP chỉ cam kết mẫu đơn giản; ảnh mờ, nhiều cơ sở, bảng gộp ô cần người dùng sửa. Có thể dùng Gemini chuẩn hóa nếu PoC tốt, không bắt buộc.</p>
@@ -767,7 +1086,7 @@
 <p><strong>Free/busy contract:</strong> TV3 nhận interval đã được user đồng ý chia sẻ; không tên môn; unknown nếu chưa chia sẻ.</p>
 <div class="processing-flow-card audit-flow"><h3>Lập kế hoạch ôn thi</h3><div class="flow-steps-row"><div class="flow-step-box">Lịch thi + chương</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Trừ khoảng bận</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Ưu tiên theo hạn</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Chia block</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Báo thiếu giờ</div><div class="flow-step-arrow">→</div><div class="flow-step-box">Xác nhận</div></div></div></section>
 <!-- E. AI FEASIBILITY & FALLBACK -->
-<section class="doc-section" id="ai-fallback"><div class="doc-section-title">
+<section class="doc-section" id="ai-fallback"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>E. Đánh giá tính khả thi AI &amp; Phương án Fallback</span>
 <span class="badge badge-warning">AI Guardrails</span>
 </div><p><strong>F1.06 — Information Extraction (P1):</strong> <code>extractInformation</code> nhận text/ảnh; schema title, eventType (EXAM/CANCELLED/ROOM_CHANGE/MAKEUP_CLASS/DEADLINE), date, startAt/endAt/deadline nullable, sourceText. Không tự suy diễn; preview trước lưu.</p>
@@ -775,7 +1094,7 @@
 <p><strong>F1.03 OCR:</strong> ML Kit theo mẫu; nếu không đạt, nhập thủ công hoặc CSV. PoC: ảnh rõ/mờ, trường thiếu, thông báo tương đối; đánh giá độ đúng và latency.</p>
 </section>
 <!-- F. MODULE & FOLDER STRUCTURE -->
-<section class="doc-section" id="module-structure">
+<section class="doc-section" id="module-structure"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử. Cấu trúc class trong cây là gợi ý thiết kế, cần phân biệt với file thực tế được liên kết ở bảng reuse.</p>
 <div class="doc-section-title">
 <span>F. Cấu trúc Package &amp; Thư mục triển khai</span>
 <span class="badge badge-confirmed">Target Structure</span>
@@ -837,7 +1156,7 @@
 <p><strong>Quy ước cấu trúc:</strong> tên Screen.kt chỉ là ví dụ Compose; XML thay bằng Fragment/Activity + res/layout. Mỗi UI có ViewModel, UiState, UiEvent; domain/model, repository, usecase; data/datasource, dto, mapper, repository implementation; test theo src/test và src/androidTest. <a href="../index.html#repo-structure">Quy chuẩn chung</a>.</p>
 </section>
 <!-- G. DATA CONTRACTS -->
-<section class="doc-section" id="data-contracts"><div class="doc-section-title">
+<section class="doc-section" id="data-contracts"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-update">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử. Các tên collection cũ chưa là phê duyệt physical schema. Schema đề xuất trong từng nghiệp vụ cần producer và consumer xác nhận.</p><div class="doc-section-title">
 <span>G. Data Model &amp; Liên kết phân hệ</span>
 <span class="badge badge-confirmed">Data Schema</span>
 </div><p><strong>Nguồn chuẩn:</strong> <a href="../index.html#shared-contracts">Shared Data Contracts</a>. Các tên dưới đây là logical collections, chưa khóa physical path.</p>
@@ -986,7 +1305,7 @@
 <p>Checkbox chỉ lưu cục bộ trên trình duyệt, không phản ánh tiến độ nhóm hoặc kết quả nghiệm thu thực tế.</p>
 </section>
 <!-- I. TESTING -->
-<section class="doc-section" id="testing"><div class="doc-section-title">
+<section class="doc-section" id="testing"><p class="scope-history-note"><strong>Hướng dẫn baseline v3.1.</strong> Nội dung chi tiết được giữ để tham khảo. Xem <a href="#scope-acceptance">đặc tả hiện hành tương ứng</a> và <a href="../docs/UNIFLOW_ENGINEERING_V2.html#reuse-tv1">bằng chứng reuse, module và thư viện</a> trước khi triển khai. Theo scope hiện hành, TV1 và TV5 dùng thuật toán/quy tắc. Các đề xuất Gemini/scanner cũ ở trang này chỉ thuộc lịch sử.</p><div class="doc-section-title">
 <span>I. Test Cases &amp; Tiêu chuẩn nghiệm thu</span>
 <span class="badge badge-confirmed">QA Matrix</span>
 </div><p><strong>Ma trận kiểm thử đề xuất theo Feature ID — chưa chạy trên Android/backend thật.</strong></p>
@@ -1085,22 +1404,29 @@
           Mục lục trang
         </div>
 <ul class="toc-nav">
-<li class="toc-item"><a class="toc-link" href="#member-overview">A. Tổng quan TV1</a></li>
-<li class="toc-item"><a class="toc-link" href="#features-list">B. Danh mục tính năng (11)</a></li>
-<li class="toc-item"><a class="toc-link" href="#screens-spec">C. Đặc tả 5 màn hình Android</a></li>
-<li class="toc-item"><a class="toc-link" href="#implementation-guide">D. Hướng dẫn kỹ thuật &amp; Thuật toán</a></li>
-<li class="toc-item"><a class="toc-link" href="#ai-fallback">E. AI Feasibility &amp; Fallback</a></li>
-<li class="toc-item"><a class="toc-link" href="#module-structure">F. Cấu trúc Package &amp; Files</a></li>
-<li class="toc-item"><a class="toc-link" href="#data-contracts">G. Data Model &amp; Integration</a></li>
-<li class="toc-item"><a class="toc-link" href="#checklist">H. Implementation Checklist</a></li>
-<li class="toc-item"><a class="toc-link" href="#testing">I. Test Cases &amp; Nghiệm thu</a></li>
-<li class="toc-item"><a class="toc-link" href="#references">J. Tài liệu kỹ thuật tham khảo</a></li>
+<!-- scope-toc:start -->
+<li class="toc-item"><a class="toc-link" href="#member-overview">Tổng quan TV1</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-update"><strong>5 nghiệp vụ hiện hành</strong></a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-01">01 · TKB & xung đột</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-02">02 · Deadline & workload</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-03">03 · Time blocking</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-04">04 · Kết nối lịch ngoài</a></li>
+<li class="toc-item"><a class="toc-link" href="#uf-05">05 · Lịch ngoài app & ghi nhanh</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-legacy-map">Đối chiếu mã v3.1</a></li>
+<li class="toc-item"><a class="toc-link" href="#scope-acceptance">Nghiệm thu & đề xuất</a></li>
+<li class="toc-item"><a class="toc-link" href="#features-list">Bảng mã F cũ (tham khảo)</a></li>
+<li class="toc-item"><a class="toc-link" href="#screens-spec">Mockup &amp; 5 màn hình</a></li>
+<li class="toc-item"><a class="toc-link" href="#implementation-guide">Hướng dẫn kỹ thuật cũ</a></li>
+<li class="toc-item"><a class="toc-link" href="#module-structure">Cấu trúc module</a></li>
+<li class="toc-item"><a class="toc-link" href="#data-contracts">Data contracts gốc</a></li>
+<li class="toc-item"><a class="toc-link" href="#testing">Kiểm thử gốc</a></li>
+<!-- scope-toc:end -->
 </ul>
 </aside>
 </div>
 <footer class="site-footer">
 <div class="footer-left">
-<span>UniFlow Developer Handbook · <strong>Baseline v3.1</strong> (27/11/2026)</span>
+<span>UniFlow Developer Handbook · <strong>Kế hoạch 25 nghiệp vụ (Vòng 2)</strong> · lưu trữ Baseline v3.1</span>
 <span style="color: var(--border-default)">|</span>
 <span>Đồ án Phát triển Ứng dụng Di động · Khoa CNTT - HCMUS</span>
 </div>
@@ -1115,5 +1441,6 @@
 <script src="../assets/js/search.js"></script>
 <script src="../assets/js/lightbox.js"></script>
 <script src="../assets/js/main.js"></script>
+
 </body>
 </html>

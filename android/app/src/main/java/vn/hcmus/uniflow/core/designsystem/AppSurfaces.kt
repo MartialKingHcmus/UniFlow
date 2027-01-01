@@ -1,7 +1,5 @@
 package vn.hcmus.uniflow.core.designsystem
 
-import android.graphics.BitmapFactory
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,7 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -45,17 +43,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.net.URL
 import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.settings.AppearanceStyle
 import vn.hcmus.uniflow.core.settings.LocalUserSettings
 
 val LocalOpenAppSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 val LocalUserEmail = staticCompositionLocalOf<String?> { null }
-val LocalUserPhotoUrl = staticCompositionLocalOf<String?> { null }
+val LocalUserPhoto = staticCompositionLocalOf<ImageBitmap?> { null }
 val LocalPageTabs = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 val frostedAppearance: Boolean @Composable get() = LocalUserSettings.current.appearance == AppearanceStyle.FROSTED
 val pageContainerColor: Color @Composable get() = if (frostedAppearance) Color.Transparent else MaterialTheme.colorScheme.background
@@ -202,7 +196,7 @@ fun AppTopBar(title: @Composable () -> Unit, modifier: Modifier = Modifier,
 @Composable
 fun UserAvatarButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val email = LocalUserEmail.current
-    val photoUrl = LocalUserPhotoUrl.current
+    val photo = LocalUserPhoto.current
     val initials = email.orEmpty().substringBefore('@')
         .split(Regex("[ ._-]+"))
         .filter(String::isNotBlank)
@@ -218,59 +212,26 @@ fun UserAvatarButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        AvatarImage(photoUrl, initials, Modifier.fillMaxSize())
+        AvatarImage(photo, initials, Modifier.fillMaxSize())
     }
 }
 
 @Composable
-fun ProfileAvatar(email: String?, photoUrl: String?, modifier: Modifier = Modifier, contentDescription: String) {
+fun ProfileAvatar(email: String?, photo: ImageBitmap?, modifier: Modifier = Modifier, contentDescription: String) {
     val initials = email.orEmpty().substringBefore('@')
         .split(Regex("[ ._-]+")).filter(String::isNotBlank).take(2)
         .joinToString("") { it.take(1).uppercase() }.ifEmpty { "U" }
     Surface(modifier = modifier, shape = CircleShape, color = MaterialTheme.colorScheme.primary,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        AvatarImage(photoUrl, initials, Modifier.fillMaxSize(), contentDescription)
+        AvatarImage(photo, initials, Modifier.fillMaxSize(), contentDescription)
     }
 }
 
 @Composable
-private fun AvatarImage(photoUrl: String?, initials: String, modifier: Modifier, contentDescription: String? = null) {
-    val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photoUrl) {
-        value = photoUrl?.let { url ->
-            withContext(Dispatchers.IO) {
-                try {
-                    val connection = URL(url).openConnection().apply {
-                        connectTimeout = 5_000
-                        readTimeout = 5_000
-                    }
-                    val bytes = connection.getInputStream().use { input ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8_192)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > 5 * 1024 * 1024) error("Avatar exceeds the 5 MiB limit")
-                            output.write(buffer, 0, count)
-                        }
-                        output.toByteArray()
-                    }
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    val sample = (maxOf(bounds.outWidth, bounds.outHeight) / 256).coerceAtLeast(1)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
-                        BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
-                } catch (error: Exception) {
-                    Log.w("UniFlowAvatar", "Unable to load the signed-in user's avatar", error)
-                    null
-                }
-            }
-        }
-    }
+private fun AvatarImage(photo: ImageBitmap?, initials: String, modifier: Modifier, contentDescription: String? = null) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        if (image != null) {
-            Image(image!!, contentDescription, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+        if (photo != null) {
+            Image(photo, contentDescription, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
         } else {
             Text(
                 initials,

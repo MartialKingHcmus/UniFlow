@@ -1,5 +1,7 @@
 # TV4 — Academic Performance and Academic Summary
 
+> **Schema nền v0 (lịch sử):** Chuẩn hiện hành xem **[SCHEMA_V2.md](SCHEMA_V2.md)** (TV4 `16–20`, `degreeAudits`, `equivalences`, `reportVersions`). Xem thêm [TV4](../../members/tv4-performance.html#scope-update).
+
 - **Owner:** TV4.
 - **Consumer:** TV5 theo user consent.
 - **Trạng thái:** Schema summary đã có; GPA/Conduct rules còn pending xác minh.

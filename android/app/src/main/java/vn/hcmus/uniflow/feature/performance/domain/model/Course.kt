@@ -20,6 +20,7 @@ data class Course(
     val semester: String,
     val semesterNumber: Int = 1,
     val isRequired: Boolean = true,
-    val knowledgeBlock: KnowledgeBlock = KnowledgeBlock.FOUNDATION
+    val knowledgeBlock: KnowledgeBlock = KnowledgeBlock.FOUNDATION,
+    val prereqCodes: List<String> = emptyList()
 )
 

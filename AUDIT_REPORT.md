@@ -1,5 +1,7 @@
 # UniFlow Developer Handbook — AUDIT REPORT
 
+> **Báo cáo lịch sử (Baseline v3.1).** Kế hoạch hiện hành gồm 5 phân hệ, 25 nghiệp vụ (`01–25`) xem tại [UNIFLOW_PLAN_CURRENT.html](docs/UNIFLOW_PLAN_CURRENT.html) và [UNIFLOW_ENGINEERING_V2.html](docs/UNIFLOW_ENGINEERING_V2.html).
+
 > Historical website audit. Current repository readiness and implementation state: [REPOSITORY_READINESS_REPORT.md](REPOSITORY_READINESS_REPORT.md).
 
 ## Cập nhật phân công

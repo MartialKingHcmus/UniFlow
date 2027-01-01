@@ -1,13 +1,19 @@
 package vn.hcmus.uniflow.feature.performance
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 
@@ -86,6 +92,118 @@ class GpaCalculationTest {
         assertEquals(4.0, gpaUseCase.calculateSemesterGpa(courses, attempts, "HK1"), 0.01)
         assertEquals(3.0, gpaUseCase.calculateSemesterGpa(courses, attempts, "HK2"), 0.01)
         assertEquals(3.5, gpaUseCase.calculateCumulativeGpa(courses, attempts), 0.01)
+    }
+
+    @Test
+    fun `needed average distinguishes null vs 0 and detects infeasible target`() {
+        val emptyAssessments = listOf(
+            AssessmentScore("GK", 40.0, null),
+            AssessmentScore("CK", 60.0, null)
+        )
+        assertNull(gpaUseCase.calculatePartialWeightedScore10(emptyAssessments))
+        val targetFromEmpty = gpaUseCase.calculateNeededAverageForTarget(emptyAssessments, targetScore10 = 8.0)
+        assertNull(targetFromEmpty.currentWeighted)
+        assertEquals(8.0, targetFromEmpty.neededAverage!!, 0.01)
+        assertTrue(targetFromEmpty.isFeasible)
+
+        val gk6 = listOf(
+            AssessmentScore("GK", 40.0, 6.0),
+            AssessmentScore("CK", 60.0, null)
+        )
+        val infeasible = gpaUseCase.calculateNeededAverageForTarget(gk6, targetScore10 = 9.0)
+        assertFalse(infeasible.isFeasible)
+        assertEquals(11.0, infeasible.neededAverage!!, 0.01)
+        assertEquals(8.4, infeasible.maxAchievable!!, 0.01)
+
+        val zeroScore = listOf(
+            AssessmentScore("GK", 40.0, 0.0),
+            AssessmentScore("CK", 60.0, null)
+        )
+        val fromZero = gpaUseCase.calculateNeededAverageForTarget(zeroScore, targetScore10 = 6.0)
+        assertEquals(0.0, fromZero.currentWeighted!!, 0.001)
+        assertEquals(10.0, fromZero.neededAverage!!, 0.01)
+        assertTrue(fromZero.isFeasible)
+    }
+
+    @Test
+    fun `retake policy BEST vs LATEST and scenario simulation do not mutate real attempts`() {
+        val courses = listOf(
+            Course("c1", "CSC10001", "NMLT", 4, "HK1", 1, true, KnowledgeBlock.FOUNDATION)
+        )
+        val attempts = listOf(
+            CourseAttempt("a1", "u1", "c1", score10 = 8.5, score4 = 4.0, attemptNumber = 1, isPassed = true, status = CourseStatus.PASSED),
+            CourseAttempt("a2", "u1", "c1", score10 = 7.0, score4 = 3.0, attemptNumber = 2, isPassed = true, status = CourseStatus.PASSED)
+        )
+
+        assertEquals(4.0, gpaUseCase.calculateNullableCumulativeGpa(courses, attempts, RetakePolicy.BEST)!!, 0.01)
+        assertEquals(3.0, gpaUseCase.calculateNullableCumulativeGpa(courses, attempts, RetakePolicy.LATEST)!!, 0.01)
+        assertNull(gpaUseCase.calculateNullableCumulativeGpa(courses, emptyList()))
+
+        val sim = gpaUseCase.simulateScenarioGpa(
+            courses = courses,
+            realAttempts = listOf(CourseAttempt("a_f", "u1", "c1", score10 = 3.0, score4 = 0.0, attemptNumber = 1, isPassed = false)),
+            courseScoreOverrides4 = mapOf("c1" to 3.5),
+            retakePolicy = RetakePolicy.BEST
+        )
+        assertEquals(3.5, sim!!, 0.01)
+    }
+
+    @Test
+    fun `configurable scaleTable switches pass threshold between MOET 4_0 and HCMUS draft 5_0`() = runBlocking {
+        val moet = GradingPolicy.defaultMoetScaleTable()
+        val hcmus = GradingPolicy.hcmusDraftScaleTable()
+
+        // 4.5 passes under MOET (D / 1.0) but fails under HCMUS draft (F / 0.0).
+        assertEquals(1.0 to "D", gpaUseCase.toScore4AndLetter(4.5, moet))
+        assertTrue(gpaUseCase.isPassingScore(4.5, moet))
+        assertEquals(0.0 to "F", gpaUseCase.toScore4AndLetter(4.5, hcmus))
+        assertFalse(gpaUseCase.isPassingScore(4.5, hcmus))
+
+        // 5.0 passes as D+ (1.5) and 9.2 maps to A+ (4.0) under HCMUS draft.
+        assertEquals(1.5 to "D+", gpaUseCase.toScore4AndLetter(5.0, hcmus))
+        assertTrue(gpaUseCase.isPassingScore(5.0, hcmus))
+        assertEquals(4.0 to "A+", gpaUseCase.toScore4AndLetter(9.2, hcmus))
+
+        // FakePerformanceRepository honors active GradingPolicy.scaleTable in saveAssessments.
+        val repo = FakePerformanceRepository(gpaUseCase)
+        repo.updateGradingPolicy(GradingPolicy(scaleTable = hcmus, verifiedWithUniversity = false))
+        repo.saveAssessments(
+            "att_1",
+            listOf(
+                AssessmentScore("Quá trình", 40.0, 4.5),
+                AssessmentScore("Cuối kỳ", 60.0, 4.5)
+            )
+        )
+        val updated = repo.observeCourseAttempts().first().first { it.id == "att_1" }
+        assertEquals(4.5, updated.score10!!, 0.01)
+        assertEquals(0.0, updated.score4!!, 0.01)
+        assertEquals("F", updated.letterGrade)
+        assertEquals(CourseStatus.FAILED, updated.status)
+        assertFalse(updated.isPassed)
+        assertFalse(updated.countsAsEarned)
+
+        // projectAttemptsWithScale recomputes read-only copy without mutating original attempt.
+        val originalMoet = CourseAttempt(
+            id = "att_moet",
+            userId = "u1",
+            courseId = "c1",
+            score10 = 4.5,
+            score4 = 1.0,
+            letterGrade = "D",
+            isPassed = true,
+            countsTowardGpa = true,
+            countsAsEarned = true,
+            status = CourseStatus.PASSED
+        )
+        val projected = gpaUseCase.projectAttemptsWithScale(listOf(originalMoet), hcmus).single()
+        assertEquals(0.0, projected.score4!!, 0.01)
+        assertEquals("F", projected.letterGrade)
+        assertFalse(projected.isPassed)
+        assertFalse(projected.countsAsEarned)
+        assertEquals(CourseStatus.FAILED, projected.status)
+        // Original stays immutable.
+        assertEquals(1.0, originalMoet.score4!!, 0.01)
+        assertTrue(originalMoet.isPassed)
     }
 }
 

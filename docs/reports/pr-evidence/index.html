@@ -339,6 +339,61 @@
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">
       <h2 id="tv2-title">TV2 · Huỳnh Vĩnh An · Learning &amp; Web Upload</h2>
+      <article id="tv2-f204-web-login">
+        <figure>
+          <a href="images/tv2/f204-web-login.png">
+            <img src="images/tv2/f204-web-login.png" alt="Màn hình đăng nhập UniFlow Web Upload ở chế độ mock kèm nút vào nhanh hai tài khoản" loading="lazy">
+          </a>
+          <figcaption>Màn đăng nhập <code>web-upload/public/index.html</code> khi chưa xác thực — banner mock mode hiển thị rõ, phần workspace được ẩn đúng qua thuộc tính <code>[hidden]</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Màn đăng nhập (F2.04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (màn đăng nhập và chọn nhanh tài khoản mock)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>461ab34</code> · Chromium (headless, 1280×900), serve tĩnh <code>web-upload/public</code>, <code>?mode=mock</code> (không gọi Firebase thật).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở trang gốc, chọn <strong>Mở bản minh họa</strong>, sau đó thử một email ngoài danh sách demo.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ hiển thị thẻ đăng nhập, banner thông báo chế độ mock và hai nút chọn tài khoản demo; vùng workspace và nút đăng xuất bị ẩn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Trang gốc ẩn form đăng nhập. Bản minh họa mở theo lựa chọn của người dùng và từ chối email ngoài danh sách demo.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f204-web-workspace">
+        <figure>
+          <a href="images/tv2/f204-web-workspace.png">
+            <img src="images/tv2/f204-web-workspace.png" alt="Không gian tải tài liệu UniFlow Web Upload với tệp review_ready.txt ở trạng thái READY" loading="lazy">
+          </a>
+          <figcaption>Không gian làm việc của <code>mock_uid_an</code> sau khi đăng nhập — giới hạn hiển thị <code>&lt; 20 MiB</code> khớp <code>firebase/storage.rules</code> và Android <code>DocumentLimits</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Không gian tải tài liệu (F2.04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (chọn môn, vùng kéo thả, danh sách tài liệu <code>READY</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>461ab34</code> · Chromium (1280×900), <code>?mode=mock</code>, tài khoản <code>mock_uid_an</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập tài khoản A, chọn môn CSC10008 và tải tệp <code>review_ready.txt</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tệp hiển thị trong hàng đợi và được đưa vào danh sách <code>READY</code> của môn đã chọn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Tệp tải xong và vẫn xuất hiện dành riêng cho A khi A đăng nhập lại.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f204-web-account-isolation">
+        <figure>
+          <a href="images/tv2/f204-web-account-isolation.png">
+            <img src="images/tv2/f204-web-account-isolation.png" alt="Không gian làm việc của tài khoản khác không thấy tài liệu hoặc hàng đợi của tài khoản A" loading="lazy">
+          </a>
+          <figcaption>Tài khoản B không thấy tên tệp đang tải hoặc đã thất bại của tài khoản A.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Cách ly theo tài khoản (F2.04 / A04)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload (cô lập dữ liệu theo <code>UID</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>461ab34</code> · Chromium (1280×900), <code>?mode=mock</code>, tài khoản <code>mock_uid_other</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Từ A, mô phỏng một upload thất bại, đăng xuất và vào B. Lặp lại khi upload của A đang chạy.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>B không thấy dữ liệu hoặc nút thử lại của A. Tác vụ cũ không tạo tài liệu <code>READY</code> sau khi chuyển tài khoản.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hàng đợi của B trống. Khi quay về A, chỉ tệp đã hoàn tất trước khi đổi tài khoản còn trong thư viện.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra F2.04 trên <code>461ab34</code> bằng <code>node --test web-upload/tests/web-upload.test.mjs</code>. Đạt <strong>17/17 test</strong> gồm cô lập hàng đợi A/B khi xác thực tệp, đang tải, đang hoàn tất và đã thất bại, cùng kiểm tra phiên và môn khi đọc header bất đồng bộ. Smoke test Chromium xác nhận qua giao diện. Workflow <code>Web Upload CI</code> chạy bộ test Node khi PR đổi phần Web Upload. Đồng bộ app/web với Storage private thuộc PoC 1 cloud.</p>
       <article id="tv2-f201-my-courses-grid">
         <figure>
           <a href="images/tv2/f201-my-courses-grid.png">
@@ -484,6 +539,143 @@
         </div>
       </article>
       <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
+      <article id="tv2-f205-viewer-pdf">
+        <figure>
+          <a href="images/tv2/f205-viewer-pdf.png">
+            <img src="images/tv2/f205-viewer-pdf.png" alt="Trình xem PDF nhiều trang hiển thị trang 1/8 kèm ô nhảy trang và nút thu phóng" loading="lazy">
+          </a>
+          <figcaption>PDF nhiều trang (8 trang) render bằng <code>PdfRenderer</code> trên nền trắng, có chỉ báo <code>Trang 1/8</code>, ô nhảy trang và điều khiển thu phóng 1x–3x.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Trình xem tài liệu PDF (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (PDF nhiều trang, LRU bitmap cache, nhảy trang, thu phóng)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập <code>a@abc.cc</code> qua Firebase Auth Emulator (<code>demo-uniflow</code>), Learning dùng <code>MOCK</code> (asset <code>assets/mock/sample_lecture.pdf</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab Learning &rarr; CSC13009 &rarr; chạm <code>Bai_tap_Thuc_hanh_Tuan04.pdf</code>, cuộn dọc qua nhiều trang rồi quay lại.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Render lần lượt từng trang PDF trên <code>Dispatchers.IO</code> (chỉ mở 1 trang tại một thời điểm, giới hạn LRU cache 5 trang), hiện chỉ báo <code>Trang 1/8</code>, ô nhảy trang và nút thu phóng, không tràn bộ nhớ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng nội dung trang 1/8 trên nền trắng, đầy đủ thanh điều khiển trang/zoom và banner &ldquo;Dữ liệu minh họa&rdquo;, cuộn mượt không crash.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f205-viewer-image">
+        <figure>
+          <a href="images/tv2/f205-viewer-image.png">
+            <img src="images/tv2/f205-viewer-image.png" alt="Trình xem ảnh PNG So_do_Navigation_Flow.png kèm nút thu phóng 100%" loading="lazy">
+          </a>
+          <figcaption>Ảnh PNG được decode với <code>inSampleSize</code> và hiển thị cùng thanh điều khiển thu phóng.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Trình xem ảnh (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (ảnh PNG/JPEG với <code>BitmapFactory</code> + <code>inSampleSize</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code> (<code>assets/mock/sample_diagram.png</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chạm <code>So_do_Navigation_Flow.png</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tệp được chép vào cache riêng theo UID và hiển thị rõ ảnh sơ đồ kèm điều khiển thu phóng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ ảnh <code>UniFlow Navigation Flow (Mock)</code> sắc nét cùng thanh zoom <code>100%</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f205-viewer-text">
+        <figure>
+          <a href="images/tv2/f205-viewer-text.png">
+            <img src="images/tv2/f205-viewer-text.png" alt="Trình xem văn bản UTF-8 tiếng Việt Ghi_chu_StateFlow_Coroutines.txt" loading="lazy">
+          </a>
+          <figcaption>Văn bản UTF-8 tiếng Việt cuộn dọc, giới hạn đọc theo <code>ViewerLimits.MAX_TEXT_PREVIEW_BYTES</code> (1 MB).</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Trình xem văn bản TXT (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (văn bản UTF-8 có giới hạn dung lượng đọc)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code> (<code>assets/mock/sample_notes.txt</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chạm <code>Ghi_chu_StateFlow_Coroutines.txt</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng tiếng Việt có dấu UTF-8, cuộn dọc mượt và không lỗi encoding.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị trọn vẹn nội dung ghi chú tiếng Việt có dấu, rõ ràng trên giao diện sáng mới.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f205-viewer-external">
+        <figure>
+          <a href="images/tv2/f205-viewer-external.png">
+            <img src="images/tv2/f205-viewer-external.png" alt="Thẻ thông tin tệp DOCX và thông báo cần cấu hình FileProvider khi bấm Mở bằng ứng dụng ngoài" loading="lazy">
+          </a>
+          <figcaption>Tệp Office (<code>.docx</code>) hiển thị thẻ thông tin và báo lỗi thân thiện khi chưa có <code>FileProvider</code> trong <code>AndroidManifest.xml</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tệp Office / Mở bằng ứng dụng ngoài (F2.05)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.05 · Document Viewer (thẻ thông tin tệp không hỗ trợ xem trực tiếp &amp; <code>ExternalDocumentOpener</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>252ff04</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code> (<code>assets/mock/sample_office.docx</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chạm <code>De_cuong_Do_an_Nhom08.docx</code>, sau đó bấm <strong>Mở bằng ứng dụng ngoài</strong>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị thẻ thông tin (tên tệp, MIME, dung lượng) và thông báo thân thiện thay vì crash do chưa cấu hình <code>FileProvider</code> (thuộc phạm vi Tech Lead).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Thẻ thông tin hiển thị đúng và Snackbar báo &ldquo;Chưa thể mở bằng ứng dụng ngoài (cần cấu hình FileProvider).&rdquo; không crash.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra F2.05 trên <code>252ff04</code> (Windows, trong <code>android/</code>) bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest</code> (và <code>lintDebug</code> trên <code>e827302</code>): Build thành công, <strong>204/204 unit test đạt</strong> (75 test Learning, gồm 21 test mới cho Document Viewer ở 8 lớp test), lint 0 lỗi / 0 cảnh báo. Giới hạn đã biết: đang chạy trên <code>LearningDataMode.MOCK</code> (asset mẫu), nút mở tệp Office bằng app ngoài chờ cấu hình <code>FileProvider</code> trong <code>AndroidManifest.xml</code> (Request #4 gửi Tech Lead).</p>
+      <article class="text-only" id="tv2-pr27-viewer-review">
+        <div>
+          <h3>PR #27 · Kiểm chứng bản sửa Document Viewer</h3>
+          <p>Commit Android <code>48f0236</code> đạt <strong>208/208 unit test</strong> trên Windows. Regression test xác nhận cache ghi dở được dọn, lỗi đọc/cache bị mất vào trạng thái có thể thử lại, bitmap được phân biệt theo độ rộng và render cũ bị bỏ khi thử lại hoặc rời màn hình.</p>
+          <p>Trên Pixel 7 AVD Android 14 (API 34), <code>AndroidPdfPageSourceTest</code> đạt <strong>1/1</strong> với PDF tự sinh và <code>PdfRenderer</code> thật. Bài test chạy được với APK debug và APK androidTest trên API 35/36 bằng <code>adb shell am instrument -w -e class vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidPdfPageSourceTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner</code>. API 35/36 và luồng A/B owner-only qua PoC 1 cloud còn chờ kiểm chứng.</p>
+        </div>
+      </article>
+
+      <article id="tv2-web-file-api">
+        <figure>
+          <a href="images/tv2/tv2-web-file-api.png">
+            <img src="images/tv2/tv2-web-file-api.png" alt="Tài liệu READY sau khi tải qua Supabase Storage" loading="lazy">
+          </a>
+          <figcaption>Tài liệu READY sau khi tải qua Supabase Storage.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Tài liệu đã sẵn sàng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>00aafd0</code>, Chromium, Firebase Emulator và Supabase Storage cục bộ. Dữ liệu demo.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập tài khoản demo, chọn môn Algorithms và tải tệp browser-ready.txt.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Danh sách hiển thị tệp sau khi File API xác minh và chốt tải lên.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chromium hiển thị browser-ready.txt ở trạng thái READY. Bài kiểm thử đổi tài khoản trong lúc gửi tệp qua URL ký sẵn cũng đạt.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-source-note-list">
+        <figure>
+          <a href="images/tv2/tv2-source-note-list.png">
+            <img src="images/tv2/tv2-source-note-list.png" alt="Ghi chú có liên kết tới phiên bản v1 và trang 2" loading="lazy">
+          </a>
+          <figcaption>Ghi chú có liên kết tới phiên bản v1 và trang 2.</figcaption>
+        </figure>
+        <div>
+          <h3>Thư viện môn học · Ghi chú liên kết nguồn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 · Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>46f8ea2</code>, Pixel 7 AVD, Android 14, Firebase Emulator và Supabase Storage cục bộ. Dữ liệu demo.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở môn Lý thuyết đồ thị, vào Ghi chú và tìm ghi chú đồ thị liên thông đã lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Ghi chú hiển thị liên kết với phiên bản v1 và trang 2.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Liên kết của ghi chú ghi rõ nguồn v1 và trang 2.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-source-note-viewer">
+        <figure>
+          <a href="images/tv2/tv2-source-note-viewer.png">
+            <img src="images/tv2/tv2-source-note-viewer.png" alt="Viewer hiển thị trang 2 trên 2 của PDF mẫu" loading="lazy">
+          </a>
+          <figcaption>Viewer hiển thị trang 2 trên 2 của PDF mẫu.</figcaption>
+        </figure>
+        <div>
+          <h3>Viewer PDF · Mở đúng trang của ghi chú</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 · Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>46f8ea2</code>, Pixel 7 AVD, Android 14, Firebase Emulator và Supabase Storage cục bộ. Dữ liệu demo.</dd></div>
+            <div><dt>Các bước</dt><dd>Bấm Mở nguồn trong ghi chú Đồ thị liên thông.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Viewer mở tài liệu và đi tới trang đã lưu trong ghi chú.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Viewer hiển thị Trang 2/2. Bài kiểm thử Firestore xác nhận ghi chú ghim v1 sau khi v2 trở thành bản hiện hành.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
@@ -668,22 +860,56 @@
     </section>
 
     <section class="member" id="tv4" aria-labelledby="tv4-title">
-      <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance</h2>
+      <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance (UniFlow V2 · 16–20)</h2>
+      <article class="text-only" id="tv4-v2-summary">
+        <div>
+          <h3>V2 · Tổng hợp kiểm chứng nhánh <code>feature/tv4-hoang-v2-performance</code></h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>16 (GPA, quy chế học lại, Slider mô phỏng &amp; bảng so sánh), 17 (Nhập CTĐT CSV/SAF, kiểm tra tiên quyết Kahn, đồng bộ phiên bản &amp; Edge adapter PoC 3), 18 (Degree Audit MRV Backtracking, chỉnh tay khối &amp; kiểm tra tiên quyết), 19 (Báo cáo học tập 5 bước &amp; xuất PDF A4 / PrintManager), 20 (Điểm rèn luyện Rubric V2 chặn trần đa tầng, chống trùng, <code>MISSING_EVIDENCE</code>, WebP &amp; Edge adapter PoC 1).</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv4-hoang-v2-performance</code> từ <code>origin/develop</code> (<code>f5315fd</code>); mã nguồn Kotlin/test kiểm chứng cuối tại <strong><code>bc92544</code></strong> (sau <code>b72d405</code>, <code>ee7be8a</code>, <code>b7cf172</code>, <code>8f6b8ba</code>, <code>e773d19</code>, <code>02737e8</code>, <code>1da7599</code>). Thiết bị: <code>Pixel_7</code> (AVD, Android 14 / API 34), Firebase Auth &amp; Firestore Emulator (<code>demo-uniflow</code>, tài khoản <code>a@abc.cc</code>, UID <code>HaXWquoOpBqtIo901VJoT7D3T6u3</code>).</dd></div>
+            <div><dt>Kiểm thử tự động &amp; thiết bị</dt><dd>
+              <code>testDebugUnitTest assembleDebug assembleDebugAndroidTest lintDebug --console=plain</code> &rarr; <strong>BUILD SUCCESSFUL</strong>.<br>
+              Unit tests: <strong>217/217 pass</strong> (0 failed, 0 errors, 0 skipped; gồm <code>PerformanceViewModelTest</code> và <code>EdgeAdaptersAndSummaryTest</code>).<br>
+              Lint (<code>lint-results-debug.sarif</code>): <strong>TV4 = 0 warnings / 0 errors</strong> (tổng toàn repo: 46).<br>
+              Instrumented tests trên <code>Pixel_7</code> + <code>demo-uniflow</code>: <code>FirestorePerformanceInstrumentedTest</code> <strong>OK (1 test, 2.729s)</strong> — xác minh CRUD, consumer chung <code>FirestoreCourseRepository</code>/<code>FirestoreSemesterRepository</code>, cách ly <code>PERMISSION_DENIED</code> A/B và <code>requireOwner()</code>; <code>PerformanceScreensUiTest</code> <strong>OK (6 tests, 24.227s)</strong> — gồm luồng UI 4.1–4.6 và <code>StateRestorationTester</code> giữ nguyên tab đang chọn khi tái tạo state/xoay màn hình.
+            </dd></div>
+            <div><dt>Giới hạn &amp; PoC chờ tích hợp</dt><dd>6 collection V2 (<code>curricula</code>, <code>gpaScenarios</code>, <code>gradingPolicies</code>, <code>conductTerms</code>, <code>degreeAudits</code>, <code>reportVersions</code>) chờ Tech Lead mở rule trong <code>firebase/firestore.rules</code> nên tạm fallback an toàn theo đúng UID khi gặp <code>PERMISSION_DENIED</code>. <code>EdgeEvidenceStorageGateway</code> (PoC 1) và <code>EdgeCurriculumAiExtractor</code> (PoC 3) đã hoàn tất HTTP/JSON adapter + unit test mã lỗi <code>401/403/409/410/415/422/429/503/timeout</code>, sẵn sàng cắm endpoint Supabase Edge khi hạ tầng nhóm xong.</dd></div>
+          </dl>
+        </div>
+      </article>
+
       <article id="tv4-f401-academic-roadmap">
         <figure>
           <a href="images/tv4/f401-academic-roadmap.png">
-            <img src="images/tv4/f401-academic-roadmap.png" alt="Màn hình 4.1 Khung CTĐT & Lộ trình 8 kỳ hiển thị môn học theo kỳ và bộ lọc khối kiến thức" loading="lazy">
+            <img src="images/tv4/f401-academic-roadmap.png" alt="Màn hình 4.1 Khung CTĐT và Lộ trình 8 kỳ hiển thị 7 môn sau khi đồng bộ CSV vào Firestore Emulator" loading="lazy">
           </a>
-          <figcaption>4.1 Lộ trình 8 kỳ: lọc Bắt buộc/Tự chọn, khối kiến thức, trạng thái môn và nút thêm môn.</figcaption>
+          <figcaption>4.1 Lộ trình 8 kỳ: các môn HCMUS kèm chuỗi tiên quyết (CSC10001 &rarr; CSC10002 &rarr; CSC10004/CSC10006 &rarr; CSC13009) đồng bộ từ CTĐT lên Firestore Emulator.</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.1 · Khung CTĐT &amp; Lộ trình 8 kỳ</h3>
+          <h3>Màn 4.1 · Khung CTĐT &amp; Lộ trình 8 kỳ (Nghiệp vụ 17)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.01 Curriculum Management, F4.03 Academic Roadmap</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa c833810), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Mở tab GPA &rarr; chọn tab 4.1 Lộ trình &rarr; thử lọc Bắt buộc/Tự chọn, khối kiến thức và mở form + Thêm môn.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng nhóm học kỳ 1&ndash;8, tổng tín chỉ đã qua/khung, trạng thái Đã qua/Đang học/Rớt môn/Chưa học và thêm môn mới hợp lệ.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng 12/50 TC đã qua, danh sách môn theo kỳ 1&ndash;8 và bộ lọc hoạt động ổn định.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 17 — Import CTĐT CSV/SAF, kiểm tra chu trình tiên quyết Kahn &amp; đồng bộ <code>courses</code>/<code>semesters</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), Firebase Emulator <code>demo-uniflow</code> (<code>a@abc.cc</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.1 Lộ trình &rarr; bấm Nhập CTĐT &rarr; chọn CSV mẫu HCMUS &rarr; kiểm tra bản nháp 6 dòng &rarr; bấm Xác nhận lưu CTĐT.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Kiểm tra không có chu trình tiên quyết, batch-sync các môn và học kỳ lên Firestore và hiển thị nhóm theo học kỳ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đủ 7 môn (<code>DEMO-COURSE-1</code> + 6 môn CSV HCMUS) kèm nhãn tiên quyết và trạng thái <code>Chưa học</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-roadmap-csv-draft">
+        <figure>
+          <a href="images/tv4/v2-roadmap-csv-draft.png">
+            <img src="images/tv4/v2-roadmap-csv-draft.png" alt="Bản nháp chuẩn hóa CTĐT từ CSV mẫu HCMUS 6 dòng trước khi xác nhận lưu" loading="lazy">
+          </a>
+          <figcaption>4.1 Nhập CTĐT: form chỉnh sửa Ngành/Khóa và danh sách 6 dòng CSV mẫu trước bước Xác nhận lưu CTĐT.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.1 · Xem trước bản nháp nhập CTĐT (Nghiệp vụ 17)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 17 — RFC-4180 CSV parser, chọn tệp SAF và chỉnh sửa bản nháp trước khi xác nhận.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), Firebase Emulator <code>demo-uniflow</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Mở form Ngành học (Công nghệ thông tin), Khóa (K24) và 6 dòng nháp cho phép Xóa từng dòng trước khi lưu.</dd></div>
           </dl>
         </div>
       </article>
@@ -691,18 +917,17 @@
       <article id="tv4-f405-course-results">
         <figure>
           <a href="images/tv4/f405-course-results.png">
-            <img src="images/tv4/f405-course-results.png" alt="Màn hình 4.2 Điểm môn & Thành phần hiển thị chi tiết tỷ trọng điểm và quy đổi hệ 4" loading="lazy">
+            <img src="images/tv4/f405-course-results.png" alt="Màn hình 4.2 Điểm môn và Thành phần hiển thị CSC10001 đạt 8.65 điểm hệ 10 và chữ A hệ 4.0" loading="lazy">
           </a>
-          <figcaption>4.2 Điểm môn &amp; Thành phần: nhập điểm quá trình/giữa kỳ/cuối kỳ, tỷ trọng % và quy đổi thang 4.</figcaption>
+          <figcaption>4.2 Điểm môn: khởi tạo lượt học từ CTĐT, nhập điểm thành phần 8.5 / 8.0 / 9.0 và quy đổi thành 8.65 (A · 4.0).</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.2 · Điểm môn &amp; Thành phần</h3>
+          <h3>Màn 4.2 · Điểm môn &amp; Thành phần (Nghiệp vụ 16)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.05 Course Result Management, F4.06 Course Assessment Management</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa e3424a9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.2 Điểm môn &rarr; mở rộng một môn học &rarr; nhập điểm thành phần/tỷ trọng (tổng 100%) &rarr; bấm Lưu &amp; Quy đổi.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Validate tổng tỷ trọng 100%, tính điểm hệ 10, quy đổi hệ 4/chữ và hỗ trợ thêm lần học lại/cải thiện.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng điểm chữ (A, B, B+, F), điểm thành phần và cập nhật trạng thái tức thì.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 16 — Quản lý <code>CourseAttempt</code>, tỷ trọng %, tính điểm cần đạt còn lại và học cải thiện.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34), Firestore Emulator <code>courseAttempts</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.2 &rarr; bấm Khởi tạo bảng điểm (7 môn) &rarr; nhập Quá trình 8.5, Giữa kỳ 8.0, Cuối kỳ 9.0 cho CSC10001 &rarr; Lưu &amp; Quy đổi.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị <code>Hệ 10: 8.65 | Hệ 4: 4.0 · A · Đã qua</code> và lưu thành công lên Firestore Emulator.</dd></div>
           </dl>
         </div>
       </article>
@@ -710,18 +935,32 @@
       <article id="tv4-f410-goal-simulator">
         <figure>
           <a href="images/tv4/f410-goal-simulator.png">
-            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA & Mục tiêu tốt nghiệp hiển thị GPA hiện tại và kết quả mô phỏng" loading="lazy">
+            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA và Mục tiêu tốt nghiệp hiển thị chip chọn môn, Slider điểm dự kiến và bảng so sánh Thực tế vs MÔ PHỎNG" loading="lazy">
           </a>
-          <figcaption>4.3 Mục tiêu: chọn xếp loại tốt nghiệp, tổng tín chỉ và tính GPA trung bình cần đạt.</figcaption>
+          <figcaption>4.3 Mục tiêu (Sáng): chọn môn bất kỳ (<code>MTH10001</code>), kéo Slider điểm dự kiến hệ 4 (3.0) và so sánh Thực tế (4.0/4.00) với kịch bản <code>[MÔ PHỎNG]</code> (3.5, -0.5).</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.3 · GPA &amp; Mục tiêu tốt nghiệp</h3>
+          <h3>Màn 4.3 · GPA, Slider Mô phỏng &amp; Bảng so sánh (Nghiệp vụ 16)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.09 GPA Tracking, F4.10 Graduation Goal Simulator</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>Cập nhật sau review trên develop, Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.3 Mục tiêu &rarr; đổi chip Xuất sắc/Giỏi/Khá và tổng tín chỉ 130/138/140 TC.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Tách riêng GPA Credits (16) và Earned Credits (12), còn lại 126 TC, tính đúng GPA cần đạt (3.17) và cảnh báo đỏ nếu vượt 4.00.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị GPA 2.63/4.00 (16 TC tính GPA), Đã tích lũy 12/138 TC (khớp màn 4.5), Còn lại 126 TC và mục tiêu Giỏi 3.20 cần 3.17.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 16 — Chọn môn bất kỳ, Slider chọn điểm dự kiến hệ 4, chip nhanh và bảng so sánh nhiều kịch bản song song GPA thực tế.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), Light Mode, dữ liệu thật từ <code>CSC10001</code> trên Firebase Emulator.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Tạo kịch bản <code>Du_kien_MTH10001</code> hiển thị tách biệt <code>4.0 / 4.00</code> (thực tế) và <code>3.5 (-0.5)</code> (<code>[MÔ PHỎNG]</code>) kèm nút Xóa riêng.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-dark-mode">
+        <figure>
+          <a href="images/tv4/v2-dark-mode-simulator.png">
+            <img src="images/tv4/v2-dark-mode-simulator.png" alt="Màn hình 4.3 GPA và Mục tiêu tốt nghiệp ở chế độ tối Dark Mode với độ tương phản rõ ràng" loading="lazy">
+          </a>
+          <figcaption>4.3 Mục tiêu (Dark Mode): kiểm tra chủ đề tối hệ thống (<code>uimode night yes</code>), chữ và thanh tiến độ giữ rõ độ tương phản Material 3.</figcaption>
+        </figure>
+        <div>
+          <h3>Kiểm tra Dark Mode · Xoay màn hình &amp; Offline</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), <code>adb shell cmd uimode night yes</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Giao diện tối hiển thị sạch, không chồng chữ hay mất tương phản. Bảo toàn state tab qua <code>StateRestorationTester</code> PASS trong <code>PerformanceScreensUiTest</code>; xử lý <code>Error &rarr; retry()</code> khi mất kết nối PASS trong <code>PerformanceViewModelTest</code>.</dd></div>
           </dl>
         </div>
       </article>
@@ -729,18 +968,17 @@
       <article id="tv4-f412-conduct-score">
         <figure>
           <a href="images/tv4/f412-conduct-score.png">
-            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện hiển thị phiếu tự đánh giá và lịch sử điểm rèn luyện" loading="lazy">
+            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện Rubric V2 hiển thị cảnh báo MISSING_EVIDENCE và tên tiêu chí tiếng Việt tự nhiên" loading="lazy">
           </a>
-          <figcaption>4.4 Rèn luyện: nhập điểm 3 tiêu chí theo học kỳ và xem xếp loại độc lập với GPA.</figcaption>
+          <figcaption>4.4 Rèn luyện (Rubric V2): cảnh báo <code>[MISSING_EVIDENCE]</code> cho mục tự chấm thiếu ảnh minh chứng và chip tên tiêu chí tiếng Việt tự nhiên.</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.4 · Điểm rèn luyện</h3>
+          <h3>Màn 4.4 · Điểm rèn luyện Rubric V2 (Nghiệp vụ 20)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.12 Conduct Score Management</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 1671ef9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.4 Rèn luyện &rarr; nhập học kỳ và 3 điểm tiêu chí (0&ndash;35, 0&ndash;30, 0&ndash;35) &rarr; bấm Lưu điểm rèn luyện.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Validate đúng miền từng tiêu chí, tính tổng điểm 0&ndash;100 và xếp loại Xuất sắc/Tốt/Khá/Trung bình.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị form nhập kèm lịch sử HK1_2026_2027 (83/100 &middot; Tốt) và HK2_2026_2027 (92/100 &middot; Xuất sắc).</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 20 — Rubric 5 mục chặn trần đa tầng, chống trùng mã hoạt động, cảnh báo <code>MISSING_EVIDENCE</code> và nén ảnh minh chứng WebP.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), fallback session theo UID (chờ rule <code>conductTerms</code>).</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab 4.4 Rèn luyện &rarr; chọn tiêu chí <code>Chuyên cần &amp; thái độ học tập (10đ)</code> &rarr; nhập hoạt động không đính ảnh (5 điểm) &rarr; Lưu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 5/100 tự đánh giá, giữ tách biệt Điểm chính thức chưa đối soát và bật banner cảnh báo <code>[MISSING_EVIDENCE]</code>.</dd></div>
           </dl>
         </div>
       </article>
@@ -748,18 +986,50 @@
       <article id="tv4-f415-graduation-progress">
         <figure>
           <a href="images/tv4/f415-graduation-progress.png">
-            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ tốt nghiệp hiển thị % tín chỉ theo khối kiến thức và môn bắt buộc còn nợ" loading="lazy">
+            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ và Degree Audit hiển thị phần chỉnh tay phân bổ khối kiến thức và trạng thái môn tiên quyết" loading="lazy">
           </a>
-          <figcaption>4.5 Tiến độ: tổng hợp tín chỉ tích lũy, % từng khối kiến thức và danh sách môn bắt buộc còn nợ.</figcaption>
+          <figcaption>4.5 Tiến độ: mở UI chỉnh tay phân bổ khối kiến thức (<code>CSC10001</code>) và nhãn tiên quyết (<code>Sẵn sàng đăng ký</code> / <code>Cần học trước: CSC10002</code>).</figcaption>
         </figure>
         <div>
-          <h3>Màn 4.5 · Tiến độ tốt nghiệp</h3>
+          <h3>Màn 4.5 · Tiến độ, Chỉnh tay khối &amp; Tiên quyết (Nghiệp vụ 18)</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>F4.15 Graduation Progress Tracker</dd></div>
-            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 3db7b3e), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
-            <div><dt>Các bước</dt><dd>Chọn tab 4.5 Tiến độ &rarr; kiểm tra thẻ tổng hợp tín chỉ, thanh tiến độ theo khối và danh sách môn nợ.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Tính đúng % hoàn thành tổng và theo từng khối kiến thức, liệt kê chính xác môn bắt buộc chưa qua.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 12/138 TC (9%), thanh tiến độ Đại cương 50%, Cơ sở ngành 50% và 7 môn bắt buộc còn nợ.</dd></div>
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 18 — Engine Degree Audit MRV + Backtracking, <code>manualOverrides</code> chỉnh tay khối kiến thức, tách biệt <code>UNKNOWN_RULE</code> và hiển thị tiên quyết môn còn nợ.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>bc92544</code>, Pixel_7 (AVD API 34), tính trực tiếp trên dữ liệu CTĐT và lượt học Firestore.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị chip chỉnh tay khối (<code>Đại cương</code> / <code>Cơ sở ngành</code> / <code>Chuyên ngành</code>) cho <code>CSC10001</code>, mục chứng chỉ chưa rõ quy chế và 5 môn bắt buộc còn nợ với trạng thái tiên quyết chính xác.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-report-a4-preview">
+        <figure>
+          <a href="images/tv4/v2-report-a4-preview.png">
+            <img src="images/tv4/v2-report-a4-preview.png" alt="Màn hình 4.6 Bước 4 Preview phân trang A4 báo cáo học tập UniFlow" loading="lazy">
+          </a>
+          <figcaption>4.6 Báo cáo (Bước 4 Preview A4): tổng hợp GPA, biểu đồ tiến độ từng khối và bảng điểm theo phạm vi HK1 &rarr; HK5.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.6 · Trình tạo Báo cáo học tập — Preview A4 (Nghiệp vụ 19)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 19 — Quy trình 5 bước, rà soát dữ liệu thiếu, biểu đồ và phân trang chuẩn A4 (595x842 pt).</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ tổng quan GPA 4.0/4.00, biểu đồ khối Cơ sở ngành 21% và bảng 7 môn học, giữ nguyên “Chưa có” cho môn chưa nhập điểm.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-v2-report-pdf-export">
+        <figure>
+          <a href="images/tv4/v2-report-pdf-export.png">
+            <img src="images/tv4/v2-report-pdf-export.png" alt="Màn hình 4.6 Bước 5 Lưu snapshot và xuất PDF A4 thành công" loading="lazy">
+          </a>
+          <figcaption>4.6 Báo cáo (Bước 5 Xuất PDF): thông báo xuất thành công file PDF nội bộ 1 trang A4 (485.8 KB) và các tùy chọn SAF / PrintManager.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.6 · Lưu Snapshot &amp; Xuất PDF A4 (Nghiệp vụ 19)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>Nghiệp vụ 19 — Xuất file PDF qua Android <code>PdfDocument</code>, SAF <code>CreateDocument</code> và <code>PrintManager</code>.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>b72d405</code>, Pixel_7 (AVD API 34).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Bấm “Lưu bản PDF nội bộ” sinh thành công <code>files/reports/report_v1_1797915288314.pdf</code> (485,839 bytes, 1 trang A4) ngay trên thiết bị.</dd></div>
           </dl>
         </div>
       </article>

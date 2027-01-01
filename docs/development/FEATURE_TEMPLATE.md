@@ -1,5 +1,7 @@
 # Feature package template (one app module)
 
+> **Ghi chú cập nhật:** Kế hoạch hiện hành giữ cấu trúc feature package MVVM theo domain, nhưng một nghiệp vụ có thể gồm nhiều màn hình/sheet/dialog. Xem [quy ước UX hiện hành](../UNIFLOW_PLAN_CURRENT.html#ux) và [đặc tả kỹ thuật V2](../UNIFLOW_ENGINEERING_V2.html).
+
 ```text
 feature/<domain>/
   ui/<screen>/          Screen, ViewModel, UiState and events

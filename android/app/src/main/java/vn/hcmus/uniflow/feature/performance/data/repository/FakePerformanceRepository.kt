@@ -3,14 +3,22 @@ package vn.hcmus.uniflow.feature.performance.data.repository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseIdPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
+import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
@@ -29,27 +37,65 @@ class FakePerformanceRepository(
         )
     )
     private val conductFlow = MutableStateFlow(seedConductRecords())
+    private val conductEntriesFlow = MutableStateFlow(seedConductEntries())
+    private val scenariosFlow = MutableStateFlow(seedScenarios())
+    private val policyFlow = MutableStateFlow(GradingPolicy())
+    private val curriculumVersionsFlow = MutableStateFlow<List<CurriculumVersion>>(emptyList())
+    private val latestAuditFlow = MutableStateFlow<DegreeAuditReport?>(null)
+    private val reportVersionsFlow = MutableStateFlow<List<ReportVersion>>(emptyList())
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
     override suspend fun addCourse(course: Course): Boolean {
-        val normalizedCode = course.code.trim().uppercase()
-        if (coursesFlow.value.any { it.code.equals(normalizedCode, ignoreCase = true) }) {
+        val normalizedCode = CourseIdPolicy.normalizeCourseCode(course.code)
+        if (coursesFlow.value.any { CourseIdPolicy.normalizeCourseCode(it.code) == normalizedCode }) {
             return false
         }
-        coursesFlow.update { it + course.copy(code = normalizedCode) }
+        val canonicalId = CourseIdPolicy.canonicalCourseId(normalizedCode)
+        val occupant = coursesFlow.value.firstOrNull { it.id == canonicalId }
+        if (occupant != null) {
+            throw IllegalStateException(
+                "Xung đột ID tài liệu '$canonicalId': đã thuộc về môn '${occupant.code}', không thể ghi bằng mã '$normalizedCode'."
+            )
+        }
+        coursesFlow.update {
+            it + course.copy(
+                id = canonicalId,
+                code = normalizedCode,
+                name = course.name.trim(),
+                semester = course.semester.trim()
+            )
+        }
         return true
+    }
+
+    override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> {
+        if (courses.isEmpty()) return emptyMap()
+        var resolvedMap: Map<String, String> = emptyMap()
+        coursesFlow.update { current ->
+            val reconciled = CourseIdPolicy.reconcileCoursesByCode(current, courses)
+            resolvedMap = reconciled.codeToCourseId
+            val updatedById = reconciled.resolvedCourses.associateBy { it.id }
+            val merged = current.map { updatedById[it.id] ?: it }
+            val existingIds = current.map { it.id }.toSet()
+            val added = reconciled.resolvedCourses.filterNot { it.id in existingIds }
+            merged + added
+        }
+        return resolvedMap
     }
 
     override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow.asStateFlow()
 
     override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) {
+        val scaleTable = policyFlow.value.scaleTable
         val weighted = gpaUseCase.calculateWeightedScore10(assessments)
-        val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it) }
+        val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it, scaleTable) }
+        val courseById = coursesFlow.value.associateBy { it.id }
         attemptsFlow.update { list ->
             list.map { attempt ->
                 if (attempt.id != attemptId) return@map attempt
-                val passed = (converted?.first ?: 0.0) >= 1.0
+                val course = courseById[attempt.courseId]
+                val passed = weighted?.let { gpaUseCase.isPassingScore(it, scaleTable) } ?: false
                 attempt.copy(
                     assessments = assessments,
                     score10 = weighted,
@@ -57,17 +103,21 @@ class FakePerformanceRepository(
                     letterGrade = converted?.second,
                     isPassed = passed,
                     countsTowardGpa = weighted != null,
+                    countsAsEarned = passed,
                     status = when {
                         weighted == null -> CourseStatus.STUDYING
                         passed -> CourseStatus.PASSED
                         else -> CourseStatus.FAILED
-                    }
+                    },
+                    semesterId = course?.semester ?: attempt.semesterId,
+                    credits = course?.credits ?: attempt.credits
                 )
             }
         }
     }
 
     override suspend fun addRetakeAttempt(courseId: String) {
+        val course = coursesFlow.value.firstOrNull { it.id == courseId }
         attemptsFlow.update { list ->
             val nextNumber = (list.filter { it.courseId == courseId }.maxOfOrNull { it.attemptNumber } ?: 0) + 1
             list + CourseAttempt(
@@ -77,11 +127,14 @@ class FakePerformanceRepository(
                 attemptNumber = nextNumber,
                 status = CourseStatus.STUDYING,
                 countsTowardGpa = false,
+                countsAsEarned = false,
                 assessments = listOf(
                     AssessmentScore("Quá trình", 30.0, null),
                     AssessmentScore("Giữa kỳ", 20.0, null),
                     AssessmentScore("Cuối kỳ", 50.0, null)
-                )
+                ),
+                semesterId = course?.semester.orEmpty(),
+                credits = course?.credits ?: 0
             )
         }
     }
@@ -101,8 +154,79 @@ class FakePerformanceRepository(
         }
     }
 
+    override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> =
+        conductEntriesFlow.map { all -> all.filter { it.termId == termId } }
+
+    override suspend fun saveConductEntry(entry: ConductEntry) {
+        conductEntriesFlow.update { current ->
+            listOf(entry) + current.filterNot { it.id == entry.id }
+        }
+    }
+
+    override suspend fun deleteConductEntry(termId: String, entryId: String) {
+        conductEntriesFlow.update { current ->
+            current.filterNot { it.termId == termId && it.id == entryId }
+        }
+    }
+
+    override fun observeScenarios(): Flow<List<GpaScenario>> = scenariosFlow.asStateFlow()
+
+    override suspend fun saveScenario(scenario: GpaScenario) {
+        scenariosFlow.update { list ->
+            val exists = list.any { it.id == scenario.id }
+            if (exists) list.map { if (it.id == scenario.id) scenario else it } else list + scenario
+        }
+    }
+
+    override suspend fun deleteScenario(scenarioId: String) {
+        scenariosFlow.update { list -> list.filterNot { it.id == scenarioId } }
+    }
+
+    override fun observeGradingPolicy(): Flow<GradingPolicy> = policyFlow.asStateFlow()
+
+    override suspend fun updateGradingPolicy(policy: GradingPolicy) {
+        policyFlow.value = policy
+    }
+
+    override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = curriculumVersionsFlow.asStateFlow()
+
+    override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) {
+        val reconciled = CourseIdPolicy.reconcileCoursesByCode(coursesFlow.value, version.items)
+        val reconciledVersion = version.copy(items = reconciled.resolvedCourses)
+        if (replaceCourses && reconciled.resolvedCourses.isNotEmpty()) {
+            upsertCoursesReconciled(reconciled.resolvedCourses)
+        }
+        curriculumVersionsFlow.update { list ->
+            listOf(reconciledVersion) + list.filterNot { it.id == reconciledVersion.id }
+        }
+    }
+
+    override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = latestAuditFlow.asStateFlow()
+
+    override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) {
+        latestAuditFlow.value = report
+    }
+
+    override fun observeReportVersions(): Flow<List<ReportVersion>> = reportVersionsFlow.asStateFlow()
+
+    override suspend fun saveReportVersion(version: ReportVersion) {
+        reportVersionsFlow.update { current ->
+            listOf(version) + current.filterNot { it.id == version.id }
+        }
+    }
+
     companion object {
         val instance: FakePerformanceRepository by lazy { FakePerformanceRepository() }
+
+        private fun seedScenarios(): List<GpaScenario> = listOf(
+            GpaScenario(
+                id = "sc_retake_ctdl",
+                name = "Cải thiện CTDL lên B+ (3.5)",
+                courseScoreOverrides4 = mapOf("c_ctdl" to 3.5),
+                simulatedGpa = 3.5,
+                createdAtEpochMs = 1L
+            )
+        )
 
         private fun seedCourses(): List<Course> = listOf(
             Course("c_nmlt", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION),
@@ -216,6 +340,34 @@ class FakePerformanceRepository(
                 studyScore = 30,
                 communityScore = 28,
                 movementScore = 34
+            )
+        )
+
+        private fun seedConductEntries(): List<ConductEntry> = listOf(
+            ConductEntry(
+                id = "ce_1",
+                termId = "HK1_2026_2027",
+                criterionId = "c1_1",
+                title = "Chuyên cần đầy đủ các môn HK1",
+                points = 10.0,
+                isOfficial = false
+            ),
+            ConductEntry(
+                id = "ce_2",
+                termId = "HK1_2026_2027",
+                criterionId = "c2_1",
+                title = "Không vi phạm quy chế thi",
+                points = 15.0,
+                isOfficial = false
+            ),
+            ConductEntry(
+                id = "ce_3",
+                termId = "HK1_2026_2027",
+                criterionId = "c4_2",
+                title = "Ngày hội hiến máu tình nguyện (TV5)",
+                activityRefId = "act_hien_mau_2026",
+                points = 8.0,
+                isOfficial = false
             )
         )
     }

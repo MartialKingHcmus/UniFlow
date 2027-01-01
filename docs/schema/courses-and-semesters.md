@@ -1,5 +1,7 @@
 # TV4 — Semester, Course and Course Attempts
 
+> **Schema nền v0 (lịch sử):** Chuẩn hiện hành xem **[SCHEMA_V2.md](SCHEMA_V2.md)** (`gradingPolicies`, `equivalences`, `null != 0.0`) và [TV4](../../members/tv4-performance.html#uf-16).
+
 - **Owner:** TV4.
 - **Consumers:** TV1, TV2, TV3; TV5 nhận Academic Summary theo consent.
 - **Trạng thái:** Các path dưới đây đã có trong schema hiện tại; canonical producer/mutation ownership được chốt trong v1.0.

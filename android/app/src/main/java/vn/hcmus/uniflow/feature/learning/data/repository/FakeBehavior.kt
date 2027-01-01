@@ -13,6 +13,10 @@ data class FakeBehavior(
     val failMetadataAfterUpload: Boolean = false,
     val failDelete: Boolean = false,
     val uploadStepDelayMs: Long = DEFAULT_UPLOAD_STEP_DELAY_MS,
+    val failOpen: Boolean = false,
+    val missingFile: Boolean = false,
+    val corruptPdf: Boolean = false,
+    val passwordPdf: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_DELAY_MS: Long = 350L

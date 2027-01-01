@@ -21,7 +21,7 @@ class AccountSettingsTest {
                     settings = UserSettings(),
                     email = "demo@example.test",
                     displayName = null,
-                    avatarUrl = null,
+                    avatar = null,
                     signedIn = true,
                     passwordProvider = false,
                     busy = false,

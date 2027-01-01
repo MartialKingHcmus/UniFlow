@@ -53,3 +53,15 @@ Consumer phải dùng stable IDs, không tạo bản sao source of truth, xử l
 ## Vai trò Tech Lead
 
 Tech Lead kiểm soát kiến trúc và chất lượng shared. Feature owner vẫn phải triển khai nghiệp vụ của mình. TV1 không có trách nhiệm viết thay toàn bộ File, Project, Performance hoặc Career implementation.
+
+## Phạm vi trách nhiệm hiện hành (Kế hoạch V2 — 25 nghiệp vụ)
+
+Mỗi thành viên phụ trách đúng **5 nghiệp vụ cốt lõi** (tổng cộng 25 nghiệp vụ `01–25`). Xem [bảng phân công](../../index.html#scope-update), [scope đã chốt](../UNIFLOW_SCOPE.md) và [SCHEMA_V2.md](../schema/SCHEMA_V2.md).
+
+- **TV1 (`01–05`, `feature.academic`):** điều phối Foundation chung (`core/auth`, `core/firebase`, `core/designsystem`, `RootNavGraph`), contract liên kết lịch/deadline (`AcademicEvent` / `FreeBusy`). Không dùng Generative AI.
+- **TV2 (`06–10`, `feature.learning`):** sở hữu `FileRepository`, Web Upload tĩnh trên Firebase Hosting, tài liệu private Supabase Storage, và AI học tập (`08`, `09`).
+- **TV3 (`11–15`, `feature.project`):** sở hữu không gian đồ án nhóm, ma trận quyền Owner/Leader/Member/Reviewer, Kanban/nghiệm thu, chuyển đổi callable sang Supabase Edge, và AI phân tích đề/biên bản (`11`, `15`).
+- **TV4 (`16–20`, `feature.performance`):** sở hữu `Course`/`Semester` dùng chung, `AcademicSummary` (GPA/tín chỉ/rèn luyện), degree audit, report builder, và AI chỉ cho trích xuất PDF/ảnh chương trình đào tạo (`17`).
+- **TV5 (`21–25`, `feature.career`):** sở hữu nguồn cơ hội, bộ máy eligibility rule-based, application lifecycle và CV/portfolio minh chứng. Không dùng Generative AI ở bản đầu.
+
+Mọi thay đổi liên phân hệ cần sự đồng thuận của producer, consumer và trưởng nhóm. Các thành viên có thể đề xuất phương án cải tiến (nêu rõ nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng dữ liệu/tiến độ/phân hệ liên quan). Sau khi thống nhất phải cập nhật kế hoạch và contract chung.

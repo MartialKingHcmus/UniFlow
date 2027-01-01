@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc Kỹ thuật, API, Thư viện &amp; Thuật toán V2 · UniFlow</title>
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { background: var(--bg-canvas); color: var(--text-main); font: 0.95rem/1.68 'Inter', system-ui, sans-serif; margin: 0; }
+  .doc-topbar { position: sticky; top: 0; z-index: 40; background: var(--bg-surface); border-bottom: 1px solid var(--border-default); padding: 0.65rem 1.25rem; }
+  .doc-topbar-inner { max-width: 78rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem 1.25rem; }
+  .doc-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; font-size: 0.86rem; }
+  .doc-nav a { color: var(--text-secondary); text-decoration: none; padding: 0.2rem 0.45rem; border-radius: var(--radius-sm); font-weight: 500; }
+  .doc-nav a:hover, .doc-nav a.active { color: var(--text-main); background: var(--bg-surface-elevated); }
+  .theme-btn { background: var(--bg-surface-elevated); color: var(--text-main); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.35rem 0.6rem; cursor: pointer; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+  .doc-wrap { max-width: 78rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 3vw, 2rem) 3.5rem; }
+  .hero-box { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.25rem; }
+  .hero-box h1 { margin: 0 0 0.5rem; font-size: clamp(1.5rem, 3vw, 2.05rem); letter-spacing: -0.02em; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.85rem; }
+  .pill { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); color: var(--text-secondary); }
+  .pill-ok { border-color: #10b98166; color: #10b981; }
+  .pill-warn { border-color: #f59e0b66; color: #f59e0b; }
+  .pill-info { border-color: #3b82f666; color: #60a5fa; }
+  .jump-bar { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; margin: 1rem 0 1.5rem; padding: 0.85rem 1rem; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); font-size: 0.84rem; }
+  .jump-bar a { color: var(--accent-brand); text-decoration: none; font-weight: 500; }
+  .jump-bar a:hover { text-decoration: underline; }
+  section.eng-sec { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: clamp(1rem, 2.5vw, 1.6rem); margin: 1.25rem 0; scroll-margin-top: 4.5rem; }
+  section.eng-sec h2 { margin: 0 0 0.75rem; font-size: 1.28rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem; color: var(--text-main); }
+  section.eng-sec h3 { margin: 1.2rem 0 0.45rem; font-size: 1.03rem; color: var(--text-main); }
+  p, li { color: var(--text-secondary); }
+  strong { color: var(--text-main); }
+  a { color: var(--accent-brand); }
+  .plan-table { overflow-x: auto; margin: 0.75rem 0 1rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+  th, td { border: 1px solid var(--border-default); padding: 0.55rem 0.65rem; text-align: start; vertical-align: top; }
+  th { background: var(--bg-surface-elevated); color: var(--text-main); font-weight: 600; }
+  td { color: var(--text-secondary); }
+  pre { background: var(--bg-canvas); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.83rem; line-height: 1.55; margin: 0.65rem 0; }
+  code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.86em; color: var(--text-main); }
+  p code, li code, td code { background: var(--bg-surface-elevated); padding: 0.1rem 0.32rem; border-radius: 4px; border: 1px solid var(--border-subtle); }
+  .callout { border-left: 3px solid var(--accent-brand); background: var(--bg-surface-elevated); padding: 0.8rem 1rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; margin: 0.85rem 0; font-size: 0.9rem; }
+  .callout-warn { border-left-color: #f59e0b; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.9rem; margin: 0.75rem 0; }
+  .mini-card { border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 0.85rem 1rem; background: var(--bg-canvas); }
+  .mini-card h4 { margin: 0 0 0.4rem; font-size: 0.95rem; color: var(--text-main); }
+</style>
+</head>
+<body id="top">
+<header class="doc-topbar">
+  <div class="doc-topbar-inner">
+    <nav class="doc-nav" aria-label="Điều hướng tài liệu UniFlow">
+      <a href="../index.html"><strong>UniFlow Handbook</strong></a>
+      <a href="UNIFLOW_SCOPE.html">Scope 25</a>
+      <a href="UNIFLOW_PLAN_CURRENT.html">Kế hoạch &amp; Legacy Map</a>
+      <a href="UNIFLOW_ENGINEERING_V2.html" class="active">Kiến trúc V2</a>
+      <a href="../members/tv1-academic.html#scope-update">TV1</a>
+      <a href="../members/tv2-learning.html#scope-update">TV2</a>
+      <a href="../members/tv3-project.html#scope-update">TV3</a>
+      <a href="../members/tv4-performance.html#scope-update">TV4</a>
+      <a href="../members/tv5-career.html#scope-update">TV5</a>
+    </nav>
+    <button type="button" class="theme-btn" id="theme-toggle" aria-label="Đổi giao diện sáng/tối">Đổi theme</button>
+  </div>
+</header>
+
+<main class="doc-wrap">
+  <div class="hero-box" id="overview">
+    <h1>UniFlow · Thiết kế Kỹ thuật Triển khai Vòng 2</h1>
+    <p>Ngày rà soát: <strong>21/12/2026</strong> · Nhóm 08 TabToCode · Học phần CSC13009. Tài liệu này chi tiết hóa kiến trúc hạ tầng miễn phí (<strong>Firebase Auth + Firestore Spark + Supabase Storage Free private + Edge Functions + Cron + Gemini Free Tier + Firebase Hosting tĩnh</strong>), hợp đồng API đề xuất, ma trận thư viện đối chiếu Gradle thực tế, lộ trình chuyển đổi Callable sang Edge, và pseudocode/test case mẫu cho toàn bộ 25 nghiệp vụ.</p>
+    <div class="pill-row">
+      <span class="pill pill-ok">Scope khóa: 5 phân hệ × 5 nghiệp vụ = 25</span>
+      <span class="pill pill-info">HEAD: d77bbf0 (feature/tv1-academic)</span>
+      <span class="pill pill-info">Ref tích hợp: origin/develop 6460d7a</span>
+      <span class="pill pill-warn">PoC cloud: CHƯA CHẠY</span>
+      <span class="pill pill-warn">AI chỉ TV2 (08–09), TV3 (11/15), TV4 (17)</span>
+    </div>
+    <p style="margin-top:0.85rem;font-size:0.88rem;">Liên kết gốc: <a href="UNIFLOW_SCOPE.md">UNIFLOW_SCOPE.md</a> · <a href="schema/SCHEMA_V2.md"><strong>SCHEMA_V2.md (chuẩn hiện hành)</strong></a> · <a href="UNIFLOW_PLAN_CURRENT.html#legacy-map">Ánh xạ 74 mã cũ v3.1</a> · <a href="../index.html#scope-update">Bảng phân công tổng quan</a>. Lưu ý: mọi tên endpoint, hạn mức sản phẩm và cấu hình dưới đây là <strong>đề xuất thiết kế</strong> cần trưởng nhóm và producer/consumer duyệt qua PoC trước khi triển khai cloud; không tự bịa quota nhà cung cấp hay coi PoC chưa chạy là đạt.</p>
+  </div>
+
+  <nav class="jump-bar" aria-label="Mục lục kỹ thuật">
+    <a href="#firebase-supabase-auth">1. Xác thực Firebase JWT ↔ Supabase</a>
+    <a href="#storage-lifecycle">2. Storage Private &amp; Vòng đời Upload</a>
+    <a href="#api-contracts">3. Hợp đồng API Edge</a>
+    <a href="#sdk-vs-edge">4. Firestore SDK vs Edge</a>
+    <a href="#callable-migration">5. Chuyển Callable → Edge</a>
+    <a href="#ai-privacy-quota">6. Secrets, Quota &amp; AI Fallback</a>
+    <a href="#standalone-apk">7. APK độc lập &amp; Kiểm chứng Free Tier</a>
+    <a href="#libraries-matrix">8. Ma trận Thư viện (Gradle thực tế)</a>
+    <a href="#reuse-tv1">9. Bằng chứng Reuse TV1–TV5</a>
+    <a href="#algorithms-catalog">10. Pseudocode &amp; Test Case cốt lõi</a>
+    <a href="#open-decisions">11. PoC mở &amp; Quyết định cần duyệt</a>
+  </nav>
+
+  <!-- 1. AUTH -->
+  <section class="eng-sec" id="firebase-supabase-auth">
+    <span id="authority"></span>
+    <h2>1. Xác thực Firebase ID Token tại Supabase Edge &amp; Đồng bộ quyền</h2>
+    <p>Vì Firestore Spark lưu dữ liệu nghiệp vụ và quyền chia sẻ, còn Supabase Storage Free lưu bytes trong bucket private, <strong>Firestore Security Rules KHÔNG tự áp dụng cho Supabase Storage</strong>. Mọi truy cập nhạy cảm phải đi qua cổng xác minh danh tính và quyền tập trung.</p>
+
+    <div class="grid-2">
+      <div class="mini-card">
+        <h4>Phương án A (Khuyến nghị PoC 1): Edge Middleware</h4>
+        <p>Android/Web gửi <code>Authorization: Bearer &lt;Firebase ID Token&gt;</code> tới Supabase Edge Functions. Edge tự verify chữ ký JWT RS256 bằng JWKS công khai của Google SecureToken, đọc quyền mới nhất từ Firestore (qua REST/IAM tối thiểu), sau đó cấp signed URL ngắn hạn hoặc ghi dữ liệu. Ưu điểm: <strong>một nguồn quyền duy nhất (Firestore)</strong>, không phải nhân bản ACL sang Postgres.</p>
+      </div>
+      <div class="mini-card">
+        <h4>Phương án B (Dự phòng / So sánh): Supabase Third-Party Auth + RLS</h4>
+        <p>Cấu hình Firebase làm Third-Party Auth provider trên Supabase, yêu cầu custom claim <code>role: "authenticated"</code> (trên Spark không dùng Firebase Cloud Functions trigger để gắn claim nên cần endpoint bootstrap). Lưu ý <strong>Firebase UID là chuỗi text</strong>, không mặc định là UUID — RLS phải so sánh <code>auth.jwt()-&gt;&gt;'sub'</code> thay vì ép kiểu UUID. Nếu ACL chia sẻ nằm ở Firestore thì vẫn phát sinh bài toán đồng bộ quyền (outbox/reconcile).</p>
+      </div>
+    </div>
+
+    <h3>Quy trình verify Firebase ID Token chuẩn trên Deno/Edge</h3>
+    <pre><code>// Pseudocode Deno Edge Middleware (dùng thư viện chuẩn như jose, KHÔNG tự viết crypto)
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const FIREBASE_PROJECT_ID = Deno.env.get("FIREBASE_PROJECT_ID")!;
+const JWKS = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
+);
+
+async function verifyFirebaseBearer(req: Request): Promise&lt;{ uid: string; emailVerified: boolean }&gt; {
+  const auth = req.headers.get("Authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) throw new HttpError(401, "MISSING_BEARER");
+  const token = auth.slice(7).trim();
+
+  const { payload } = await jwtVerify(token, JWKS, {
+    algorithms: ["RS256"],
+    issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+    audience: FIREBASE_PROJECT_ID,
+    clockTolerance: 5,
+  });
+
+  if (typeof payload.sub !== "string" || payload.sub.length === 0 || payload.sub.length > 128) {
+    throw new HttpError(401, "INVALID_SUBJECT");
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.auth_time !== "number" || payload.auth_time > nowSec + 60) {
+    throw new HttpError(401, "INVALID_AUTH_TIME");
+  }
+  return { uid: payload.sub, emailVerified: Boolean(payload.email_verified) };
+}</code></pre>
+
+    <h3>Nguyên tắc bắt buộc khi xử lý danh tính &amp; quyền</h3>
+    <ul>
+      <li><strong>Identity chỉ lấy từ token đã xác minh (<code>payload.sub</code>):</strong> Tuyệt đối không tin <code>ownerUid</code>, <code>role</code> hay <code>projectId</code> từ body request để quyết định danh tính.</li>
+      <li><strong>Refresh token đúng lỗi:</strong> Nhận <code>401</code> (hết hạn) → Android/Web gọi <code>getIdToken(true)</code> đúng <strong>1 lần</strong> rồi gửi lại cùng <code>Idempotency-Key</code>. Nhận <code>403</code> → dừng và báo không đủ quyền, không lặp refresh.</li>
+      <li><strong>Server Admin bypass Client Rules:</strong> Mọi thao tác Firestore/Storage do Edge thực hiện bằng service credentials bắt buộc phải tự chạy kiểm tra role, allowlist trường, state transition và transaction <code>expectedVersion</code> trước khi ghi.</li>
+      <li><strong>Gate kiểm thử PoC 1:</strong> token sai issuer/audience, token hết hạn, refresh 1 lần thành công, owner vs outsider, thành viên bị xóa khỏi dự án giữa lúc preview và submit, grant đã revoke.</li>
+    </ul>
+    <p><a href="https://firebase.google.com/docs/auth/admin/verify-id-tokens">Firebase verify ID tokens</a> · <a href="https://supabase.com/docs/guides/auth/third-party/firebase-auth">Supabase Third-Party Firebase Auth</a> · <a href="https://supabase.com/docs/guides/functions/auth">Supabase Edge Auth</a></p>
+  </section>
+
+  <!-- 2. STORAGE LIFECYCLE -->
+  <section class="eng-sec" id="storage-lifecycle">
+    <span id="lifecycle"></span>
+    <h2>2. Quyền Firestore/Storage, Bucket Private, Signed URL &amp; Vòng đời Upload</h2>
+    <p>Nguyên tắc cốt lõi: <strong>Firestore chỉ lưu metadata</strong> (không bao giờ lưu Base64 file bytes), <strong>Supabase Storage bucket <code>uniflow-private</code> mặc định private</strong> lưu bytes. Object path luôn do server sinh ra từ ID đã xác thực, không nhận arbitrary path từ client.</p>
+
+    <h3>Quy ước đường dẫn object trong bucket private</h3>
+    <div class="plan-table">
+      <table>
+        <thead><tr><th>Phân hệ / Mục đích</th><th>Object Path Pattern (server-generated)</th><th>Quyền đọc / xóa</th></tr></thead>
+        <tbody>
+          <tr><td>TV2 · Tài liệu học phần (`06`)</td><td><code>users/{uid}/docs/{docId}/v{version}/{sha8}_{safeName}</code></td><td>Chỉ owner hoặc grant hợp lệ qua Study Pack snapshot (`10`).</td></tr>
+          <tr><td>TV2 · Snapshot gói ôn tập (`10`)</td><td><code>packs/{packId}/snapshots/{snapshotId}/{itemId}_{safeName}</code></td><td>Thành viên đang còn trong <code>shareGrants</code> chưa bị revoke.</td></tr>
+          <tr><td>TV3 · Sản phẩm nộp task (`13`)</td><td><code>projects/{projectId}/tasks/{taskId}/submissions/v{version}/{fileId}_{safeName}</code></td><td>Thành viên dự án hiện tại; xóa/ghi đè bị khóa sau khi đã review/DONE.</td></tr>
+          <tr><td>TV4 · Nguồn CTĐT (`17`)</td><td><code>users/{uid}/curriculum/{curriculumVersionId}/{fileId}_{safeName}</code></td><td>Chỉ owner.</td></tr>
+          <tr><td>TV4 · Minh chứng rèn luyện (`20`)</td><td><code>users/{uid}/conduct/{termId}/{evidenceId}.webp</code></td><td>Chỉ owner.</td></tr>
+          <tr><td>TV5 · CV / chứng chỉ (`24`, `25`)</td><td><code>users/{uid}/career/{kind}/{versionId}/{fileId}_{safeName}</code></td><td>Mặc định private; chỉ export bản local hoặc cấp link khi người dùng chủ động.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>State Machine vòng đời file &amp; Cơ chế đối soát</h3>
+    <pre><code>INTENT_CREATED ──► UPLOADING (PENDING) ──► VERIFYING ──► READY
+       │                   │                   │           │
+       │ (hết TTL intent)  │ (client hủy/lỗi)  │ (sai MIME/│ (xóa còn ref -> chặn 409;
+       ▼                   ▼                   │  size/hash)│  không còn ref -> tombstone)
+  ORPHAN_CANDIDATE ◄──── FAILED ◄──────────────┘           ▼
+       │                                               DELETING ──► DELETED
+       ▼ (Cron cleanup-orphans, có lease &amp; re-check)
+    DELETED (bytes removed + reconciliation log)</code></pre>
+
+    <ul>
+      <li><strong>Signed Upload &amp; Download URL TTL ngắn hạn:</strong> Đề xuất sản phẩm TTL <strong>5–15 phút</strong> (cần xác minh khả năng cấu hình của Supabase khi PoC). <strong>Tuyệt đối không lưu signed URL làm URL vĩnh viễn trong Firestore hoặc log.</strong></li>
+      <li><strong>Idempotency &amp; Retry:</strong> Mọi lệnh tạo intent/finalize nhận <code>Idempotency-Key</code> (UUID cố định theo thao tác). Retry cùng key + cùng payloadHash → trả kết quả cũ; cùng key nhưng khác payloadHash → trả <code>409 CONFLICT</code>.</li>
+      <li><strong>Chống mất đồng bộ 2 dịch vụ (Storage vs Firestore):</strong> Không giả định transaction xuyên dịch vụ. Nếu upload bytes thành công nhưng finalize lỗi mạng → trạng thái vẫn là <code>PENDING</code> và người dùng bấm retry finalize bằng cùng <code>intentId</code>. Nếu quá TTL mà chưa <code>READY</code>, Cron <code>cleanup-orphans</code> đặt lease, kiểm tra lại metadata và reference count rồi mới xóa object.</li>
+      <li><strong>Revoke quyền chia sẻ:</strong> Xóa/cập nhật grant trong Firestore → Edge lập tức ngừng cấp signed URL mới cho người nhận bị thu hồi. <em>Giới hạn trung thực:</em> không thể thu hồi file người nhận đã tải về thiết bị hoặc signed URL cũ chưa hết TTL.</li>
+      <li><strong>Cache offline phân vùng theo UID trên Android:</strong> Lưu bytes tại <code>context.filesDir/cache_uid_{uid}/{docId}_v{version}.bin</code>; metadata index cục bộ tách khỏi UI DataStore. Khi đăng xuất hoặc đổi tài khoản: hủy listeners/WorkManager theo UID cũ và ẩn/dọn cache theo chính sách bảo mật.</li>
+      <li><strong>Xóa file cloud an toàn:</strong> Edge kiểm tra tham chiếu từ Study Pack (`10`), Task Submission (`13`), Conduct Evidence (`20`), CV Version (`25`). Nếu đang được tham chiếu → trả <code>409 REFERENCED</code> (tùy chọn tombstone/giữ snapshot) để không phá vỡ minh chứng đã nghiệm thu.</li>
+    </ul>
+    <p><a href="https://supabase.com/docs/guides/storage/serving/downloads">Supabase Private Buckets &amp; Signed URLs</a></p>
+  </section>
+
+  <!-- 3. API CONTRACTS -->
+  <section class="eng-sec" id="api-contracts">
+    <span id="api"></span>
+    <h2>3. Hợp đồng Edge API đề xuất (12 nhóm endpoint)</h2>
+    <p>Prefix <code>/v1</code> là route logic trên Supabase Edge Functions (chưa có endpoint live). Mọi endpoint user đều yêu cầu <code>Authorization: Bearer &lt;Firebase ID Token&gt;</code> và header <code>X-Request-Id</code>; mọi mutation yêu cầu thêm <code>Idempotency-Key</code>. Schema lỗi thống nhất: <code>{ "error": { "code", "message", "fieldErrors?", "retryable" }, "requestId" }</code>.</p>
+
+    <div class="plan-table">
+      <table>
+        <thead><tr><th>Endpoint &amp; Owner</th><th>Auth / ACL</th><th>Request tóm tắt → Response</th><th>Mã lỗi chính &amp; Rate/Retry</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST /v1/files/upload-intent</code><br>TV2 (dùng chung)</td><td>Bearer JWT; kiểm owner hoặc project member có quyền nộp</td><td><code>{requestId, scope, courseId?, projectId?, taskId?, fileName, mimeType, sizeBytes, sha256, documentId?, expectedVersion?}</code> → <code>201 {intentId, documentId, versionId, objectPath, signedUploadUrl, expiresAt}</code></td><td><code>400, 401, 403, 409, 413, 415, 429</code>. Idempotent theo <code>requestId</code>.</td></tr>
+          <tr><td><code>POST /v1/files/finalize</code><br>TV2</td><td>Bearer JWT; re-check owner/role &amp; object thực tế</td><td><code>{requestId, intentId, versionId}</code> → <code>200 {status:"READY", documentId, versionId, sha256, sizeBytes}</code></td><td><code>401, 403, 409</code> (mismatch/duplicate hash warning), <code>410</code> (intent hết hạn).</td></tr>
+          <tr><td><code>POST /v1/files/download-url</code><br>TV2 (dùng chung)</td><td>Bearer JWT; kiểm owner / pack grant / project member chưa revoke</td><td><code>{documentId, versionId, purpose:"READ|DOWNLOAD|PREVIEW"}</code> → <code>200 {signedUrl, expiresAt, contentType}</code></td><td><code>401, 403, 404, 410</code> (đã xóa/revoke). Không log signed URL.</td></tr>
+          <tr><td><code>DELETE /v1/files/{fileId}</code><br>TV2</td><td>Bearer JWT; owner hoặc manager có quyền xóa</td><td><code>{requestId, expectedVersion}</code> → <code>202 {status:"DELETING", operationId}</code></td><td><code>401, 403, 409 REFERENCED</code> (trả danh sách <code>refKinds</code>, không lộ data người khác).</td></tr>
+          <tr><td><code>POST /v1/packs/{packId}/share</code><br>TV2 (`10`)</td><td>Bearer JWT; chỉ owner của pack, kiểm quyền mọi item nguồn</td><td><code>{requestId, snapshotId?, targetUids/groupIds, rights:["READ","DOWNLOAD"], expiresAt?}</code> → <code>201 {snapshotId, grantId, grantVersion}</code> (<code>reserveStableSnapshotId</code> theo <code>requestId</code>)</td><td><code>401, 403, 409</code> (item mất quyền/stale snapshot), <code>422</code>.</td></tr>
+          <tr><td><code>POST /v1/packs/{packId}/revoke</code><br>TV2 (`10`)</td><td>Bearer JWT; owner của pack</td><td><code>{requestId, grantId?, targetUid}</code> → <code>200 {revoked:true, grantVersion}</code></td><td><code>401, 403, 404</code>. Cấm cấp URL mới ngay sau commit.</td></tr>
+          <tr><td><code>POST /v1/projects/command</code><br>TV3 (`11–15`)</td><td>Bearer JWT; kiểm matrix role Owner/Leader/Member/Reviewer tại Firestore</td><td><code>{requestId, projectId, action, entityId, expectedVersion, payload}</code> (gồm <code>stableActionId</code> khi chuyển task từ <code>15</code>, <code>capacityHours: number|null</code> tại <code>12</code>) → <code>200 {entityId, newVersion, projectionRefs, result}</code></td><td><code>401, 403, 409 STALE_VERSION</code>, <code>422</code> (chu trình DAG / chuyển trạng thái sai), <code>429</code>.</td></tr>
+          <tr><td><code>POST /v1/ai/tutor</code><br>TV2 (`08`)</td><td>Bearer JWT; kiểm quyền đọc doc/version &amp; phạm vi trang</td><td><code>{requestId, mode:"QA|SELF_EXPLAIN", docRef, pageRanges, question?, studentExplanation?}</code> → <code>200 {answer?, feedback?, citations[{..., excerptCheckStatus: "EXCERPT_FOUND|EXCERPT_NOT_CONFIRMED|UNVERIFIED_PAGE_MISSING", claimSupportStatus: "UNREVIEWED"}], fallbackNote?}</code></td><td><code>401, 403, 422</code> (vượt giới hạn trang), <code>429 QUOTA</code>, <code>503 AI_UNAVAILABLE</code>. Timeout bounded.</td></tr>
+          <tr><td><code>POST /v1/ai/quiz-draft</code><br>TV2 (`09`)</td><td>Bearer JWT; quyền đọc nguồn chọn</td><td><code>{requestId, docRef, pageRanges, topic, questionCount}</code> → <code>200 {draftQuestions[], sourceRefs[]}</code></td><td><code>401, 403, 422, 429, 503</code>. Kết quả luôn ở trạng thái DRAFT chờ người học duyệt.</td></tr>
+          <tr><td><code>POST /v1/ai/project-extract</code><br>TV3 (`11`, `15`)</td><td>Bearer JWT; member có quyền chỉnh sửa kế hoạch/biên bản</td><td><code>{requestId, projectId, kind:"ASSIGNMENT|MINUTES", sourceText/docRef, meetingId?}</code> → <code>200 {draftRequirements[] | draftDecisions[], draftActionItems[]}</code></td><td><code>401, 403, 422, 429, 503</code>. Không tự tạo task hay tự phân công.</td></tr>
+          <tr><td><code>POST /v1/ai/curriculum-extract</code><br>TV4 (`17`)</td><td>Bearer JWT; owner của file PDF/ảnh nguồn</td><td><code>{requestId, docRef, pageRanges, majorHint?, cohortHint?}</code> → <code>200 {draftCourses[], warnings[], sourceRef}</code></td><td><code>401, 403, 415, 422, 429, 503</code>. Không suy diễn tiên quyết không có trong nguồn.</td></tr>
+          <tr><td><code>POST /v1/opportunities/refresh</code> &amp; <code>GET /v1/opportunities</code><br>TV5 (`23`)</td><td><code>refresh</code>: chỉ Cron secret/admin; <code>GET</code>: Bearer JWT hoặc approved feed</td><td><code>refresh {sourceId, sourceNamespace}</code> (upsert qua <code>opportunitySourceMappings/{sourceKey}</code> → <code>canonicalOpportunityId</code>, giữ <code>deadlineHistory[]</code>) → <code>{upserted, extended, expired, errors}</code>; <code>GET ?type=&amp;major=&amp;cursor=</code> → <code>{items[], nextCursor}</code></td><td><code>401, 403, 429, 503</code>. SSRF guard + allowlist domain.</td></tr>
+          <tr><td><code>POST /v1/maintenance/cleanup-orphans</code><br>TV2/TV1</td><td>Chỉ Cron secret nội bộ (không mở cho client)</td><td><code>{dryRun?, maxItems}</code> → <code>{scanned, deleted, skippedReferenced, errors}</code></td><td><code>401, 403, 500</code>. Lease tránh chạy chồng.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Ví dụ JSON Request / Response chuẩn ( minh họa dữ liệu giả )</h3>
+    <pre><code>// 1) TV2 Upload Intent → Finalize
+POST /v1/files/upload-intent
+Authorization: Bearer &lt;firebase_id_token&gt;
+Idempotency-Key: 9b1c2d-upload-001
+{
+  "requestId": "9b1c2d-upload-001",
+  "scope": "LEARNING_DOC",
+  "courseId": "csc13009",
+  "fileName": "chuong3_compose.pdf",
+  "mimeType": "application/pdf",
+  "sizeBytes": 2418200,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
+// 201 Created
+{
+  "intentId": "int_01j8",
+  "documentId": "doc_csc13009_03",
+  "versionId": "v1",
+  "objectPath": "users/uidA/docs/doc_csc13009_03/v1/e3b0c442_chuong3_compose.pdf",
+  "signedUploadUrl": "https://&lt;supabase-host&gt;/storage/v1/upload/sign/...",
+  "expiresAt": "2026-12-21T07:15:00Z"
+}
+
+// 2) TV3 Project Command (Review Submission)
+POST /v1/projects/command
+Authorization: Bearer &lt;firebase_id_token&gt;
+Idempotency-Key: op-review-t12-01
+{
+  "requestId": "op-review-t12-01",
+  "projectId": "proj_uniflow",
+  "action": "REVIEW_SUBMISSION",
+  "entityId": "task_12",
+  "expectedVersion": 4,
+  "payload": { "submissionId": "sub_v2", "decision": "APPROVE", "checklist": [true, true, true], "comment": "Đạt đủ tiêu chí" }
+}
+// 409 Conflict (khi có người khác vừa cập nhật task_12 lên version 5)
+{ "error": { "code": "STALE_VERSION", "message": "Dữ liệu đã thay đổi, hãy tải lại trước khi duyệt.", "retryable": false }, "requestId": "op-review-t12-01" }</code></pre>
+    <p><strong>Quy tắc Retry phía client:</strong> <code>400/403/415/422</code> → không tự retry; <code>401</code> → refresh token 1 lần rồi thử lại; <code>409 STALE_VERSION</code> → tải lại bản mới, hiện diff cho người dùng xác nhận; <code>410</code> → xin intent/URL mới; <code>429</code> → tôn trọng <code>Retry-After</code>; <code>503</code>/timeout → exponential backoff có jitter (tối đa 3 lần) với cùng <code>Idempotency-Key</code>. Nếu timeout ở mutation, kiểm tra trạng thái operation trước khi gửi request mới.</p>
+  </section>
+
+  <!-- 4. SDK VS EDGE -->
+  <section class="eng-sec" id="sdk-vs-edge">
+    <span id="sdk-matrix"></span>
+    <h2>4. Ma trận phân tách: Firestore SDK trực tiếp vs Supabase Edge Functions</h2>
+    <div class="plan-table">
+      <table>
+        <thead><tr><th>Phân hệ / Nghiệp vụ</th><th>Firestore SDK trực tiếp (Owner Rules)</th><th>Qua Supabase Edge Functions</th><th>Lý do &amp; Kiểm soát</th></tr></thead>
+        <tbody>
+          <tr><td>TV1 · `01–05`</td><td>Toàn bộ CRUD lịch, ngoại lệ, deadline, time block, cấu hình sync/widget/quick capture dưới <code>users/{uid}/...</code></td><td>Không bắt buộc (tùy chọn proxy Graph nếu cần bảo vệ secret — mặc định OAuth PKCE native)</td><td>Không dùng AI; dữ liệu cá nhân hưởng lợi từ offline cache &amp; realtime listener của Firestore.</td></tr>
+          <tr><td>TV2 · `06` Workspace tài liệu</td><td>Metadata, tag, thư mục, vị trí đọc, trạng thái download offline cục bộ</td><td><code>upload-intent</code>, <code>finalize</code>, <code>download-url</code>, <code>DELETE</code>, <code>cleanup-orphans</code></td><td>Bytes nằm trên Supabase private Storage, cần kiểm hash/MIME/size/ref trước khi ghi hoặc xóa.</td></tr>
+          <tr><td>TV2 · `07` Ghi chú nguồn</td><td>CRUD ghi chú cá nhân, chủ đề, trạng thái hiểu</td><td>Chỉ gọi <code>download-url</code> khi mở file PDF gốc chưa có cache</td><td>Owner-only; nhanh và hoạt động offline nếu file đã tải về máy.</td></tr>
+          <tr><td>TV2 · `08` AI Tutor &amp; Tự giải thích</td><td>Lưu lịch sử hỏi đáp/revision đã xác nhận vào Firestore cá nhân</td><td><code>POST /v1/ai/tutor</code></td><td>Giấu <code>GEMINI_API_KEY</code>, kiểm quyền nguồn, giới hạn trang &amp; rate limit.</td></tr>
+          <tr><td>TV2 · `09` Quiz &amp; Knowledge Gap</td><td>CRUD câu hỏi thủ công, attempt, tính gap cục bộ</td><td><code>POST /v1/ai/quiz-draft</code> (chỉ nhánh sinh câu hỏi bằng AI)</td><td>Nhánh thủ công &amp; làm bài chạy độc lập kể cả khi AI hết quota.</td></tr>
+          <tr><td>TV2 · `10` Gói ôn tập &amp; Chia sẻ</td><td>Soạn draft cá nhân</td><td><code>share</code>, <code>revoke</code>, <code>download-url</code> cho snapshot pack</td><td>Cấp/thu hồi quyền chéo tài khoản và kiểm grant mới nhất trước khi mở bytes.</td></tr>
+          <tr><td>TV3 · `11`–`15` Đồ án nhóm</td><td>Đọc realtime theo <code>projectMembers</code> đã duyệt (projection)</td><td>Mọi mutation <code>/v1/projects/command</code>; AI tại `11` (`ASSIGNMENT`) &amp; `15` (`MINUTES`); file submission qua Edge</td><td>Chặn client tự nâng role/nhảy trạng thái Kanban; transaction kiểm version &amp; ledger chống trùng.</td></tr>
+          <tr><td>TV4 · `16` Điểm &amp; GPA</td><td>Toàn bộ điểm thành phần, kịch bản mô phỏng, mục tiêu</td><td>Không dùng Edge</td><td>Không AI, tính toán hoàn toàn cục bộ, dữ liệu cá nhân.</td></tr>
+          <tr><td>TV4 · `17` Nhập CTĐT</td><td>Nhánh CSV offline + lưu phiên bản sau review</td><td>Upload nguồn PDF/ảnh + <code>POST /v1/ai/curriculum-extract</code></td><td>Bảo vệ API key Gemini &amp; file nguồn trên private Storage.</td></tr>
+          <tr><td>TV4 · `18`, `19` Audit &amp; Báo cáo</td><td>Degree audit, report draft &amp; version (PDF render cục bộ trên Android)</td><td>Không bắt buộc (tùy chọn lưu bản PDF backup qua Edge)</td><td>Tránh tốn dung lượng &amp; giữ phản hồi nhanh trên máy.</td></tr>
+          <tr><td>TV4 · `20` Rèn luyện &amp; Minh chứng</td><td>Rubric, điểm tự đánh giá, gắn hoạt động</td><td>Upload/download ảnh minh chứng đã nén qua Edge</td><td>Ảnh minh chứng lưu Supabase private, không lưu Base64 trong Firestore.</td></tr>
+          <tr><td>TV5 · `21`, `22`, `24`, `25`</td><td>Rule-based CV–JD matching, roadmap, application timeline, CV/portfolio draft</td><td>Chỉ gọi Edge khi backup/tải file CV hoặc chứng chỉ private</td><td>Không dùng Generative AI; xử lý rule-based cục bộ ngay cả khi mất mạng.</td></tr>
+          <tr><td>TV5 · `23` Cơ hội &amp; Eligibility</td><td>Đọc feed cơ hội <code>APPROVED</code>, lưu nhập tay cá nhân, chạy Eligibility engine cục bộ</td><td><code>POST /v1/opportunities/refresh</code> (Cron) &amp; <code>GET /v1/opportunities</code></td><td>Chống SSRF, chạy lịch Cron thu thập nguồn nhẹ, chống trùng và cập nhật <code>lastCheckedAt</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. CALLABLE MIGRATION -->
+  <section class="eng-sec" id="callable-migration">
+    <span id="migration"></span>
+    <h2>5. Kế hoạch chuyển đổi Firebase Callable Functions → Supabase Edge (Không Blaze)</h2>
+    <p>Kiểm chứng thực tế nhánh tích hợp <code>origin/develop</code> (<code>6460d7a</code>), thư mục <code>functions/src/</code> hiện chứa:</p>
+    <div class="plan-table">
+      <table>
+        <thead><tr><th>Hàm trong <code>functions/src/index.ts</code></th><th>Trạng thái ở <code>origin/develop</code></th><th>Đích trên kiến trúc Spark + Supabase</th></tr></thead>
+        <tbody>
+          <tr><td><code>projectCommand</code>, <code>createInvite</code>, <code>respondInvite</code></td><td>Đã có logic trong <code>functions/src/project/commands.ts</code> &amp; <code>validation.ts</code> (chạy Emulator)</td><td>Chuyển logic TypeScript sang <code>POST /v1/projects/command</code> trên Supabase Edge (tái sử dụng validation thuần).</td></tr>
+          <tr><td><code>documentAssistant</code>, <code>generateLearningContent</code></td><td>Skeleton stub</td><td>Chuyển sang <code>POST /v1/ai/tutor</code> và <code>POST /v1/ai/quiz-draft</code> (TV2).</td></tr>
+          <tr><td><code>analyzeAssignment</code></td><td>Skeleton stub</td><td>Chuyển sang <code>POST /v1/ai/project-extract</code> (TV3).</td></tr>
+          <tr><td><code>extractInformation</code></td><td>Skeleton stub</td><td>Thu hẹp phạm vi: chỉ phục vụ TV4 <code>POST /v1/ai/curriculum-extract</code> và TV3 biên bản (TV1 &amp; TV5 KHÔNG dùng AI).</td></tr>
+          <tr><td><code>cleanupDocuments</code></td><td>Skeleton stub</td><td>Chuyển sang Supabase Cron → <code>POST /v1/maintenance/cleanup-orphans</code>.</td></tr>
+          <tr><td><code>syncOpportunities</code></td><td>Skeleton stub</td><td>Chuyển sang Supabase Cron → <code>POST /v1/opportunities/refresh</code>.</td></tr>
+          <tr><td><code>dispatchNotifications</code></td><td>Skeleton stub</td><td>Thay bằng nhắc việc cục bộ Android (<code>WorkManager</code>/<code>NotificationCompat</code>) + đồng bộ Firestore khi mở app; chưa phụ thuộc FCM server trên Spark.</td></tr>
+          <tr><td><code>sepayWebhook</code></td><td>Skeleton stub (P2 cũ)</td><td><strong>Đã loại bỏ</strong> khỏi phạm vi 25 nghiệp vụ (Buy Me a Coffee / donation nằm ngoài scope).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Các bước chuyển đổi an toàn</h3>
+    <ol>
+      <li>Đóng băng hợp đồng DTO/action/error độc lập với transport từ <code>commands.ts</code> và <code>validation.ts</code>.</li>
+      <li>Port logic thuần sang Edge Deno; thay <code>context.auth</code> bằng middleware verify Firebase JWT ở Mục 1.</li>
+      <li>Chạy PoC giao dịch Firestore qua REST/server IAM được giới hạn (bao gồm operations ledger chống lặp trong cùng transaction).</li>
+      <li>Chạy cùng bộ test fixture (<code>OWNER/LEADER/MEMBER/OUTSIDER/REVOKED/STALE_VERSION/DUPLICATE_KEY</code>) so sánh kết quả callable Emulator vs Edge.</li>
+      <li>Trong <code>ProjectRepository.kt</code>, giữ nguyên interface và chỉ thay adapter từ <code>FirebaseFunctions</code> sang HTTPS client gửi Bearer token khi PoC đạt; không dual-write thật.</li>
+    </ol>
+  </section>
+
+  <!-- 6. AI, PRIVACY, QUOTA -->
+  <section class="eng-sec" id="ai-privacy-quota">
+    <h2>6. Secrets, Rate Limit, Quota, Giới hạn tài liệu, Quyền riêng tư &amp; Fallback AI</h2>
+    <div class="callout callout-warn">
+      <strong>Phạm vi AI khóa cứng:</strong> Chỉ <strong>TV2</strong> (<code>08</code>, <code>09</code>), <strong>TV3</strong> (<code>11</code>, <code>15</code>) và <strong>TV4</strong> (<code>17</code> PDF/ảnh). <strong>TV1</strong> và <strong>TV5</strong> tuyệt đối không dùng Generative AI trong phạm vi 25 nghiệp vụ.
+    </div>
+    <ul>
+      <li><strong>Secrets:</strong> <code>GEMINI_API_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>CRON_SECRET</code>, <code>FIREBASE_PROJECT_ID</code> chỉ lưu trong Supabase Edge Secrets. Tuyệt đối không đặt vào APK, web tĩnh <code>web-upload/</code> hay Git repo.</li>
+      <li><strong>Phân biệt ngân sách sản phẩm vs quota nhà cung cấp:</strong> Các giới hạn như kích thước file tối đa, số trang PDF mỗi lượt gửi AI, số request/user/phút, TTL signed URL là <em>cấu hình an toàn nội bộ</em> do nhóm chốt qua PoC — <strong>không phải quota chính thức của Google/Supabase</strong>. Hạn mức RPM/RPD/TPM, model hỗ trợ free tier và điều khoản xử lý dữ liệu của Gemini phải tra tài liệu chính thức ngay trước ngày PoC/demo.</li>
+      <li><strong>Quyền riêng tư (PII):</strong> Không gửi bảng điểm thật có họ tên/MSSV, CV thật có SĐT/địa chỉ hoặc tài liệu mật của giảng viên/nhóm lên Gemini Free Tier khi chưa kiểm tra điều khoản đào tạo dữ liệu. Cung cấp bước cảnh báo &amp; ẩn/loại PII trong preview trước khi gửi.</li>
+      <li><strong>Cache &amp; chống lạm dụng:</strong> Cache kết quả AI theo khóa <code>(uid hoặc projectId, sourceDocId, sourceVersion, pageRange, operation, promptVersion)</code>. Revoke quyền đọc nguồn sẽ vô hiệu hóa cache cho caller đó.</li>
+      <li><strong>Fallback bắt buộc:</strong> Mọi lỗi <code>429</code>, <code>503</code>, timeout hoặc thiếu mạng đều hiển thị thông báo rõ ràng, dừng tạo request AI mới và rơi về luồng thủ công (TV2: mở PDF + ghi chú/tạo quiz tay; TV3: tạo requirement/decision/task tay; TV4: nhập CSV offline hoặc form tay).</li>
+    </ul>
+  </section>
+
+  <!-- 7. STANDALONE APK -->
+  <section class="eng-sec" id="standalone-apk">
+    <h2>7. Cơ chế APK hoạt động độc lập (Không cần PC nhóm) &amp; Kiểm chứng Free Tier</h2>
+    <pre><code>[Chế độ DEV - cần PC]
+  Android Debug (USE_FIREBASE_EMULATORS=true) ──► 10.0.2.2 (Auth:9099, Firestore:8080)
+
+[Chế độ DEMO / CLOUD - KHÔNG cần PC nhóm]
+  Android APK (firebaseEnvironment=cloud) ──HTTPS──► Firebase Auth + Cloud Firestore (Spark)
+                                          └──HTTPS──► Supabase Edge Functions ──► Supabase Storage Private
+                                                                             └──► Gemini Developer API Free Tier
+  Firebase Hosting (Web Upload tĩnh) ─────HTTPS──► Firebase Auth + Supabase Edge (cùng UID &amp; hợp đồng)</code></pre>
+    <p><strong>Checklist bắt buộc trước mỗi buổi demo / bảo vệ:</strong></p>
+    <ul>
+      <li>Mở dashboard Supabase Free để kiểm tra dự án có bị tạm dừng (<em>paused</em> do không hoạt động) hay không; đánh thức trước giờ demo nếu cần.</li>
+      <li>Chạy smoke test 2 tài khoản thật (<code>A</code> upload từ web tĩnh → đọc trên Android; <code>B</code> truy cập đúng grant / bị từ chối khi chưa grant / bị chặn sau revoke).</li>
+      <li>Kiểm tra Gemini API còn quota và không trả <code>429</code>; chuẩn bị sẵn dữ liệu fixture/CSV/PDF giả đã ẩn danh để demo nhánh fallback thủ công nếu mạng trường hoặc API bên thứ ba gián đoạn.</li>
+      <li>Không lấy ảnh chụp chạy Firebase Emulator làm bằng chứng cloud backend hoặc Supabase Edge đã hoạt động.</li>
+    </ul>
+    <p><a href="https://supabase.com/docs/guides/platform/free-project-pausing">Supabase Free Project Pausing</a> · <a href="https://supabase.com/docs/guides/functions/limits">Edge Function Limits</a> · <a href="https://ai.google.dev/gemini-api/docs/rate-limits">Gemini Rate Limits</a> · <a href="https://firebase.google.com/docs/projects/billing/firebase-pricing-plans">Firebase Pricing Plans</a></p>
+  </section>
+
+  <!-- 8. LIBRARIES MATRIX -->
+  <section class="eng-sec" id="libraries-matrix">
+    <span id="libraries"></span>
+    <h2>8. Ma trận Thư viện Dùng chung &amp; Riêng theo 5 Thành viên (Đối chiếu Gradle thực tế)</h2>
+    <p>Đã đọc trực tiếp <code>android/gradle/libs.versions.toml</code> và <code>android/app/build.gradle.kts</code> tại hai mốc: <strong>HEAD <code>d77bbf0</code></strong> (<code>minSdk 24 / targetSdk 37 / compileSdk 37</code>, chỉ có Auth/Firestore) và <strong><code>origin/develop 6460d7a</code></strong> (<code>minSdk 24 / targetSdk 36 / compileSdk 37</code> theo D-111, AGP <code>9.4.1</code>, Kotlin <code>2.2.10</code>, Compose BOM <code>2026.09.00</code>, Navigation Compose <code>2.10.2</code>, Lifecycle <code>2.9.4</code>, Firebase BOM <code>34.19.0</code>, Credentials <code>1.6.0</code>, Google Identity <code>1.1.1</code>, DataStore <code>1.3.0</code>). Không cài đặt thêm thư viện nào trong nhiệm vụ tài liệu này.</p>
+
+    <div class="plan-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Thư viện / API</th>
+            <th>Thành viên</th>
+            <th>Trạng thái Gradle</th>
+            <th>Chức năng &amp; Lý do chọn</th>
+            <th>Giấy phép</th>
+            <th>Tương thích (<code>minSdk 24 / API 36</code>)</th>
+            <th>Giới hạn &amp; Phương án thay thế</th>
+            <th>Phần nhóm tự xây dựng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Compose Material3, Navigation Compose, Activity Compose, ViewModel, Lifecycle</td><td>Dùng chung</td><td><strong>Đã có (HEAD &amp; develop)</strong></td><td>UI native hiện đại, navigation theo 5 phân hệ, quản lý state theo lifecycle</td><td>Apache-2.0</td><td>Đã build trên API 36/37</td><td>Cần chú ý recomposition &amp; insets API 36. Không dùng XML song song.</td><td>Design tokens, UI state, validation, interaction, accessibility label.</td></tr>
+          <tr><td>Firebase Auth &amp; Cloud Firestore (BoM <code>34.19.0</code>)</td><td>Dùng chung</td><td><strong>Đã có (HEAD &amp; develop)</strong></td><td>Đăng nhập hiện tại, dữ liệu nghiệp vụ Spark, offline cache &amp; listener</td><td>Firebase SDK Terms</td><td>Ổn định trên API 24–36</td><td>Giới hạn gói Spark; Rules không áp dụng cho Supabase Storage.</td><td>Repository mapping, Security Rules, schema version, contract liên phân hệ.</td></tr>
+          <tr><td>Firebase Functions &amp; Storage SDK</td><td>TV2, TV3</td><td><strong>Đã có trên develop</strong> (chưa ở HEAD)</td><td>Đang phục vụ mã dev cũ (<code>projectCommand</code>, prototype Storage)</td><td>Firebase SDK Terms</td><td>Hoạt động với Emulator</td><td><strong>Không dùng để deploy cloud Spark</strong>; mục tiêu chuyển sang Supabase Edge/Storage.</td><td>Lớp interface repository trung lập transport để dễ đổi adapter.</td></tr>
+          <tr><td>Credential Manager (<code>1.6.0</code>), Google Identity (<code>1.1.1</code>), DataStore (<code>1.3.0</code>)</td><td>Dùng chung</td><td><strong>Đã có trên develop</strong> (chưa ở HEAD)</td><td>Google Sign-In hiện đại &amp; lưu preference UI (theme, cài đặt nhỏ)</td><td>Apache-2.0</td><td>Tương thích API 24–36</td><td>DataStore chỉ lưu settings, không lưu cache lớn hay bytes.</td><td>SessionCoordinator, tách state theo UID, logout cleanup.</td></tr>
+          <tr><td>JUnit <code>4.13.2</code>, AndroidX JUnit/Espresso, Compose UI Test</td><td>Dùng chung</td><td><strong>Đã có</strong> (Compose UI Test trên develop)</td><td>Unit test thuật toán, instrumentation test &amp; kiểm thử màn hình Compose</td><td>EPL-1.0 / Apache-2.0</td><td>Tương thích</td><td>Chưa xác minh coroutine-test dependency riêng — kiểm trước khi thêm.</td><td>Toàn bộ test fixtures, domain assertions và Given/When/Then scenarios.</td></tr>
+          <tr><td>OkHttp/Retrofit <em>hoặc</em> Ktor + <code>kotlinx.serialization</code></td><td>Dùng chung (Edge API)</td><td><strong>Đề xuất / Cần PoC</strong></td><td>Gọi HTTPS Supabase Edge Functions, parse JSON an toàn</td><td>Apache-2.0</td><td>Cần kiểm version tương thích Kotlin <code>2.2.10</code></td><td><strong>Chỉ chọn 1 HTTP stack</strong>, không cài cả Retrofit lẫn Ktor.</td><td>Auth Bearer interceptor, refresh 1 lần, Idempotency-Key, retry/backoff, error DTO.</td></tr>
+          <tr><td>Room + app-private files</td><td>TV1, TV2 (nếu cần)</td><td><strong>Đề xuất / Cần PoC</strong></td><td>Cache query có cấu trúc offline (khi DataStore/Firestore cache chưa đủ)</td><td>Apache-2.0</td><td>Kiểm tương thích KSP/AGP 9.4.1</td><td>Tránh tạo nguồn sự thật thứ hai mâu thuẫn Firestore.</td><td>Invalidation theo UID/version, xóa cache tách khỏi cloud.</td></tr>
+          <tr><td><code>WorkManager</code>, <code>NotificationCompat</code></td><td>TV1 (`04`, `05`)</td><td><strong>Đề xuất / Cần PoC</strong></td><td>Đồng bộ lịch nền &amp; nhắc việc chuẩn Android 13+ notification permission</td><td>Apache-2.0</td><td>API 24–36</td><td>WorkManager là best-effort, không bảo đảm đúng từng phút; kiểm Doze mode.</td><td>Scheduler, kênh thông báo, deep link mở đúng màn hình.</td></tr>
+          <tr><td><code>CalendarContract</code>, SAF, <code>ical4j</code> (hoặc RFC 5545 parser nhẹ), MSAL/Graph</td><td>TV1 (`04`)</td><td><strong>Đề xuất / Cần PoC</strong></td><td>Đọc lịch thiết bị, import/subscribe Moodle ICS, Outlook Graph khi có OAuth consent</td><td>Platform / BSD-3 / MIT</td><td>Cần kiểm compatibility JVM/Android cho <code>ical4j</code> &amp; MSAL tenant</td><td>ICS file nhập tay là fallback; không truy cập private data/token app khác.</td><td>Chuẩn hóa timezone, recurrence exception, dedup key, diff cập nhật/hủy.</td></tr>
+          <tr><td>Glance / AppWidget, <code>WallpaperManager</code>, Canvas</td><td>TV1 (`05`)</td><td><strong>Đề xuất / Cần PoC</strong></td><td>Widget màn hình chính &amp; tạo ảnh lịch tĩnh làm wallpaper khóa</td><td>Apache-2.0 / Platform</td><td>Kiểm hành vi từng OEM &amp; Android 14–16</td><td>Wallpaper khóa là ảnh tĩnh, không phải ô nhập tương tác trên mọi máy.</td><td>Template designer, privacy filter, preview &amp; quick capture sheet.</td></tr>
+          <tr><td><code>PdfRenderer</code>, <code>FileProvider</code>, PDF Text Extractor (chọn sau PoC)</td><td>TV2 (`06–08`)</td><td><strong>Đề xuất / Cần PoC</strong></td><td>Hiển thị trang PDF, chia sẻ URI an toàn; trích text theo khoảng trang</td><td>Platform (text engine: <em>CẦN KIỂM</em>)</td><td><code>PdfRenderer</code> có từ API 21</td><td><code>PdfRenderer</code> không trích text. Phải kiểm license (tránh GPL/AGPL) trước khi chọn parser text.</td><td>Page index, lưu vị trí đọc, neo ghi chú theo trang, kiểm chứng trích dẫn AI.</td></tr>
+          <tr><td>Compose Canvas (ưu tiên) hoặc Vico</td><td>TV1, TV3, TV4, TV5</td><td><strong>Canvas có sẵn; Vico đề xuất</strong></td><td>Vẽ biểu đồ tải, đường GPA, ma trận matching, radar/bar</td><td>Canvas: sẵn; Vico: <em>CẦN KIỂM</em></td><td>Canvas nhẹ, không thêm APK size</td><td>Không cài thêm chart lib nếu Canvas đáp ứng đủ &amp; có text summary accessibility.</td><td>Tính toán dữ liệu biểu đồ, chú giải chữ, phân biệt thiếu dữ liệu vs 0.</td></tr>
+          <tr><td><code>PdfDocument</code> / <code>PrintedPdfDocument</code>, <code>PrintManager</code>, CameraX</td><td>TV4 (`19`, `20`), TV5 (`25`)</td><td><strong>Đề xuất / Cần PoC</strong> (Platform API sẵn)</td><td>Xuất báo cáo A4/CV phân trang, in ấn, chụp ảnh minh chứng rèn luyện</td><td>Platform / Apache-2.0</td><td>API 24–36</td><td>CameraX cần fallback SAF chọn ảnh nếu thiết bị từ chối quyền camera.</td><td>Pagination engine, cắt trần rubric, nén ảnh WebP/JPEG, anti-double-count.</td></tr>
+          <tr><td>ML Kit Text Recognition (on-device, tùy chọn)</td><td>TV1 (`01` OCR phụ trợ)</td><td><strong>Đề xuất / Tùy chọn</strong></td><td>Hỗ trợ nhập lịch từ ảnh, bắt buộc màn review</td><td>Google ML Kit Terms</td><td>Kiểm dung lượng model &amp; tiếng Việt</td><td>Không bắt buộc cho bản đầu; luôn có form nhập tay.</td><td>Parser dòng/giờ, phát hiện xung đột, màn review xác nhận.</td></tr>
+          <tr><td>Crawler trình duyệt nặng (Playwright/Puppeteer) / SePay / Google Drive SDK</td><td>Không dùng</td><td><strong>Chưa cần thiết (đã loại)</strong></td><td>Vượt khả năng free tier &amp; nằm ngoài scope 25 nghiệp vụ</td><td>—</td><td>—</td><td>Thay bằng adapter RSS/API/HTML nhẹ (`23`) và nhập link tay.</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9. REUSE EVIDENCE -->
+  <section class="eng-sec" id="reuse-tv1">
+    <h2>9. Bằng chứng Reuse &amp; Hiện trạng mã nguồn theo 5 thành viên</h2>
+    <p>Phân biệt rạch ròi giữa nhánh <strong><code>HEAD (d77bbf0)</code></strong> và nhánh tích hợp <strong><code>origin/develop (6460d7a)</code></strong>. Không ghi tính năng mock/in-memory là đã hoàn tất persistence.</p>
+    <div class="plan-table">
+      <table>
+        <thead><tr><th>TV</th><th>Ref</th><th>Đường dẫn thực tế trong repo</th><th>Tái sử dụng được &amp; Phần cần nâng cấp</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3"><strong>TV1</strong><br>Academic</td><td>HEAD</td><td><code>feature/academic/ui/timetable/TimetableScreen.kt</code><br><code>feature/academic/data/repository/FirestoreTimetableRepository.kt</code><br><code>feature/academic/domain/usecase/DetectScheduleConflict.kt</code></td><td>Đã có CRUD Firestore theo UID và kiểm tra trùng lịch nửa mở. Cần mở rộng ngoại lệ từng buổi, học bù/hủy, liên kết TV3/TV5 và chế độ tháng (`01`).</td></tr>
+          <tr><td>HEAD</td><td><code>feature/academic/domain/model/Deadline.kt</code><br><code>feature/academic/domain/usecase/DeadlineRules.kt</code><br><code>feature/academic/data/repository/LocalDeadlineRepository.kt</code></td><td>Tái sử dụng domain/rules/UI trên nhánh TV1; cần chuyển persistence sang Firestore + thêm so sánh giờ rảnh (`02`). <em>Lưu ý:</em> ở <code>origin/develop</code> chưa merge bộ Deadline này.</td></tr>
+          <tr><td>Mở rộng</td><td>—</td><td>Chưa có mã triển khai cho Time blocking (`03`), Calendar/Moodle/Graph sync (`04`), Widget/Wallpaper/Quick Capture (`05`).</td></tr>
+          <tr id="reuse-tv2"><td><strong>TV2</strong><br>Learning</td><td>origin/develop</td><td><code>feature/learning/di/LearningContainer.kt</code><br><code>feature/learning/ui/screen/MyCoursesScreen.kt</code><br><code>feature/learning/ui/screen/DocumentLibraryScreen.kt</code><br><code>feature/learning/domain/usecase/UploadDocumentUseCase.kt</code><br><code>feature/learning/domain/usecase/ValidateUpload.kt</code><br><code>feature/learning/domain/usecase/VietnameseTextSearch.kt</code></td><td>UI thư viện, tìm kiếm tiếng Việt, validation upload và luồng progress/cancel/retry đã có. <strong>Nhưng đang dùng <code>Fake*Repository</code> + <code>MockDataBanner</code></strong> (nhánh FIREBASE còn <code>NotImplementedError</code>). Cần nối Firestore + Supabase Edge, thêm Reader/Notes (`07`), AI Tutor (`08`), Quiz/Gap (`09`), Pack Share/Revoke (`10`).</td></tr>
+          <tr id="reuse-tv3"><td><strong>TV3</strong><br>Project</td><td>origin/develop</td><td><code>feature/project/data/ProjectRepository.kt</code><br><code>feature/project/ui/ProjectScreen.kt</code><br><code>feature/project/domain/ProjectModels.kt</code><br><code>functions/src/project/commands.ts</code><br><code>functions/src/project/validation.ts</code></td><td>Đã có UI dự án, role/invite/command qua Firebase Callable Functions (chạy Emulator). Cần chuyển sang Supabase Edge, thêm Assignment Analyzer (`11`), Workload/DAG (`12`), Submission version/Reviewer (`13`), Meeting Free/Busy (`14`), Minutes/Decision (`15`).</td></tr>
+          <tr id="reuse-tv4"><td><strong>TV4</strong><br>Performance</td><td>HEAD &amp; develop</td><td><code>feature/performance/domain/usecase/CalculateGpaUseCase.kt</code> (HEAD/develop)<br><code>CalculateProgressUseCase.kt</code>, <code>SimulateGraduationUseCase.kt</code><br><code>CourseResultsScreen.kt</code>, <code>GpaSimulatorScreen.kt</code>, <code>GraduationProgressScreen.kt</code>, <code>AcademicRoadmapScreen.kt</code>, <code>ConductScoreScreen.kt</code><br><code>FakePerformanceRepository.kt</code> (develop)</td><td>Đã có bộ use case và màn hình khung cơ bản. <strong>Đang dùng <code>FakePerformanceRepository</code></strong>. Cần nâng cấp phân biệt <code>null</code> vs <code>0.0</code>, chính sách học lại cấu hình được, persistence Firestore (`16`), Import CSV/AI (`17`), Degree audit nhóm tín chỉ (`18`), Report Builder A4 (`19`), CameraX/nén ảnh/anti-double-count (`20`).</td></tr>
+          <tr id="reuse-tv5"><td><strong>TV5</strong><br>Career</td><td>origin/develop</td><td><code>feature/career/data/datasource/InMemoryCareerDataSource.kt</code><br><code>feature/career/di/CareerServiceLocator.kt</code><br><code>OpportunityHubScreen.kt</code>, <code>OpportunityImportDialog.kt</code>, <code>ApplicationWorkspaceScreen.kt</code>, <code>PortfolioScreen.kt</code>, <code>CareerProfileScreen.kt</code>, <code>CareerRoadmapP1Screen.kt</code><br><code>UpdateApplicationTrackingUseCase.kt</code>, <code>CareerLinkedEventRepository.kt</code></td><td>Đã có khung giao diện và tracking use case. <strong>Đang dùng <code>InMemoryCareerDataSource</code></strong>. Cần persistence theo UID, rule-based CV–JD matching (`21`), Roadmap template + đồng bộ TV1 (`22`), Cron source adapter + 3-state eligibility (`23`), Application state machine + version pinning (`24`), xác nhận đóng góp cá nhân + xuất PDF CV (`25`).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 10. ALGORITHMS CATALOG -->
+  <section class="eng-sec" id="algorithms-catalog">
+    <h2>10. Pseudocode &amp; Test Case mẫu cho các thuật toán cốt lõi (Triển khai &amp; Vấn đáp)</h2>
+
+    <h3>10.1. TV1 — Mở rộng lịch lặp + ngoại lệ &amp; Phát hiện xung đột (`01`)</h3>
+    <pre><code>function expandAndCheckConflicts(seriesList, exceptionsBySeries, rangeStart, rangeEnd):
+  instances = []
+  for s in seriesList:
+    for date in datesInRange(max(rangeStart, s.effectiveFrom), min(rangeEnd, s.effectiveTo)):
+      if date.dayOfWeek not in s.daysOfWeek: continue
+      ex = exceptionsBySeries[(s.id, date)]
+      if ex?.type == "CANCELLED": continue
+      start = ex?.newStart ?: combine(date, s.startTime, s.zoneId)
+      end   = ex?.newEnd   ?: combine(date, s.endTime, s.zoneId)
+      instances.add(Instance(s.id, date, start, end, ex?.room ?: s.room, isMakeup = false))
+  for makeup in standaloneMakeupsInRange(rangeStart, rangeEnd):
+    instances.add(makeup)
+  sort instances by start ascending
+  conflicts = []
+  for i in 0..len-1:
+    for j in i+1..len-1:
+      if instances[j].start &gt;= instances[i].end: break
+      if instances[i].start &lt; instances[j].end and instances[j].start &lt; instances[i].end:
+        conflicts.add(ConflictPair(instances[i], instances[j], overlapMinutes(i, j)))
+  return (instances, conflicts)</code></pre>
+    <div class="plan-table"><table><thead><tr><th>Ca test</th><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody>
+      <tr><td>Liền kề không trùng</td><td>Ca A <code>07:30–09:30</code>, Ca B <code>09:30–11:30</code></td><td><code>conflicts = []</code> (so sánh nửa mở <code>&lt;</code>)</td></tr>
+      <tr><td>Hủy 1 buổi riêng</td><td>Chuỗi T2 <code>07:30–09:30</code> có exception <code>CANCELLED</code> ngày 28/12; họp <code>08:00–09:00</code> ngày 28/12</td><td>Không xung đột ngày 28/12; các T2 khác vẫn giữ nguyên</td></tr>
+      <tr><td>Ca học qua nửa đêm</td><td>Ca A <code>23:00–01:00</code> (+1 ngày), Ca B <code>00:30–02:00</code> (+1 ngày)</td><td>Phát hiện trùng <code>30 phút</code></td></tr>
+    </tbody></table></div>
+
+    <h3>10.2. TV1 — Priority, Workload (`02`) &amp; Time Blocking Heuristic (`03`)</h3>
+    <pre><code>// Priority giải thích được (0..100)
+urgency = clamp(1.0 - hoursUntilDue / 168.0, 0.0, 1.0) // trong 7 ngày
+risk = (remainingHours &gt; freeHoursBeforeDue) ? 1.0 : remainingHours / max(freeHoursBeforeDue, 0.1)
+priorityScore = round(100 * (0.45 * urgency + 0.30 * importanceNorm + 0.25 * clamp(risk, 0, 1)))
+
+// Heuristic chia phiên Time Blocking (EDF + Priority)
+freeSlots = subtract(availableWindows, fixedEvents union quietHours union lockedBlocks)
+sort tasks by (dueAt asc, priorityScore desc)
+for t in tasks:
+  need = t.remainingMinutes
+  for slot in freeSlots where slot.end &lt;= t.dueAt and slot.duration &gt;= minBlock:
+    if need &lt;= 0: break
+    take = min(need, maxBlock, slot.duration)
+    if take &lt; minBlock and need &gt; take: continue
+    placed.add(Block(t.id, slot.start, slot.start + take))
+    slot.start += take + breakMinutes
+    need -= take
+  if need &gt; 0: unscheduled.add(t.id, remaining = need, reason = "INSUFFICIENT_FREE_SLOTS")</code></pre>
+    <div class="plan-table"><table><thead><tr><th>Ca test</th><th>Đầu vào</th><th>Kết quả mong đợi</th></tr></thead><tbody>
+      <tr><td>Thiếu thời gian</td><td>Việc cần 6h (360m), tổng slot rảnh trước hạn chỉ 3h (180m)</td><td>Cảnh báo <code>SHORTFALL = 180m</code>; xếp tối đa 180m, đưa 180m vào <code>unscheduled</code></td></tr>
+      <tr><td>Khóa block</td><td>Block ôn Toán <code>19:00–20:00</code> đặt <code>locked=true</code></td><td>Khi re-plan, block khóa giữ nguyên; task mới tránh khoảng này</td></tr>
+    </tbody></table></div>
+
+    <h3>10.3. TV2 — Kiểm chứng trích dẫn AI (`08`) &amp; Knowledge Gap (`09`)</h3>
+    <pre><code>// Kiểm chứng trích dẫn AI Tutor (phân biệt trích đoạn xuất hiện vs hỗ trợ luận điểm)
+for cit in aiResponse.citations:
+  pageText = normalizeWhitespace(extractPageText(cit.docId, cit.version, cit.page))
+  if pageText is null:
+    cit.excerptCheckStatus = "UNVERIFIED_PAGE_MISSING"
+  else if similarity(normalizeWhitespace(cit.excerpt), pageText) &gt;= 0.80:
+    cit.excerptCheckStatus = "EXCERPT_FOUND"
+  else:
+    cit.excerptCheckStatus = "EXCERPT_NOT_CONFIRMED"
+  cit.claimSupportStatus = "UNREVIEWED" // do sinh viên tự đối chiếu xác nhận
+
+// Knowledge Gap theo topic (tách thiếu dữ liệu khỏi yếu thật; guard halfLifeDays &gt; 0 &amp; wSum &gt; 0)
+function classifyTopic(attemptsForTopic, minSamples = 3, halfLifeDays = 14):
+  assert minSamples &gt;= 1 and halfLifeDays &gt; 0
+  n = len(attemptsForTopic)
+  if n &lt; minSamples: return (status = "INSUFFICIENT_DATA", score = null)
+  weightedSum = sum(w_i * (1 if a_i.correct else 0)) // w_i = 0.5^(daysAgo / halfLifeDays)
+  totalW = sum(w_i)
+  if totalW &lt;= 0: return (status = "INSUFFICIENT_DATA", score = null)
+  accuracy = weightedSum / totalW
+  if accuracy &lt; 0.55: return ("WEAK", accuracy)
+  if accuracy &lt; 0.80: return ("DEVELOPING", accuracy)
+  return ("SOLID", accuracy)</code></pre>
+
+    <h3>10.4. TV3 — Kiểm tra chu trình DAG (Kahn) (`12`) &amp; Xếp hạng lịch họp (`14`)</h3>
+    <pre><code>// Kahn Topological Sort phát hiện vòng phụ thuộc task
+function hasCycle(tasks, edges): // edge u -&gt; v nghĩa là v phụ thuộc u
+  indeg = map(t -&gt; 0 for t in tasks)
+  for (u, v) in edges: indeg[v] += 1
+  q = queue(t for t in tasks where indeg[t] == 0)
+  visited = 0
+  while q not empty:
+    u = q.pop(); visited += 1
+    for v in adj[u]:
+      indeg[v] -= 1
+      if indeg[v] == 0: q.push(v)
+  return visited &lt; len(tasks) // true =&gt; từ chối lưu với HTTP 422 CYCLE_DETECTED
+
+// Xếp hạng slot họp (bắt buộc consented == true &amp;&amp; complete == true mới xét AVAILABLE/UNAVAILABLE)
+// Nếu thiếu dữ liệu hoặc tắt consent =&gt; UNKNOWN
+score = 100 * availableCount - 200 * unavailableCount - 40 * unknownCount + daytimePreferenceBonus</code></pre>
+
+    <h3>10.5. TV4 — GPA, Điểm tối thiểu &amp; Degree Audit phân bổ có ràng buộc (`16`, `18`)</h3>
+    <pre><code>// Điểm thành phần &amp; Điểm cần đạt (phân biệt null != 0.0; guard div0 &amp; alreadyAchieved)
+knownWeight = sum(c.weight for c in comps if c.score != null)
+remWeight   = sum(c.weight for c in comps if c.score == null)
+currentWeighted = (knownWeight == 0) ? null : sum(c.score * c.weight for c in comps if c.score != null) / knownWeight
+neededAvg = (remWeight == 0) ? null : (targetFinal - sumKnownContribution) / remWeight
+alreadyAchieved = (neededAvg != null and neededAvg &lt;= 0.0)
+feasible = (neededAvg != null and neededAvg &lt;= maxScale)
+
+// Degree Audit có ràng buộc (MRV Backtracking có trần an toàn, thay thế greedy sai ở giao khối)
+// Phản chứng greedy: A cần 4TC {M1, M2}, B cần 4TC {M1}. SV đậu cả M1 &amp; M2.
+//   Greedy gán M1-&gt;A =&gt; B thiếu 4TC (1/2 khối). Tối ưu gán M2-&gt;A, M1-&gt;B =&gt; đạt 2/2 khối (8/8TC).
+// Tiền xử lý: gán thẳng môn 1 khối, seed bằng MRV-block greedy, chỉ backtrack môn giao đa khối.
+// Giới hạn: maxExpandedStates = 20_000, maxTimeMs = 150 (Dispatchers.Default).
+//   Chạm trần =&gt; trả nghiệm tốt nhất kèm allocationStatus = "HEURISTIC_FALLBACK_BOUNDED" (vs "OPTIMAL").</code></pre>
+
+    <h3>10.6. TV5 — Rule-based CV–JD Matching (`21`), Dedup 2 tầng (`23`) &amp; Version Transaction (`25`)</h3>
+    <pre><code>// CV-JD Matching (5 trạng thái, KHÔNG dùng avgOr0, tái chuẩn hóa trọng số + data coverage)
+// applicable = jdReqs.filter(!notApplicable); coverageRatio = evaluated / len(applicable)
+// activeWeight = (hasReq ? 0.70 : 0) + (hasPref ? 0.30 : 0)
+// Nếu activeWeight == 0 hoặc coverageRatio &lt; 0.50 =&gt; status="INSUFFICIENT_DATA", score=null
+// Ngược lại score = round(100 * ((hasReq ? 0.70*avg(req) : 0) + (hasPref ? 0.30*avg(pref) : 0)) / activeWeight)
+
+// Opportunity Dedup 2 tầng (bỏ title &amp; deadlineDate khỏi khóa chính)
+// sourceKey = sha256(sourceNamespace + "|" + (externalId ? "id:"+externalId : "url:"+canonicalUrl))
+// opportunitySourceMappings/{sourceKey} -&gt; opportunities/{canonicalOpportunityId} (lưu sourceLinks[], deadlineHistory[])
+
+// Eligibility 4 nhãn: NOT_ELIGIBLE &gt; (UNVERIFIED_RULE | INSUFFICIENT_DATA) &gt; ELIGIBLE
+// CV/Portfolio Version: Firestore transaction kiểm draftRevision (409 REVISION_CONFLICT), tăng cvCounters, ghi cvOps[requestId]</code></pre>
+  </section>
+
+  <!-- 11. OPEN POCS & DECISIONS -->
+  <section class="eng-sec" id="open-decisions">
+    <span id="poc"></span>
+    <h2>11. Các PoC còn mở (CHƯA CHẠY) &amp; Quyết định cần Trưởng nhóm xác nhận</h2>
+    <div class="plan-table">
+      <table>
+        <thead><tr><th>PoC / Hạng mục</th><th>Owner đề xuất</th><th>Trạng thái</th><th>Điều kiện đạt &amp; Fallback</th></tr></thead>
+        <tbody>
+          <tr><td>Firebase JWT → Supabase Edge → private Storage &amp; Web Upload</td><td>TV1 + TV2</td><td><strong>CHƯA CHẠY</strong></td><td>A upload từ web, đọc trên Android; B chỉ đọc khi có grant; outsider <code>403</code>; revoke chặn URL mới; dọn orphan thành công.</td></tr>
+          <tr><td>Project Command (<code>11–15</code>) từ Callable → Edge transaction</td><td>TV3 + TV1</td><td><strong>CHƯA CHẠY</strong></td><td>Kiểm role, stale version <code>409</code>, idempotency ledger và DAG cycle <code>422</code> tương đương bộ test Emulator.</td></tr>
+          <tr><td>Gemini Free Tier qua Edge (secrets, giới hạn trang, 429)</td><td>TV2 + TV3 + TV4</td><td><strong>CHƯA CHẠY</strong></td><td>Đo quota thực tế ngày triển khai, kiểm citation verify (`08`) và fallback nhập tay khi lỗi/429.</td></tr>
+          <tr><td>Moodle ICS / Outlook Graph / Calendar Provider</td><td>TV1</td><td><strong>CHƯA CHẠY</strong></td><td>Test 1 nguồn trường thật được phép, xử lý đổi giờ/hủy/chống trùng &amp; MSAL tenant consent.</td></tr>
+          <tr><td>Widget Glance &amp; Lock-screen Wallpaper trên máy thật</td><td>TV1</td><td><strong>CHƯA CHẠY</strong></td><td>Kiểm privacy mode, launcher &amp; hành vi mở khóa trên thiết bị thật (khác OEM).</td></tr>
+          <tr><td>Adapter RSS/API/HTML nhẹ + Supabase Cron</td><td>TV5</td><td><strong>CHƯA CHẠY</strong></td><td>Chạy ổn 1–2 nguồn chính thống trường/khoa (`CTSV`/`FIT HCMUS`), dedup, hết hạn, backoff lỗi.</td></tr>
+          <tr><td>Quy chế học vụ HCMUS (GPA, học lại, khối kiến thức, rèn luyện)</td><td>TV4</td><td><strong>CHƯA CHẠY</strong> (cần xác nhận)</td><td>Đối chiếu văn bản chính thức theo khóa; tiêu chí chưa rõ phải gắn nhãn <code>UNKNOWN_RULE</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Quyết định chờ Trưởng nhóm chốt</h3>
+    <ul>
+      <li>Chọn <strong>Phương án A (Edge Middleware)</strong> hay Phương án B (Supabase Third-Party Auth + RLS) sau PoC 1.</li>
+      <li>Chọn <strong>1 HTTP stack duy nhất</strong> cho Android gọi Edge (<code>OkHttp/Retrofit</code> hay <code>Ktor</code> + <code>kotlinx.serialization</code>).</li>
+      <li>Chốt chính sách sản phẩm nội bộ: dung lượng/MIME tối đa, số trang PDF mỗi lần gọi AI, TTL signed URL (đề xuất 5–15 phút), offline expiry &amp; purge cache khi revoke, quyền giữ snapshot cũ khi nguồn bị xóa.</li>
+      <li>Chốt quy định reviewer độc lập cho task nhóm (`13`): có bắt buộc khác assignee với mọi task hay ngoại lệ cho project 1 người/owner?</li>
+      <li>Chốt chính sách cho phép thành viên đề xuất cải tiến: mỗi đề xuất nêu nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng dữ liệu/tiến độ/phân hệ, cập nhật đồng bộ tài liệu và contract sau khi được trưởng nhóm duyệt.</li>
+    </ul>
+    <p><a href="UNIFLOW_PLAN_CURRENT.html">Quay lại Kế hoạch hiện hành</a> · <a href="../index.html#scope-update">Quay lại Handbook Tổng quan</a></p>
+  </section>
+</main>
+<script src="../assets/js/theme.js"></script>
+</body>
+</html>

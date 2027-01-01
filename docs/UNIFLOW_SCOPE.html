@@ -1,0 +1,134 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UniFlow - Product Scope</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:1050px;margin:auto;padding:24px;color:#203c58}h2{border-bottom:1px solid #ccd5df;padding-bottom:8px}table{border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{border:1px solid #ccd5df;padding:10px;text-align:left}th{background:#eef3f8}li{margin:8px 0}</style></head><body><main><h1>UniFlow — đặc tả kế hoạch đã chốt</h1>
+<p>Tài liệu đầu vào cho Codex, không phải xác nhận đã triển khai. Android native Kotlin/Jetpack Compose; 5 phân hệ, mỗi phân hệ 5 nghiệp vụ. Dashboard, login, settings, notification và hạ tầng không tính riêng. Đối chiếu tên thành viên và ID cũ với repository, không suy đoán.</p>
+<h2>TV1 — Kế hoạch</h2>
+<ol>
+<li><strong>Thời khóa biểu và xung đột:</strong> lịch lặp có hiệu lực, ngoại lệ từng buổi, học bù/hủy/đổi phòng, phát hiện overlap, lịch ngày/tuần/tháng, OCR có review. Demo thêm cuộc họp trùng lớp và sửa riêng một buổi.</li>
+<li><strong>Deadline và workload:</strong> thời lượng còn lại, ưu tiên có giải thích, so sánh với giờ rảnh trước hạn, cảnh báo thiếu thời gian, biểu đồ tải, chuyển sang lập lịch. Demo 6 giờ việc nhưng chỉ 3 giờ rảnh.</li>
+<li><strong>Time blocking:</strong> tìm khoảng rảnh, chia phiên, heuristic theo hạn/ưu tiên, khóa/di chuyển, preview/xác nhận, lập lại lịch, báo việc không xếp được.</li>
+<li><strong>Kết nối lịch ngoài:</strong> Calendar Provider, Moodle ICS, Outlook qua lịch thiết bị hoặc Microsoft Graph OAuth nếu được cấp quyền; preview, chống trùng theo nguồn/ID, cập nhật/hủy, trạng thái sync, ngắt kết nối; một chiều, phân biệt import ICS và subscription. Không đọc dữ liệu riêng/token app khác.</li>
+<li><strong>Lịch ngoài app và ghi nhanh:</strong> chọn nội dung, nền/màu/bố cục, preview, wallpaper khóa dạng ảnh, widget home, ghi nhanh qua app/widget/notification action phù hợp rồi xác nhận thành deadline/sự kiện/nhắc việc. Không hứa ô nhập trên lock screen mọi máy; mở khóa khi cần, ẩn dữ liệu riêng. Kiểm thử thiết bị thực.</li>
+</ol>
+<h2>TV2 — Học tập</h2>
+<ol start="6">
+<li><strong>Workspace tài liệu app/web:</strong> upload cùng tài khoản, môn/topic/tag, hash chống trùng, phiên bản, progress/retry, reader lưu vị trí, tải offline, phân biệt xóa cache/cloud, dung lượng. Web tĩnh tối giản chỉ hỗ trợ upload/quản lý cần thiết.</li>
+<li><strong>Ghi chú liên kết nguồn:</strong> môn/topic/file/trang, chưa hiểu/cần xem lại/đã rõ, mở đúng nguồn, tổng hợp và chuyển vào gói ôn.</li>
+<li><strong>AI tutor và tự giải thích:</strong> hỏi đáp theo tài liệu, nguồn/trang kiểm chứng được, người học tự trình bày cách giải, phản hồi đúng/thiếu/nhầm có căn cứ, sửa lại và lưu lịch sử; không giả chấm chính thức. UI reader/chat và đối chiếu câu trả lời.</li>
+<li><strong>Kiểm tra và knowledge gap:</strong> câu hỏi thủ công/AI có review, làm bài, lịch sử, lời giải, phân tích theo topic, phân biệt thiếu dữ liệu, luyện lại và chuyển lịch ôn TV1. Flashcard/spaced repetition chỉ phụ trợ.</li>
+<li><strong>Gói ôn tập và chia sẻ:</strong> chọn tài liệu/notes/quiz/thẻ, tổ chức, preview, quyền người/nhóm, snapshot phiên bản, nhận và tải offline, thu hồi truy cập tương lai; không chia sẻ lịch sử cá nhân mặc định hoặc hứa thu hồi bản tải.</li>
+</ol>
+<h2>TV3 — Đồ án</h2>
+<ol start="11">
+<li><strong>Phân tích đề và kế hoạch:</strong> AI trích yêu cầu/tiêu chí, review, milestone/task/deliverable, truy vết nguồn, không tự phân công.</li>
+<li><strong>Phân công và workload:</strong> capacity cùng kỳ, effort còn lại, phụ thuộc task, cảnh báo quá tải/bị chặn, preview đổi người/hạn, lịch sử; không đánh giá đóng góp chỉ bằng số task.</li>
+<li><strong>Kanban và nghiệm thu:</strong> quyền chuyển trạng thái, nộp file/link có phiên bản, reviewer checklist, yêu cầu sửa/nộp lại/phê duyệt, Done sau nghiệm thu; liên kết deadline và minh chứng.</li>
+<li><strong>Lịch họp:</strong> chia sẻ free/busy có đồng ý, giao khoảng thời gian, phân biệt chưa rõ, bình chọn/xác nhận/đổi lịch, đồng bộ lịch cá nhân, link họp nhập tay.</li>
+<li><strong>Biên bản và quyết định:</strong> nhập nội dung họp, AI gợi ý quyết định/action items, review xác nhận, chuyển task có người/hạn, theo dõi quyết định thay thế/chưa thực hiện. Không bắt buộc ghi âm hay lấy âm thanh app khác.</li>
+</ol>
+<h2>TV4 — Học vụ</h2>
+<ol start="16">
+<li><strong>Phân tích điểm và mô phỏng GPA:</strong> gộp hai nghiệp vụ cũ; trọng số, điểm thiếu khác 0, điểm cần đạt và khả thi, nhiều kịch bản, GPA kỳ/tích lũy/tối đa, học cải thiện theo quy chế, tách điểm thật/mô phỏng, tín chỉ GPA khác tín chỉ tích lũy. UI slider/bảng dự kiến/so sánh; chuyển mục tiêu học TV1.</li>
+<li><strong>Nhập chương trình đào tạo:</strong> SAF chọn CSV/PDF/ảnh; CSV offline theo schema, AI PDF/ảnh qua backend; draft mã môn/tên/tín chỉ/kỳ/khối/tiên quyết nếu có nguồn; validation trùng/thiếu/sai, review, phiên bản ngành/khóa, lưu nguồn. Không tự suy diễn quy chế.</li>
+<li><strong>Degree audit:</strong> đối chiếu môn bắt buộc/tự chọn/nhóm tín chỉ, không tính trùng, đạt/chưa đạt/chưa rõ, giải thích và việc còn thiếu. Đồ thị tiên quyết chỉ phụ trợ nếu có dữ liệu, kiểm tra chu trình; không khôi phục đăng ký học phần độc lập.</li>
+<li><strong>Biên soạn báo cáo học tập:</strong> chọn kỳ/nội dung, rà dữ liệu thiếu, chọn biểu đồ/nhận xét, preview/chỉnh/phân trang/lưu phiên bản, in và chia sẻ PDF A4; đánh dấu mô phỏng, không giả bảng điểm chính thức. Không chỉ nút export.</li>
+<li><strong>Rèn luyện và minh chứng:</strong> rubric/giới hạn, gắn hoạt động, CameraX/chọn ảnh, nén/preview/timestamp tùy chọn, kiểm tra thiếu điểm/minh chứng và cộng trùng, gợi ý hoạt động TV5; tách tự đánh giá/chính thức. Timestamp không chứng minh xác thực.</li>
+</ol>
+<h2>TV5 — Phát triển</h2>
+<ol start="21">
+<li><strong>CV–JD matching:</strong> nhập CV/JD, review trích xuất, chuẩn hóa kỹ năng bắt buộc/ưu tiên, có minh chứng/tự khai/chưa tìm thấy/chưa rõ, ma trận/biểu đồ/giải thích điểm phù hợp, chuyển gap thành mục tiêu. Không phải xác suất tuyển dụng; rule-based.</li>
+<li><strong>Roadmap kỹ năng:</strong> chọn gap, template chỉnh được, giai đoạn/thứ tự/đầu ra, effort/hạn, chuyển TV1, minh chứng và đánh giá lại; tick xong không đồng nghĩa thành thạo.</li>
+<li><strong>Cơ hội và eligibility:</strong> nguồn trường/khoa ưu tiên 2–3 nguồn, API/RSS/HTML nhẹ được phép, nhập tay/link, chuẩn hóa/chống trùng/hết hạn, lọc, đối chiếu GPA/tín chỉ/rèn luyện/kỹ năng/chứng chỉ, đạt/chưa đạt/chưa rõ, URL và lastChecked. TopCV/ITviec cần PoC quyền truy cập; Facebook trước mắt share link/nội dung. Không vượt hạn chế.</li>
+<li><strong>Application lifecycle:</strong> checklist theo cơ hội, phiên bản CV/minh chứng, kiểm tra thiếu, chuẩn bị/đã nộp/phỏng vấn/kết quả, timeline, deadline/phỏng vấn sang TV1; không tự nộp.</li>
+<li><strong>CV/portfolio minh chứng:</strong> chọn sản phẩm nghiệm thu TV3, xác nhận đóng góp, gắn skill/evidence, template, chọn nội dung công khai, phiên bản theo vị trí, preview/kiểm tra thiếu/xuất, gắn application; private mặc định.</li>
+</ol>
+<h2>Quyết định loại bỏ</h2>
+<p>Bỏ chuyên cần, study execution/weekly review, project risk độc lập, semester registration planner độc lập; gộp điểm và GPA; spaced repetition/flashcard, OCR, notification, export đơn lẻ là phụ trợ. Không chatbot chung, crawler không giới hạn, Buy Me a Coffee. Không thêm tính năng thứ 26.</p>
+<h2>Hạ tầng và bảo mật</h2>
+<p>Firebase Auth + Firestore Spark; Supabase Storage Free private lưu bytes; Firestore metadata (owner, object path, MIME, size, hash, version, status, references); Supabase Edge Functions backend AI/quyền/chia sẻ/nguồn; Supabase Cron tác vụ nhỏ; Gemini Developer API free tier; Firebase Hosting tĩnh; cache Android riêng. Không Blaze, không billing/deploy trong nhiệm vụ tài liệu. APK gọi cloud HTTPS không cần PC bật; quota/pause/network có thể làm gián đoạn, không bảo đảm miễn phí vô hạn. Kiểm chứng quota, model và điều khoản chính thức khi triển khai; không bịa số. Không dùng Firebase Functions triển khai trên Spark. Emulator chỉ dev.</p>
+<p>Firebase JWT phải xác minh issuer/audience/signature/expiry; PoC tích hợp Firebase Auth với Supabase, mapping uid và claims/RLS nếu cần; nếu dùng backend trung gian phải kiểm quyền trước mọi thao tác. Firestore rules không tự áp dụng cho Storage. Secret/service role/Gemini key chỉ server; không đưa service account JSON vào APK/web/repo. Signed URL ngắn hạn, không lưu như URL vĩnh viễn; revoke không thu hồi file tải hoặc URL chưa hết hạn. Upload pending→ready/failed, retry idempotent, cleanup orphan, không giả transaction xuyên dịch vụ. Giới hạn MIME/size/quota, quyền cá nhân/nhóm, xóa/cache riêng, không public bucket. Web và app cùng identity/contract.</p>
+<p>API đề xuất (tên chưa chốt): upload intent/finalize, download authorization, share/revoke, AI extract/tutor/quiz/assignment/minutes, opportunity refresh/list. Mỗi API mô tả auth, request/response, lỗi 401/403/429/timeout, validation, idempotency, rate limit, retry; không triển khai lúc này. AI chỉ TV2/3/4; review bắt buộc, giới hạn trang/token, nguồn, fallback nhập tay, không gửi CV/điểm thật nhạy cảm lên free tier khi chưa kiểm điều khoản. Cron adapter nguồn, chống trùng, lastChecked, backoff; đề xuất 1–2 lần/ngày, không cam kết nguồn chưa PoC.</p>
+<h2>Thư viện và API Android — đề xuất cần đối chiếu dependency hiện có</h2>
+<table>
+<thead>
+<tr>
+  <th>Nhóm</th>
+  <th>Công cụ ứng viên</th>
+  <th>Lý do và phần nhóm tự làm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>UI</td>
+  <td>Compose Material3, Navigation Compose</td>
+  <td>component/navigation; nhóm thiết kế flow, state và interaction</td>
+</tr>
+<tr>
+  <td>State/async</td>
+  <td>ViewModel, Coroutines, Flow</td>
+  <td>lifecycle, IO; nhóm xử lý state, retry và domain</td>
+</tr>
+<tr>
+  <td>Network</td>
+  <td>Retrofit/OkHttp hoặc Ktor (chọn stack hiện có), kotlinx.serialization</td>
+  <td>HTTP/JSON; nhóm viết contract, auth, mapping, lỗi</td>
+</tr>
+<tr>
+  <td>Cloud</td>
+  <td>Firebase SDK, Supabase SDK hoặc REST</td>
+  <td>auth/database/storage; nhóm viết quyền, repository, sync</td>
+</tr>
+<tr>
+  <td>Offline</td>
+  <td>Room nếu cần dữ liệu có cấu trúc, DataStore cho settings, app-private files</td>
+  <td>tránh hai nguồn chuẩn; nhóm quản lý cache/conflict</td>
+</tr>
+<tr>
+  <td>Background</td>
+  <td>WorkManager, NotificationCompat, channels</td>
+  <td>công việc trì hoãn được, không bảo đảm đúng phút; quyền Android 13+, deep link</td>
+</tr>
+<tr>
+  <td>Lịch ngoài</td>
+  <td>CalendarContract, SAF, parser ICS như ical4j nếu tương thích, MSAL/Graph</td>
+  <td>quyền lịch, OAuth consent; nhóm viết dedup/update/mapping; Moodle feed nếu trường bật</td>
+</tr>
+<tr>
+  <td>Widget/lock</td>
+  <td>Glance/AppWidget, WallpaperManager, Bitmap/Canvas</td>
+  <td>render wallpaper, widget; nhóm thiết kế preview/quick capture; không dùng overlay/accessibility để lách khóa</td>
+</tr>
+<tr>
+  <td>File</td>
+  <td>SAF/OpenDocument, FileProvider, Sharesheet</td>
+  <td>chọn/chia sẻ file có quyền, không xin all-files access</td>
+</tr>
+<tr>
+  <td>PDF</td>
+  <td>PdfRenderer hoặc viewer phù hợp, PdfDocument/PrintedPdfDocument, PrintManager</td>
+  <td>render/in; nhóm làm pagination, report builder, source anchors</td>
+</tr>
+<tr>
+  <td>Camera/OCR</td>
+  <td>CameraX, ML Kit Text Recognition nếu cần</td>
+  <td>camera/OCR; nhóm validation, crop/nén và review</td>
+</tr>
+<tr>
+  <td>Chart</td>
+  <td>Compose Canvas hoặc Vico nếu tương thích</td>
+  <td>render; nhóm tính số liệu, scenario, accessibility</td>
+</tr>
+<tr>
+  <td>Test</td>
+  <td>JUnit, coroutine test, Compose UI test</td>
+  <td>nhóm viết case nghiệp vụ/quyền/tích hợp</td>
+</tr>
+</tbody>
+</table>
+<p>Không mặc định thêm tất cả thư viện. Kiểm tra Gradle/version catalog, minSdk, license, maintenance, kích thước APK, offline, chi phí, compatibility; ghi đã dùng/đề xuất/cần PoC, lý do không tự viết và phần nhóm tự viết. Không sửa dependency. Thuật toán nhóm tự làm: interval overlap/intersection, scheduling heuristic, priority, GPA, degree audit, skill matching, eligibility, dependency validation. Không tự viết crypto/OAuth/PDF engine.</p>
+<h2>Liên thông và UI</h2>
+<p>Course/Semester dùng chung; điểm rủi ro→kế hoạch/tài liệu; quiz gap→lịch ôn; task→deadline; free/busy→meeting→minutes→task; accepted contribution→portfolio→CV–JD; GPA/conduct/skills→eligibility; opportunity→hoạt động rèn luyện; application/interview→calendar. Mỗi contract ghi owner/source of truth, ID, read/write quyền, update/delete/retry/dedup và test. Không tạo ID song song.
+Navigation: Kế hoạch / Học tập / Đồ án / Học vụ / Phát triển. Dashboard tổng hợp không tính core. Tiếng Việt, mobile-first, không mã F/P0 trên UI. Design system chung (token màu semantic, typography, spacing, radius, icon, app bar, sheet, form, chart, dark mode), touch target phù hợp, không chỉ màu, loading/empty/error/offline/permission/success. Calendar/time grid, reader, quiz, Kanban, GPA simulator, degree audit, matrix, pipeline phù hợp nghiệp vụ; không đồng loạt list+Add.</p>
+<h2>Nghiệm thu và triển khai</h2>
+<p>Mỗi feature phải có nhu cầu/user story, actor, input/output, flow, rules, edge cases, màn hình tương tác, persistence, quyền, contract, MVP/non-goals, reuse có căn cứ, acceptance Given/When/Then và demo. Không coi mock là hoàn thành. Test logic và tích hợp. Phỏng vấn 8–12 sinh viên là đề xuất kiểm chứng nhu cầu, chưa thực hiện.
+Thứ tự: đặc tả → PoC → design system/wireframe → contract → luồng liên thông → 25 nghiệp vụ → test/polish/demo. PoC: Firebase→private Storage hai tài khoản, share/revoke, AI quota, Moodle/Outlook nguồn thật, một nguồn cơ hội, wallpaper/widget thiết bị thật, web upload. Không đánh dấu thành công trước test. Không tự đặt deadline.</p>
+<p>Các thành viên có thể đề xuất phương án nghiệp vụ, UI/UX hoặc kỹ thuật tốt hơn với trưởng nhóm để xem xét bổ sung và điều chỉnh. Đề xuất cần nêu nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng dữ liệu, tiến độ, phân hệ. Thay đổi đã thống nhất phải cập nhật kế hoạch và contract chung; không tự đổi phạm vi.</p>
+</main></body></html>

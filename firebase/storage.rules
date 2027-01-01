@@ -3,22 +3,22 @@ service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
     function member(projectId) {
-      return signedIn() && firestore.exists(/databases/(default)/documents/projects/$(projectId)/members/$(request.auth.uid));
+      return signedIn() &&
+        firestore.get(/databases/(default)/documents/projects/$(projectId)).data.get('deleted', false) == false &&
+        firestore.exists(/databases/(default)/documents/projects/$(projectId)/members/$(request.auth.uid));
     }
     match /users/{uid}/documents/{documentId}/{fileName} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid &&
         request.resource.size < 20 * 1024 * 1024;
     }
-    match /users/{uid}/profile/avatar {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid &&
-        request.resource.size < 5 * 1024 * 1024 &&
-        (request.resource.contentType == 'image/jpeg' ||
-          request.resource.contentType == 'image/png' ||
-          request.resource.contentType == 'image/webp');
+    match /projectUploads/{projectId}/{rest=**} {
+      allow read, write: if false;
     }
-    match /projects/{projectId}/{rest=**} {
+    match /projects/{projectId}/documents/{rest=**} {
+      allow read, write: if false;
+    }
+    match /projects/{projectId}/{fileName} {
       allow read: if member(projectId);
       allow write: if false; // project uploads await role and metadata tests
     }
