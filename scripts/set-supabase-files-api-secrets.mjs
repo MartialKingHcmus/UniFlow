@@ -84,7 +84,13 @@ export function selectMissing(values, inventory) {
   for (const [name,value] of Object.entries(values)) {
     const existing = inventory.find(item => item.name === name);
     if (!existing) missing[name] = value;
-    else if (existing.digest?.toLowerCase() !== createHash('sha256').update(value).digest('hex')) fail('EXISTING_SECRET_MISMATCH');
+    else {
+      // CLI 3.8.0/API puts the SHA-256 digest in `value`, not plaintext.
+      // Also accept the explicit digest form used by inventory fixtures.
+      const digest = existing.digest ?? existing.value;
+      if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/i.test(digest) ||
+          digest.toLowerCase() !== createHash('sha256').update(value).digest('hex')) fail('EXISTING_SECRET_MISMATCH');
+    }
   }
   return missing;
 }

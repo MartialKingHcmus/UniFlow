@@ -64,6 +64,8 @@ test('existing equal secrets are preserved; conflicts fail closed and runtime ke
   const values={FIREBASE_PROJECT_ID:'uniflow-dev-9100d'};
   const existing={name:'FIREBASE_PROJECT_ID',digest:createHash('sha256').update(values.FIREBASE_PROJECT_ID).digest('hex')};
   assert.deepEqual(selectMissing(values,[existing]),{});
+  assert.deepEqual(selectMissing(values,[{name:existing.name,value:existing.digest}]),{});
+  assert.throws(()=>selectMissing(values,[{name:existing.name,value:'not-a-sha256-digest'}]));
   assert.deepEqual(selectMissing(values,[]),values);
   assert.throws(()=>selectMissing(values,[{...existing,digest:'other'}]));
   assert.throws(()=>selectMissing(values,{}));
