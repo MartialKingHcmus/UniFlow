@@ -1,13 +1,17 @@
 package vn.hcmus.uniflow.feature.performance
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
@@ -142,6 +146,64 @@ class GpaCalculationTest {
             retakePolicy = RetakePolicy.BEST
         )
         assertEquals(3.5, sim!!, 0.01)
+    }
+
+    @Test
+    fun `configurable scaleTable switches pass threshold between MOET 4_0 and HCMUS draft 5_0`() = runBlocking {
+        val moet = GradingPolicy.defaultMoetScaleTable()
+        val hcmus = GradingPolicy.hcmusDraftScaleTable()
+
+        // 4.5 passes under MOET (D / 1.0) but fails under HCMUS draft (F / 0.0).
+        assertEquals(1.0 to "D", gpaUseCase.toScore4AndLetter(4.5, moet))
+        assertTrue(gpaUseCase.isPassingScore(4.5, moet))
+        assertEquals(0.0 to "F", gpaUseCase.toScore4AndLetter(4.5, hcmus))
+        assertFalse(gpaUseCase.isPassingScore(4.5, hcmus))
+
+        // 5.0 passes as D+ (1.5) and 9.2 maps to A+ (4.0) under HCMUS draft.
+        assertEquals(1.5 to "D+", gpaUseCase.toScore4AndLetter(5.0, hcmus))
+        assertTrue(gpaUseCase.isPassingScore(5.0, hcmus))
+        assertEquals(4.0 to "A+", gpaUseCase.toScore4AndLetter(9.2, hcmus))
+
+        // FakePerformanceRepository honors active GradingPolicy.scaleTable in saveAssessments.
+        val repo = FakePerformanceRepository(gpaUseCase)
+        repo.updateGradingPolicy(GradingPolicy(scaleTable = hcmus, verifiedWithUniversity = false))
+        repo.saveAssessments(
+            "att_1",
+            listOf(
+                AssessmentScore("Quá trình", 40.0, 4.5),
+                AssessmentScore("Cuối kỳ", 60.0, 4.5)
+            )
+        )
+        val updated = repo.observeCourseAttempts().first().first { it.id == "att_1" }
+        assertEquals(4.5, updated.score10!!, 0.01)
+        assertEquals(0.0, updated.score4!!, 0.01)
+        assertEquals("F", updated.letterGrade)
+        assertEquals(CourseStatus.FAILED, updated.status)
+        assertFalse(updated.isPassed)
+        assertFalse(updated.countsAsEarned)
+
+        // projectAttemptsWithScale recomputes read-only copy without mutating original attempt.
+        val originalMoet = CourseAttempt(
+            id = "att_moet",
+            userId = "u1",
+            courseId = "c1",
+            score10 = 4.5,
+            score4 = 1.0,
+            letterGrade = "D",
+            isPassed = true,
+            countsTowardGpa = true,
+            countsAsEarned = true,
+            status = CourseStatus.PASSED
+        )
+        val projected = gpaUseCase.projectAttemptsWithScale(listOf(originalMoet), hcmus).single()
+        assertEquals(0.0, projected.score4!!, 0.01)
+        assertEquals("F", projected.letterGrade)
+        assertFalse(projected.isPassed)
+        assertFalse(projected.countsAsEarned)
+        assertEquals(CourseStatus.FAILED, projected.status)
+        // Original stays immutable.
+        assertEquals(1.0, originalMoet.score4!!, 0.01)
+        assertTrue(originalMoet.isPassed)
     }
 }
 

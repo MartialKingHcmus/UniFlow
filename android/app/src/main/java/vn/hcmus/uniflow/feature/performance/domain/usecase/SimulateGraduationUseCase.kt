@@ -98,7 +98,8 @@ class SimulateGraduationUseCase(
         )
         val earnedCredits = calculateGpaUseCase.calculateEarnedCredits(
             courses = courses,
-            attempts = attempts
+            attempts = attempts,
+            retakePolicy = retakePolicy
         )
         return calculateRequiredAverage(
             targetGpa = goal.targetGpa,

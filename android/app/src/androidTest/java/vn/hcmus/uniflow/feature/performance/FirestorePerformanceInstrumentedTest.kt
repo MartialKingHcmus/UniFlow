@@ -31,6 +31,7 @@ import org.junit.runner.RunWith
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.firebase.FirestoreCourseRepository
 import vn.hcmus.uniflow.core.firebase.FirestoreSemesterRepository
+import vn.hcmus.uniflow.feature.learning.data.repository.AcademicCourseRepository
 import vn.hcmus.uniflow.feature.performance.data.repository.FirestorePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
@@ -897,6 +898,180 @@ class FirestorePerformanceInstrumentedTest {
                 ).documents.associateBy { it.id }
                 assertEquals(2, coursesAfterFail.size)
                 assertFalse(coursesAfterFail.containsKey("c_csc99999"))
+            }
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun tv4ProducerWritesAreObservedByTv2AcademicCourseRepositoryWithAccountIsolation() {
+        val uidA = signInNewUser("perf-tv2-a")
+        val userADoc = FirebaseServices.firestore.collection("users").document(uidA)
+        val semesterId = "demo-semester"
+        val legacyCourseId = "demo-course-1"
+
+        try {
+            // Seed exact v0 legacy course doc (`courseCode` only, no `code`).
+            awaitTask(
+                "seed v0 semester",
+                userADoc.collection("semesters").document(semesterId).set(mapOf("label" to "Học kỳ demo")),
+            )
+            awaitTask(
+                "seed v0 course",
+                userADoc.collection("courses").document(legacyCourseId).set(
+                    mapOf(
+                        "semesterId" to semesterId,
+                        "courseCode" to "CSC1000",
+                        "courseName" to "Môn demo",
+                        "credits" to 3,
+                    )
+                ),
+            )
+
+            val tv2RepoA = AcademicCourseRepository(
+                ownerUid = uidA,
+                courses = FirebaseServices.courseRepository,
+                semesters = FirebaseServices.semesterRepository,
+            )
+
+            runBlocking {
+                val tv4RepoA = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                assertTrue(
+                    withTimeout(30_000) {
+                        tv4RepoA.addCourse(Course("ignored", "CSC13009", "MAD", 4, "HK1_2026_2027", 5))
+                    }
+                )
+                val cv = CurriculumVersion(
+                    id = "cv_tv2_sync_1",
+                    major = "CNTT",
+                    cohort = "K24",
+                    versionNumber = 1,
+                    sourceType = CurriculumSourceType.CSV,
+                    items = listOf(
+                        Course("c_csc1000", "CSC1000", "Môn demo (Đồng bộ TV2)", 3, semesterId, 1),
+                        Course("tmp_ai", "CSC14003", "Cơ sở AI", 4, "HK1_2026_2027", 6),
+                    ),
+                    confirmedAtEpochMs = 1700000050L,
+                )
+                withTimeout(30_000) { tv4RepoA.saveCurriculumVersion(cv, replaceCourses = true) }
+
+                val tv2Semesters = withTimeout(30_000) {
+                    tv2RepoA.observeSemesters().first { res -> res.getOrNull()?.size == 2 }.getOrThrow()
+                }
+                assertEquals(setOf(semesterId, "HK1_2026_2027"), tv2Semesters.map { it.semesterId }.toSet())
+
+                val demoCourses = withTimeout(30_000) {
+                    tv2RepoA.observeCoursesBySemester(semesterId)
+                        .first { res -> res.getOrNull()?.any { it.courseId == legacyCourseId && it.title.contains("TV2") } == true }
+                        .getOrThrow()
+                }
+                assertEquals(1, demoCourses.size)
+                assertEquals(legacyCourseId, demoCourses.single().courseId)
+                assertEquals("CSC1000", demoCourses.single().code)
+                assertEquals("Môn demo (Đồng bộ TV2)", demoCourses.single().title)
+
+                val hk1Courses = withTimeout(30_000) {
+                    tv2RepoA.observeCoursesBySemester("HK1_2026_2027")
+                        .first { res -> res.getOrNull()?.size == 2 }
+                        .getOrThrow()
+                }
+                assertEquals(setOf("CSC13009", "CSC14003"), hk1Courses.map { it.code }.toSet())
+            }
+
+            // Switch to User B: A's TV2 AcademicCourseRepository must fail closed; B sees only B's courses.
+            val uidB = signInNewUser("perf-tv2-b")
+            runBlocking {
+                val tv4RepoB = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidB,
+                )
+                assertTrue(
+                    withTimeout(30_000) {
+                        tv4RepoB.addCourse(Course("b_only", "CSC20002", "Môn riêng B", 3, "HK1_2026_2027", 1))
+                    }
+                )
+                assertTrue(withTimeout(20_000) { tv2RepoA.observeSemesters().first().isFailure })
+
+                val tv2RepoB = AcademicCourseRepository(
+                    ownerUid = uidB,
+                    courses = FirebaseServices.courseRepository,
+                    semesters = FirebaseServices.semesterRepository,
+                )
+                val bCourses = withTimeout(30_000) {
+                    tv2RepoB.observeCoursesBySemester("HK1_2026_2027")
+                        .first { res -> res.getOrNull()?.isNotEmpty() == true }
+                        .getOrThrow()
+                }
+                assertEquals(listOf("CSC20002"), bCourses.map { it.code })
+            }
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun gradingPolicyScaleTablePersistsUnderRulesAndDrivesSaveAssessments() {
+        val uidA = signInNewUser("perf-scale")
+        val courseId = "c_csc10004"
+
+        try {
+            runBlocking {
+                val repoA = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                val hcmusPolicy = GradingPolicy(
+                    retakePolicy = RetakePolicy.LATEST,
+                    verifiedWithUniversity = false,
+                    scaleTable = GradingPolicy.hcmusDraftScaleTable(),
+                )
+                withTimeout(30_000) {
+                    repoA.updateGradingPolicy(hcmusPolicy)
+                    repoA.addCourse(Course(courseId, "CSC10004", "CTDL & GT", 4, "HK1_2026_2027", 3))
+                    repoA.addRetakeAttempt(courseId)
+                }
+
+                // Read back via brand-new repo instance to confirm Firestore persistence under PR #30 Rules.
+                val freshRepo = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                val loadedPolicy = withTimeout(30_000) {
+                    freshRepo.observeGradingPolicy().first { it.retakePolicy == RetakePolicy.LATEST }
+                }
+                assertFalse(loadedPolicy.verifiedWithUniversity)
+                assertEquals(GradingPolicy.hcmusDraftScaleTable(), loadedPolicy.scaleTable)
+
+                // Save 4.5 score -> under HCMUS draft (>= 5.0 pass) it MUST persist as FAILED / F / 0.0 / countsAsEarned=false.
+                val attemptId = "att_${courseId}_1"
+                withTimeout(30_000) {
+                    freshRepo.saveAssessments(
+                        attemptId,
+                        listOf(
+                            AssessmentScore("Quá trình", 40.0, 4.5),
+                            AssessmentScore("Cuối kỳ", 60.0, 4.5),
+                        ),
+                    )
+                }
+                val raw = awaitTask(
+                    "read graded attempt under HCMUS draft scale",
+                    FirebaseServices.firestore.collection("users").document(uidA)
+                        .collection("courseAttempts").document(attemptId)
+                        .get(Source.SERVER),
+                ).data!!
+                assertEquals(4.5, (raw["finalScore10"] as Number).toDouble(), 0.01)
+                assertEquals(0.0, (raw["grade4"] as Number).toDouble(), 0.01)
+                assertEquals("F", raw["letterGrade"])
+                assertEquals("FAILED", raw["status"])
+                assertEquals(false, raw["countsAsEarned"])
             }
         } finally {
             FirebaseServices.auth.signOut()

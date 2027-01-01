@@ -461,4 +461,119 @@ class PerformanceViewModelTest {
             vm.dispose()
         }
     }
+
+    @Test
+    fun `switching scaleTable preset recomputes live preview across 4_3 4_5 4_6 without mutating persisted attempts or snapshots`() = runBlocking {
+        val course = Course("c_1", "CSC10001", "NMLT", 4, "HK1_2026_2027", 1)
+        val attempt45 = CourseAttempt(
+            id = "att_45",
+            userId = "u1",
+            courseId = "c_1",
+            score10 = 4.5,
+            score4 = 1.0,
+            letterGrade = "D",
+            isPassed = true,
+            countsTowardGpa = true,
+            countsAsEarned = true,
+            attemptNumber = 1,
+            status = CourseStatus.PASSED,
+            semesterId = "HK1_2026_2027",
+            credits = 4
+        )
+        val savedSnapshot = DegreeAuditReport(
+            id = "audit_saved_moet",
+            curriculumVersionId = "cv_1",
+            allocationStatus = AuditAllocationStatus.OPTIMAL,
+            allocationResult = mapOf("CSC10001" to "blk_foundation"),
+            blockSummaries = emptyList(),
+            unknownRules = emptyList(),
+            missingMandatoryCourses = emptyList(),
+            totalEarnedCredits = 4,
+            totalRequiredCredits = 138,
+            computedAtEpochMs = 1L
+        )
+        val coursesFlow = kotlinx.coroutines.flow.MutableStateFlow(listOf(course))
+        val attemptsFlow = kotlinx.coroutines.flow.MutableStateFlow(listOf(attempt45))
+        val policyFlow = kotlinx.coroutines.flow.MutableStateFlow(
+            GradingPolicy(scaleTable = GradingPolicy.defaultMoetScaleTable(), verifiedWithUniversity = false)
+        )
+        val snapshotFlow = kotlinx.coroutines.flow.MutableStateFlow<DegreeAuditReport?>(savedSnapshot)
+        val repo = object : PerformanceRepository {
+            override fun observeCourses(): Flow<List<Course>> = coursesFlow
+            override suspend fun addCourse(course: Course): Boolean = false
+            override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> = emptyMap()
+            override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow
+            override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) = Unit
+            override suspend fun addRetakeAttempt(courseId: String) = Unit
+            override fun observeGraduationGoal(): Flow<GraduationGoal> = kotlinx.coroutines.flow.flowOf(GraduationGoal())
+            override suspend fun updateGraduationGoal(goal: GraduationGoal) = Unit
+            override fun observeConductRecords(): Flow<List<ConductRecord>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveConductRecord(record: ConductRecord) = Unit
+            override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveConductEntry(entry: ConductEntry) = Unit
+            override suspend fun deleteConductEntry(termId: String, entryId: String) = Unit
+            override fun observeScenarios(): Flow<List<GpaScenario>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveScenario(scenario: GpaScenario) = Unit
+            override suspend fun deleteScenario(scenarioId: String) = Unit
+            override fun observeGradingPolicy(): Flow<GradingPolicy> = policyFlow
+            override suspend fun updateGradingPolicy(policy: GradingPolicy) { policyFlow.value = policy }
+            override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) = Unit
+            override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = snapshotFlow
+            override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) { snapshotFlow.value = report }
+            override fun observeReportVersions(): Flow<List<ReportVersion>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveReportVersion(version: ReportVersion) = Unit
+        }
+
+        val simVm = SimulatorViewModel(repo, dispatcher = Dispatchers.Unconfined)
+        val progVm = ProgressViewModel(
+            repository = repo,
+            dispatcher = Dispatchers.Unconfined,
+            computeDispatcher = Dispatchers.Unconfined
+        )
+        val repVm = ReportViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            // Under MOET draft (>= 4.0 pass): 4.5 -> 1.0 GPA, 4 earned credits
+            val simMoet = (simVm.uiState.value as SimulatorUiState.Success).data.simulation
+            val progMoet = progVm.uiState.value as ProgressUiState.Success
+            val repMoetSummary = repVm.uiState.value.document!!.pages
+                .flatMap { it.blocks }
+                .filterIsInstance<vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock.SummaryCardBlock>()
+                .flatMap { it.lines }
+            assertEquals(1.0, simMoet.currentGpa, 0.01)
+            assertEquals(4, simMoet.earnedCredits)
+            assertEquals(1.0, progMoet.summary.cumulativeGpa, 0.01)
+            assertEquals(4, progMoet.summary.earnedCredits)
+            assertTrue(repMoetSummary.any { it.contains("1.0 / 4.00") })
+            assertTrue(repMoetSummary.any { it.contains("4 / 138 TC") })
+
+            // Switch to HCMUS draft (>= 5.0 pass) via SimulatorViewModel: preview drops to 0.0 / 0 TC
+            simVm.selectScalePreset(vn.hcmus.uniflow.feature.performance.domain.model.GradingScalePreset.HCMUS_PASS_5_0)
+            val simHcmus = (simVm.uiState.value as SimulatorUiState.Success).data.simulation
+            val progHcmus = progVm.uiState.value as ProgressUiState.Success
+            val repHcmusSummary = repVm.uiState.value.document!!.pages
+                .flatMap { it.blocks }
+                .filterIsInstance<vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock.SummaryCardBlock>()
+                .flatMap { it.lines }
+            assertEquals(0.0, simHcmus.currentGpa, 0.01)
+            assertEquals(0, simHcmus.earnedCredits)
+            assertEquals(0.0, progHcmus.summary.cumulativeGpa, 0.01)
+            assertEquals(0, progHcmus.summary.earnedCredits)
+            assertEquals(0, progHcmus.degreeAudit?.totalEarnedCredits)
+            assertTrue(repHcmusSummary.any { it.contains("0.0 / 4.00") })
+            assertTrue(repHcmusSummary.any { it.contains("0 / 138 TC") })
+
+            // Persisted attempt AND saved snapshot MUST stay untouched!
+            val persistedAttempt = attemptsFlow.value.single()
+            assertEquals(1.0, persistedAttempt.score4!!, 0.01)
+            assertEquals("D", persistedAttempt.letterGrade)
+            assertTrue(persistedAttempt.isPassed)
+            assertEquals(4, snapshotFlow.value?.totalEarnedCredits)
+            assertEquals(false, policyFlow.value.verifiedWithUniversity)
+        } finally {
+            simVm.dispose()
+            progVm.dispose()
+            repVm.dispose()
+        }
+    }
 }

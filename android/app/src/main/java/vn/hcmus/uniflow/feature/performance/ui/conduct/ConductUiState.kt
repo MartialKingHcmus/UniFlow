@@ -12,6 +12,7 @@ data class ConductContent(
     val selectedTermId: String = "HK1_2026_2027",
     val availableTerms: List<String> = listOf("HK1_2026_2027", "HK2_2026_2027", "HK1_2027_2028"),
     val rubric: ConductRubric = RubricTemplateFactory.defaultHcmusRubric(),
+    val availableRubrics: List<ConductRubric> = RubricTemplateFactory.availableRubrics(),
     val entries: List<ConductEntry> = emptyList(),
     val computation: ConductComputationResult? = null,
     val pendingEvidence: ConductEvidenceRef? = null,

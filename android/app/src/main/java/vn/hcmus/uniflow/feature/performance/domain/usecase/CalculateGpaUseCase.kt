@@ -3,6 +3,8 @@ package vn.hcmus.uniflow.feature.performance.domain.usecase
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.GradeScaleBand
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import kotlin.math.abs
 import kotlin.math.max
@@ -30,15 +32,51 @@ data class TargetCourseScoreResult(
  */
 class CalculateGpaUseCase {
 
-    fun toScore4AndLetter(score10: Double): Pair<Double, String> = when {
-        score10 >= 8.5 -> 4.0 to "A"
-        score10 >= 8.0 -> 3.5 to "B+"
-        score10 >= 7.0 -> 3.0 to "B"
-        score10 >= 6.5 -> 2.5 to "C+"
-        score10 >= 5.5 -> 2.0 to "C"
-        score10 >= 5.0 -> 1.5 to "D+"
-        score10 >= 4.0 -> 1.0 to "D"
-        else -> 0.0 to "F"
+    fun toScore4AndLetter(
+        score10: Double,
+        scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable()
+    ): Pair<Double, String> {
+        val band = resolveScaleBand(score10, scaleTable)
+        return band.score4 to band.letter
+    }
+
+    fun isPassingScore(
+        score10: Double,
+        scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable()
+    ): Boolean = resolveScaleBand(score10, scaleTable).isPassing
+
+    /**
+     * Re-evaluates attempts that have `score10` under [scaleTable] strictly for in-memory
+     * preview without mutating persisted Firestore documents or immutable snapshots.
+     */
+    fun projectAttemptsWithScale(
+        attempts: List<CourseAttempt>,
+        scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable()
+    ): List<CourseAttempt> {
+        if (scaleTable.isEmpty()) return attempts
+        return attempts.map { attempt ->
+            val s10 = attempt.score10 ?: return@map attempt
+            val (s4, letter) = toScore4AndLetter(s10, scaleTable)
+            val passed = isPassingScore(s10, scaleTable)
+            attempt.copy(
+                score4 = s4,
+                letterGrade = letter,
+                isPassed = passed,
+                countsAsEarned = passed,
+                status = if (passed) CourseStatus.PASSED else CourseStatus.FAILED
+            )
+        }
+    }
+
+    private fun resolveScaleBand(
+        score10: Double,
+        scaleTable: List<GradeScaleBand>
+    ): GradeScaleBand {
+        val effectiveTable = scaleTable.ifEmpty { GradingPolicy.defaultMoetScaleTable() }
+        return effectiveTable.sortedByDescending { it.minScore10 }
+            .firstOrNull { score10 >= it.minScore10 }
+            ?: effectiveTable.minByOrNull { it.minScore10 }
+            ?: GradeScaleBand(0.0, 0.0, "F", isPassing = false)
     }
 
     fun hasValidWeights(assessments: List<AssessmentScore>): Boolean {

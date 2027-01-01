@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingScalePreset
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
@@ -46,26 +48,27 @@ class SimulatorViewModel(
                 if (courses.isEmpty() || attempts.isEmpty()) {
                     SimulatorUiState.Empty("Chưa có dữ liệu điểm môn học để mô phỏng GPA tốt nghiệp.")
                 } else {
+                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable)
                     val simulation = simulateUseCase.simulateForCourses(
                         courses = courses,
-                        attempts = attempts,
+                        attempts = previewAttempts,
                         goal = goal,
                         retakePolicy = policy.retakePolicy
                     )
                     val semesters = courses
-                        .filter { course -> attempts.any { it.courseId == course.id && it.countsTowardGpa && it.score4 != null } }
+                        .filter { course -> previewAttempts.any { it.courseId == course.id && it.countsTowardGpa && it.score4 != null } }
                         .map { it.semester }
                         .distinct()
                     val history = semesters.map { sem ->
                         SemesterGpaPoint(
                             semester = sem,
-                            gpa = gpaUseCase.calculateSemesterGpa(courses, attempts, sem, policy.retakePolicy)
+                            gpa = gpaUseCase.calculateSemesterGpa(courses, previewAttempts, sem, policy.retakePolicy)
                         )
                     }
                     val computedScenarios = scenarios.map { sc ->
                         val simGpa = gpaUseCase.simulateScenarioGpa(
                             courses = courses,
-                            realAttempts = attempts,
+                            realAttempts = previewAttempts,
                             courseScoreOverrides4 = sc.courseScoreOverrides4,
                             retakePolicy = policy.retakePolicy
                         )
@@ -121,13 +124,31 @@ class SimulatorViewModel(
             val current = (uiState.value as? SimulatorUiState.Success)?.data?.gradingPolicy
             runCatching {
                 repository.updateGradingPolicy(
-                    (current ?: vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy())
+                    (current ?: GradingPolicy())
                         .copy(retakePolicy = policy)
                 )
             }.onSuccess {
                 feedbackMessage.value = "Đang áp dụng quy chế: ${policy.label}"
             }.onFailure { err ->
                 feedbackMessage.value = "Không thể lưu quy chế: ${err.message ?: "lỗi Firestore"}"
+            }
+        }
+    }
+
+    fun selectScalePreset(preset: GradingScalePreset) {
+        scope.launch {
+            val current = (uiState.value as? SimulatorUiState.Success)?.data?.gradingPolicy
+            runCatching {
+                repository.updateGradingPolicy(
+                    (current ?: GradingPolicy()).copy(
+                        scaleTable = GradingPolicy.forPreset(preset),
+                        verifiedWithUniversity = false
+                    )
+                )
+            }.onSuccess {
+                feedbackMessage.value = "Đã chọn thang điểm dự thảo: ${preset.label} (cập nhật preview & áp dụng cho lần lưu điểm mới; không ghi đè điểm/snapshot đã lưu)."
+            }.onFailure { err ->
+                feedbackMessage.value = "Không thể lưu thang điểm: ${err.message ?: "lỗi Firestore"}"
             }
         }
     }

@@ -38,11 +38,12 @@ class ConductViewModel(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val selectedTermId = MutableStateFlow("HK1_2026_2027")
+    private val selectedRubricId = MutableStateFlow(RubricTemplateFactory.defaultHcmusRubric().id)
     private val pendingEvidence = MutableStateFlow<ConductEvidenceRef?>(null)
     private val feedbackMessage = MutableStateFlow<String?>(null)
     private val validationError = MutableStateFlow<String?>(null)
     private val retryTrigger = MutableStateFlow(0)
-    private val rubric = RubricTemplateFactory.defaultHcmusRubric()
+    private val availableRubrics = RubricTemplateFactory.availableRubrics()
 
     private val entriesForTermFlow = selectedTermId.flatMapLatest { termId ->
         repository.observeConductEntries(termId)
@@ -54,25 +55,28 @@ class ConductViewModel(
                 combine(repository.observeConductRecords(), selectedTermId, entriesForTermFlow) { records, termId, entries ->
                     Triple(records, termId, entries)
                 },
+                selectedRubricId,
                 combine(pendingEvidence, feedbackMessage, validationError) { ev, msg, err ->
                     Triple(ev, msg, err)
                 }
-            ) { core, ui ->
+            ) { core, rubricId, ui ->
                 val (records, termId, entries) = core
                 val (ev, message, error) = ui
+                val activeRubric = RubricTemplateFactory.findById(rubricId)
                 val terms = (listOf("HK1_2026_2027", "HK2_2026_2027", "HK1_2027_2028") +
                     records.map { it.semesterCode } + termId).distinct()
                 val computation = computeUseCase.compute(
                     termId = termId,
                     entries = entries,
-                    rubric = rubric
+                    rubric = activeRubric
                 )
                 ConductUiState.Success(
                     ConductContent(
                         records = records,
                         selectedTermId = termId,
                         availableTerms = terms,
-                        rubric = rubric,
+                        rubric = activeRubric,
+                        availableRubrics = availableRubrics,
                         entries = entries,
                         computation = computation,
                         pendingEvidence = ev,
@@ -86,6 +90,13 @@ class ConductViewModel(
 
     fun selectTerm(termId: String) {
         selectedTermId.value = termId
+        validationError.value = null
+    }
+
+    fun selectRubric(rubricId: String) {
+        val chosen = RubricTemplateFactory.findById(rubricId)
+        selectedRubricId.value = chosen.id
+        feedbackMessage.value = "Đang áp dụng ${chosen.title}."
         validationError.value = null
     }
 
@@ -174,15 +185,30 @@ class ConductViewModel(
                 if (realBytes == null || realBytes.isEmpty()) {
                     feedbackMessage.value = "Đã lưu mục '$cleanTitle' nhưng không đọc được file ảnh WebP cục bộ."
                 } else {
+                    val uploadFile = File(localPath)
+                    val (uploadBytes, uploadMime) = if (storageGateway is UnavailableEvidenceStorageGateway) {
+                        realBytes to "image/webp"
+                    } else {
+                        AndroidEvidenceImageHelper.prepareBytesForFilesApi(uploadFile)
+                    }
+                    val uploadName = AndroidEvidenceImageHelper.edgeUploadFileName(ev.fileName, uploadMime)
                     storageGateway.uploadEvidence(
                         termId = termId,
                         entryId = entry.id,
-                        fileName = ev.fileName,
-                        webpBytes = realBytes
+                        fileName = uploadName,
+                        webpBytes = uploadBytes,
+                        contentType = uploadMime
                     ).onFailure {
                         feedbackMessage.value = "Đã lưu mục '$cleanTitle' với ảnh WebP cục bộ (${(realBytes.size / 1024).coerceAtLeast(1)} KB; Cloud PoC 1 chờ kích hoạt)."
-                    }.onSuccess {
-                        feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+                    }.onSuccess { remotePath ->
+                        val updatedEntry = entry.copy(evidence = ev.copy(storagePath = remotePath))
+                        runCatching { repository.saveConductEntry(updatedEntry) }
+                            .onSuccess {
+                                feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+                            }
+                            .onFailure { syncErr ->
+                                validationError.value = "Đã tải minh chứng lên Storage nhưng chưa cập nhật đường dẫn: ${syncErr.message ?: "lỗi Firestore"}"
+                            }
                     }
                 }
             } else {
