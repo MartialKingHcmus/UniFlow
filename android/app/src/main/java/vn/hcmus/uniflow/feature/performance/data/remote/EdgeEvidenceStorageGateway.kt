@@ -7,8 +7,12 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.EvidenceStorageGatewa
 import vn.hcmus.uniflow.feature.performance.domain.usecase.SignedDownloadGrant
 
 /**
- * Edge HTTP adapter for PoC 1 (`upload-intent -> PUT signedUploadUrl -> finalize`, plus
- * `download-url`) aligned with `supabase/functions/files-api/core.mjs` (PR #32).
+ * Draft client adapter for a future `CONDUCT_EVIDENCE` Edge storage backend (`upload-intent ->
+ * PUT signedUploadUrl -> finalize`, plus `download-url`).
+ *
+ * IMPORTANT: PR #32's `supabase/functions/files-api/core.mjs` ONLY accepts `scope = "LEARNING_DOC"`.
+ * This adapter NEVER remaps conduct evidence to `LEARNING_DOC`; it fails closed by default
+ * (`conductScopeSupported = false`) until a dedicated backend scope is authorized.
  * Never logs or embeds `signedUploadUrl` or `signedUrl` in error messages.
  */
 class EdgeEvidenceStorageGateway(
@@ -17,7 +21,7 @@ class EdgeEvidenceStorageGateway(
     private val transport: EdgeHttpTransport = UrlConnectionEdgeHttpTransport(),
     private val maxRetries: Int = 2,
     private val requestIdGenerator: () -> String = { "ev_${UUID.randomUUID()}" },
-    private val uploadScope: String = DEFAULT_UPLOAD_SCOPE
+    private val conductScopeSupported: Boolean = false
 ) : EvidenceStorageGateway {
 
     override suspend fun uploadEvidence(
@@ -27,6 +31,13 @@ class EdgeEvidenceStorageGateway(
         webpBytes: ByteArray,
         contentType: String
     ): Result<String> = runCatching {
+        if (!conductScopeSupported) {
+            throw EdgeApiException(
+                statusCode = null,
+                errorCode = "CONDUCT_SCOPE_NOT_SUPPORTED",
+                message = "Backend lưu trữ minh chứng rèn luyện (CONDUCT_EVIDENCE) chưa được mở; ảnh WebP được giữ cục bộ."
+            )
+        }
         val cleanBase = baseUrl.trimEnd('/')
         if (cleanBase.isBlank()) {
             throw EdgeApiException(
@@ -37,13 +48,13 @@ class EdgeEvidenceStorageGateway(
         }
         val sha256 = SimpleJson.sha256Hex(webpBytes)
         val intentRequestId = sanitizeSafeId(requestIdGenerator())
-        val safeDocumentId = sanitizeSafeId("ev_${termId}_${entryId}")
+        val safeDocumentId = stableSafeId("ev", termId, entryId)
 
         // 1) POST /v1/files/upload-intent
         val intentBody = SimpleJson.encode(
             mapOf(
                 "requestId" to intentRequestId,
-                "scope" to uploadScope,
+                "scope" to CONDUCT_SCOPE,
                 "documentId" to safeDocumentId,
                 "fileName" to fileName,
                 "mimeType" to contentType,
@@ -135,6 +146,13 @@ class EdgeEvidenceStorageGateway(
         versionId: String?,
         purpose: String
     ): Result<SignedDownloadGrant> = runCatching {
+        if (!conductScopeSupported) {
+            throw EdgeApiException(
+                statusCode = null,
+                errorCode = "CONDUCT_SCOPE_NOT_SUPPORTED",
+                message = "Backend lưu trữ minh chứng rèn luyện (CONDUCT_EVIDENCE) chưa được mở."
+            )
+        }
         val cleanBase = baseUrl.trimEnd('/')
         if (cleanBase.isBlank()) {
             throw EdgeApiException(
@@ -320,22 +338,52 @@ class EdgeEvidenceStorageGateway(
     }
 
     companion object {
-        const val DEFAULT_UPLOAD_SCOPE = "LEARNING_DOC"
         const val CONDUCT_SCOPE = "CONDUCT_EVIDENCE"
         val ALLOWED_PURPOSES = setOf("READ", "DOWNLOAD", "PREVIEW")
         private const val MAX_SAFE_ID_LEN = 128
+        private const val HASH_SUFFIX_LEN = 16
+        private val SAFE_ID_REGEX = Regex("^[A-Za-z0-9_-]{1,128}$")
 
         /**
-         * Normalizes any identifier to match `SAFE_ID_REGEX = /^[A-Za-z0-9_-]{1,128}$/`
-         * enforced by `supabase/functions/files-api/core.mjs`.
+         * Builds a collision-free deterministic ID matching `SAFE_ID_REGEX = /^[A-Za-z0-9_-]{1,128}$/`.
+         * Uses a NUL-delimited SHA-256 suffix so differing separators (`:` vs ` ` vs `_`),
+         * tuple splits, or truncation past 128 chars can never collide.
+         */
+        internal fun stableSafeId(prefix: String, vararg parts: String, maxLen: Int = MAX_SAFE_ID_LEN): String {
+            val safePrefix = prefix.trim().replace(Regex("[^A-Za-z0-9-]+"), "_").trim('_').ifEmpty { "id" }
+            val canonical = (listOf(safePrefix) + parts.toList()).joinToString("\u0000")
+            val hash = SimpleJson.sha256Hex(canonical.toByteArray(Charsets.UTF_8)).take(HASH_SUFFIX_LEN)
+            val slug = parts.joinToString("_") { p ->
+                p.trim().replace(Regex("[^A-Za-z0-9-]+"), "_").replace(Regex("_+"), "_").trim('_')
+            }.trim('_')
+            val maxBaseLen = (maxLen - HASH_SUFFIX_LEN - 1).coerceAtLeast(1)
+            val base = listOf(safePrefix, slug).filter { it.isNotEmpty() }.joinToString("_")
+                .take(maxBaseLen)
+                .trimEnd('_')
+                .ifEmpty { "id" }
+            return "${base}_$hash"
+        }
+
+        /**
+         * Returns [raw] unchanged when it already satisfies `SAFE_ID_REGEX`; otherwise appends
+         * a deterministic 16-hex SHA-256 suffix so replacement/truncation never creates collisions.
          */
         internal fun sanitizeSafeId(raw: String, maxLen: Int = MAX_SAFE_ID_LEN): String {
-            val cleaned = raw.trim()
+            val trimmed = raw.trim()
+            if (trimmed.length <= maxLen && SAFE_ID_REGEX.matches(trimmed)) {
+                return trimmed
+            }
+            val effective = trimmed.ifEmpty { "id_${UUID.randomUUID().toString().replace("-", "")}" }
+            val hash = SimpleJson.sha256Hex(effective.toByteArray(Charsets.UTF_8)).take(HASH_SUFFIX_LEN)
+            val maxBaseLen = (maxLen - HASH_SUFFIX_LEN - 1).coerceAtLeast(1)
+            val slug = effective
                 .replace(Regex("[^A-Za-z0-9_-]+"), "_")
                 .replace(Regex("_+"), "_")
                 .trim('_')
-            val capped = if (cleaned.length > maxLen) cleaned.take(maxLen).trimEnd('_') else cleaned
-            return capped.ifEmpty { "id_${UUID.randomUUID().toString().replace("-", "")}".take(maxLen) }
+                .take(maxBaseLen)
+                .trimEnd('_')
+                .ifEmpty { "id" }
+            return "${slug}_$hash"
         }
     }
 }

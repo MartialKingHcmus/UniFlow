@@ -10,9 +10,12 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.CurriculumAiExtractor
 import vn.hcmus.uniflow.feature.performance.domain.usecase.PageRangeSpec
 
 /**
- * Edge HTTP client adapter for PoC 3 (`POST /v1/ai/curriculum-extract`) aligned with
- * `docs/UNIFLOW_ENGINEERING_V2.html` and PR #34 `supabase/functions/learning-ai/poc3.mjs`
- * structured `pageRanges` (`{ start, end }`, max 12 pages) and `fallbackNote` conventions.
+ * Draft/unavailable Edge HTTP client adapter for `POST /v1/ai/curriculum-extract`.
+ *
+ * IMPORTANT: PR #34 (`supabase/functions/learning-ai/poc3.mjs`) ONLY validates Tutor PoC 3
+ * fixtures and does NOT expose a hosted `curriculum-extract` endpoint. This adapter fails closed
+ * by default (`endpointEnabled = false`). Future hosted integration must send an authenticated
+ * private document/version reference (`docId`/`versionId`) instead of raw filename/hash/size alone.
  * All returned items remain drafts pending mandatory user review before saving.
  */
 class EdgeCurriculumAiExtractor(
@@ -21,7 +24,8 @@ class EdgeCurriculumAiExtractor(
     private val transport: EdgeHttpTransport = UrlConnectionEdgeHttpTransport(),
     private val maxRetries: Int = 2,
     private val requestIdGenerator: () -> String = { "cur_${UUID.randomUUID()}" },
-    private val defaultPageRanges: List<PageRangeSpec> = listOf(PageRangeSpec(start = 1, end = 10))
+    private val defaultPageRanges: List<PageRangeSpec> = listOf(PageRangeSpec(start = 1, end = 10)),
+    private val endpointEnabled: Boolean = false
 ) : CurriculumAiExtractor {
 
     override suspend fun extractFromDocument(
@@ -29,8 +33,17 @@ class EdgeCurriculumAiExtractor(
         mimeType: String,
         bytes: ByteArray,
         majorHint: String?,
-        cohortHint: String?
+        cohortHint: String?,
+        docId: String?,
+        versionId: String?
     ): Result<CurriculumAiDraftResponse> = runCatching {
+        if (!endpointEnabled) {
+            throw EdgeApiException(
+                statusCode = null,
+                errorCode = "NOT_DEPLOYED",
+                message = "Endpoint /v1/ai/curriculum-extract chưa triển khai trên Cloud (PR #34 mới là fixture Tutor PoC 3). Hãy dùng CSV mẫu hoặc nhập thủ công."
+            )
+        }
         val cleanBase = baseUrl.trimEnd('/')
         if (cleanBase.isBlank()) {
             throw EdgeApiException(
@@ -43,14 +56,21 @@ class EdgeCurriculumAiExtractor(
         val pageRangeMaps = defaultPageRanges.map { range ->
             mapOf("start" to range.start.coerceAtLeast(1), "end" to range.end.coerceAtLeast(range.start))
         }
+        val docRef = buildMap<String, Any?> {
+            put("fileName", fileName)
+            put("mimeType", mimeType)
+            put("sizeBytes", bytes.size)
+            put("sha256", SimpleJson.sha256Hex(bytes))
+            if (!docId.isNullOrBlank()) {
+                put("docId", EdgeEvidenceStorageGateway.sanitizeSafeId(docId))
+            }
+            if (!versionId.isNullOrBlank()) {
+                put("versionId", EdgeEvidenceStorageGateway.sanitizeSafeId(versionId))
+            }
+        }
         val payload = mapOf(
             "requestId" to requestId,
-            "docRef" to mapOf(
-                "fileName" to fileName,
-                "mimeType" to mimeType,
-                "sizeBytes" to bytes.size,
-                "sha256" to SimpleJson.sha256Hex(bytes)
-            ),
+            "docRef" to docRef,
             "pageRanges" to pageRangeMaps,
             "majorHint" to majorHint,
             "cohortHint" to cohortHint
