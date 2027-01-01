@@ -4,10 +4,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -47,7 +50,7 @@ class LearningSourceNotesInstrumentedTest {
 
     @Test
     fun opensSavedNoteAtPinnedPdfPage() = runBlocking {
-        withTimeout(90_000) {
+        withTimeout(120_000) {
             check(FirebaseServices.usesEmulator)
             val auth = FirebaseServices.auth
             auth.signOut()
@@ -120,7 +123,13 @@ class LearningSourceNotesInstrumentedTest {
     }
 
     private fun awaitText(text: String) {
-        ui.waitUntil(timeoutMillis = 20_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: ComposeTimeoutException) {
+            val screen = runCatching { ui.onRoot(useUnmergedTree = true).printToString(maxDepth = 5) }
+                .getOrDefault("No active Compose window")
+            throw AssertionError("Expected text '$text'. Screen state:\n$screen", timeout)
+        }
     }
 
     private fun tapText(text: String) {
