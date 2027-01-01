@@ -31,7 +31,7 @@ async def main():
 
         evidence = os.environ.get("UNIFLOW_PR_WEB_SCREENSHOT")
         if evidence:
-            await page.screenshot(path=evidence)
+            await page.screenshot(path=evidence, full_page=True)
 
         put_requested = asyncio.Event()
         release_put = asyncio.Event()
