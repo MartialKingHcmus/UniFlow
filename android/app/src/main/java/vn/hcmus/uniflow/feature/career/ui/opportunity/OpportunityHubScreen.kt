@@ -2,6 +2,8 @@ package vn.hcmus.uniflow.feature.career.ui.opportunity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.feature.career.domain.model.EligibilityStatus
 import vn.hcmus.uniflow.feature.career.domain.model.Opportunity
 import vn.hcmus.uniflow.feature.career.domain.model.OpportunityCategory
 import vn.hcmus.uniflow.feature.career.domain.model.OpportunityVisibility
@@ -39,6 +42,7 @@ import vn.hcmus.uniflow.feature.career.ui.component.CareerInfoBanner
 import vn.hcmus.uniflow.feature.career.ui.component.CareerLoadingView
 import vn.hcmus.uniflow.feature.career.ui.component.CareerTagChip
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OpportunityHubScreen(
     viewModel: OpportunityHubViewModel,
@@ -77,21 +81,58 @@ fun OpportunityHubScreen(
                             Text("+ Nhập cơ hội")
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = current.searchQuery,
-                        onValueChange = viewModel::updateSearchQuery,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Tìm học bổng, cuộc thi, nguồn...") },
-                        singleLine = true
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = current.searchQuery,
+                            onValueChange = viewModel::updateSearchQuery,
+                            modifier = Modifier.weight(1f),
+                            label = { Text("Tìm từ khóa...") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = current.majorQuery,
+                            onValueChange = viewModel::updateMajorQuery,
+                            modifier = Modifier.weight(0.8f),
+                            label = { Text("Ngành (vd: CNTT)") },
+                            singleLine = true
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = current.sortByNearestDeadline,
+                                onClick = viewModel::toggleSortByNearestDeadline,
+                                label = { Text("Hạn gần nhất (F5.11)") }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = current.academicConsent,
+                                onClick = viewModel::toggleAcademicConsent,
+                                label = { Text("Đối chiếu TV4") }
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = current.hideKnownIneligible,
+                                onClick = viewModel::toggleHideKnownIneligible,
+                                label = { Text("Ẩn không đủ ĐK") }
+                            )
+                        }
                         item {
                             FilterChip(
                                 selected = current.savedOnly,
                                 onClick = viewModel::toggleSavedOnly,
                                 label = { Text("Đã lưu (${current.savedIds.size})") }
+                            )
+                        }
+                        items(listOf(1, 2, 3, 4)) { yr ->
+                            FilterChip(
+                                selected = current.selectedYearLevel == yr,
+                                onClick = { viewModel.selectYearLevel(yr) },
+                                label = { Text("Năm $yr") }
                             )
                         }
                         items(OpportunityCategory.entries) { cat ->
@@ -109,11 +150,25 @@ fun OpportunityHubScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (current.items.isEmpty()) {
+                    val entries = current.recommendations.ifEmpty {
+                        current.items.map {
+                            vn.hcmus.uniflow.feature.career.domain.usecase.OpportunityRecommendationItem(
+                                opportunity = it,
+                                eligibility = vn.hcmus.uniflow.feature.career.domain.usecase.EligibilityEvaluation(
+                                    EligibilityStatus.UNKNOWN,
+                                    emptyList(),
+                                    ""
+                                ),
+                                recommendationReasons = emptyList()
+                            )
+                        }
+                    }
+
+                    if (entries.isEmpty()) {
                         item {
                             CareerInfoBanner(
                                 title = "Không có kết quả khớp bộ lọc",
-                                message = "Thử thay đổi từ khóa hoặc xóa bộ lọc danh mục."
+                                message = "Thử thay đổi từ khóa hoặc xóa bộ lọc đang chọn."
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(onClick = viewModel::clearFilters) {
@@ -121,12 +176,20 @@ fun OpportunityHubScreen(
                             }
                         }
                     } else {
-                        items(current.items, key = { it.id }) { opp ->
+                        items(entries, key = { it.opportunity.id }) { rec ->
+                            val opp = rec.opportunity
                             val isSaved = opp.id in current.savedIds
                             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         CareerTagChip(opp.category.name)
+                                        CareerTagChip(
+                                            text = rec.eligibility.overallStatus.name,
+                                            isWarning = rec.eligibility.overallStatus != EligibilityStatus.ELIGIBLE
+                                        )
                                         if (opp.isSampleFixture) {
                                             CareerTagChip("Mẫu thử", isWarning = true)
                                         }
@@ -155,6 +218,14 @@ fun OpportunityHubScreen(
                                         text = opp.summary,
                                         style = MaterialTheme.typography.bodySmall
                                     )
+                                    if (rec.recommendationReasons.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Gợi ý: ${rec.recommendationReasons.joinToString(" · ")}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(onClick = { onPrepareApplication(opp) }) {
@@ -179,8 +250,18 @@ fun OpportunityHubScreen(
     if (showImportDialog) {
         OpportunityImportDialog(
             onDismiss = { showImportDialog = false },
-            onSubmit = { title, organizer, cat, url, summary, deadline, callback ->
-                viewModel.importManualOpportunity(title, organizer, cat, url, summary, deadline) { res ->
+            onSubmit = { title, organizer, cat, url, summary, deadline, minGpa, minConduct, reqSkills, callback ->
+                viewModel.importManualOpportunityWithConditions(
+                    title = title,
+                    organizer = organizer,
+                    category = cat,
+                    sourceUrl = url,
+                    summary = summary,
+                    deadlineDate = deadline,
+                    minGpa = minGpa,
+                    minConductScore = minConduct,
+                    requiredSkillsRaw = reqSkills
+                ) { res ->
                     callback(res)
                 }
             }

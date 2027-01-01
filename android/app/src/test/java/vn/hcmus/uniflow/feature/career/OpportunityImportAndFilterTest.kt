@@ -15,6 +15,7 @@ import vn.hcmus.uniflow.feature.career.data.repository.CareerRepositoryImpl
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationRecord
 import vn.hcmus.uniflow.feature.career.domain.model.CareerGoal
 import vn.hcmus.uniflow.feature.career.domain.model.CareerPosition
+import vn.hcmus.uniflow.feature.career.domain.model.CareerRoadmap
 import vn.hcmus.uniflow.feature.career.domain.model.CertificateRecord
 import vn.hcmus.uniflow.feature.career.domain.model.Opportunity
 import vn.hcmus.uniflow.feature.career.domain.model.OpportunityCategory
@@ -183,6 +184,7 @@ private class FailingCareerRepository : CareerRepository {
     override fun observeGoals(ownerUid: String): Flow<List<CareerGoal>> = failingFlow()
     override fun observeSkills(ownerUid: String): Flow<List<UserSkill>> = failingFlow()
     override fun observeJobDescriptions(ownerUid: String): Flow<List<SavedJobDescription>> = failingFlow()
+    override fun observeRoadmap(ownerUid: String): Flow<CareerRoadmap?> = failingFlow()
     override fun observeVisibleOpportunities(ownerUid: String): Flow<List<Opportunity>> = failingFlow()
     override fun observeSavedOpportunityIds(ownerUid: String): Flow<Set<String>> = failingFlow()
     override fun observeApplications(ownerUid: String): Flow<List<ApplicationRecord>> = failingFlow()
@@ -196,6 +198,8 @@ private class FailingCareerRepository : CareerRepository {
     override suspend fun deleteSkill(ownerUid: String, skillId: String) = Unit
     override suspend fun upsertJobDescription(jd: SavedJobDescription) = Unit
     override suspend fun deleteJobDescription(ownerUid: String, jdId: String) = Unit
+    override suspend fun upsertRoadmap(roadmap: CareerRoadmap) = Unit
+    override suspend fun deleteRoadmap(ownerUid: String) = Unit
     override suspend fun toggleBookmark(ownerUid: String, opportunityId: String) = Unit
     override suspend fun saveOpportunity(opportunity: Opportunity) = Unit
     override suspend fun upsertApplication(application: ApplicationRecord) = Unit

@@ -33,6 +33,9 @@ fun OpportunityImportDialog(
         sourceUrl: String,
         summary: String,
         deadlineDate: String?,
+        minGpa: Double?,
+        minConductScore: Double?,
+        requiredSkillsRaw: String,
         onResult: (Result<*>) -> Unit
     ) -> Unit
 ) {
@@ -42,6 +45,9 @@ fun OpportunityImportDialog(
     var sourceUrl by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
     var deadlineDate by remember { mutableStateOf("") }
+    var minGpaText by remember { mutableStateOf("") }
+    var minConductText by remember { mutableStateOf("") }
+    var requiredSkills by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -89,6 +95,21 @@ fun OpportunityImportDialog(
                     label = { Text("Hạn nộp (YYYY-MM-DD, để trống nếu chưa rõ)") }
                 )
                 OutlinedTextField(
+                    value = minGpaText,
+                    onValueChange = { minGpaText = it },
+                    label = { Text("GPA tối thiểu hệ 4 (tùy chọn, vd: 3.2)") }
+                )
+                OutlinedTextField(
+                    value = minConductText,
+                    onValueChange = { minConductText = it },
+                    label = { Text("Điểm rèn luyện tối thiểu (tùy chọn, vd: 80)") }
+                )
+                OutlinedTextField(
+                    value = requiredSkills,
+                    onValueChange = { requiredSkills = it },
+                    label = { Text("Kỹ năng yêu cầu (tùy chọn, dấu phẩy)") }
+                )
+                OutlinedTextField(
                     value = summary,
                     onValueChange = { summary = it },
                     label = { Text("Mô tả ngắn") }
@@ -97,7 +118,29 @@ fun OpportunityImportDialog(
         },
         confirmButton = {
             Button(onClick = {
-                onSubmit(title, organizer, category, sourceUrl, summary, deadlineDate) { result ->
+                val parsedGpa = minGpaText.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+                    raw.toDoubleOrNull() ?: run {
+                        errorMessage = "GPA tối thiểu phải là số thập phân hợp lệ"
+                        return@Button
+                    }
+                }
+                val parsedConduct = minConductText.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+                    raw.toDoubleOrNull() ?: run {
+                        errorMessage = "Điểm rèn luyện phải là số hợp lệ"
+                        return@Button
+                    }
+                }
+                onSubmit(
+                    title,
+                    organizer,
+                    category,
+                    sourceUrl,
+                    summary,
+                    deadlineDate,
+                    parsedGpa,
+                    parsedConduct,
+                    requiredSkills
+                ) { result ->
                     result.onSuccess {
                         onDismiss()
                     }.onFailure { err ->

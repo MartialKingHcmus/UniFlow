@@ -18,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.feature.career.domain.model.CriterionStatus
 import vn.hcmus.uniflow.feature.career.domain.model.GoalStatus
 import vn.hcmus.uniflow.feature.career.domain.model.SkillCategory
 import vn.hcmus.uniflow.feature.career.domain.model.SkillProficiency
@@ -46,6 +48,7 @@ import vn.hcmus.uniflow.feature.career.ui.component.CareerTagChip
 @Composable
 fun CareerProfileScreen(
     viewModel: CareerProfileViewModel,
+    onSendMissingSkillsToRoadmap: (roleTitle: String, missingSkills: List<String>) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -315,7 +318,7 @@ fun CareerProfileScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "JD đã lưu (F5.04 – Thủ công)",
+                                            text = "JD & Skill Gap (F5.04 / F5.05)",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -324,8 +327,8 @@ fun CareerProfileScreen(
                                         }
                                     }
                                     CareerInfoBanner(
-                                        title = "Lưu ý lộ trình P1",
-                                        message = "Đợt P0 hỗ trợ lưu JD và danh sách kỹ năng thủ công. Thuật toán đối chiếu Skill Gap tự động (F5.05) thuộc đợt P1 tiếp theo."
+                                        title = "Đối chiếu tập kỹ năng minh bạch (F5.05)",
+                                        message = "Chuẩn hóa tên/alias kỹ năng không dùng AI. Tỷ lệ khớp phản ánh độ khớp danh sách khai báo hiện tại, không phải xác suất trúng tuyển."
                                     )
                                 }
                             }
@@ -333,11 +336,12 @@ fun CareerProfileScreen(
                                 item {
                                     CareerInfoBanner(
                                         title = "Chưa có JD nào được lưu",
-                                        message = "Bấm + Lưu JD để ghi lại mô tả công việc và các kỹ năng yêu cầu."
+                                        message = "Bấm + Lưu JD để ghi mô tả công việc và xem kết quả đối chiếu Skill Gap tự động."
                                     )
                                 }
                             } else {
                                 items(current.jobDescriptions, key = { it.id }) { jd ->
+                                    val gap = current.skillGapByJdId[jd.id]
                                     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
                                             Text(
@@ -353,24 +357,65 @@ fun CareerProfileScreen(
                                                     maxLines = 3
                                                 )
                                             }
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text("Yêu cầu:", style = MaterialTheme.typography.labelSmall)
-                                            FlowRow(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                jd.requiredSkills.forEach { CareerTagChip(it) }
-                                            }
-                                            if (jd.preferredSkills.isNotEmpty()) {
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text("Ưu tiên:", style = MaterialTheme.typography.labelSmall)
-                                                FlowRow(
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    jd.preferredSkills.forEach { CareerTagChip(it, isWarning = true) }
+
+                                            if (gap != null) {
+                                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                                val ratePercent = gap.matchRate?.let { (it * 100).toInt() }
+                                                Text(
+                                                    text = if (ratePercent != null) {
+                                                        "Độ khớp khai báo: $ratePercent% (${gap.matchedRequiredCount}/${gap.totalRequiredCount} kỹ năng bắt buộc)"
+                                                    } else {
+                                                        "Chưa có kỹ năng yêu cầu để tính độ khớp"
+                                                    },
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+
+                                                val met = gap.requiredMatches.filter { it.status == CriterionStatus.MET }
+                                                val unknown = gap.requiredMatches.filter { it.status == CriterionStatus.UNKNOWN }
+                                                val notMet = gap.requiredMatches.filter { it.status == CriterionStatus.NOT_MET }
+
+                                                if (met.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Text("Đạt (MET):", style = MaterialTheme.typography.labelSmall)
+                                                    FlowRow(
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        met.forEach { CareerTagChip(it.skillName) }
+                                                    }
+                                                }
+                                                if (unknown.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Text("Cần bổ sung minh chứng / nâng mức (UNKNOWN):", style = MaterialTheme.typography.labelSmall)
+                                                    FlowRow(
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        unknown.forEach { CareerTagChip(it.skillName, isWarning = true) }
+                                                    }
+                                                }
+                                                if (notMet.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(6.dp))
+                                                    Text("Còn thiếu (NOT_MET):", style = MaterialTheme.typography.labelSmall)
+                                                    FlowRow(
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        notMet.forEach { CareerTagChip(it.skillName, isWarning = true) }
+                                                    }
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    OutlinedButton(onClick = {
+                                                        onSendMissingSkillsToRoadmap(
+                                                            jd.positionTitle,
+                                                            notMet.map { it.skillName }
+                                                        )
+                                                    }) {
+                                                        Text("+ Đưa kỹ năng thiếu vào Lộ trình (5.2)")
+                                                    }
                                                 }
                                             }
+
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 jd.sourceUrl?.let { url ->
                                                     TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.update
 import vn.hcmus.uniflow.feature.career.data.dto.ApplicationRecordDto
 import vn.hcmus.uniflow.feature.career.data.dto.CareerGoalDto
 import vn.hcmus.uniflow.feature.career.data.dto.CareerPositionDto
+import vn.hcmus.uniflow.feature.career.data.dto.CareerRoadmapDto
 import vn.hcmus.uniflow.feature.career.data.dto.CertificateRecordDto
 import vn.hcmus.uniflow.feature.career.data.dto.OpportunityDto
 import vn.hcmus.uniflow.feature.career.data.dto.PortfolioItemDto
@@ -18,6 +19,7 @@ class InMemoryCareerDataSource(
     initialGoals: List<CareerGoalDto> = emptyList(),
     initialSkills: List<UserSkillDto> = emptyList(),
     initialJobDescriptions: List<SavedJobDescriptionDto> = emptyList(),
+    initialRoadmaps: List<CareerRoadmapDto> = emptyList(),
     initialOpportunities: List<OpportunityDto> = emptyList(),
     initialSavedIdsByUser: Map<String, Set<String>> = emptyMap(),
     initialApplications: List<ApplicationRecordDto> = emptyList(),
@@ -29,6 +31,7 @@ class InMemoryCareerDataSource(
     private val goalsFlow = MutableStateFlow(initialGoals)
     private val skillsFlow = MutableStateFlow(initialSkills)
     private val jobDescriptionsFlow = MutableStateFlow(initialJobDescriptions)
+    private val roadmapsFlow = MutableStateFlow(initialRoadmaps)
     private val opportunitiesFlow = MutableStateFlow(initialOpportunities)
     private val savedIdsFlow = MutableStateFlow(initialSavedIdsByUser)
     private val applicationsFlow = MutableStateFlow(initialApplications)
@@ -46,6 +49,9 @@ class InMemoryCareerDataSource(
 
     override fun observeJobDescriptions(ownerUid: String): Flow<List<SavedJobDescriptionDto>> =
         jobDescriptionsFlow.map { list -> list.filter { it.ownerUid == ownerUid } }
+
+    override fun observeRoadmap(ownerUid: String): Flow<CareerRoadmapDto?> =
+        roadmapsFlow.map { list -> list.firstOrNull { it.ownerUid == ownerUid } }
 
     override fun observeOpportunities(): Flow<List<OpportunityDto>> = opportunitiesFlow
 
@@ -87,6 +93,17 @@ class InMemoryCareerDataSource(
 
     override suspend fun deleteJobDescription(ownerUid: String, jdId: String) {
         jobDescriptionsFlow.update { current -> current.filterNot { it.ownerUid == ownerUid && it.id == jdId } }
+    }
+
+    override suspend fun upsertRoadmap(roadmap: CareerRoadmapDto) {
+        roadmapsFlow.update { current ->
+            val withoutOwner = current.filterNot { it.ownerUid == roadmap.ownerUid }
+            listOf(roadmap) + withoutOwner
+        }
+    }
+
+    override suspend fun deleteRoadmap(ownerUid: String) {
+        roadmapsFlow.update { current -> current.filterNot { it.ownerUid == ownerUid } }
     }
 
     override suspend fun toggleBookmark(ownerUid: String, opportunityId: String) {

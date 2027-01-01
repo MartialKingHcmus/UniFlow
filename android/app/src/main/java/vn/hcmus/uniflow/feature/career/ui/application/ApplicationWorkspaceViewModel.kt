@@ -15,17 +15,26 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import vn.hcmus.uniflow.core.model.AcademicSummary
+import vn.hcmus.uniflow.core.model.AcademicSummaryRepository
 import vn.hcmus.uniflow.core.model.DocumentRef
+import vn.hcmus.uniflow.core.model.FakeAcademicSummaryRepository
 import vn.hcmus.uniflow.core.model.FileRepository
 import vn.hcmus.uniflow.feature.career.data.repository.DevCareerFixtures
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationRecord
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationStage
 import vn.hcmus.uniflow.feature.career.domain.model.ApplicationStatus
+import vn.hcmus.uniflow.feature.career.domain.model.CertificateRecord
 import vn.hcmus.uniflow.feature.career.domain.model.ChecklistItem
+import vn.hcmus.uniflow.feature.career.domain.model.EligibilityStatus
 import vn.hcmus.uniflow.feature.career.domain.model.Opportunity
+import vn.hcmus.uniflow.feature.career.domain.model.UserSkill
 import vn.hcmus.uniflow.feature.career.domain.repository.CareerRepository
 import vn.hcmus.uniflow.feature.career.domain.usecase.CareerValidators
+import vn.hcmus.uniflow.feature.career.domain.usecase.CheckEligibilityUseCase
+import vn.hcmus.uniflow.feature.career.domain.usecase.EligibilityEvaluation
 import vn.hcmus.uniflow.feature.career.domain.usecase.UpdateApplicationTrackingUseCase
+import vn.hcmus.uniflow.feature.career.ui.opportunity.OpportunityHubViewModel
 
 sealed interface ApplicationWorkspaceUiState {
     data object Loading : ApplicationWorkspaceUiState
@@ -35,7 +44,9 @@ sealed interface ApplicationWorkspaceUiState {
         val items: List<ApplicationRecord>,
         val selectedStatusFilter: ApplicationStatus?,
         val resolvedDocuments: Map<String, DocumentRef>,
-        val feedbackMessage: String? = null
+        val feedbackMessage: String? = null,
+        val academicConsent: Boolean = false,
+        val eligibilityByAppId: Map<String, EligibilityEvaluation> = emptyMap()
     ) : ApplicationWorkspaceUiState
 
     data class Error(val message: String) : ApplicationWorkspaceUiState
@@ -46,13 +57,18 @@ class ApplicationWorkspaceViewModel(
     private val trackingUseCase: UpdateApplicationTrackingUseCase,
     private val fileRepository: FileRepository,
     private val ownerUid: String = DevCareerFixtures.DEV_USER_UID,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Main
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val academicSummaryRepository: AcademicSummaryRepository = FakeAcademicSummaryRepository(null),
+    private val checkEligibilityUseCase: CheckEligibilityUseCase = CheckEligibilityUseCase(),
+    private val todayIsoDateProvider: () -> String = { OpportunityHubViewModel.currentIsoDateVn() }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ApplicationWorkspaceUiState>(ApplicationWorkspaceUiState.Loading)
     val uiState: StateFlow<ApplicationWorkspaceUiState> = _uiState.asStateFlow()
 
     private val statusFilterFlow = MutableStateFlow<ApplicationStatus?>(null)
+    private val academicConsentFlow = MutableStateFlow(false)
+    private val academicSummaryFlow = MutableStateFlow<AcademicSummary?>(null)
     private val feedbackFlow = MutableStateFlow<String?>(null)
 
     private var latestApplications: List<ApplicationRecord> = emptyList()
@@ -66,27 +82,65 @@ class ApplicationWorkspaceViewModel(
         observeJob?.cancel()
         _uiState.value = ApplicationWorkspaceUiState.Loading
         observeJob = viewModelScope.launch(ioDispatcher) {
-            combine(
+            val domainDataFlow = combine(
                 repository.observeApplications(ownerUid),
+                repository.observeVisibleOpportunities(ownerUid),
+                repository.observeSkills(ownerUid),
+                repository.observeCertificates(ownerUid)
+            ) { apps, opps, skills, certs ->
+                ApplicationDomainData(apps, opps, skills, certs)
+            }
+
+            val uiConfigFlow = combine(
                 statusFilterFlow,
+                academicConsentFlow,
+                academicSummaryFlow,
                 feedbackFlow
-            ) { apps, filter, feedback ->
-                latestApplications = apps
-                if (apps.isEmpty()) {
+            ) { filter, consent, summary, feedback ->
+                ApplicationUiConfig(filter, consent, summary, feedback)
+            }
+
+            combine(domainDataFlow, uiConfigFlow) { data, config ->
+                latestApplications = data.apps
+                if (data.apps.isEmpty()) {
                     ApplicationWorkspaceUiState.Empty
                 } else {
-                    val filtered = if (filter == null) apps else apps.filter { it.status == filter }
-                    val docIds = apps.flatMap { it.linkedDocumentIds }.distinct()
+                    val filtered = if (config.filter == null) data.apps else data.apps.filter { it.status == config.filter }
+                    val docIds = data.apps.flatMap { it.linkedDocumentIds }.distinct()
                     val resolved = mutableMapOf<String, DocumentRef>()
                     docIds.forEach { id ->
                         fileRepository.get(id)?.let { resolved[id] = it }
                     }
+                    val oppsById = data.opps.associateBy { it.id }
+                    val today = todayIsoDateProvider()
+                    val eligibilityMap = data.apps.associate { app ->
+                        val opp = oppsById[app.opportunityId]
+                        val evaluation = if (opp == null) {
+                            EligibilityEvaluation(
+                                overallStatus = EligibilityStatus.UNKNOWN,
+                                criteria = emptyList(),
+                                summaryNote = "Không tìm thấy dữ liệu cơ hội để đối chiếu điều kiện."
+                            )
+                        } else {
+                            checkEligibilityUseCase(
+                                opportunity = opp,
+                                academicSummary = config.summary,
+                                academicConsent = config.consent,
+                                userSkills = data.skills,
+                                certificates = data.certs,
+                                todayIsoDate = today
+                            )
+                        }
+                        app.id to evaluation
+                    }
                     ApplicationWorkspaceUiState.Success(
-                        allCount = apps.size,
+                        allCount = data.apps.size,
                         items = filtered,
-                        selectedStatusFilter = filter,
+                        selectedStatusFilter = config.filter,
                         resolvedDocuments = resolved,
-                        feedbackMessage = feedback
+                        feedbackMessage = config.feedback,
+                        academicConsent = config.consent,
+                        eligibilityByAppId = eligibilityMap
                     )
                 }
             }.catch { error ->
@@ -101,6 +155,20 @@ class ApplicationWorkspaceViewModel(
 
     fun selectStatusFilter(status: ApplicationStatus?) {
         statusFilterFlow.value = if (statusFilterFlow.value == status) null else status
+    }
+
+    fun toggleAcademicConsent() {
+        val next = !academicConsentFlow.value
+        academicConsentFlow.value = next
+        if (next) {
+            viewModelScope.launch(ioDispatcher) {
+                academicSummaryFlow.value = academicSummaryRepository.getForOwner(ownerUid)
+                feedbackFlow.value = "Đã bật đối chiếu dữ liệu học vụ TV4 (opt-in)"
+            }
+        } else {
+            academicSummaryFlow.value = null
+            feedbackFlow.value = "Đã tắt đối chiếu dữ liệu học vụ TV4"
+        }
     }
 
     fun createFromOpportunity(
@@ -265,4 +333,18 @@ class ApplicationWorkspaceViewModel(
             formatter.parse(value)?.time
         }.getOrNull()
     }
+
+    private data class ApplicationDomainData(
+        val apps: List<ApplicationRecord>,
+        val opps: List<Opportunity>,
+        val skills: List<UserSkill>,
+        val certs: List<CertificateRecord>
+    )
+
+    private data class ApplicationUiConfig(
+        val filter: ApplicationStatus?,
+        val consent: Boolean,
+        val summary: AcademicSummary?,
+        val feedback: String?
+    )
 }

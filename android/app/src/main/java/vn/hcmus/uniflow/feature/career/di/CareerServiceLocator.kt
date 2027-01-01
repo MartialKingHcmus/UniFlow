@@ -1,5 +1,7 @@
 package vn.hcmus.uniflow.feature.career.di
 
+import vn.hcmus.uniflow.core.model.AcademicSummaryRepository
+import vn.hcmus.uniflow.core.model.FakeAcademicSummaryRepository
 import vn.hcmus.uniflow.core.model.FakeFileRepository
 import vn.hcmus.uniflow.core.model.FakeProjectSummaryRepository
 import vn.hcmus.uniflow.core.model.FileRepository
@@ -10,6 +12,9 @@ import vn.hcmus.uniflow.feature.career.data.repository.CareerLinkedEventReposito
 import vn.hcmus.uniflow.feature.career.data.repository.CareerRepositoryImpl
 import vn.hcmus.uniflow.feature.career.data.repository.DevCareerFixtures
 import vn.hcmus.uniflow.feature.career.domain.repository.CareerRepository
+import vn.hcmus.uniflow.feature.career.domain.usecase.AnalyzeSkillGapUseCase
+import vn.hcmus.uniflow.feature.career.domain.usecase.CheckEligibilityUseCase
+import vn.hcmus.uniflow.feature.career.domain.usecase.FilterAndRankOpportunitiesUseCase
 import vn.hcmus.uniflow.feature.career.domain.usecase.ImportOpportunityUseCase
 import vn.hcmus.uniflow.feature.career.domain.usecase.UpdateApplicationTrackingUseCase
 
@@ -38,6 +43,22 @@ object CareerServiceLocator {
 
     val fileRepository: FileRepository by lazy {
         FakeFileRepository(DevCareerFixtures.seedFiles())
+    }
+
+    val academicSummaryRepository: AcademicSummaryRepository by lazy {
+        FakeAcademicSummaryRepository(DevCareerFixtures.seedAcademicSummary())
+    }
+
+    val analyzeSkillGapUseCase: AnalyzeSkillGapUseCase by lazy {
+        AnalyzeSkillGapUseCase()
+    }
+
+    val checkEligibilityUseCase: CheckEligibilityUseCase by lazy {
+        CheckEligibilityUseCase(analyzeSkillGapUseCase)
+    }
+
+    val filterAndRankOpportunitiesUseCase: FilterAndRankOpportunitiesUseCase by lazy {
+        FilterAndRankOpportunitiesUseCase(checkEligibilityUseCase)
     }
 
     val importOpportunityUseCase: ImportOpportunityUseCase by lazy {

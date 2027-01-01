@@ -1151,6 +1151,338 @@
           <div><dt>Giới hạn</dt><dd>Build/unit test không xác nhận giao diện trên thiết bị, Firebase Auth/Firestore integration, Rules, cách ly UID hay Firebase Cloud.</dd></div>
         </dl>
       </article>
+
+      <article class="text-only" id="tv5-p1-scope">
+        <h3>P1 · Kiểm chứng trên điện thoại thật với dữ liệu local</h3>
+        <dl class="details">
+          <div><dt>Trạng thái và nguồn</dt><dd>UI_IMPLEMENTED / LOCAL_IMPLEMENTED cho các tình huống có ảnh bên dưới; tích hợp dữ liệu thật, cách ly người dùng và review vẫn INTEGRATION_PENDING. TV5 cung cấp 17 ảnh app chạy trên máy thật qua hai đợt ngày 13–14/12/2026; sao chép nguyên ảnh JPG từ Downloads/1.jpg–17.jpg. Không dùng mockup.</dd></div>
+          <div><dt>Thiết bị</dt><dd>Samsung SM-A325F, Android 11 (API 30), giao diện tối. Đối chiếu model/OS và USB reverse qua ADB. Không công bố serial thiết bị trong báo cáo.</dd></div>
+          <div><dt>Mã nguồn và biến thể local</dt><dd>Mã nền local <code>af2420c78fe2d5dc0efc72eb390d8b5135f2be64</code>. Khi thử máy thật, FirebaseServices.kt đổi host 10.0.2.2 → 127.0.0.1; debug_network_security_config.xml cho phép cleartext tại 127.0.0.1. Hai thay đổi chưa commit, chỉ phục vụ USB reverse tới Auth 9099 và Firestore 8080 của demo-uniflow. Bản commit nguyên gốc vẫn dùng địa chỉ AVD 10.0.2.2. Muốn giữ cấu hình máy thật trong PR cần Tech Lead review.</dd></div>
+          <div><dt>Giới hạn đối chiếu APK</dt><dd>APK cài trên điện thoại version 1.0, lastUpdateTime do Android báo: 13/12/2026 22:24:02. SHA-256 APK đã đọc từ thiết bị: <code>379ea777249d7225a50b7e4f3bdcc53136aa483ea78898ffb08ea71eb7c67f11</code>. APK build local lúc 17:29 có hash khác, nên không dùng kết quả đó để khẳng định artefact điện thoại trùng chính xác. Ảnh không chứa SHA; provenance là mã nền local + 2 thay đổi cấu hình đã nêu, chưa phải xác nhận binary trùng commit sạch.</dd></div>
+          <div><dt>Dữ liệu</dt><dd>Đăng nhập hiển thị tài khoản demo a@abc.cc; CareerServiceLocator vẫn dùng InMemoryCareerDataSource và UID phát triển, FakeAcademicSummaryRepository (GPA 3,65/4; ĐRL 85; 92 tín chỉ), fake File/ProjectRepository. Nhãn ELIGIBLE chỉ đối chiếu những tiêu chí cấu trúc mẫu, không phải xét duyệt thật hoặc xác minh dữ liệu học vụ TV4.</dd></div>
+          <div><dt>UI chưa có minh chứng</dt><dd>Đã bổ sung ảnh kết quả Skill Gap → Roadmap, chọn tổ hợp CNTT/Năm 2 và giữ UNKNOWN khi bật Ẩn không đủ ĐK. Ngày 14/12/2026, TV5 xác nhận học bổng ĐRL 90 đã bị ẩn ở ảnh 13 so với ảnh 12; ảnh 15–17 là toàn bộ danh sách sau lọc từ trên xuống dưới, không còn thực tập Android. TV5 cũng xác nhận đã kiểm tra chống trùng và không thấy mục trùng ở bất kỳ điểm nào trong các luồng đã thử. Còn thiếu minh chứng cho deadline null xếp sau, xóa/đổi thứ tự bước và các case biên khác. Khác thang GPA/null/chứng chỉ hết hạn còn dựa vào unit test; ảnh không thay thế kiểm chứng tích hợp TV1/TV4, thu hồi quyền hay cách ly tài khoản.</dd></div>
+          <div><dt>Quan sát cần cải thiện</dt><dd>Ảnh tiến độ 50% vẫn giữ banner cảnh báo bước tiên quyết từ thao tác trước. Email demo trên App Shell có độ tương phản thấp ở chế độ tối. Đây là quan sát UI, chưa sửa hành vi trong đợt gom minh chứng.</dd></div>
+        </dl>
+      </article>
+
+      <article id="tv5-p1-f505-skill-gap">
+        <figure>
+          <a href="images/tv5/p1-f505-skill-gap-33-percent.jpg"><img src="images/tv5/p1-f505-skill-gap-33-percent.jpg" alt="Ảnh hiển thị 33% (1/3 kỹ năng bắt buộc), Kotlin MET, JavaScript UNKNOWN và Jetpack Compose NOT_MET. Có nút đưa kỹ năng thiếu vào Lộ trình; kết quả bấm được bổ sung ở mục Skill Gap → Roadmap (ảnh 11)." loading="lazy"></a>
+          <figcaption>Tỷ lệ khớp danh sách kỹ năng tự khai báo; không phải xác suất trúng tuyển. Ảnh này không xác nhận toàn bộ bảng alias; kết quả luồng sang Roadmap xem ảnh 11 bên dưới.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Skill Gap: 33% và ba trạng thái</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.05 — Skill Gap Analysis</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Khai báo Kotlin ở mức INTERMEDIATE; khai báo js mức BEGINNER không có minh chứng; lưu JD Android Developer / Demo Company yêu cầu Kotlin, JavaScript và Jetpack Compose. Mở JD &amp; Skill Gap.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Nhận alias js/JavaScript; có một kỹ năng MET, một UNKNOWN và một NOT_MET; độ khớp khai báo 1/3 = 33%.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị 33% (1/3 kỹ năng bắt buộc), Kotlin MET, JavaScript UNKNOWN và Jetpack Compose NOT_MET. Có nút đưa kỹ năng thiếu vào Lộ trình; kết quả bấm được bổ sung ở mục Skill Gap → Roadmap (ảnh 11).</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f512-consent-off">
+        <figure>
+          <a href="images/tv5/p1-f512-eligibility-consent-off-unknown.jpg"><img src="images/tv5/p1-f512-eligibility-consent-off-unknown.jpg" alt="Ảnh hiển thị công tắc tắt, thông báo Đã tắt đối chiếu dữ liệu học vụ TV4, tổng hợp UNKNOWN; GPA và ĐRL đều UNKNOWN với lý do chưa bật chia sẻ." loading="lazy"></a>
+          <figcaption>Minh chứng giao diện khi chưa có opt-in. Không tự suy ra đủ hoặc thiếu điều kiện từ dữ liệu bị từ chối sử dụng.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Tắt opt-in: học vụ UNKNOWN</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.12 — Eligibility Checker</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Tạo hồ sơ từ học bổng mẫu CTSV (GPA tối thiểu 3,6/4 và ĐRL tối thiểu 80). Tắt công tắc cho phép đối chiếu hồ sơ học vụ TV4.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không dùng dữ liệu học vụ khi chưa được cho phép; các tiêu chí học vụ và kết quả tổng hợp là UNKNOWN.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị công tắc tắt, thông báo Đã tắt đối chiếu dữ liệu học vụ TV4, tổng hợp UNKNOWN; GPA và ĐRL đều UNKNOWN với lý do chưa bật chia sẻ.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f512-consent-on">
+        <figure>
+          <a href="images/tv5/p1-f512-eligibility-consent-on-eligible.jpg"><img src="images/tv5/p1-f512-eligibility-consent-on-eligible.jpg" alt="Ảnh hiển thị công tắc bật, tổng hợp ELIGIBLE, GPA 3.65/4.0 MET và ĐRL 85.0 MET." loading="lazy"></a>
+          <figcaption>Dùng học vụ fixture, không phải dữ liệu học tập thật hoặc quyết định xét học bổng của trường.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Bật opt-in: đủ điều kiện mẫu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.12 — Eligibility Checker; trường hợp GPA đạt</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Trên cùng hồ sơ học bổng mẫu, bật cho phép đối chiếu TV4. Dữ liệu FakeAcademicSummaryRepository: GPA 3,65/4, ĐRL 85, tín chỉ tích lũy 92.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>GPA 3,65 &gt;= 3,6 và ĐRL 85 &gt;= 80 đều MET; tổng hợp ELIGIBLE đối với những tiêu chí đã cấu hình.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị công tắc bật, tổng hợp ELIGIBLE, GPA 3.65/4.0 MET và ĐRL 85.0 MET.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f512-conduct-ineligible">
+        <figure>
+          <a href="images/tv5/p1-f512-conduct-below-minimum-ineligible.jpg"><img src="images/tv5/p1-f512-conduct-below-minimum-ineligible.jpg" alt="Ảnh hiển thị cơ hội demo, yêu cầu ĐRL &gt;= 90.0, hiện có 85.0, NOT_MET và INELIGIBLE." loading="lazy"></a>
+          <figcaption>Minh chứng nhánh không đủ điều kiện; không phải ảnh kiểm tra lọc Ẩn không đủ ĐK trên Cổng cơ hội.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · ĐRL 85 chưa đạt ngưỡng 90</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.12 — Eligibility Checker; trường hợp ĐRL không đạt</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Nhập cơ hội [Demo] Hoc bong DRL 90, đặt điểm rèn luyện tối thiểu 90; tạo hồ sơ, bật đối chiếu học vụ TV4.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Dữ liệu mẫu ĐRL 85 thấp hơn 90; tiêu chí NOT_MET và kết quả tổng hợp INELIGIBLE.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị cơ hội demo, yêu cầu ĐRL &gt;= 90.0, hiện có 85.0, NOT_MET và INELIGIBLE.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-deadline-order">
+        <figure>
+          <a href="images/tv5/p1-f511-nearest-deadline-order.jpg"><img src="images/tv5/p1-f511-nearest-deadline-order.jpg" alt="Ảnh hiển thị chip Hạn gần nhất được chọn; Han gan 2026-12-20 ở trên Han xa 2026-12-31, cả hai UNKNOWN. Không thấy đầy đủ trạng thái chip Ẩn không đủ ĐK." loading="lazy"></a>
+          <figcaption>Chứng minh thứ tự của hai ngày và nhãn UNKNOWN; chưa chứng minh deadline null xếp sau. Giữ UNKNOWN khi bật ẩn và bộ lọc CNTT/Năm 2 có ảnh bổ sung ngày 14/12 bên dưới.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Sắp xếp hai hạn sắp tới</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Opportunity Recommendation / Smart Filter</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Nhập [Demo] Han gan với hạn 2026-12-20 và [Demo] Han xa với hạn 2026-12-31 bằng URL khác nhau; bật Hạn gần nhất.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Khi hai hạn còn trong tương lai của lần thử, ngày 20/12 đứng trước ngày 31/12. Chưa có tiêu chí định lượng thì không kết luận đủ điều kiện.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị chip Hạn gần nhất được chọn; Han gan 2026-12-20 ở trên Han xa 2026-12-31, cả hai UNKNOWN. Không thấy đầy đủ trạng thái chip Ẩn không đủ ĐK.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f506-prerequisite">
+        <figure>
+          <a href="images/tv5/p1-f506-roadmap-prerequisite-blocked.jpg"><img src="images/tv5/p1-f506-roadmap-prerequisite-blocked.jpg" alt="Ảnh hiển thị thông báo cần hoàn thành bước Nắm vững OOP, CTDL &amp; Kotlin cơ bản trước; hai checkbox đầu đang bỏ chọn." loading="lazy"></a>
+          <figcaption>Minh chứng chặn tiên quyết. Phần đầu ảnh không hiển thị phần trăm tiến độ nên không suy ra 0% từ ảnh này.</figcaption>
+        </figure>
+        <div>
+          <h3>5.2 · Chặn khi bước tiên quyết chưa hoàn thành</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.06 — Career Roadmap; F5.07 — Roadmap Progress</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn mẫu Lộ trình Android / Software Engineer. Khi bước Kotlin cơ bản chưa xong, thử đánh dấu bước Jetpack Compose / MVVM / StateFlow.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không cho hoàn thành bước phụ thuộc trước khi tiên quyết hoàn thành, hiển thị lý do.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo cần hoàn thành bước Nắm vững OOP, CTDL &amp; Kotlin cơ bản trước; hai checkbox đầu đang bỏ chọn.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f507-progress">
+        <figure>
+          <a href="images/tv5/p1-f507-roadmap-progress-50-percent.jpg"><img src="images/tv5/p1-f507-roadmap-progress-50-percent.jpg" alt="Ảnh hiển thị Tiến độ 50% và hai checkbox đầu được chọn. Banner cảnh báo tiên quyết từ thao tác trước vẫn còn hiển thị." loading="lazy"></a>
+          <figcaption>Kết quả tiến độ đúng trong ảnh; banner cũ chưa được xóa sau thao tác thành công, cần cân nhắc cải thiện phản hồi UI.</figcaption>
+        </figure>
+        <div>
+          <h3>5.2 · Hoàn thành hai bước, tiến độ 50%</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.07 — Career Roadmap Progress</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Trên mẫu Android 4 bước, hoàn thành bước 1 rồi bước 2 đúng thứ tự; quan sát tiến độ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hai trong bốn cột mốc hoàn thành tương ứng 50%.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị Tiến độ 50% và hai checkbox đầu được chọn. Banner cảnh báo tiên quyết từ thao tác trước vẫn còn hiển thị.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f507-add-step">
+        <figure>
+          <a href="images/tv5/p1-f507-add-deadline-step-form.jpg"><img src="images/tv5/p1-f507-add-deadline-step-form.jpg" alt="Ảnh hiển thị form Hoàn thiện CV, Năm 3 được chọn, hạn 2026-12-31, checkbox đồng bộ được chọn và nút Lưu. Ảnh 9/10 thể hiện cột mốc sau khi lưu." loading="lazy"></a>
+          <figcaption>Ảnh form trước lưu; kết quả lưu được đối chiếu thêm qua ảnh cột mốc và sự kiện bên dưới.</figcaption>
+        </figure>
+        <div>
+          <h3>5.2 · Form thêm cột mốc có hạn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.07 — Roadmap Item Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Thêm bước; nhập Hoàn thiện CV, chọn Năm 3, đặt hạn 2026-12-31 và bật đồng bộ hạn; chuẩn bị lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Form nhận tên, giai đoạn, hạn và lựa chọn đồng bộ; sau khi lưu có cột mốc tương ứng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị form Hoàn thiện CV, Năm 3 được chọn, hạn 2026-12-31, checkbox đồng bộ được chọn và nút Lưu. Ảnh 9/10 thể hiện cột mốc sau khi lưu.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f507-sync-on">
+        <figure>
+          <a href="images/tv5/p1-f507-deadline-event-sync-on.jpg"><img src="images/tv5/p1-f507-deadline-event-sync-on.jpg" alt="Ảnh hiển thị Hoàn thiện CV, hạn 2026-12-31, công tắc bật; danh sách có 1 sự kiện CAREER_ROADMAP_DEADLINE tại 2026-12-31 00:00." loading="lazy"></a>
+          <figcaption>Minh chứng projection sự kiện local của Career. Kết quả chống trùng trong các luồng đã thử được TV5 xác nhận thủ công; chưa xác nhận sự kiện xuất hiện trong Calendar thật TV1.</figcaption>
+        </figure>
+        <div>
+          <h3>5.2 · Bật đồng bộ: có một sự kiện hạn mốc</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.07 — Roadmap Progress; CareerLinkedEventRepository</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Lưu Hoàn thiện CV với hạn 2026-12-31; bật Đồng bộ hạn sang Lịch TV1 và cuộn tới danh sách sự kiện do Career cung cấp.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Có một sự kiện CAREER_ROADMAP_DEADLINE tương ứng cột mốc và ngày hạn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị Hoàn thiện CV, hạn 2026-12-31, công tắc bật; danh sách có 1 sự kiện CAREER_ROADMAP_DEADLINE tại 2026-12-31 00:00.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f507-sync-off">
+        <figure>
+          <a href="images/tv5/p1-f507-deadline-event-sync-off.jpg"><img src="images/tv5/p1-f507-deadline-event-sync-off.jpg" alt="Ảnh hiển thị công tắc tắt, Sự kiện đang đồng bộ sang Lịch TV1 (0) và thông báo chưa có sự kiện đồng bộ." loading="lazy"></a>
+          <figcaption>Đối chiếu với ảnh bật đồng bộ: trạng thái thay đổi 1 → 0 ở phía Career. Không chứng minh việc xóa trên lịch TV1 đã tích hợp.</figcaption>
+        </figure>
+        <div>
+          <h3>5.2 · Tắt đồng bộ: danh sách sự kiện rỗng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.07 — Roadmap Progress; CareerLinkedEventRepository</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh người dùng cung cấp ngày 13/12/2026; điện thoại Samsung SM-A325F, Android 11/API 30, giao diện tối, tài khoản demo a@abc.cc. Mã nền local đối chiếu: af2420c78fe2d5dc0efc72eb390d8b5135f2be64; có 2 chỉnh sửa chưa commit để Firebase dùng 127.0.0.1 qua adb reverse 9099/8080. Career vẫn InMemory/fake. APK không nhúng SHA; chưa xác nhận đồng nhất artefact với APK build lúc 17:29.</dd></div>
+            <div><dt>Các bước</dt><dd>Tắt đồng bộ trên cột mốc Hoàn thiện CV và quan sát danh sách sự kiện bên dưới.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không còn cung cấp sự kiện cho cột mốc khi opt-in bị tắt.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị công tắc tắt, Sự kiện đang đồng bộ sang Lịch TV1 (0) và thông báo chưa có sự kiện đồng bộ.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="text-only" id="tv5-p1-supplement-summary">
+        <h3>P1 · Bổ sung kiểm chứng ngày 14/12/2026</h3>
+        <dl class="details">
+          <div><dt>Nguồn</dt><dd>Ảnh 11–17 do TV5 gửi bổ sung; giữ nguyên nội dung, không dựng lại. Model/OS theo phiên đã xác nhận trước đó; lần này không có điện thoại nối ADB để kiểm tra lại APK.</dd></div>
+          <div><dt>Kết quả bổ sung</dt><dd>Luồng Skill Gap → Roadmap tạo mục Jetpack Compose; UNKNOWN vẫn còn khi bật bộ lọc ẩn. Theo xác nhận trực tiếp của TV5 ngày 14/12/2026, học bổng ĐRL 90 đã bị ẩn khi bật đối chiếu ở ảnh 13; chuỗi ảnh 15–17 chụp đầy đủ danh sách CNTT/Năm 2 từ đầu đến cuối và không còn thực tập Android. TV5 đã kiểm tra chống trùng và không quan sát thấy mục trùng trong các luồng đã thử.</dd></div>
+          <div><dt>Giới hạn</dt><dd>Kết quả không trùng và phạm vi toàn danh sách được ghi theo xác nhận kiểm tra thủ công của TV5, kết hợp chuỗi ảnh; đợt cập nhật này không chạy lại các thao tác đó. Các ảnh và xác nhận này không mở rộng kết luận sang tích hợp dữ liệu thật, cách ly UID hoặc Cloud. Bộ test 33/33 trước đó được ghi riêng, không chạy lại trong đợt chỉ cập nhật tài liệu/ảnh.</dd></div>
+        </dl>
+      </article>
+
+      <article id="tv5-p1-f505-gap-to-roadmap">
+        <figure>
+          <a href="images/tv5/p1-f505-gap-skill-added-to-roadmap.jpg"><img src="images/tv5/p1-f505-gap-skill-added-to-roadmap.jpg" alt="Ảnh 11 hiển thị Lộ trình cho Android Developer, tiến độ 0%, thông báo Đã đưa 1 kỹ năng thiếu vào Lộ trình và một mục Jetpack Compose chưa hoàn thành." loading="lazy"></a>
+          <figcaption>Ảnh 11 ghi nhận kết quả Skill Gap → Roadmap; TV5 đã xác nhận kiểm tra chống trùng thủ công trong các luồng P1 đã thử và không thấy mục trùng.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 → 5.2 · Đưa kỹ năng còn thiếu sang lộ trình</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.05 — Skill Gap; F5.06/07 — Career Roadmap</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Tại JD Android Developer còn thiếu Jetpack Compose, bấm Đưa kỹ năng thiếu vào Lộ trình (5.2); quan sát màn Lộ trình.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chuyển sang 5.2 và tạo mục Bổ sung kỹ năng: Jetpack Compose cho vị trí Android Developer.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 11 hiển thị Lộ trình cho Android Developer, tiến độ 0%, thông báo Đã đưa 1 kỹ năng thiếu vào Lộ trình và một mục Jetpack Compose chưa hoàn thành.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-hide-keeps-unknown">
+        <figure>
+          <a href="images/tv5/p1-f511-hide-ineligible-keeps-unknown.jpg"><img src="images/tv5/p1-f511-hide-ineligible-keeps-unknown.jpg" alt="Ảnh 12 cho thấy Ẩn không đủ ĐK bật, Đối chiếu TV4 tắt; học bổng CTSV UNKNOWN vẫn hiển thị. Cơ hội demo ĐRL 90 phía trên có lý do Cần kiểm tra thêm điều kiện; nhãn trạng thái bị cắt ở mép trên." loading="lazy"></a>
+          <figcaption>Minh chứng trực tiếp UNKNOWN vẫn được giữ khi bật bộ lọc ẩn. Không suy đoán nhãn bị cắt của thẻ demo.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Bật ẩn vẫn giữ cơ hội UNKNOWN</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Smart Filter; F5.12 — Eligibility</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn ngành CNTT; tắt Đối chiếu TV4, bật Ẩn không đủ ĐK; quan sát cơ hội demo ĐRL 90 và học bổng CTSV.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Khi chưa cho phép dùng dữ liệu học vụ, các cơ hội thiếu dữ liệu phải giữ UNKNOWN và không bị ẩn chỉ vì chưa rõ điều kiện.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 12 cho thấy Ẩn không đủ ĐK bật, Đối chiếu TV4 tắt; học bổng CTSV UNKNOWN vẫn hiển thị. Cơ hội demo ĐRL 90 phía trên có lý do Cần kiểm tra thêm điều kiện; nhãn trạng thái bị cắt ở mép trên.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-consent-hide">
+        <figure>
+          <a href="images/tv5/p1-f511-consent-on-hide-known-ineligible.jpg"><img src="images/tv5/p1-f511-consent-on-hide-known-ineligible.jpg" alt="Ảnh 13 hiển thị cả hai chip đang chọn và học bổng CTSV ELIGIBLE, lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận học bổng demo ĐRL 90 đã bị ẩn khỏi danh sách so với ảnh 12 sau khi bật đối chiếu cùng bộ lọc ẩn." loading="lazy"></a>
+          <figcaption>Ảnh 12–13 cùng xác nhận của TV5: cơ hội thiếu dữ liệu vẫn được giữ; khi đối chiếu xác định ĐRL 85 thấp hơn ngưỡng 90, cơ hội đó bị ẩn, còn CTSV ELIGIBLE được giữ.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Bật đối chiếu cùng bộ lọc ẩn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Smart Filter; F5.12 — Eligibility</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Giữ Ẩn không đủ ĐK bật; bật thêm Đối chiếu TV4 để đánh giá học vụ fixture. Đối chiếu với ảnh 12 và ảnh 4 của trường hợp ĐRL 85 &lt; 90.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Các cơ hội được xác định INELIGIBLE bị lọc, cơ hội đủ tiêu chí được giữ. CTSV mẫu đủ GPA/ĐRL; cơ hội ĐRL 90 không đủ ngưỡng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 13 hiển thị cả hai chip đang chọn và học bổng CTSV ELIGIBLE, lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận học bổng demo ĐRL 90 đã bị ẩn khỏi danh sách so với ảnh 12 sau khi bật đối chiếu cùng bộ lọc ẩn.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-before-year-filter">
+        <figure>
+          <a href="images/tv5/p1-f511-major-without-year-internship-visible.jpg"><img src="images/tv5/p1-f511-major-without-year-internship-visible.jpg" alt="Ảnh 14 cho thấy ngành CNTT, bốn chip năm không chọn và thẻ thực tập Android Kotlin hiện diện, nhãn INELIGIBLE, lý do Phù hợp ngành CNTT." loading="lazy"></a>
+          <figcaption>Trạng thái trước khi thêm bộ lọc năm, làm mốc so sánh với ảnh 15–17. Không đồng nhất phù hợp ngành với đủ mọi điều kiện.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Trước khi chọn năm: còn thực tập Android</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Bộ lọc ngành và năm học</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Nhập ngành CNTT, bỏ lựa chọn năm 1–4 và cuộn tới thực tập Android Kotlin.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ lọc CNTT thì cơ hội thực tập phù hợp ngành vẫn có thể hiển thị; trạng thái điều kiện được đánh giá độc lập với ngành.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 14 cho thấy ngành CNTT, bốn chip năm không chọn và thẻ thực tập Android Kotlin hiện diện, nhãn INELIGIBLE, lý do Phù hợp ngành CNTT.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-major-year2-demo">
+        <figure>
+          <a href="images/tv5/p1-f511-cntt-year2-personal-opportunity.jpg"><img src="images/tv5/p1-f511-cntt-year2-personal-opportunity.jpg" alt="Ảnh 15 hiển thị CNTT, chip Năm 2 được chọn, cơ hội cá nhân ĐRL 90 UNKNOWN và lý do Cần kiểm tra thêm điều kiện." loading="lazy"></a>
+          <figcaption>Ảnh đầu của chuỗi toàn danh sách 15–17 do TV5 xác nhận; thể hiện bộ lọc năm đã chọn và cơ hội cá nhân được giữ. Các chip consent/ẩn đã cuộn khỏi vùng hiển thị.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · CNTT / Năm 2: cơ hội cá nhân chưa rõ học vụ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Bộ lọc tổ hợp</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Giữ ngành CNTT và chọn Năm 2; cuộn tới cơ hội cá nhân [Demo] Hoc bong DRL 90.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Kết hợp ngành/năm; cơ hội chưa khai báo giới hạn ngành/năm không tự bị loại. Khi thiếu dữ liệu học vụ thì hiển thị UNKNOWN.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 15 hiển thị CNTT, chip Năm 2 được chọn, cơ hội cá nhân ĐRL 90 UNKNOWN và lý do Cần kiểm tra thêm điều kiện.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-major-year2-scholarship">
+        <figure>
+          <a href="images/tv5/p1-f511-cntt-year2-scholarship-match.jpg"><img src="images/tv5/p1-f511-cntt-year2-scholarship-match.jpg" alt="Ảnh 16 hiển thị CNTT, Năm 2 được chọn, CTSV UNKNOWN; lý do Phù hợp ngành CNTT và Phù hợp năm 2." loading="lazy"></a>
+          <figcaption>Ảnh giữa của chuỗi toàn danh sách 15–17 do TV5 xác nhận. Minh chứng kết hợp ngành/năm và lý do gợi ý; UNKNOWN về học vụ không phủ nhận kết quả khớp ngành/năm.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · CNTT / Năm 2: học bổng mẫu phù hợp</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Bộ lọc tổ hợp và lý do gợi ý</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong cùng bộ lọc CNTT / Năm 2, quan sát học bổng mẫu CTSV.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Học bổng dành cho CNTT và năm 2 được giữ; lý do gợi ý nêu cả ngành và năm. Thiếu dữ liệu đối chiếu thì trạng thái UNKNOWN.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 16 hiển thị CNTT, Năm 2 được chọn, CTSV UNKNOWN; lý do Phù hợp ngành CNTT và Phù hợp năm 2.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p1-f511-major-year2-competition">
+        <figure>
+          <a href="images/tv5/p1-f511-cntt-year2-competition-match.jpg"><img src="images/tv5/p1-f511-cntt-year2-competition-match.jpg" alt="Ảnh 17 hiển thị CNTT / Năm 2 được chọn; cuộc thi FIT INELIGIBLE vẫn hiển thị với lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận ảnh 15–17 là toàn bộ danh sách đã lọc, chụp lần lượt từ trên xuống dưới: cơ hội demo ĐRL 90, học bổng CTSV và cuộc thi FIT; thực tập Android từng có ở ảnh 14 không còn trong danh sách." loading="lazy"></a>
+          <figcaption>Chuỗi ảnh 15–17 cùng xác nhận của TV5 ghi nhận lọc CNTT/Năm 2 đã loại thực tập Android. Cuộc thi phù hợp ngành/năm vẫn có thể INELIGIBLE vì điều kiện khác.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · CNTT / Năm 2: cuộc thi vẫn còn dù thiếu kỹ năng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.11 — Smart Filter; F5.12 — Eligibility</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Ảnh bổ sung người dùng cung cấp ngày 14/12/2026, Samsung SM-A325F / Android 11 API 30 theo phiên kiểm chứng ngày 13/12, giao diện tối, tài khoản demo a@abc.cc. HEAD local lúc nhận ảnh 7667d4d4f1dbbfd09ce01f28c08be32f27e82a48 (commit minh chứng, mã Career không đổi so với af2420c); giữ 2 chỉnh sửa USB 127.0.0.1. Thiết bị không kết nối ADB ở lần nhận này nên chưa đối chiếu lại phiên bản/hash APK. Dữ liệu Career InMemory/fake, không phải Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Giữ bộ lọc CNTT / Năm 2, cuộn và chụp toàn bộ danh sách lần lượt từ trên xuống dưới ở ảnh 15–17; đối chiếu với thực tập Android trước lọc năm ở ảnh 14.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cuộc thi phù hợp ngành/năm vẫn hiển thị nếu không bật ẩn INELIGIBLE; lý do khớp ngành/năm và kết quả kỹ năng là các tiêu chí riêng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 17 hiển thị CNTT / Năm 2 được chọn; cuộc thi FIT INELIGIBLE vẫn hiển thị với lý do Phù hợp ngành CNTT / Phù hợp năm 2. TV5 xác nhận ảnh 15–17 là toàn bộ danh sách đã lọc, chụp lần lượt từ trên xuống dưới: cơ hội demo ĐRL 90, học bổng CTSV và cuộc thi FIT; thực tập Android từng có ở ảnh 14 không còn trong danh sách.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="text-only" id="tv5-p1-tester-confirmation">
+        <h3>P1 · Xác nhận bổ sung từ người kiểm tra ngày 14/12/2026</h3>
+        <dl class="details">
+          <div><dt>Nguồn kết quả</dt><dd>Trần Tiến Đạt (TV5), người trực tiếp kiểm tra và cung cấp ảnh, bổ sung kết quả quan sát bằng văn bản. Ghi nhận này cập nhật cách hiểu chuỗi ảnh; không phải một lượt kiểm thử mới do công cụ thực hiện.</dd></div>
+          <div><dt>Ẩn cơ hội không đủ điều kiện</dt><dd>Học bổng demo ĐRL 90 còn ở ảnh 12 và đã bị ẩn ở ảnh 13 khi bật Đối chiếu TV4 trong lúc Ẩn không đủ ĐK đang bật; học bổng CTSV đạt điều kiện mẫu vẫn được giữ.</dd></div>
+          <div><dt>Lọc tổ hợp</dt><dd>Ảnh 15–17 chụp toàn bộ danh sách CNTT/Năm 2 từ trên xuống dưới. Cơ hội thực tập Android xuất hiện trước lọc năm ở ảnh 14 đã bị loại; danh sách sau lọc gồm cơ hội demo ĐRL 90, học bổng CTSV và cuộc thi FIT.</dd></div>
+          <div><dt>Chống trùng</dt><dd>TV5 xác nhận: “Tôi đã kiểm tra chống trùng và không thấy trùng ở bất kì điểm nào.” Kết quả ghi nhận: PASS theo kiểm tra thủ công trong phạm vi các luồng P1 đã thử; không nâng thành cam kết cho mọi dữ liệu hoặc tích hợp chưa chạy.</dd></div>
+          <div><dt>Minh chứng liên quan</dt><dd><a href="#tv5-p1-f505-gap-to-roadmap">Skill Gap → Roadmap</a>, <a href="#tv5-p1-f511-consent-hide">ảnh 12–13</a>, <a href="#tv5-p1-f511-major-year2-demo">chuỗi ảnh 15–17</a>, <a href="#tv5-p1-f507-sync-on">sự kiện hạn mốc</a>. Bộ test 33/33 và các giới hạn dữ liệu local/USB vẫn được ghi riêng.</dd></div>
+        </dl>
+      </article>
+
+      <article class="text-only" id="tv5-p1-verification">
+        <h3>P1 · Kết quả unit test/lint và phạm vi kiểm chứng</h3>
+        <dl class="details">
+          <div><dt>P1 sau merge P0 ngày 17/12/2026</dt><dd>PR P0 #8 đã merge vào develop <code>e3d851e</code> lúc 09:44; P1 đã cập nhật nền tại <code>da2cacff9b7305f8e4c043c07b5b39f133e37c4c</code>. Trên working tree sạch (chưa áp dụng patch USB), Windows/JDK 25/SDK Platform 37, đã chạy <code>.\gradlew.bat testDebugUnitTest assembleDebug lintDebug --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process</code>: BUILD SUCCESSFUL, tạo APK, 58/58 unit test pass (0 failures/errors/skipped), lint 0 errors / 11 warnings. Diff so với develop chỉ có 31 file mã/test Career, 17 ảnh P1 và mục TV5 báo cáo. Mã Career giữ nguyên sau merge, gồm bản sửa consent của P0. Không dùng kết quả mới để đổi SHA/nguồn của các ảnh máy thật đã chụp trước đó. Chưa chạy lại integration trên device hoặc Storage/Cloud ở lượt này.</dd></div>
+          <div><dt>Kết quả local đã có</dt><dd>Đọc báo cáo XML của lần chạy 13/12/2026 lúc 17:29 trong android/app/build: 33/33 test pass, 0 failures, 0 errors, 0 skipped (21 Career, 11 TV4, 1 test mẫu). Lint XML ghi 0 errors, 10 warnings. APK debug local có thời gian ghi 17:29. Không coi kết quả cũ là bằng chứng chạy mới hoặc là kiểm chứng chính xác APK điện thoại.</dd></div>
+          <div><dt>Lệnh chạy lại</dt><dd>Tạo config demo nếu chưa có; từ android/ chạy <code>.\gradlew.bat testDebugUnitTest assembleDebug lintDebug</code>. Khi thử máy thật phải dùng biến thể địa chỉ USB đã mô tả, giữ Auth/Firestore Emulator demo-uniflow chạy, thiết lập reverse hai cổng và ghi lại SHA + local diff trước khi build/cài.</dd></div>
+          <div><dt>Giới hạn</dt><dd>Ảnh xác nhận UI local trên thiết bị đã nêu; unit test xác nhận các case được chạy. Chưa xác nhận Firebase Cloud, dữ liệu Career theo UID, SDK adapter TV2/TV3/TV4 hoặc hiển thị trên Calendar TV1. Chưa xác nhận DONE hay INTEGRATION_VERIFIED cho toàn bộ P1.</dd></div>
+        </dl>
+      </article>
     </section>
   </main>
 </body>

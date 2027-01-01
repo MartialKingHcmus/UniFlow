@@ -14,7 +14,11 @@ data class ImportOpportunityInput(
     val category: OpportunityCategory,
     val sourceUrl: String,
     val summary: String,
-    val deadlineDate: String?
+    val deadlineDate: String?,
+    val minGpa: Double? = null,
+    val gpaScale: Double? = null,
+    val minConductScore: Double? = null,
+    val requiredSkillsRaw: String = ""
 )
 
 class ImportOpportunityUseCase(
@@ -41,6 +45,13 @@ class ImportOpportunityUseCase(
         if (cleanDeadline != null && !CareerValidators.isValidIsoDate(cleanDeadline)) {
             return Result.failure(IllegalArgumentException("Hạn nộp phải đúng định dạng YYYY-MM-DD"))
         }
+        val resolvedScale = if (input.minGpa != null) input.gpaScale ?: 4.0 else input.gpaScale
+        if (input.minGpa != null && (input.minGpa <= 0.0 || input.minGpa > (resolvedScale ?: 4.0))) {
+            return Result.failure(IllegalArgumentException("GPA tối thiểu không hợp lệ so với thang điểm"))
+        }
+        if (input.minConductScore != null && (input.minConductScore < 0.0 || input.minConductScore > 100.0)) {
+            return Result.failure(IllegalArgumentException("Điểm rèn luyện tối thiểu phải trong khoảng 0..100"))
+        }
 
         val canonicalUrl = CareerValidators.canonicalizeUrl(cleanUrl)
         val duplicate = existingOpportunities.any { existing ->
@@ -64,7 +75,11 @@ class ImportOpportunityUseCase(
             visibility = OpportunityVisibility.PRIVATE,
             ownerUid = input.ownerUid,
             createdAtEpochMs = nowEpochMs,
-            isSampleFixture = false
+            isSampleFixture = false,
+            minGpa = input.minGpa,
+            gpaScale = resolvedScale,
+            minConductScore = input.minConductScore,
+            requiredSkills = CareerValidators.parseCommaSeparatedSkills(input.requiredSkillsRaw)
         )
         repository.saveOpportunity(opportunity)
         return Result.success(opportunity)

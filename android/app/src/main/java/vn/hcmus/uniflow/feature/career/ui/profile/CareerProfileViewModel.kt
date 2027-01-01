@@ -20,16 +20,18 @@ import vn.hcmus.uniflow.feature.career.domain.model.CareerPosition
 import vn.hcmus.uniflow.feature.career.domain.model.GoalStatus
 import vn.hcmus.uniflow.feature.career.domain.model.SavedJobDescription
 import vn.hcmus.uniflow.feature.career.domain.model.SkillCategory
+import vn.hcmus.uniflow.feature.career.domain.model.SkillGapResult
 import vn.hcmus.uniflow.feature.career.domain.model.SkillProficiency
 import vn.hcmus.uniflow.feature.career.domain.model.UserSkill
 import vn.hcmus.uniflow.feature.career.domain.repository.CareerRepository
+import vn.hcmus.uniflow.feature.career.domain.usecase.AnalyzeSkillGapUseCase
 import vn.hcmus.uniflow.feature.career.domain.usecase.CareerValidators
 
 enum class ProfileSectionTab(val label: String) {
     POSITIONS("Vị trí (F5.01)"),
     GOALS("Mục tiêu (F5.02)"),
     SKILLS("Kỹ năng (F5.03)"),
-    JDS("JD đã lưu (F5.04)")
+    JDS("JD & Skill Gap (F5.04/05)")
 }
 
 sealed interface CareerProfileUiState {
@@ -41,6 +43,7 @@ sealed interface CareerProfileUiState {
         val skills: List<UserSkill>,
         val jobDescriptions: List<SavedJobDescription>,
         val resolvedDocuments: Map<String, DocumentRef>,
+        val skillGapByJdId: Map<String, SkillGapResult> = emptyMap(),
         val feedbackMessage: String? = null
     ) : CareerProfileUiState
 
@@ -51,7 +54,8 @@ class CareerProfileViewModel(
     private val repository: CareerRepository,
     private val fileRepository: FileRepository,
     private val ownerUid: String = DevCareerFixtures.DEV_USER_UID,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Main
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val analyzeSkillGapUseCase: AnalyzeSkillGapUseCase = AnalyzeSkillGapUseCase()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CareerProfileUiState>(CareerProfileUiState.Loading)
@@ -94,12 +98,16 @@ class CareerProfileViewModel(
                     docIds.forEach { docId ->
                         fileRepository.get(docId)?.let { resolved[docId] = it }
                     }
+                    val skillGaps = jds.associate { jd ->
+                        jd.id to analyzeSkillGapUseCase.analyzeJobDescription(jd, skills)
+                    }
                     CareerProfileUiState.Success(
                         positions = positions,
                         goals = goals,
                         skills = skills,
                         jobDescriptions = jds,
                         resolvedDocuments = resolved,
+                        skillGapByJdId = skillGaps,
                         feedbackMessage = feedback
                     )
                 }
@@ -214,7 +222,7 @@ class CareerProfileViewModel(
             val skill = UserSkill(
                 id = "skill_${UUID.randomUUID()}",
                 ownerUid = ownerUid,
-                normalizedKey = CareerValidators.normalizeSkillKey(cleanName),
+                normalizedKey = AnalyzeSkillGapUseCase.normalizeSkillAlias(cleanName),
                 name = cleanName,
                 category = category,
                 proficiency = proficiency,

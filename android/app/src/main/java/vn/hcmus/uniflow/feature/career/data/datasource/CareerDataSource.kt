@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import vn.hcmus.uniflow.feature.career.data.dto.ApplicationRecordDto
 import vn.hcmus.uniflow.feature.career.data.dto.CareerGoalDto
 import vn.hcmus.uniflow.feature.career.data.dto.CareerPositionDto
+import vn.hcmus.uniflow.feature.career.data.dto.CareerRoadmapDto
 import vn.hcmus.uniflow.feature.career.data.dto.CertificateRecordDto
 import vn.hcmus.uniflow.feature.career.data.dto.OpportunityDto
 import vn.hcmus.uniflow.feature.career.data.dto.PortfolioItemDto
@@ -15,6 +16,7 @@ interface CareerDataSource {
     fun observeGoals(ownerUid: String): Flow<List<CareerGoalDto>>
     fun observeSkills(ownerUid: String): Flow<List<UserSkillDto>>
     fun observeJobDescriptions(ownerUid: String): Flow<List<SavedJobDescriptionDto>>
+    fun observeRoadmap(ownerUid: String): Flow<CareerRoadmapDto?>
     fun observeOpportunities(): Flow<List<OpportunityDto>>
     fun observeSavedOpportunityIds(ownerUid: String): Flow<Set<String>>
     fun observeApplications(ownerUid: String): Flow<List<ApplicationRecordDto>>
@@ -28,6 +30,8 @@ interface CareerDataSource {
     suspend fun deleteSkill(ownerUid: String, skillId: String)
     suspend fun upsertJobDescription(jd: SavedJobDescriptionDto)
     suspend fun deleteJobDescription(ownerUid: String, jdId: String)
+    suspend fun upsertRoadmap(roadmap: CareerRoadmapDto)
+    suspend fun deleteRoadmap(ownerUid: String)
     suspend fun toggleBookmark(ownerUid: String, opportunityId: String)
     suspend fun upsertOpportunity(opportunity: OpportunityDto)
     suspend fun upsertApplication(application: ApplicationRecordDto)

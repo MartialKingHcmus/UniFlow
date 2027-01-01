@@ -47,6 +47,27 @@ data class SavedJobDescriptionDto(
     val savedAtEpochMs: Long = 0L
 )
 
+data class RoadmapItemDto(
+    val id: String = "",
+    val title: String = "",
+    val stage: String = "YEAR_1_2",
+    val orderIndex: Int = 0,
+    val prerequisiteItemId: String? = null,
+    val deadlineDate: String? = null,
+    val completed: Boolean = false,
+    val syncToCalendar: Boolean = false
+)
+
+data class CareerRoadmapDto(
+    val id: String = "",
+    val ownerUid: String = "",
+    val templateId: String? = null,
+    val title: String = "",
+    val targetRoleTitle: String = "",
+    val items: List<RoadmapItemDto> = emptyList(),
+    val updatedAtEpochMs: Long = 0L
+)
+
 data class OpportunityDto(
     val id: String = "",
     val title: String = "",
@@ -61,7 +82,15 @@ data class OpportunityDto(
     val visibility: String = "PUBLIC",
     val ownerUid: String? = null,
     val createdAtEpochMs: Long = 0L,
-    val isSampleFixture: Boolean = false
+    val isSampleFixture: Boolean = false,
+    val minGpa: Double? = null,
+    val gpaScale: Double? = null,
+    val minConductScore: Double? = null,
+    val minEarnedCredits: Int? = null,
+    val eligibleMajors: List<String> = emptyList(),
+    val eligibleYearLevels: List<Int> = emptyList(),
+    val requiredSkills: List<String> = emptyList(),
+    val requiredCertificates: List<String> = emptyList()
 )
 
 data class ChecklistItemDto(
