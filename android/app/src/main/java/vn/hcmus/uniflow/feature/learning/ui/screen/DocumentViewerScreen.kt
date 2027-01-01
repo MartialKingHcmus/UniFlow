@@ -67,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import vn.hcmus.uniflow.feature.learning.domain.model.NoteSource
 import vn.hcmus.uniflow.feature.learning.di.LearningContainer
 import vn.hcmus.uniflow.feature.learning.domain.model.ViewerContent
 import vn.hcmus.uniflow.feature.learning.domain.model.ViewerLimits
@@ -86,9 +87,12 @@ fun DocumentViewerRoute(
     documentId: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    sourceVersionId: String? = null,
+    initialPage: Int = 1,
+    onCreateNote: ((String, NoteSource) -> Unit)? = null,
     viewModel: DocumentViewerViewModel = viewModel(
         key = "document_viewer:${container.ownerUid}:$documentId",
-        factory = container.provideDocumentViewerViewModelFactory(documentId),
+        factory = container.provideDocumentViewerViewModelFactory(documentId, sourceVersionId, initialPage),
     ),
 ) {
 
@@ -106,6 +110,7 @@ fun DocumentViewerRoute(
         snackbarHostState = snackbarHostState,
         scrollToPageRequests = viewModel.scrollToPageRequests,
         renderPdfPage = viewModel::renderPdfPage,
+        onCreateNote = onCreateNote,
         onNavigateBack = onNavigateBack,
         onEvent = viewModel::onEvent,
         modifier = modifier,
@@ -122,6 +127,7 @@ fun DocumentViewerScreen(
     onNavigateBack: () -> Unit,
     onEvent: (DocumentViewerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onCreateNote: ((String, NoteSource) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -131,6 +137,16 @@ fun DocumentViewerScreen(
                 navigationIcon = {
                     TextButton(onClick = onNavigateBack) {
                         Text(text = "←")
+                    }
+                },
+                actions = {
+                    val ready = uiState as? DocumentViewerUiState.Success
+                    val version = ready?.sourceVersionId
+                    if (onCreateNote != null && ready != null && version != null &&
+                        ready.courseId.isNotBlank() && ready.content is ViewerContent.Pdf) {
+                        TextButton(onClick = {
+                            onCreateNote(ready.courseId, NoteSource(ready.documentId, version, ready.currentPage + 1))
+                        }) { Text("Ghi chú") }
                     }
                 },
                 title = {

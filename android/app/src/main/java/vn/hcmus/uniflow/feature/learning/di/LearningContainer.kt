@@ -13,6 +13,7 @@ import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidExternalDo
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidPdfPageSourceFactory
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSeed
 import vn.hcmus.uniflow.feature.learning.data.datasource.local.mock.MockSession
+import vn.hcmus.uniflow.feature.learning.data.repository.FirestoreSourceNotesRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeBehavior
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeCourseRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.FakeDocumentRepository
@@ -44,6 +45,7 @@ class LearningContainer(
     academicRepository: CourseRepository? = null,
     private val remoteDocuments: DocumentRepository? = null,
     private val remoteFiles: LearningFileRepository? = null,
+    val sourceNotes: FirestoreSourceNotesRepository? = null,
     currentUid: () -> String?,
 ) : ViewModel() {
     private val activeUid = { currentUid()?.takeIf { it == ownerUid }.orEmpty() }
@@ -76,7 +78,7 @@ class LearningContainer(
     }
 
     private val learningRepository: LearningRepository by lazy {
-        FakeLearningRepository(behaviorProvider = { fakeBehavior })
+        sourceNotes ?: FakeLearningRepository(behaviorProvider = { fakeBehavior })
     }
 
     private val fileRepository: LearningFileRepository by lazy {
@@ -189,7 +191,11 @@ class LearningContainer(
         }
     }
 
-    fun provideDocumentViewerViewModelFactory(documentId: String): ViewModelProvider.Factory {
+    fun provideDocumentViewerViewModelFactory(
+        documentId: String,
+        sourceVersionId: String? = null,
+        initialPage: Int = 1,
+    ): ViewModelProvider.Factory {
         return object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(
@@ -200,6 +206,8 @@ class LearningContainer(
                     val savedStateHandle = extras.createSavedStateHandle()
                     return DocumentViewerViewModel(
                         documentId = documentId,
+                        sourceVersionId = sourceVersionId,
+                        initialPage = initialPage,
                         prepareDocumentForViewingUseCase = providePrepareDocumentForViewingUseCase(),
                         pdfPageSourceFactory = pdfPageSourceFactory,
                         externalDocumentOpener = externalDocumentOpener,
@@ -215,6 +223,8 @@ class LearningContainer(
                 if (modelClass.isAssignableFrom(DocumentViewerViewModel::class.java)) {
                     return DocumentViewerViewModel(
                         documentId = documentId,
+                        sourceVersionId = sourceVersionId,
+                        initialPage = initialPage,
                         prepareDocumentForViewingUseCase = providePrepareDocumentForViewingUseCase(),
                         pdfPageSourceFactory = pdfPageSourceFactory,
                         externalDocumentOpener = externalDocumentOpener,
