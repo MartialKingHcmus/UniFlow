@@ -99,4 +99,35 @@ object AndroidEvidenceImageHelper {
             disclaimer = EvidenceImageSizing.TIMESTAMP_DISCLAIMER
         )
     }
+
+    /**
+     * PR #32 `supabase/functions/files-api/core.mjs` allows `image/jpeg` and `image/png` (not `image/webp`).
+     * Local storage remains compact WebP; when targeting `files-api`, re-encode to JPEG bytes.
+     */
+    suspend fun prepareBytesForFilesApi(localFile: File): Pair<ByteArray, String> = withContext(Dispatchers.IO) {
+        val lower = localFile.name.lowercase(Locale.ROOT)
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            return@withContext localFile.readBytes() to "image/jpeg"
+        }
+        if (lower.endsWith(".png")) {
+            return@withContext localFile.readBytes() to "image/png"
+        }
+        val decoded = runCatching { BitmapFactory.decodeFile(localFile.absolutePath) }.getOrNull()
+        if (decoded != null) {
+            val baos = ByteArrayOutputStream()
+            val encoded = decoded.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+            decoded.recycle()
+            if (encoded && baos.size() > 0) {
+                return@withContext baos.toByteArray() to "image/jpeg"
+            }
+        }
+        localFile.readBytes() to "image/webp"
+    }
+
+    fun edgeUploadFileName(originalName: String, contentType: String): String {
+        if (contentType == "image/jpeg" && originalName.lowercase(Locale.ROOT).endsWith(".webp")) {
+            return originalName.dropLast(5) + ".jpg"
+        }
+        return originalName
+    }
 }

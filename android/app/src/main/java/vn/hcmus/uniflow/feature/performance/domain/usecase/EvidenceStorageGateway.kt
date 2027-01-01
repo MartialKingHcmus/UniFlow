@@ -4,6 +4,12 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+data class SignedDownloadGrant(
+    val signedUrl: String,
+    val expiresAtIso: String,
+    val contentType: String
+)
+
 interface EvidenceStorageGateway {
     suspend fun uploadEvidence(
         termId: String,
@@ -12,6 +18,14 @@ interface EvidenceStorageGateway {
         webpBytes: ByteArray,
         contentType: String = "image/webp"
     ): Result<String>
+
+    suspend fun requestDownloadUrl(
+        documentId: String,
+        versionId: String? = null,
+        purpose: String = "PREVIEW"
+    ): Result<SignedDownloadGrant> = Result.failure(
+        UnsupportedOperationException("Download URL qua PoC 1 chưa được kích hoạt.")
+    )
 }
 
 class UnavailableEvidenceStorageGateway : EvidenceStorageGateway {

@@ -7,10 +7,12 @@ import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumDraftItem
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CurriculumAiDraftResponse
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CurriculumAiExtractor
+import vn.hcmus.uniflow.feature.performance.domain.usecase.PageRangeSpec
 
 /**
  * Edge HTTP client adapter for PoC 3 (`POST /v1/ai/curriculum-extract`) aligned with
- * `docs/UNIFLOW_ENGINEERING_V2.html` retry & error semantics.
+ * `docs/UNIFLOW_ENGINEERING_V2.html` and PR #34 `supabase/functions/learning-ai/poc3.mjs`
+ * structured `pageRanges` (`{ start, end }`, max 12 pages) and `fallbackNote` conventions.
  * All returned items remain drafts pending mandatory user review before saving.
  */
 class EdgeCurriculumAiExtractor(
@@ -18,7 +20,8 @@ class EdgeCurriculumAiExtractor(
     private val tokenProvider: BearerTokenProvider,
     private val transport: EdgeHttpTransport = UrlConnectionEdgeHttpTransport(),
     private val maxRetries: Int = 2,
-    private val requestIdGenerator: () -> String = { "cur_${UUID.randomUUID()}" }
+    private val requestIdGenerator: () -> String = { "cur_${UUID.randomUUID()}" },
+    private val defaultPageRanges: List<PageRangeSpec> = listOf(PageRangeSpec(start = 1, end = 10))
 ) : CurriculumAiExtractor {
 
     override suspend fun extractFromDocument(
@@ -36,7 +39,10 @@ class EdgeCurriculumAiExtractor(
                 message = "Chưa cấu hình endpoint Edge AI. Hãy dùng CSV mẫu hoặc nhập thủ công."
             )
         }
-        val requestId = requestIdGenerator()
+        val requestId = EdgeEvidenceStorageGateway.sanitizeSafeId(requestIdGenerator())
+        val pageRangeMaps = defaultPageRanges.map { range ->
+            mapOf("start" to range.start.coerceAtLeast(1), "end" to range.end.coerceAtLeast(range.start))
+        }
         val payload = mapOf(
             "requestId" to requestId,
             "docRef" to mapOf(
@@ -45,7 +51,7 @@ class EdgeCurriculumAiExtractor(
                 "sizeBytes" to bytes.size,
                 "sha256" to SimpleJson.sha256Hex(bytes)
             ),
-            "pageRanges" to listOf("1-10"),
+            "pageRanges" to pageRangeMaps,
             "majorHint" to majorHint,
             "cohortHint" to cohortHint
         )
@@ -105,9 +111,23 @@ class EdgeCurriculumAiExtractor(
                     }
                     throw EdgeApiException(401, "UNAUTHENTICATED", "Không xác thực được phiên đăng nhập (401).")
                 }
-                403 -> throw EdgeApiException(403, "FORBIDDEN", "Bạn không có quyền truy cập tài liệu nguồn (403).")
+                403 -> {
+                    val serverError = parseServerError(response.body)
+                    throw EdgeApiException(
+                        statusCode = 403,
+                        errorCode = serverError.first ?: "PERMISSION_DENIED",
+                        message = serverError.second ?: "Bạn không có quyền truy cập tài liệu nguồn (403)."
+                    )
+                }
                 415 -> throw EdgeApiException(415, "UNSUPPORTED_MEDIA_TYPE", "Định dạng tài liệu không được hỗ trợ (415).")
-                422 -> throw EdgeApiException(422, "UNPROCESSABLE_ENTITY", "Tài liệu vượt giới hạn trang hoặc không đọc được (422).")
+                422 -> {
+                    val serverError = parseServerError(response.body)
+                    throw EdgeApiException(
+                        statusCode = 422,
+                        errorCode = serverError.first ?: "UNPROCESSABLE_ENTITY",
+                        message = serverError.second ?: "Tài liệu vượt giới hạn 12 trang hoặc không đọc được (422)."
+                    )
+                }
                 429 -> {
                     val retryAfter = SimpleJson.headerIgnoreCase(response.headers, "Retry-After")?.trim()?.toLongOrNull()
                     val waitNote = retryAfter?.let { " Thử lại sau ${it}s." } ?: ""
@@ -124,10 +144,12 @@ class EdgeCurriculumAiExtractor(
                         transientRetries++
                         continue
                     }
+                    val serverError = parseServerError(response.body)
+                    val fallbackSuffix = serverError.third?.let { " $it" } ?: " Hãy dùng CSV mẫu hoặc nhập thủ công."
                     throw EdgeApiException(
                         statusCode = 503,
-                        errorCode = "AI_UNAVAILABLE",
-                        message = "Dịch vụ AI tạm thời gián đoạn (503). Hãy dùng CSV mẫu hoặc nhập thủ công.",
+                        errorCode = serverError.first ?: "AI_UNAVAILABLE",
+                        message = (serverError.second ?: "Dịch vụ AI tạm thời gián đoạn (503).") + fallbackSuffix,
                         retryable = true
                     )
                 }
@@ -139,6 +161,16 @@ class EdgeCurriculumAiExtractor(
             }
         }
         parsedResult
+    }
+
+    private fun parseServerError(body: String): Triple<String?, String?, String?> {
+        val root = runCatching { SimpleJson.parse(body) as? Map<*, *> }.getOrNull() ?: return Triple(null, null, null)
+        val err = root["error"] as? Map<*, *>
+        val code = (err?.get("code") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        val msg = (err?.get("message") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        val fallback = (root["fallbackNote"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (err?.get("fallbackNote") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        return Triple(code, msg, fallback)
     }
 
     private fun parseDraftResponse(body: String): CurriculumAiDraftResponse {
@@ -170,6 +202,12 @@ class EdgeCurriculumAiExtractor(
         val warnings = (root["warnings"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
         val sourceRef = (root["sourceRef"] as? String)?.takeIf { it.isNotBlank() }
             ?: (root["sourceFileId"] as? String)?.takeIf { it.isNotBlank() }
-        return CurriculumAiDraftResponse(items = items, warnings = warnings, sourceFileId = sourceRef)
+        val fallbackNote = (root["fallbackNote"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        return CurriculumAiDraftResponse(
+            items = items,
+            warnings = warnings,
+            sourceFileId = sourceRef,
+            fallbackNote = fallbackNote
+        )
     }
 }

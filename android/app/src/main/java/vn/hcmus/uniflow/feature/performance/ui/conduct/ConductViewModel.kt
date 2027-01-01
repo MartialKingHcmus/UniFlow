@@ -174,15 +174,30 @@ class ConductViewModel(
                 if (realBytes == null || realBytes.isEmpty()) {
                     feedbackMessage.value = "Đã lưu mục '$cleanTitle' nhưng không đọc được file ảnh WebP cục bộ."
                 } else {
+                    val uploadFile = File(localPath)
+                    val (uploadBytes, uploadMime) = if (storageGateway is UnavailableEvidenceStorageGateway) {
+                        realBytes to "image/webp"
+                    } else {
+                        AndroidEvidenceImageHelper.prepareBytesForFilesApi(uploadFile)
+                    }
+                    val uploadName = AndroidEvidenceImageHelper.edgeUploadFileName(ev.fileName, uploadMime)
                     storageGateway.uploadEvidence(
                         termId = termId,
                         entryId = entry.id,
-                        fileName = ev.fileName,
-                        webpBytes = realBytes
+                        fileName = uploadName,
+                        webpBytes = uploadBytes,
+                        contentType = uploadMime
                     ).onFailure {
                         feedbackMessage.value = "Đã lưu mục '$cleanTitle' với ảnh WebP cục bộ (${(realBytes.size / 1024).coerceAtLeast(1)} KB; Cloud PoC 1 chờ kích hoạt)."
-                    }.onSuccess {
-                        feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+                    }.onSuccess { remotePath ->
+                        val updatedEntry = entry.copy(evidence = ev.copy(storagePath = remotePath))
+                        runCatching { repository.saveConductEntry(updatedEntry) }
+                            .onSuccess {
+                                feedbackMessage.value = "Đã lưu mục '$cleanTitle' và đồng bộ minh chứng."
+                            }
+                            .onFailure { syncErr ->
+                                validationError.value = "Đã tải minh chứng lên Storage nhưng chưa cập nhật đường dẫn: ${syncErr.message ?: "lỗi Firestore"}"
+                            }
                     }
                 }
             } else {

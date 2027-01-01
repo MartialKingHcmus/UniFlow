@@ -2,10 +2,16 @@ package vn.hcmus.uniflow.feature.performance.domain.usecase
 
 import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumDraftItem
 
+data class PageRangeSpec(
+    val start: Int,
+    val end: Int
+)
+
 data class CurriculumAiDraftResponse(
     val items: List<CurriculumDraftItem>,
     val warnings: List<String> = emptyList(),
-    val sourceFileId: String? = null
+    val sourceFileId: String? = null,
+    val fallbackNote: String? = null
 )
 
 /**
