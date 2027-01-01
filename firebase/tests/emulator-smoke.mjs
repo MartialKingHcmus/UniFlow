@@ -234,5 +234,109 @@ if (seed) {
   await statusCheck(document(`users/${owner.localId}/semesters/s1`, other.idToken), 403,
     'cross-user semester read denied');
   await statusCheck(document(path, owner.idToken, 'DELETE'), 200, 'owner delete');
+  // TV4 V2: exact private paths, current mapper compatibility, and canonical dates.
+  // These checks intentionally use two real Auth Emulator accounts; no Admin bypass.
+  const v2Base = `users/${owner.localId}`;
+  function fsValue(x) {
+    if (x === null) return { nullValue: null };
+    if (x instanceof Date) return timestamp(x.toISOString());
+    if (Array.isArray(x)) return { arrayValue: { values: x.map(fsValue) } };
+    if (typeof x === 'string') return string(x);
+    if (typeof x === 'boolean') return boolean(x);
+    if (typeof x === 'number') {
+      if (Number.isNaN(x)) return { doubleValue: 'NaN' };
+      return Number.isInteger(x) ? integer(x) : { doubleValue: x };
+    }
+    return { mapValue: { fields: fsFields(x) } };
+  }
+  function fsFields(obj) {
+    return Object.fromEntries(Object.entries(obj).map(([k,v]) => [k, fsValue(v)]));
+  }
+  const now = new Date('2026-12-30T00:00:00Z');
+  const epoch = now.getTime();
+  const writeV2 = (path, token, value) => document(path, token, 'PATCH', fsFields(value));
+  const scenario = { name: 'Giả lập', courseScoreOverrides4: { CSC1000: 3.5 },
+    simulatedGpa: 3.5, createdAtEpochMs: epoch, updatedAt: now };
+  const policy = { retakePolicy: 'BEST', verifiedWithUniversity: false, updatedAt: now };
+  const goal = { classification: 'GOOD', targetGpa: 3.2, totalRequiredCredits: 138, updatedAt: now };
+  const curriculum = { major: 'CNTT', cohort: '2024', versionNumber: 1, sourceFileId: null,
+    sourceType: 'CSV', retakePolicy: 'BEST', allowSplitCourseCredits: false,
+    equivalences: [], blocks: [], items: [{ id: 'c1', code: 'CSC1000' }],
+    confirmedAtEpochMs: epoch, updatedAt: now };
+  const audit = { curriculumVersionId: 'v1', algorithmVersion: 'constrained-mrv-v2',
+    allocationStatus: 'OPTIMAL', maxExpandedStates: 20000, maxTimeMs: 150,
+    allocationResult: { CSC1000: 'b1' }, blockSummaries: [], unknownRules: [],
+    computedAtEpochMs: epoch, updatedAt: now };
+  const report = { title: 'Báo cáo', semesterRange: { fromSemesterId: 's1', toSemesterId: 's2' },
+    fromSemester: 's1', toSemester: 's2', includedSections: ['SUMMARY'],
+    includeSimulation: false, chartSelections: [], commentary: '', missingDataSnapshot: [],
+    pageCount: 1, versionNumber: 1, createdAtEpochMs: epoch, updatedAt: now };
+  const term = { rubricId: 'rubric_hcmus_v2', selfAssessedScore: 40, officialScore: null,
+    maxTotal: 100, version: 1, updatedAt: now, semesterCode: 'HK1',
+    studyScore: 10, communityScore: 20, movementScore: 10 };
+  const entry = { termId: 't1', criterionId: 'c1_1', title: 'Hoạt động', points: 4.5,
+    activityRefId: null, isOfficial: false, evidence: null, createdAtEpochMs: epoch, updatedAt: now };
+  const docs = [
+    ['gpaScenarios/v1', scenario, 'simulatedGpa', 4.1],
+    ['gradingPolicies/default', policy, 'retakePolicy', 'INVALID'],
+    ['gradingPolicies/goal', goal, 'targetGpa', 4.1],
+    ['curricula/default/versions/v1', curriculum, 'versionNumber', 0],
+    ['degreeAudits/a1', audit, 'algorithmVersion', 'other'],
+    ['reportVersions/r1', report, 'pageCount', 0],
+    ['conductTerms/t1', term, 'officialScore', 101],
+    ['conductTerms/t1/entries/e1', entry, 'points', -1]
+  ];
+  for (const [path, data, invalidField, invalidValue] of docs) {
+    const target = `${v2Base}/${path}`;
+    const invalidTarget = target + '-invalid';
+    // Goal has a fixed special ID; an invalid goal elsewhere must also be denied.
+    await statusCheck(writeV2(target, owner.idToken, data), 200, `TV4 owner create ${path}`);
+    const persisted = await document(target, owner.idToken);
+    assert.equal(persisted.status, 200, `TV4 owner read persisted ${path}`);
+    assert.ok((await persisted.json()).fields, `TV4 persisted payload ${path}`);
+    checks++;
+    await statusCheck(document(target, other.idToken), 403, `TV4 B cannot read A ${path}`);
+    await statusCheck(writeV2(target, other.idToken, data), 403, `TV4 B cannot update A ${path}`);
+    await statusCheck(document(target, other.idToken, 'DELETE'), 403, `TV4 B cannot delete A ${path}`);
+    await statusCheck(writeV2(invalidTarget, other.idToken, data), 403, `TV4 B cannot create A ${path}`);
+    await statusCheck(writeV2(invalidTarget, owner.idToken, { ...data, [invalidField]: invalidValue }), 403,
+      `TV4 invalid ${invalidField} denied ${path}`);
+    await statusCheck(writeV2(invalidTarget, owner.idToken, { ...data, extraField: true }), 403,
+      `TV4 unexpected field denied ${path}`);
+  }
+  await statusCheck(writeV2(`${v2Base}/gradingPolicies/goal`, owner.idToken, { ...goal, targetGpa: 4.1 }),
+    403, 'TV4 fixed goal invalid GPA denied');
+  await statusCheck(writeV2(`${v2Base}/gpaScenarios/v1`, owner.idToken, { ...scenario, simulatedGpa: null }),
+    200, 'TV4 missing GPA stays null');
+  await statusCheck(writeV2(`users/${other.localId}/gpaScenarios/v1`, other.idToken, scenario),
+    200, 'TV4 B owns same scenario ID independently');
+  await statusCheck(document(`users/${other.localId}/gpaScenarios/v1`, owner.idToken), 403,
+    'TV4 A cannot read B scenario');
+  const { createdAtEpochMs: _scenarioEpoch, ...scenarioBase } = scenario;
+  await statusCheck(writeV2(`${v2Base}/gpaScenarios/canonical`, owner.idToken, { ...scenarioBase, createdAt: now }),
+    200, 'TV4 canonical timestamp accepted');
+  await statusCheck(writeV2(`${v2Base}/gradingPolicies/v2`, owner.idToken,
+    { ...policy, scaleTable: [], retakePolicy: 'LATEST' }), 200, 'TV4 canonical policy');
+  await statusCheck(writeV2(`${v2Base}/conductTerms/t1/entries/nan`, owner.idToken, { ...entry, points: NaN }),
+    403, 'TV4 NaN points denied');
+  await statusCheck(writeV2(`${v2Base}/conductTerms/t1/entries/wrong-term`, owner.idToken,
+    { ...entry, termId: 't2' }), 403, 'TV4 term identity mismatch denied');
+  for (const [path, data] of docs.filter(([path]) =>
+    path.startsWith('curricula/') || path.startsWith('degreeAudits/') || path.startsWith('reportVersions/'))) {
+    await statusCheck(writeV2(`${v2Base}/${path}`, owner.idToken, data), 403,
+      `TV4 immutable snapshot cannot overwrite ${path}`);
+    await statusCheck(document(`${v2Base}/${path}`, owner.idToken, 'DELETE'), 403,
+      `TV4 immutable snapshot cannot delete ${path}`);
+  }
+  await statusCheck(writeV2(`${v2Base}/curricula/default`, owner.idToken, { title: 'not-allowed' }), 403,
+    'TV4 curriculum root write not granted');
+  await statusCheck(writeV2(`${v2Base}/conductTerms/t1/unreviewed/x`, owner.idToken, { value: 'blocked' }),
+    403, 'TV4 unreviewed nested path denied');
+  await statusCheck(fetch(`${dbBase}/${v2Base}/reportVersions/r1`), 403, 'TV4 anonymous snapshot read denied');
+  await statusCheck(document(`${v2Base}/gpaScenarios/v1`, owner.idToken, 'DELETE'), 200,
+    'TV4 owner can delete scenario');
+  await statusCheck(document(`${v2Base}/conductTerms/t1/entries/e1`, owner.idToken, 'DELETE'), 200,
+    'TV4 owner can delete conduct entry');
+
   console.log(`Firestore Rules: ${checks} checks passed on demo-uniflow Emulator.`);
 }
