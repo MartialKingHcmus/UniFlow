@@ -1,7 +1,7 @@
 package vn.hcmus.uniflow.core.model
 
 /** Public cross-feature contracts. IDs are stable Firestore document IDs; times are UTC epoch milliseconds. */
-data class CourseRef(val courseId: String, val semesterId: String, val name: String)
+data class CourseRef(val courseId: String, val semesterId: String, val name: String, val code: String? = null)
 data class SemesterRef(val semesterId: String, val label: String)
 data class DocumentRef(val documentId: String, val storagePath: String, val scope: FileScope)
 enum class FileScope { PRIVATE, PROJECT }
