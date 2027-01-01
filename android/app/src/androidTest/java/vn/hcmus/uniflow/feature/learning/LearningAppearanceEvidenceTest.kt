@@ -3,7 +3,14 @@ package vn.hcmus.uniflow.feature.learning
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,7 +42,11 @@ class LearningAppearanceEvidenceTest {
                 CourseSummary(CourseItem("cs202", "s1", "CS202", "Databases"), 2, 1, null)))
         compose.setContent {
             CompositionLocalProvider(LocalUserSettings provides UserSettings(appearance = appearance.value)) {
-                UniFlowTheme(darkTheme = dark.value) { AppBackdrop { MyCoursesScreen(state, {}) } }
+                UniFlowTheme(darkTheme = dark.value) {
+                    AppBackdrop {
+                        Box(Modifier.fillMaxSize().safeDrawingPadding()) { MyCoursesScreen(state, {}) }
+                    }
+                }
             }
         }
         for (style in AppearanceStyle.entries) {
@@ -52,7 +63,7 @@ class LearningAppearanceEvidenceTest {
 
     private fun capture(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val image = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
         File(instrumentation.targetContext.cacheDir, name).outputStream().use {
             check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
         }
