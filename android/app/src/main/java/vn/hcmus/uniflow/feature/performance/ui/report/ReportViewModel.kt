@@ -110,7 +110,12 @@ class ReportViewModel(
                         retakePolicyOverride = activePolicy
                     )
 
-                    val missing = reportUseCase.computeCompletenessReview(core.courses, previewAttempts, liveAudit)
+                    val missing = reportUseCase.computeCompletenessReview(
+                        courses = core.courses,
+                        attempts = previewAttempts,
+                        audit = liveAudit,
+                        policy = core.policy
+                    )
                     val document = reportUseCase.buildPaginatedReport(
                         title = cfg.draft.title,
                         fromSemester = fromSem,
@@ -124,7 +129,8 @@ class ReportViewModel(
                         audit = liveAudit,
                         conductRecords = core.conduct,
                         scenarios = core.scenarios,
-                        retakePolicy = activePolicy
+                        retakePolicy = activePolicy,
+                        gradingPolicy = core.policy
                     )
                     val safePageIdx = cfg.draft.previewPageIndex.coerceIn(0, (document.pages.size - 1).coerceAtLeast(0))
 
@@ -144,6 +150,7 @@ class ReportViewModel(
                         savedVersions = cfg.reportVersions,
                         savedAuditSnapshot = cfg.savedAudit,
                         activeRetakePolicy = activePolicy,
+                        activeGradingPolicy = core.policy,
                         isBusy = isBusy,
                         statusMessage = status,
                         errorMessage = null

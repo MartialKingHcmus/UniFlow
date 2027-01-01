@@ -30,6 +30,10 @@ data class GradingPolicy(
             GradingScalePreset.MOET_TT08_2021
         }
 
+    fun presetDisplayLabel(): String =
+        if (verifiedWithUniversity) activePreset().label
+        else "${activePreset().label} [DỰ THẢO — chưa xác nhận với trường]"
+
     companion object {
         fun defaultMoetScaleTable(): List<GradeScaleBand> = listOf(
             GradeScaleBand(minScore10 = 8.5, score4 = 4.0, letter = "A", isPassing = true),

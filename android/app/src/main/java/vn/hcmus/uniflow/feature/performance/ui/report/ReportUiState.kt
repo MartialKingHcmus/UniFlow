@@ -1,6 +1,7 @@
 package vn.hcmus.uniflow.feature.performance.ui.report
 
 import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
+import vn.hcmus.uniflow.feature.performance.domain.model.GradingPolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportMissingItem
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
@@ -32,6 +33,7 @@ data class ReportUiState(
     val savedVersions: List<ReportVersion> = emptyList(),
     val savedAuditSnapshot: DegreeAuditReport? = null,
     val activeRetakePolicy: RetakePolicy = RetakePolicy.BEST,
+    val activeGradingPolicy: GradingPolicy = GradingPolicy(),
     val isBusy: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null
