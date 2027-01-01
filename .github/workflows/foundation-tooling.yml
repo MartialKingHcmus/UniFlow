@@ -1,0 +1,25 @@
+name: Foundation tooling
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'scripts/set-supabase-files-api-secrets*'
+      - '.github/workflows/foundation-tooling.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'scripts/set-supabase-files-api-secrets*'
+      - '.github/workflows/foundation-tooling.yml'
+permissions:
+  contents: read
+jobs:
+  secrets-helper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/set-supabase-files-api-secrets.mjs
+      - run: node --test scripts/set-supabase-files-api-secrets.test.mjs
