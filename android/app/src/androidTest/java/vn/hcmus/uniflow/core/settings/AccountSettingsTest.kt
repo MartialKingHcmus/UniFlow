@@ -40,13 +40,11 @@ class AccountSettingsTest {
                 )
             }
         }
-        compose.onNodeWithTag("setting-account").performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.settings_sign_out)).performClick()
+        compose.onNodeWithTag("settings-sign-out").performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.settings_sign_out_title)).assertExists()
         compose.onNodeWithText(text(R.string.common_cancel)).performClick()
         compose.runOnIdle { Assert.assertEquals(0, signOuts) }
-        compose.onNodeWithTag("setting-account").performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.settings_sign_out)).performClick()
+        compose.onNodeWithTag("settings-sign-out").performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.settings_sign_out)).performClick()
         compose.runOnIdle { Assert.assertEquals(1, signOuts) }
     }
