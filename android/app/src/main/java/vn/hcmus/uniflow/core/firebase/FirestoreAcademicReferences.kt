@@ -60,7 +60,8 @@ internal fun mapCourseRef(courseId: String, data: Map<String, Any?>?): CourseRef
     val map = data ?: return null
     val semesterId = (map["semesterId"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val name = (map["courseName"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    return CourseRef(courseId = cleanId, semesterId = semesterId, name = name)
+    val code = (map["courseCode"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+    return CourseRef(courseId = cleanId, semesterId = semesterId, name = name, code = code)
 }
 
 internal fun mapSemesterRef(semesterId: String, data: Map<String, Any?>?): SemesterRef? {

@@ -42,6 +42,7 @@ class LearningContainer(
     val ownerUid: String,
     private val cacheDir: File,
     private val appAssetManager: AssetManager? = null,
+    private val academicRepository: CourseRepository? = null,
     currentUid: () -> String?,
 ) : ViewModel() {
     private val activeUid = { currentUid()?.takeIf { it == ownerUid }.orEmpty() }
@@ -54,10 +55,7 @@ class LearningContainer(
     val isMockBannerVisible: Boolean
         get() = dataMode == LearningDataMode.MOCK
     private val courseRepository: CourseRepository by lazy {
-        when (dataMode) {
-            LearningDataMode.MOCK -> FakeCourseRepository(behaviorProvider = { fakeBehavior })
-            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase CourseRepository not implemented yet")
-        }
+        academicRepository ?: FakeCourseRepository(behaviorProvider = { fakeBehavior })
     }
 
     private val documentRepository: DocumentRepository by lazy {
@@ -66,12 +64,14 @@ class LearningContainer(
                 behaviorProvider = { fakeBehavior },
                 uidProvider = activeUid,
                 ownerUid = ownerUid,
-                initialDocuments = MockSeed.documents.filter { it.ownerUid == MockSession.DEFAULT_UID }.map {
-                    it.copy(
-                        ownerUid = ownerUid,
-                        storagePath = "users/$ownerUid/documents/" + it.storagePath.substringAfter("/documents/"),
-                    )
-                },
+                initialDocuments = if (academicRepository == null) {
+                    MockSeed.documents.filter { it.ownerUid == MockSession.DEFAULT_UID }.map {
+                        it.copy(
+                            ownerUid = ownerUid,
+                            storagePath = "users/$ownerUid/documents/" + it.storagePath.substringAfter("/documents/"),
+                        )
+                    }
+                } else emptyList(),
             )
             LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase DocumentRepository not implemented yet")
         }
