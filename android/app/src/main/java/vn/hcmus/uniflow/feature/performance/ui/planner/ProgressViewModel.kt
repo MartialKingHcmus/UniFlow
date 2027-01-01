@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.model.UnknownRuleItem
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateProgressUseCase
@@ -40,22 +42,34 @@ class ProgressViewModel(
             combine(
                 repository.observeCourses(),
                 repository.observeCourseAttempts(),
-                repository.observeGraduationGoal(),
+                combine(repository.observeGraduationGoal(), repository.observeGradingPolicy()) { goal, policy ->
+                    goal to policy
+                },
                 repository.observeCurriculumVersions(),
                 combine(feedbackMessage, manualOverridesFlow) { feedback, overrides -> feedback to overrides }
-            ) { courses, attempts, goal, versions, (feedback, overrides) ->
+            ) { courses, attempts, (goal, policy), versions, (feedback, overrides) ->
                 if (courses.isEmpty()) {
                     ProgressUiState.Empty("Chưa có dữ liệu chương trình đào tạo để thống kê tiến độ.")
                 } else {
+                    val retakePolicy = policy.retakePolicy
                     val summary = progressUseCase.summarize(
                         courses = courses,
                         attempts = attempts,
-                        totalRequiredCredits = goal.totalRequiredCredits
+                        totalRequiredCredits = goal.totalRequiredCredits,
+                        retakePolicy = retakePolicy
                     )
-                    val passedCodes = courses
-                        .filter { c -> attempts.any { it.courseId == c.id && it.isPassed } }
-                        .map { it.code }
-                        .toSet()
+                    val attemptsByCourse = attempts.groupBy { it.courseId }
+                    val passedCodes = courses.filter { course ->
+                        val list = attemptsByCourse[course.id].orEmpty()
+                        if (list.isEmpty()) return@filter false
+                        when (retakePolicy) {
+                            RetakePolicy.BEST -> list.any { (it.isPassed || it.status == CourseStatus.PASSED) && it.countsAsEarned }
+                            RetakePolicy.LATEST -> {
+                                val latest = list.maxByOrNull { it.attemptNumber } ?: return@filter false
+                                (latest.isPassed || latest.status == CourseStatus.PASSED) && latest.countsAsEarned
+                            }
+                        }
+                    }.map { it.code }.toSet()
                     val audit = withContext(computeDispatcher) {
                         auditUseCase.solveDegreeAudit(
                             curriculum = versions.firstOrNull(),
@@ -69,7 +83,8 @@ class ProgressViewModel(
                                     reason = "Chưa có xác nhận quy chế tốt nghiệp chính thức trên hệ thống."
                                 )
                             ),
-                            manualOverrides = overrides
+                            manualOverrides = overrides,
+                            retakePolicyOverride = retakePolicy
                         )
                     }
                     ProgressUiState.Success(

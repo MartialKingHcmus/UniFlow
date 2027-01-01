@@ -39,13 +39,15 @@ class DegreeAuditUseCase {
         manualOverrides: Map<String, String> = emptyMap(),
         maxExpandedStates: Int = 20_000,
         maxTimeMs: Long = 150L,
-        nowEpochMs: Long = System.currentTimeMillis()
+        nowEpochMs: Long = System.currentTimeMillis(),
+        retakePolicyOverride: RetakePolicy? = null
     ): DegreeAuditReport {
         val activeCurriculum = curriculum ?: synthesizeDefaultCurriculum(courses, totalRequiredCredits)
+        val effectiveRetakePolicy = retakePolicyOverride ?: activeCurriculum.retakePolicy
         val passedCourses = deduplicatePassedCourses(
             courses = courses,
             realAttempts = realAttempts,
-            retakePolicy = activeCurriculum.retakePolicy,
+            retakePolicy = effectiveRetakePolicy,
             equivalences = activeCurriculum.equivalences
         )
         val definiteBlocks = activeCurriculum.blocks.filter { !it.hasUnknownRule }

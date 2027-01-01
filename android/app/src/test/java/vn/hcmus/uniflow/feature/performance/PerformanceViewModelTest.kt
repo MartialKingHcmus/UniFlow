@@ -6,16 +6,20 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.flow.first
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
+import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductAuditWarningCode
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.CurriculumVersion
 import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.GpaScenario
@@ -277,5 +281,184 @@ class PerformanceViewModelTest {
     fun `performanceContainer returns fake repository when signed out`() {
         assertSame(FakePerformanceRepository.instance, PerformanceContainer.repositoryFor(null))
         assertSame(FakePerformanceRepository.instance, PerformanceContainer.repositoryFor("   "))
+    }
+
+    @Test
+    fun `report viewModel catches repository error, blocks save, and recovers on retry`() = runBlocking {
+        val delegate = FakePerformanceRepository()
+        val repo = ToggleableFailingRepository(delegate = delegate, shouldFail = true)
+        val vm = ReportViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            val errorState = vm.uiState.value
+            assertNotNull(errorState.errorMessage)
+            assertNull(errorState.document)
+
+            // Saving while in error state MUST be blocked (no stale snapshot persisted).
+            vm.saveReportVersion()
+            assertTrue(delegate.observeReportVersions().first().isEmpty())
+
+            repo.shouldFail = false
+            vm.retry()
+            val recovered = vm.uiState.value
+            assertNull(recovered.errorMessage)
+            assertNotNull(recovered.document)
+            assertTrue(recovered.document!!.pages.isNotEmpty())
+        } finally {
+            vm.dispose()
+        }
+    }
+
+    @Test
+    fun `gradingPolicy BEST vs LATEST stays consistent across simulator 4_3, progress 4_5, and report 4_6`() = runBlocking {
+        val course = Course("c_1", "CSC10001", "NMLT", 4, "HK1_2026_2027", 1)
+        val attempt1Passed = CourseAttempt(
+            id = "att_1",
+            userId = "u1",
+            courseId = "c_1",
+            score10 = 8.5,
+            score4 = 4.0,
+            letterGrade = "A",
+            isPassed = true,
+            countsTowardGpa = true,
+            countsAsEarned = true,
+            attemptNumber = 1,
+            status = CourseStatus.PASSED,
+            semesterId = "HK1_2026_2027",
+            credits = 4
+        )
+        val attempt2Failed = CourseAttempt(
+            id = "att_2",
+            userId = "u1",
+            courseId = "c_1",
+            score10 = 3.0,
+            score4 = 0.0,
+            letterGrade = "F",
+            isPassed = false,
+            countsTowardGpa = true,
+            countsAsEarned = false,
+            attemptNumber = 2,
+            status = CourseStatus.FAILED,
+            semesterId = "HK1_2026_2027",
+            credits = 4
+        )
+        val coursesFlow = kotlinx.coroutines.flow.MutableStateFlow(listOf(course))
+        val attemptsFlow = kotlinx.coroutines.flow.MutableStateFlow(listOf(attempt1Passed, attempt2Failed))
+        val policyFlow = kotlinx.coroutines.flow.MutableStateFlow(GradingPolicy(retakePolicy = RetakePolicy.BEST))
+        val repo = object : PerformanceRepository {
+            override fun observeCourses(): Flow<List<Course>> = coursesFlow
+            override suspend fun addCourse(course: Course): Boolean = false
+            override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> = emptyMap()
+            override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow
+            override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) = Unit
+            override suspend fun addRetakeAttempt(courseId: String) = Unit
+            override fun observeGraduationGoal(): Flow<GraduationGoal> = kotlinx.coroutines.flow.flowOf(GraduationGoal())
+            override suspend fun updateGraduationGoal(goal: GraduationGoal) = Unit
+            override fun observeConductRecords(): Flow<List<ConductRecord>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveConductRecord(record: ConductRecord) = Unit
+            override fun observeConductEntries(termId: String): Flow<List<ConductEntry>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveConductEntry(entry: ConductEntry) = Unit
+            override suspend fun deleteConductEntry(termId: String, entryId: String) = Unit
+            override fun observeScenarios(): Flow<List<GpaScenario>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveScenario(scenario: GpaScenario) = Unit
+            override suspend fun deleteScenario(scenarioId: String) = Unit
+            override fun observeGradingPolicy(): Flow<GradingPolicy> = policyFlow
+            override suspend fun updateGradingPolicy(policy: GradingPolicy) { policyFlow.value = policy }
+            override fun observeCurriculumVersions(): Flow<List<CurriculumVersion>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveCurriculumVersion(version: CurriculumVersion, replaceCourses: Boolean) = Unit
+            override fun observeLatestDegreeAudit(): Flow<DegreeAuditReport?> = kotlinx.coroutines.flow.flowOf(null)
+            override suspend fun saveDegreeAuditSnapshot(report: DegreeAuditReport) = Unit
+            override fun observeReportVersions(): Flow<List<ReportVersion>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun saveReportVersion(version: ReportVersion) = Unit
+        }
+
+        val simVm = SimulatorViewModel(repo, dispatcher = Dispatchers.Unconfined)
+        val progVm = ProgressViewModel(
+            repository = repo,
+            dispatcher = Dispatchers.Unconfined,
+            computeDispatcher = Dispatchers.Unconfined
+        )
+        val repVm = ReportViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            // BEST -> 4.0 GPA, 4 earned credits across 4.3, 4.5, and 4.6
+            val simBest = (simVm.uiState.value as SimulatorUiState.Success).data.simulation
+            val progBest = progVm.uiState.value as ProgressUiState.Success
+            val repBestSummary = repVm.uiState.value.document!!.pages
+                .flatMap { it.blocks }
+                .filterIsInstance<vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock.SummaryCardBlock>()
+                .flatMap { it.lines }
+            assertEquals(4.0, simBest.currentGpa, 0.01)
+            assertEquals(4.0, progBest.summary.cumulativeGpa, 0.01)
+            assertEquals(4, progBest.summary.earnedCredits)
+            assertEquals(4, progBest.degreeAudit?.totalEarnedCredits)
+            assertTrue(repBestSummary.any { it.contains("4.0 / 4.00") })
+            assertTrue(repBestSummary.any { it.contains("4 / 138 TC") })
+
+            // Switch to LATEST -> 0.0 GPA, 0 earned credits across 4.3, 4.5, and 4.6
+            policyFlow.value = GradingPolicy(retakePolicy = RetakePolicy.LATEST)
+            val simLatest = (simVm.uiState.value as SimulatorUiState.Success).data.simulation
+            val progLatest = progVm.uiState.value as ProgressUiState.Success
+            val repLatestSummary = repVm.uiState.value.document!!.pages
+                .flatMap { it.blocks }
+                .filterIsInstance<vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock.SummaryCardBlock>()
+                .flatMap { it.lines }
+            assertEquals(0.0, simLatest.currentGpa, 0.01)
+            assertEquals(0.0, progLatest.summary.cumulativeGpa, 0.01)
+            assertEquals(0, progLatest.summary.earnedCredits)
+            assertEquals(0, progLatest.degreeAudit?.totalEarnedCredits)
+            assertTrue(repLatestSummary.any { it.contains("0.0 / 4.00") })
+            assertTrue(repLatestSummary.any { it.contains("0 / 138 TC") })
+            assertEquals(RetakePolicy.LATEST, repVm.uiState.value.activeRetakePolicy)
+        } finally {
+            simVm.dispose()
+            progVm.dispose()
+            repVm.dispose()
+        }
+    }
+
+    @Test
+    fun `report viewModel live preview recomputes when attempts change after saving an audit snapshot`() = runBlocking {
+        val repo = FakePerformanceRepository()
+        val staleAudit = DegreeAuditReport(
+            id = "audit_old_snapshot",
+            curriculumVersionId = "cv_1",
+            allocationStatus = AuditAllocationStatus.OPTIMAL,
+            allocationResult = emptyMap(),
+            blockSummaries = emptyList(),
+            unknownRules = emptyList(),
+            missingMandatoryCourses = emptyList(),
+            totalEarnedCredits = 4,
+            totalRequiredCredits = 138,
+            computedAtEpochMs = 1L
+        )
+        repo.saveDegreeAuditSnapshot(staleAudit)
+
+        val vm = ReportViewModel(repository = repo, dispatcher = Dispatchers.Unconfined)
+        try {
+            val beforeSummary = vm.uiState.value.document!!.pages
+                .flatMap { it.blocks }
+                .filterIsInstance<vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock.SummaryCardBlock>()
+                .flatMap { it.lines }
+            // Seeded fake repo has 3 passed 4-credit courses = 12 TC (NOT stale 4 TC!).
+            assertTrue(beforeSummary.any { it.contains("12 / 138 TC") })
+            assertEquals("audit_old_snapshot", vm.uiState.value.savedAuditSnapshot?.id)
+
+            // Now pass att_5 (c_mad, 4 credits) -> live preview must rise to 16 TC while historical snapshot stays 4 TC.
+            repo.saveAssessments(
+                "att_5",
+                listOf(
+                    AssessmentScore("Quá trình", 30.0, 9.0),
+                    AssessmentScore("Giữa kỳ", 20.0, 8.5),
+                    AssessmentScore("Cuối kỳ", 50.0, 9.0)
+                )
+            )
+            val afterSummary = vm.uiState.value.document!!.pages
+                .flatMap { it.blocks }
+                .filterIsInstance<vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock.SummaryCardBlock>()
+                .flatMap { it.lines }
+            assertTrue(afterSummary.any { it.contains("16 / 138 TC") })
+            assertEquals(4, vm.uiState.value.savedAuditSnapshot?.totalEarnedCredits)
+        } finally {
+            vm.dispose()
+        }
     }
 }

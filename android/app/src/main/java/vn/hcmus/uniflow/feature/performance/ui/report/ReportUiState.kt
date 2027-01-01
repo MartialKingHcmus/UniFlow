@@ -1,9 +1,11 @@
 package vn.hcmus.uniflow.feature.performance.ui.report
 
+import vn.hcmus.uniflow.feature.performance.domain.model.DegreeAuditReport
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportMissingItem
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import vn.hcmus.uniflow.feature.performance.domain.usecase.PaginatedReportDocument
 
 data class ReportUiState(
@@ -28,6 +30,9 @@ data class ReportUiState(
     val document: PaginatedReportDocument? = null,
     val previewPageIndex: Int = 0,
     val savedVersions: List<ReportVersion> = emptyList(),
+    val savedAuditSnapshot: DegreeAuditReport? = null,
+    val activeRetakePolicy: RetakePolicy = RetakePolicy.BEST,
     val isBusy: Boolean = false,
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val errorMessage: String? = null
 )

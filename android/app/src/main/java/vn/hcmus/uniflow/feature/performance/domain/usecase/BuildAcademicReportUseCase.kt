@@ -9,6 +9,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportMissingItem
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportVersion
+import vn.hcmus.uniflow.feature.performance.domain.model.RetakePolicy
 import kotlin.math.ceil
 
 data class ReportPageSpec(
@@ -121,7 +122,8 @@ class BuildAcademicReportUseCase(
         audit: DegreeAuditReport?,
         conductRecords: List<ConductRecord>,
         scenarios: List<GpaScenario>,
-        pageSpec: ReportPageSpec = ReportPageSpec()
+        pageSpec: ReportPageSpec = ReportPageSpec(),
+        retakePolicy: RetakePolicy = RetakePolicy.BEST
     ): PaginatedReportDocument {
         val safeTitle = title.trim().ifEmpty { "Báo cáo học tập & Tiến độ tốt nghiệp" }
         val blocks = mutableListOf<ReportLayoutBlock>()
@@ -132,14 +134,15 @@ class BuildAcademicReportUseCase(
             includeSimulationBanner = includeSimulation
         )
 
-        val gpa = gpaUseCase.calculateNullableCumulativeGpa(courses, attempts)
-        val earned = gpaUseCase.calculateEarnedCredits(courses, attempts)
+        val gpa = gpaUseCase.calculateNullableCumulativeGpa(courses, attempts, retakePolicy)
+        val earned = gpaUseCase.calculateEarnedCredits(courses, attempts, retakePolicy)
 
         if (ReportSectionKind.GPA_SUMMARY in includedSections) {
             blocks += ReportLayoutBlock.SummaryCardBlock(
                 lines = listOf(
                     "GPA tích lũy thực tế: ${gpa?.toString() ?: "Chưa có điểm"} / 4.00",
                     "Tín chỉ tích lũy: $earned / ${audit?.totalRequiredCredits ?: 138} TC",
+                    "Quy chế tính điểm: ${retakePolicy.label}",
                     "Số môn đã ghi nhận: ${courses.size} môn"
                 )
             )
@@ -151,7 +154,7 @@ class BuildAcademicReportUseCase(
                 val hasScore = attempts.any { a ->
                     a.countsTowardGpa && a.score4 != null && courses.any { it.id == a.courseId && it.semester == sem }
                 }
-                if (!hasScore) null else sem to (gpaUseCase.calculateSemesterGpa(courses, attempts, sem).toFloat() / 4.0f)
+                if (!hasScore) null else sem to (gpaUseCase.calculateSemesterGpa(courses, attempts, sem, retakePolicy).toFloat() / 4.0f)
             }
             if (bars.isNotEmpty()) {
                 blocks += ReportLayoutBlock.ChartBlock(
@@ -219,7 +222,11 @@ class BuildAcademicReportUseCase(
             blocks += ReportLayoutBlock.TableChunkBlock(
                 title = "[MÔ PHỎNG] Kịch bản GPA giả định (không phải điểm thật)",
                 headers = listOf("Kịch bản", "GPA dự kiến"),
-                rows = scenarios.map { s -> listOf("[MÔ PHỎNG] ${s.name}", s.simulatedGpa?.toString() ?: "--") },
+                rows = scenarios.map { s ->
+                    val simGpa = gpaUseCase.simulateScenarioGpa(courses, attempts, s.courseScoreOverrides4, retakePolicy)
+                        ?: s.simulatedGpa
+                    listOf("[MÔ PHỎNG] ${s.name}", simGpa?.toString() ?: "--")
+                },
                 isSimulation = true
             )
         }

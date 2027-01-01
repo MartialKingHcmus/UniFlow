@@ -179,12 +179,21 @@ class CalculateGpaUseCase {
 
     fun calculateEarnedCredits(
         courses: List<Course>,
-        attempts: List<CourseAttempt>
+        attempts: List<CourseAttempt>,
+        retakePolicy: RetakePolicy = RetakePolicy.BEST
     ): Int {
-        val passedCourseIds = attempts
-            .filter { (it.isPassed || it.status == CourseStatus.PASSED) && it.countsAsEarned }
-            .map { it.courseId }
-            .toSet()
+        val attemptsByCourse = attempts.groupBy { it.courseId }
+        val passedCourseIds = courses.filter { course ->
+            val list = attemptsByCourse[course.id].orEmpty()
+            if (list.isEmpty()) return@filter false
+            when (retakePolicy) {
+                RetakePolicy.BEST -> list.any { (it.isPassed || it.status == CourseStatus.PASSED) && it.countsAsEarned }
+                RetakePolicy.LATEST -> {
+                    val latest = list.maxByOrNull { it.attemptNumber } ?: return@filter false
+                    (latest.isPassed || latest.status == CourseStatus.PASSED) && latest.countsAsEarned
+                }
+            }
+        }.map { it.id }.toSet()
 
         return courses
             .filter { it.id in passedCourseIds }

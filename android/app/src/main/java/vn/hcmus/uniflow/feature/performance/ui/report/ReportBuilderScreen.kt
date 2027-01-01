@@ -53,6 +53,27 @@ fun ReportBuilderScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
+    if (state.errorMessage != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = state.errorMessage.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(onClick = viewModel::retry) {
+                Text("Thử lại")
+            }
+        }
+        return
+    }
+
     val exportPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
@@ -381,6 +402,29 @@ fun ReportBuilderScreen(
                 }
                 Button(onClick = viewModel::nextStep, enabled = state.currentStep < 5) {
                     Text("Bước tiếp theo")
+                }
+            }
+        }
+
+        state.savedAuditSnapshot?.let { snap ->
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            "Snapshot Degree Audit lịch sử (bất biến): ${snap.id}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "Đã lưu: ${snap.totalEarnedCredits}/${snap.totalRequiredCredits} TC (${snap.algorithmVersion}). " +
+                                "Bản xem trước báo cáo phía trên luôn tính lại theo dữ liệu và quy chế hiện hành (${state.activeRetakePolicy.label}).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

@@ -5,12 +5,15 @@ import android.net.Uri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
@@ -27,6 +30,7 @@ import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceReposit
 import vn.hcmus.uniflow.feature.performance.domain.usecase.BuildAcademicReportUseCase
 import vn.hcmus.uniflow.feature.performance.domain.usecase.DegreeAuditUseCase
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReportViewModel(
     private val repository: PerformanceRepository,
     private val reportUseCase: BuildAcademicReportUseCase = BuildAcademicReportUseCase(),
@@ -59,82 +63,109 @@ class ReportViewModel(
     private val draftFlow = MutableStateFlow(DraftParams())
     private val busyFlow = MutableStateFlow(false)
     private val statusFlow = MutableStateFlow<String?>(null)
+    private val retryTrigger = MutableStateFlow(0)
     private val _uiState = MutableStateFlow(ReportUiState())
     val uiState: StateFlow<ReportUiState> = _uiState.asStateFlow()
 
     init {
-        val coreFlow = combine(
-            repository.observeCourses(),
-            repository.observeCourseAttempts(),
-            repository.observeConductRecords(),
-            repository.observeScenarios(),
-            repository.observeGradingPolicy()
-        ) { courses, attempts, conduct, scenarios, policy ->
-            CoreInputs(courses, attempts, conduct, scenarios, policy)
-        }
-
-        val curriculumAndSavedFlow = combine(
-            repository.observeCurriculumVersions(),
-            repository.observeLatestDegreeAudit(),
-            repository.observeReportVersions(),
-            draftFlow
-        ) { versions, savedAudit, reportVersions, draft ->
-            ConfigInputs(versions, savedAudit, reportVersions, draft)
-        }
-
         scope.launch {
-            combine(coreFlow, curriculumAndSavedFlow, busyFlow, statusFlow) { core, cfg, isBusy, status ->
-                val semesters = core.courses
-                    .sortedBy { it.semesterNumber }
-                    .map { it.semester }
-                    .distinct()
-                val fromSem = cfg.draft.fromSemester.ifBlank { semesters.firstOrNull() ?: "HK1" }
-                val toSem = cfg.draft.toSemester.ifBlank { semesters.lastOrNull() ?: fromSem }
-                val activeCurriculum = cfg.versions.maxByOrNull { it.versionNumber }
-                val audit = cfg.savedAudit ?: degreeAuditUseCase.solveDegreeAudit(
-                    curriculum = activeCurriculum?.copy(retakePolicy = core.policy.retakePolicy),
-                    courses = core.courses,
-                    realAttempts = core.attempts
-                )
+            retryTrigger.flatMapLatest {
+                val coreFlow = combine(
+                    repository.observeCourses(),
+                    repository.observeCourseAttempts(),
+                    repository.observeConductRecords(),
+                    repository.observeScenarios(),
+                    repository.observeGradingPolicy()
+                ) { courses, attempts, conduct, scenarios, policy ->
+                    CoreInputs(courses, attempts, conduct, scenarios, policy)
+                }
 
-                val missing = reportUseCase.computeCompletenessReview(core.courses, core.attempts, audit)
-                val document = reportUseCase.buildPaginatedReport(
-                    title = cfg.draft.title,
-                    fromSemester = fromSem,
-                    toSemester = toSem,
-                    includedSections = cfg.draft.includedSections,
-                    includeSimulation = cfg.draft.includeSimulation,
-                    chartSelections = cfg.draft.chartSelections,
-                    commentary = cfg.draft.commentary,
-                    courses = core.courses,
-                    attempts = core.attempts,
-                    audit = audit,
-                    conductRecords = core.conduct,
-                    scenarios = core.scenarios
-                )
-                val safePageIdx = cfg.draft.previewPageIndex.coerceIn(0, (document.pages.size - 1).coerceAtLeast(0))
+                val curriculumAndSavedFlow = combine(
+                    repository.observeCurriculumVersions(),
+                    repository.observeLatestDegreeAudit(),
+                    repository.observeReportVersions(),
+                    draftFlow
+                ) { versions, savedAudit, reportVersions, draft ->
+                    ConfigInputs(versions, savedAudit, reportVersions, draft)
+                }
 
-                ReportUiState(
-                    currentStep = cfg.draft.step,
-                    title = cfg.draft.title,
-                    fromSemester = fromSem,
-                    toSemester = toSem,
-                    availableSemesters = semesters,
-                    includedSections = cfg.draft.includedSections,
-                    includeSimulation = cfg.draft.includeSimulation,
-                    chartSelections = cfg.draft.chartSelections,
-                    commentary = cfg.draft.commentary,
-                    missingItems = missing,
-                    document = document,
-                    previewPageIndex = safePageIdx,
-                    savedVersions = cfg.reportVersions,
-                    isBusy = isBusy,
-                    statusMessage = status
-                )
+                combine(coreFlow, curriculumAndSavedFlow, busyFlow, statusFlow) { core, cfg, isBusy, status ->
+                    val semesters = core.courses
+                        .sortedBy { it.semesterNumber }
+                        .map { it.semester }
+                        .distinct()
+                    val fromSem = cfg.draft.fromSemester.ifBlank { semesters.firstOrNull() ?: "HK1" }
+                    val toSem = cfg.draft.toSemester.ifBlank { semesters.lastOrNull() ?: fromSem }
+                    val activeCurriculum = cfg.versions.maxByOrNull { it.versionNumber }
+                    val activePolicy = core.policy.retakePolicy
+                    // Always compute live preview audit from current data & policy;
+                    // savedAuditSnapshot is strictly an immutable historical reference.
+                    val liveAudit = degreeAuditUseCase.solveDegreeAudit(
+                        curriculum = activeCurriculum,
+                        courses = core.courses,
+                        realAttempts = core.attempts,
+                        retakePolicyOverride = activePolicy
+                    )
+
+                    val missing = reportUseCase.computeCompletenessReview(core.courses, core.attempts, liveAudit)
+                    val document = reportUseCase.buildPaginatedReport(
+                        title = cfg.draft.title,
+                        fromSemester = fromSem,
+                        toSemester = toSem,
+                        includedSections = cfg.draft.includedSections,
+                        includeSimulation = cfg.draft.includeSimulation,
+                        chartSelections = cfg.draft.chartSelections,
+                        commentary = cfg.draft.commentary,
+                        courses = core.courses,
+                        attempts = core.attempts,
+                        audit = liveAudit,
+                        conductRecords = core.conduct,
+                        scenarios = core.scenarios,
+                        retakePolicy = activePolicy
+                    )
+                    val safePageIdx = cfg.draft.previewPageIndex.coerceIn(0, (document.pages.size - 1).coerceAtLeast(0))
+
+                    ReportUiState(
+                        currentStep = cfg.draft.step,
+                        title = cfg.draft.title,
+                        fromSemester = fromSem,
+                        toSemester = toSem,
+                        availableSemesters = semesters,
+                        includedSections = cfg.draft.includedSections,
+                        includeSimulation = cfg.draft.includeSimulation,
+                        chartSelections = cfg.draft.chartSelections,
+                        commentary = cfg.draft.commentary,
+                        missingItems = missing,
+                        document = document,
+                        previewPageIndex = safePageIdx,
+                        savedVersions = cfg.reportVersions,
+                        savedAuditSnapshot = cfg.savedAudit,
+                        activeRetakePolicy = activePolicy,
+                        isBusy = isBusy,
+                        statusMessage = status,
+                        errorMessage = null
+                    )
+                }.catch { err ->
+                    emit(
+                        ReportUiState(
+                            currentStep = draftFlow.value.step,
+                            title = draftFlow.value.title,
+                            document = null,
+                            savedVersions = emptyList(),
+                            savedAuditSnapshot = null,
+                            isBusy = false,
+                            errorMessage = err.message ?: "Không thể tải dữ liệu báo cáo."
+                        )
+                    )
+                }
             }.collect { state ->
                 _uiState.value = state
             }
         }
+    }
+
+    fun retry() {
+        retryTrigger.value += 1
     }
 
     fun setStep(step: Int) {
@@ -198,6 +229,7 @@ class ReportViewModel(
 
     fun saveReportVersion() {
         val st = _uiState.value
+        if (st.errorMessage != null) return
         val doc = st.document ?: return
         val nextNum = (st.savedVersions.maxOfOrNull { it.versionNumber } ?: 0) + 1
         val version = reportUseCase.buildVersionSnapshot(
@@ -223,7 +255,9 @@ class ReportViewModel(
     }
 
     fun exportPdfToUri(context: Context, uri: Uri) {
-        val doc = _uiState.value.document ?: return
+        val st = _uiState.value
+        if (st.errorMessage != null) return
+        val doc = st.document ?: return
         scope.launch {
             busyFlow.value = true
             val result = runCatching {
@@ -241,6 +275,7 @@ class ReportViewModel(
 
     fun exportLocalAppPdf(context: Context) {
         val st = _uiState.value
+        if (st.errorMessage != null) return
         val doc = st.document ?: return
         val ver = "report_v${(st.savedVersions.maxOfOrNull { it.versionNumber } ?: 0) + 1}_${System.currentTimeMillis()}"
         scope.launch {
@@ -255,7 +290,9 @@ class ReportViewModel(
     }
 
     fun printReport(context: Context) {
-        val doc = _uiState.value.document ?: return
+        val st = _uiState.value
+        if (st.errorMessage != null) return
+        val doc = st.document ?: return
         val started = AndroidReportPdfExporter.printReport(context, doc)
         if (!started) {
             statusFlow.value = "Thiết bị không hỗ trợ dịch vụ PrintManager."
