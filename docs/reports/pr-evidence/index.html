@@ -619,6 +619,25 @@
           <p>Trên Pixel 7 AVD Android 14 (API 34), <code>AndroidPdfPageSourceTest</code> đạt <strong>1/1</strong> với PDF tự sinh và <code>PdfRenderer</code> thật. Bài test chạy được với APK debug và APK androidTest trên API 35/36 bằng <code>adb shell am instrument -w -e class vn.hcmus.uniflow.feature.learning.data.datasource.local.AndroidPdfPageSourceTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner</code>. API 35/36 và luồng A/B owner-only qua PoC 1 cloud còn chờ kiểm chứng.</p>
         </div>
       </article>
+
+      <article id="tv2-web-file-api">
+        <figure>
+          <a href="images/tv2/tv2-web-file-api.png">
+            <img src="images/tv2/tv2-web-file-api.png" alt="Tài liệu READY sau khi tải qua Supabase Storage" loading="lazy">
+          </a>
+          <figcaption>Tài liệu READY sau khi tải qua Supabase Storage.</figcaption>
+        </figure>
+        <div>
+          <h3>Web Upload · Tài liệu đã sẵn sàng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.04 · Web Upload</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>00aafd0</code>, Chromium, Firebase Emulator và Supabase Storage cục bộ. Dữ liệu demo.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập tài khoản demo, chọn môn Algorithms và tải tệp browser-ready.txt.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Danh sách hiển thị tệp sau khi File API xác minh và chốt tải lên.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chromium hiển thị browser-ready.txt ở trạng thái READY. Bài kiểm thử đổi tài khoản trong lúc gửi tệp qua URL ký sẵn cũng đạt.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
