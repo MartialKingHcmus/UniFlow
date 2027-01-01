@@ -13,11 +13,15 @@ import java.util.UUID
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -254,31 +258,36 @@ class FirestorePerformanceInstrumentedTest {
     fun reconcileImportAndReimportPreservesLegacyIdsAndCrossFeatureReferences() {
         val uidA = signInNewUser("perf-rec")
         val userDoc = FirebaseServices.firestore.collection("users").document(uidA)
-        val semesterId = "HK1_2026_2027"
+        val semesterId = "demo-semester"
         val legacyCourseId = "demo-course-1"
         val eventId = "evt_cls_${UUID.randomUUID().toString().take(8)}"
+        val seedCreatedAt = Timestamp(Date(1788220800000L)) // 2026-09-01T00:00:00Z
 
         try {
-            // Seed legacy course doc, linked attempt, and valid TV1 CLASS event.
+            // Seed exact v0 legacy shape from firebase/tests/emulator-smoke.mjs:92-94
+            // (ONLY `courseCode`, NO `code` field, plus `status` and `createdAt`).
             awaitTask(
                 "seed legacy semester",
                 userDoc.collection("semesters").document(semesterId).set(
-                    mapOf("label" to "HK1 2026 2027", "order" to 1)
+                    mapOf(
+                        "label" to "Học kỳ demo",
+                        "startDate" to "2026-09-01",
+                        "endDate" to "2027-01-31",
+                        "createdAt" to seedCreatedAt,
+                    )
                 ),
             )
             awaitTask(
-                "seed legacy course",
+                "seed v0 legacy course",
                 userDoc.collection("courses").document(legacyCourseId).set(
                     mapOf(
-                        "code" to "CSC10001",
-                        "name" to "NMLT cũ",
-                        "courseName" to "NMLT cũ",
-                        "credits" to 4,
                         "semesterId" to semesterId,
-                        "semester" to semesterId,
-                        "semesterNumber" to 1,
-                        "isRequired" to true,
-                        "knowledgeBlock" to "FOUNDATION",
+                        "courseCode" to "CSC1000",
+                        "courseName" to "Môn demo",
+                        "credits" to 3,
+                        "status" to "STUDYING",
+                        "createdAt" to seedCreatedAt,
+                        "updatedAt" to seedCreatedAt,
                     )
                 ),
             )
@@ -288,7 +297,7 @@ class FirestorePerformanceInstrumentedTest {
                     mapOf(
                         "courseId" to legacyCourseId,
                         "semesterId" to semesterId,
-                        "credits" to 4,
+                        "credits" to 3,
                         "status" to "IN_PROGRESS",
                         "countsInGpa" to false,
                         "countsAsEarned" to false,
@@ -302,7 +311,7 @@ class FirestorePerformanceInstrumentedTest {
                 userDoc.collection("events").document(eventId).set(
                     mapOf(
                         "type" to "CLASS",
-                        "title" to "NMLT",
+                        "title" to "Môn demo",
                         "startAt" to Timestamp(Date(nowMs)),
                         "endAt" to Timestamp(Date(nowMs + 7_200_000L)),
                         "timezone" to "Asia/Ho_Chi_Minh",
@@ -347,7 +356,7 @@ class FirestorePerformanceInstrumentedTest {
                 val firstMap = withTimeout(30_000) {
                     repoA.upsertCoursesReconciled(
                         listOf(
-                            Course("c_csc10001", "csc10001", "Nhập môn lập trình (Import v1)", 4, semesterId, 1, true, KnowledgeBlock.FOUNDATION),
+                            Course("c_csc1000", "csc1000", "Môn demo (Import v1)", 3, semesterId, 1, true, KnowledgeBlock.FOUNDATION),
                             Course("new_id_mad", "CSC13009", "MAD (Import v1)", 4, semesterId, 5, true, KnowledgeBlock.SPECIALIZED),
                             Course("tmp_new", "CSC14005", "Xử lý ảnh số", 4, semesterId, 6, false, KnowledgeBlock.ELECTIVE),
                         )
@@ -356,16 +365,16 @@ class FirestorePerformanceInstrumentedTest {
                 val secondMap = withTimeout(30_000) {
                     repoA.upsertCoursesReconciled(
                         listOf(
-                            Course("c_csc10001", "CSC10001", "Nhập môn lập trình (Reimport v2)", 4, semesterId, 1, true, KnowledgeBlock.FOUNDATION),
+                            Course("c_csc1000", "CSC1000", "Môn demo (Reimport v2)", 3, semesterId, 1, true, KnowledgeBlock.FOUNDATION),
                             Course("other_id_mad", "csc13009", "MAD (Reimport v2)", 4, semesterId, 5, true, KnowledgeBlock.SPECIALIZED),
                         )
                     )
                 }
 
-                assertEquals(legacyCourseId, firstMap["CSC10001"])
+                assertEquals(legacyCourseId, firstMap["CSC1000"])
                 assertEquals("c_csc13009", firstMap["CSC13009"])
                 assertEquals("c_csc14005", firstMap["CSC14005"])
-                assertEquals(legacyCourseId, secondMap["CSC10001"])
+                assertEquals(legacyCourseId, secondMap["CSC1000"])
                 assertEquals("c_csc13009", secondMap["CSC13009"])
             }
 
@@ -375,8 +384,14 @@ class FirestorePerformanceInstrumentedTest {
             ).documents.associateBy { it.id }
             assertEquals(3, allCourses.size)
             assertTrue(allCourses.containsKey(legacyCourseId))
-            assertFalse(allCourses.containsKey("c_csc10001"))
-            assertEquals("Nhập môn lập trình (Reimport v2)", allCourses[legacyCourseId]?.getString("courseName"))
+            assertFalse(allCourses.containsKey("c_csc1000"))
+
+            val legacyDoc = allCourses[legacyCourseId]!!
+            assertEquals("Môn demo (Reimport v2)", legacyDoc.getString("courseName"))
+            assertEquals("CSC1000", legacyDoc.getString("code"))
+            assertEquals("CSC1000", legacyDoc.getString("courseCode"))
+            assertEquals("STUDYING", legacyDoc.getString("status"))
+            assertEquals(seedCreatedAt, legacyDoc.getTimestamp("createdAt"))
             assertEquals("MAD (Reimport v2)", allCourses["c_csc13009"]?.getString("courseName"))
             assertTrue(allCourses.containsKey("c_csc14005"))
 
@@ -394,6 +409,163 @@ class FirestorePerformanceInstrumentedTest {
             )
             assertEquals(legacyCourseId, linkedEvent.getString("courseId"))
             assertTrue(allCourses.containsKey(linkedEvent.getString("courseId")))
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun slugCollisionPreventionAndLegacyIdCollisionGuard() {
+        val uidA = signInNewUser("perf-col")
+        val userDoc = FirebaseServices.firestore.collection("users").document(uidA)
+        val semesterId = "HK1_2026_2027"
+
+        try {
+            runBlocking {
+                val repoA = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+
+                // Distinct normalized codes that used to collide on `c_csc_10001`.
+                assertTrue(
+                    withTimeout(30_000) {
+                        repoA.addCourse(Course("t1", "CSC-10001", "Môn dấu gạch", 3, semesterId, 1))
+                    }
+                )
+                assertTrue(
+                    withTimeout(30_000) {
+                        repoA.addCourse(Course("t2", "CSC 10001", "Môn dấu cách", 4, semesterId, 2))
+                    }
+                )
+
+                val mapped = withTimeout(30_000) {
+                    repoA.upsertCoursesReconciled(
+                        listOf(
+                            Course("r1", "CSC-10001", "Môn dấu gạch v2", 3, semesterId, 1),
+                            Course("r2", "CSC 10001", "Môn dấu cách v2", 4, semesterId, 2),
+                        )
+                    )
+                }
+                val idDash = mapped["CSC-10001"]!!
+                val idSpace = mapped["CSC 10001"]!!
+                assertNotEquals(idDash, idSpace)
+
+                withTimeout(30_000) { repoA.addRetakeAttempt(idDash) }
+                withTimeout(30_000) { repoA.addRetakeAttempt(idSpace) }
+
+                val coursesAfter = awaitTask(
+                    "read distinct courses",
+                    userDoc.collection("courses").get(Source.SERVER),
+                ).documents.associateBy { it.id }
+                assertEquals(2, coursesAfter.size)
+                assertEquals("CSC-10001", coursesAfter[idDash]?.getString("courseCode"))
+                assertEquals("CSC 10001", coursesAfter[idSpace]?.getString("courseCode"))
+
+                // Seed legacy doc occupying canonical ID `c_csc20001` with a DIFFERENT courseCode.
+                awaitTask(
+                    "seed colliding legacy doc",
+                    userDoc.collection("courses").document("c_csc20001").set(
+                        mapOf(
+                            "courseCode" to "OLD_20001",
+                            "courseName" to "Môn cũ giữ nguyên",
+                            "semesterId" to semesterId,
+                            "credits" to 3,
+                        )
+                    ),
+                )
+                awaitTask(
+                    "seed colliding legacy attempt",
+                    userDoc.collection("courseAttempts").document("att_old_20001").set(
+                        mapOf(
+                            "courseId" to "c_csc20001",
+                            "semesterId" to semesterId,
+                            "credits" to 3,
+                            "status" to "IN_PROGRESS",
+                            "countsInGpa" to false,
+                            "countsAsEarned" to false,
+                            "components" to emptyList<Map<String, Any?>>(),
+                        )
+                    ),
+                )
+
+                try {
+                    withTimeout(30_000) {
+                        repoA.addCourse(Course("x", "CSC20001", "Không được ghi đè", 4, semesterId, 3))
+                    }
+                    fail("Expected IllegalStateException when addCourse collides with legacy doc ID")
+                } catch (_: IllegalStateException) {
+                    // Expected
+                }
+
+                try {
+                    withTimeout(30_000) {
+                        repoA.upsertCoursesReconciled(
+                            listOf(Course("x", "CSC20001", "Không được ghi đè", 4, semesterId, 3))
+                        )
+                    }
+                    fail("Expected IllegalStateException when upsertCoursesReconciled collides with legacy doc ID")
+                } catch (_: IllegalStateException) {
+                    // Expected
+                }
+
+                val intactDoc = awaitTask(
+                    "verify legacy doc untouched",
+                    userDoc.collection("courses").document("c_csc20001").get(Source.SERVER),
+                )
+                assertEquals("OLD_20001", intactDoc.getString("courseCode"))
+                assertEquals("Môn cũ giữ nguyên", intactDoc.getString("courseName"))
+                val intactAttempt = awaitTask(
+                    "verify legacy attempt untouched",
+                    userDoc.collection("courseAttempts").document("att_old_20001").get(Source.SERVER),
+                )
+                assertEquals("c_csc20001", intactAttempt.getString("courseId"))
+            }
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun concurrentAddRetakeAttemptAcrossTwoSessionsDoesNotOverwrite() {
+        val uidA = signInNewUser("perf-conc")
+        val userDoc = FirebaseServices.firestore.collection("users").document(uidA)
+        val courseId = "c_csc13009"
+        val semesterId = "HK1_2026_2027"
+
+        try {
+            runBlocking {
+                val repoSession1 = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                val repoSession2 = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                assertTrue(
+                    withTimeout(30_000) {
+                        repoSession1.addCourse(Course("c", "CSC13009", "MAD", 4, semesterId, 5))
+                    }
+                )
+
+                val jobs = listOf(
+                    async(Dispatchers.IO) { withTimeout(30_000) { repoSession1.addRetakeAttempt(courseId) } },
+                    async(Dispatchers.IO) { withTimeout(30_000) { repoSession2.addRetakeAttempt(courseId) } },
+                )
+                jobs.awaitAll()
+            }
+
+            val attempts = awaitTask(
+                "read concurrent attempts",
+                userDoc.collection("courseAttempts").whereEqualTo("courseId", courseId).get(Source.SERVER),
+            ).documents
+            assertEquals(2, attempts.size)
+            assertEquals(setOf("att_${courseId}_1", "att_${courseId}_2"), attempts.map { it.id }.toSet())
+            assertEquals(setOf(1L, 2L), attempts.map { it.getLong("attemptNumber") }.toSet())
         } finally {
             FirebaseServices.auth.signOut()
         }
@@ -446,8 +618,8 @@ class FirestorePerformanceInstrumentedTest {
                 awaitTask("read attempt", userADoc.collection("courseAttempts").document("att_${courseId}_1").get(Source.SERVER))
             }
 
-            // Unopened V2 collection must still be denied by shared firestore.rules.
-            assertPermissionDenied("unopened V2 curricula write") {
+            // Schema-invalid V2 curriculum write must be denied by merged PR #30 firestore.rules.
+            assertPermissionDenied("invalid V2 curricula write") {
                 awaitTask(
                     "write curricula",
                     FirebaseServices.firestore.collection("users").document(uidB)

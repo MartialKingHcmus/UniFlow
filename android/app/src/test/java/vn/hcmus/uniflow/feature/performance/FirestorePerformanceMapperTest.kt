@@ -21,6 +21,8 @@ import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductUiState
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
 import vn.hcmus.uniflow.feature.performance.ui.roadmap.RoadmapUiState
 import vn.hcmus.uniflow.feature.performance.ui.roadmap.RoadmapViewModel
 
@@ -40,9 +42,26 @@ class FirestorePerformanceMapperTest {
         )
         val cMap = FirestorePerformanceMapper.courseToMap(course)
         assertEquals("CSC13009", cMap["code"])
+        assertEquals("CSC13009", cMap["courseCode"])
         assertEquals("Phát triển ứng dụng di động", cMap["courseName"])
         assertEquals("HK1_2026_2027", cMap["semesterId"])
         assertEquals(4, cMap["credits"])
+
+        // Exact v0 seed from firebase/tests/emulator-smoke.mjs:92-94 (no `code` field, only `courseCode`).
+        val v0Seed = mapOf<String, Any?>(
+            "semesterId" to "demo-semester",
+            "courseCode" to "CSC1000",
+            "courseName" to "Môn demo",
+            "credits" to 3L,
+            "status" to "STUDYING"
+        )
+        val parsedV0 = FirestorePerformanceMapper.mapCourse("demo-course-1", v0Seed)
+        assertNotNull(parsedV0)
+        assertEquals("demo-course-1", parsedV0?.id)
+        assertEquals("CSC1000", parsedV0?.code)
+        assertEquals("Môn demo", parsedV0?.name)
+        assertEquals("demo-semester", parsedV0?.semester)
+        assertEquals(3, parsedV0?.credits)
 
         val sMap = FirestorePerformanceMapper.semesterToMap("HK1_2026_2027", 5)
         assertEquals("HK1 2026 2027", sMap["label"])
@@ -208,6 +227,36 @@ class FirestorePerformanceMapperTest {
         val empty = state as RoadmapUiState.Empty
         assertNull(empty.feedbackMessage)
         assertEquals("PERMISSION_DENIED: Firestore blocked", empty.validationError)
+        vm.dispose()
+    }
+
+    @Test
+    fun `ConductViewModel disables saving and reports failure without fake success when unsupported`() = runBlocking {
+        val unsupportedRepo = object : PerformanceRepository {
+            override val supportsConductPersistence: Boolean = false
+            override fun observeCourses(): Flow<List<Course>> = flowOf(emptyList())
+            override suspend fun addCourse(course: Course): Boolean = false
+            override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> = emptyMap()
+            override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = flowOf(emptyList())
+            override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) = Unit
+            override suspend fun addRetakeAttempt(courseId: String) = Unit
+            override fun observeGraduationGoal(): Flow<GraduationGoal> = flowOf(GraduationGoal())
+            override suspend fun updateGraduationGoal(goal: GraduationGoal) = Unit
+            override fun observeConductRecords(): Flow<List<ConductRecord>> = flowOf(emptyList())
+            override suspend fun saveConductRecord(record: ConductRecord) {
+                throw UnsupportedOperationException("Conduct Rules V2 chưa mở")
+            }
+        }
+
+        val vm = ConductViewModel(unsupportedRepo, Dispatchers.Unconfined)
+        val initial = vm.uiState.first() as ConductUiState.Empty
+        assertFalse(initial.canSave)
+        assertTrue(initial.message.contains("chưa hỗ trợ"))
+
+        vm.saveSelfAssessment("HK1_2027_2028", "30", "26", "28")
+        val afterSave = vm.uiState.first() as ConductUiState.Empty
+        assertNull(afterSave.feedbackMessage)
+        assertEquals("Conduct Rules V2 chưa mở", afterSave.validationError)
         vm.dispose()
     }
 }

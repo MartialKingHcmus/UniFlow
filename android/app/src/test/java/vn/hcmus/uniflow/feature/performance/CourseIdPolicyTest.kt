@@ -3,7 +3,9 @@ package vn.hcmus.uniflow.feature.performance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
@@ -15,10 +17,79 @@ import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 class CourseIdPolicyTest {
 
     @Test
-    fun `canonicalCourseId normalizes whitespace, case and symbols`() {
+    fun `canonicalCourseId normalizes whitespace, case and symbols without slug collisions`() {
         assertEquals("c_csc13009", CourseIdPolicy.canonicalCourseId(" csc13009 "))
-        assertEquals("c_mth_00003", CourseIdPolicy.canonicalCourseId("MTH 00003"))
-        assertEquals("c_csc_10001_a", CourseIdPolicy.canonicalCourseId("csc--10001/a"))
+        assertEquals("c_csc1000", CourseIdPolicy.canonicalCourseId("CSC1000"))
+
+        val idDash = CourseIdPolicy.canonicalCourseId("CSC-10001")
+        val idSpace = CourseIdPolicy.canonicalCourseId("CSC 10001")
+        val idUnderscore = CourseIdPolicy.canonicalCourseId("CSC_10001")
+        val idCompact = CourseIdPolicy.canonicalCourseId("CSC10001")
+        assertEquals(4, setOf(idDash, idSpace, idUnderscore, idCompact).size)
+        assertEquals(idDash, CourseIdPolicy.canonicalCourseId(" csc-10001 "))
+        assertEquals(idSpace, CourseIdPolicy.canonicalCourseId("csc 10001"))
+        assertNotEquals(idDash, idSpace)
+    }
+
+    @Test
+    fun `adding and reimporting punctuation-distinct codes keeps both records intact`() = runBlocking {
+        val repo = FakePerformanceRepository()
+        val initialCount = repo.observeCourses().first().size
+
+        assertTrue(
+            repo.addCourse(
+                Course("tmp1", "CSC-10001", "Môn dấu gạch", 3, "HK1", 1, true, KnowledgeBlock.FOUNDATION)
+            )
+        )
+        assertTrue(
+            repo.addCourse(
+                Course("tmp2", "CSC 10001", "Môn dấu cách", 4, "HK2", 2, false, KnowledgeBlock.ELECTIVE)
+            )
+        )
+
+        val reconciled = repo.upsertCoursesReconciled(
+            listOf(
+                Course("x1", "CSC-10001", "Môn dấu gạch (Reimport)", 3, "HK1", 1, true, KnowledgeBlock.FOUNDATION),
+                Course("x2", "CSC 10001", "Môn dấu cách (Reimport)", 4, "HK2", 2, false, KnowledgeBlock.ELECTIVE)
+            )
+        )
+        assertNotEquals(reconciled["CSC-10001"], reconciled["CSC 10001"])
+
+        val courses = repo.observeCourses().first()
+        assertEquals(initialCount + 2, courses.size)
+        assertEquals("Môn dấu gạch (Reimport)", courses.first { it.code == "CSC-10001" }.name)
+        assertEquals("Môn dấu cách (Reimport)", courses.first { it.code == "CSC 10001" }.name)
+    }
+
+    @Test
+    fun `reconcileCoursesByCode rejects legacy ID collision and never hijacks another code by ID`() {
+        // Legacy ID collision: existing doc ID `c_csc10001` belongs to a different normalized code.
+        val collidingExisting = listOf(
+            Course("c_csc10001", "LEGACY_OLD", "Môn cũ chiếm ID", 3, "HK1", 1, true, KnowledgeBlock.FOUNDATION)
+        )
+        val collidingIncoming = listOf(
+            Course("any", "CSC10001", "Môn mới trùng ID", 4, "HK2", 2, true, KnowledgeBlock.SPECIALIZED)
+        )
+        try {
+            CourseIdPolicy.reconcileCoursesByCode(collidingExisting, collidingIncoming)
+            fail("Expected IllegalStateException on legacy ID collision")
+        } catch (_: IllegalStateException) {
+            // Expected
+        }
+
+        // Incoming course passing an existing doc ID with a DIFFERENT code must NOT hijack that doc.
+        val existing = listOf(
+            Course("demo-course-1", "CSC1000", "Môn demo", 3, "demo-semester", 1, true, KnowledgeBlock.FOUNDATION)
+        )
+        val batch = CourseIdPolicy.reconcileCoursesByCode(
+            existing = existing,
+            incoming = listOf(
+                Course("demo-course-1", "CSC9999", "Môn khác", 4, "HK2", 2, true, KnowledgeBlock.SPECIALIZED)
+            )
+        )
+        assertEquals("c_csc9999", batch.codeToCourseId["CSC9999"])
+        assertTrue(batch.preservedExistingIds.isEmpty())
+        assertEquals(setOf("c_csc9999"), batch.createdIds)
     }
 
     @Test(expected = IllegalArgumentException::class)
