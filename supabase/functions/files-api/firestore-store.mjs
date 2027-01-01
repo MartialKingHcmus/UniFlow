@@ -6,7 +6,8 @@ import {
   readOperation,
 } from "./core.mjs";
 
-const PROVIDER = "SUPABASE";
+const DEFAULT_PROVIDER = "SUPABASE";
+const SUPPORTED_PROVIDERS = new Set([DEFAULT_PROVIDER, "FIREBASE_STORAGE"]);
 const UPLOAD_STATES = new Set(["INTENT_CREATED", "PENDING", "VERIFYING"]);
 const TOMBSTONES = new Set(["DELETING", "DELETED"]);
 const ORPHAN_RECHECK_MS = 60 * 60 * 1000;
@@ -35,15 +36,18 @@ function readyResult(version) {
 }
 
 /** Server-owned routing, operations and indexes around the canonical owner-scoped V2 documents. */
-export function createFirestoreMetadataStore(db) {
+export function createFirestoreMetadataStore(db, { provider = DEFAULT_PROVIDER } = {}) {
+  if (!SUPPORTED_PROVIDERS.has(provider)) throw new Error("Unsupported file storage provider.");
+  const useLegacyOperations = provider === DEFAULT_PROVIDER;
   const owners = db.collection("fileDocumentOwners");
-  const intents = db.collection("fileUploadIntents");
-  const cleanupLease = db.doc("fileMaintenance/cleanupOrphans");
+  const intents = db.collection(useLegacyOperations ? "fileUploadIntents" : "firebaseFileUploadIntents");
+  const cleanupLease = db.doc(useLegacyOperations ? "fileMaintenance/cleanupOrphans" : "fileMaintenance/cleanupFirebaseOrphans");
   const userRef = (uid) => db.collection("users").doc(uid);
   const docRef = (uid, id) => userRef(uid).collection("documents").doc(id);
   const versionRef = (uid, id, version) => docRef(uid, id).collection("versions").doc(version);
   const operationRef = (input, operation) =>
-    userRef(input.ownerUid).collection("fileOperations").doc(`${operation}_${input.requestId}`);
+    userRef(input.ownerUid).collection(useLegacyOperations ? "fileOperations" : "firebaseFileOperations")
+      .doc(`${operation}_${input.requestId}`);
   const referenceQuery = (doc) => doc.collection("fileReferences");
   const hashMatches = async (uid, courseId, sha256) => {
     const key = await computePayloadHash([courseId, sha256]);
@@ -61,7 +65,7 @@ export function createFirestoreMetadataStore(db) {
     if (!owner) return null;
     const doc = docRef(owner, id);
     const data = (await doc.get()).data();
-    if (data?.provider !== PROVIDER || data.ownerUid !== owner) return null;
+    if (data?.provider !== provider || data.ownerUid !== owner) return null;
     return { doc, data };
   }
 
@@ -129,7 +133,7 @@ export function createFirestoreMetadataStore(db) {
         const doc = docRef(input.ownerUid, input.documentId);
         const previous = (await tx.get(doc)).data();
         if (route && !previous) fail(410, "GONE", "Document has been deleted.");
-        if (previous && (!route || previous.provider !== PROVIDER)) {
+        if (previous && (!route || previous.provider !== provider)) {
           fail(409, "CONFLICT", "Existing document is not managed by the file API.");
         }
         if (previous && TOMBSTONES.has(previous.status)) fail(410, "GONE", "Document has been deleted.");
@@ -149,7 +153,7 @@ export function createFirestoreMetadataStore(db) {
         const createdAt = new Date(input.nowMs);
         const expiresAt = new Date(input.expiresAtMs);
         const version = {
-          ...file, provider: PROVIDER, documentId: input.documentId, ownerUid: input.ownerUid,
+          ...file, provider, documentId: input.documentId, ownerUid: input.ownerUid,
           versionId, versionNumber, objectPath, sha256: input.sha256, intentId: input.intentId,
           uploadIntentKey: input.requestId, finalizeKey: null, status: "INTENT_CREATED",
           createdAt, expiresAt, updatedAt: createdAt,
@@ -159,7 +163,7 @@ export function createFirestoreMetadataStore(db) {
           tx.update(doc, { latestVersionNumber: versionNumber, version: previous.version + 1, updatedAt: createdAt });
         } else {
           tx.create(doc, {
-            ...file, provider: PROVIDER, ownerUid: input.ownerUid, documentId: input.documentId,
+            ...file, provider, ownerUid: input.ownerUid, documentId: input.documentId,
             status: "PENDING", topic: null, tags: [], docType: input.mimeType, currentVersionId: null,
             currentVersionNumber: 0, latestVersionNumber: versionNumber, version: 1,
             lastPage: 1, scrollOffset: 0, deletedAt: null, createdAt, updatedAt: createdAt,

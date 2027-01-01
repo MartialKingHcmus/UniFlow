@@ -6,14 +6,26 @@ on:
     paths:
       - 'supabase/**'
       - 'firebase/firebase.json'
+      - 'firebase/firebase.files-poc.json'
       - 'firebase/firestore.rules'
+      - 'firebase/storage.rules'
+      - 'firebase/tests/file-api-firebase-poc.mjs'
+      - 'firebase/tests/storage-smoke.mjs'
+      - 'functions/package*.json'
+      - 'functions/poc/firebase-files/**'
       - '.github/workflows/file-api-ci.yml'
   push:
     branches: [develop]
     paths:
       - 'supabase/**'
       - 'firebase/firebase.json'
+      - 'firebase/firebase.files-poc.json'
       - 'firebase/firestore.rules'
+      - 'firebase/storage.rules'
+      - 'firebase/tests/file-api-firebase-poc.mjs'
+      - 'firebase/tests/storage-smoke.mjs'
+      - 'functions/package*.json'
+      - 'functions/poc/firebase-files/**'
       - '.github/workflows/file-api-ci.yml'
 
 permissions:
@@ -36,7 +48,7 @@ jobs:
         with:
           deno-version: 'v2.9.10'
       - name: File API unit tests
-        run: node --test supabase/tests/poc1-files-api.test.mjs
+        run: node --test supabase/tests/poc1-files-api.test.mjs functions/poc/firebase-files/cloud-storage.test.mjs
       - name: Type-check Edge entrypoint
         run: deno check --config supabase/functions/files-api/deno.json supabase/functions/files-api/index.ts
       - name: Auth and Firestore integration
@@ -44,3 +56,10 @@ jobs:
           npx --yes firebase-tools@15.39.0 emulators:exec --only auth,firestore
           --project demo-uniflow --config firebase/firebase.json
           "deno run -A --config supabase/functions/files-api/deno.json supabase/tests/firestore-files-api.integration.mjs"
+      - name: Install Functions PoC dependencies
+        run: npm ci --prefix functions
+      - name: Firebase File API and Storage integration
+        run: >-
+          npx --yes firebase-tools@15.39.0 emulators:exec --only auth,firestore,storage,functions
+          --project demo-uniflow --config firebase/firebase.files-poc.json
+          "node firebase/tests/file-api-firebase-poc.mjs && node firebase/tests/storage-smoke.mjs"

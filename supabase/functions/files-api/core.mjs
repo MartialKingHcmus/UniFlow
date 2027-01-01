@@ -378,8 +378,15 @@ export function createFilesApiHandler({
       cleanupAtMs: Math.max(expiresAtMs, nowMs + signedUploadRetentionMs),
     });
 
-    const uploadGrant = await storageAdapter.createSignedUploadUrl(BUCKET_NAME, result.objectPath);
-    return jsonResponse(201, { ...result, signedUploadUrl: uploadGrant.signedUploadUrl });
+    const uploadGrant = await storageAdapter.createSignedUploadUrl(BUCKET_NAME, result.objectPath, {
+      mimeType: meta.mimeType,
+      sizeBytes: meta.sizeBytes,
+    });
+    return jsonResponse(201, {
+      ...result,
+      signedUploadUrl: uploadGrant.signedUploadUrl,
+      ...(uploadGrant.requiredUploadHeaders && { requiredUploadHeaders: uploadGrant.requiredUploadHeaders }),
+    });
   }
 
   async function handleFinalize(req, uid, body, requestId) {
