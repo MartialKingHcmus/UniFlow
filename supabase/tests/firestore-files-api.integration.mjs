@@ -262,6 +262,66 @@ try {
     },
   });
 
+  const localStorageUrl = Deno.env.get("UNIFLOW_LOCAL_STORAGE_URL");
+  const localStorageKey = Deno.env.get("UNIFLOW_LOCAL_STORAGE_SERVICE_ROLE_KEY");
+  if (localStorageUrl || localStorageKey) {
+    assert.ok(localStorageUrl && localStorageKey, "Supply both local Storage settings.");
+    const local = new URL(localStorageUrl);
+    assert.ok(
+      local.protocol === "http:" && ["127.0.0.1", "localhost"].includes(local.hostname) && local.port &&
+      local.pathname === "/" && !local.username && !local.password && !local.search && !local.hash,
+      "The integration test only connects to a local Supabase API port.",
+    );
+    const smokeOrigin = "https://local-storage.example.test";
+    const directStorage = Deno.env.get("UNIFLOW_LOCAL_STORAGE_DIRECT") === "1";
+    const forward = async (input, init) => {
+      const url = new URL(input);
+      assert.equal(url.origin, smokeOrigin);
+      assert.ok(url.pathname.startsWith("/storage/v1/object/"));
+      const path = directStorage ? url.pathname.slice("/storage/v1".length) : url.pathname;
+      return fetch(new URL(path + url.search, local), { ...init, redirect: "error" });
+    };
+    const localHandler = createFilesApiHandler({
+      authVerifier: (token) => getAuth(app).verifyIdToken(token),
+      metadataStore: storage,
+      storageAdapter: createSupabaseStorageAdapter(smokeOrigin, localStorageKey, forward),
+      cronSecret,
+    });
+    let checkedPrivateObject = false;
+    let downloadedUrl;
+    await verifyHostedFilesApi({
+      endpoint: smokeOrigin + "/functions/v1/files-api",
+      tokenA: a,
+      tokenB: b,
+      fetchImpl: async (input, init) => {
+        const url = new URL(input);
+        if (url.pathname.startsWith("/functions/v1/files-api/")) {
+          return localHandler(new Request(url, init));
+        }
+
+        const response = await forward(url, init);
+        if (!init.method && response.ok && url.pathname.startsWith("/storage/v1/object/sign/")) {
+          downloadedUrl = url;
+        }
+        if (init.method === "PUT" && response.ok) {
+          const object = url.pathname.split("/storage/v1/object/upload/sign/")[1];
+          assert.ok(object, "Storage uploads use only the signed upload endpoint.");
+          const unsignedRead = await forward(smokeOrigin + "/storage/v1/object/public/" + object);
+          await unsignedRead.body?.cancel();
+          assert.ok([400, 401, 403, 404].includes(unsignedRead.status), "The private object cannot be read from an unsigned public URL.");
+          checkedPrivateObject = true;
+        }
+        return response;
+      },
+    });
+    assert.ok(checkedPrivateObject);
+    assert.ok(downloadedUrl);
+    const deletedObject = await forward(downloadedUrl);
+    await deletedObject.body?.cancel();
+    assert.ok([400, 404].includes(deletedObject.status), "The previously signed URL can no longer retrieve the deleted object.");
+    console.log("Real local Supabase Storage passed: signed upload, checksum finalize, A download, B denied, private bucket and physical deletion.");
+  }
+
   console.log("PoC 1 Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, delete retry and orphan retention.");
 } finally {
   await deleteApp(app);

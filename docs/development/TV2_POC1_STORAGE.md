@@ -32,6 +32,12 @@ firebase emulators:exec --only auth,firestore --project demo-uniflow --config fi
 
 Bộ integration dùng Auth và Firestore Emulator thật cùng Storage HTTP fixture. Kịch bản bao gồm A/B, Firestore Rules cũ và mới, cấp/thu hồi grant, retry sau lỗi Storage, tranh chấp phiên bản, kiểm tra hash từ bytes và cleanup sau khi URL upload hết hiệu lực. Workflow ``File API PoC CI`` chạy cùng các kiểm tra này.
 
+### Chạy thêm với Supabase Storage local
+
+Dùng một stack Supabase local đã áp dụng migration `202612250001_uniflow_private_bucket.sql`. Lấy URL API và service-role key của stack local từ `supabase status`. Truyền hai giá trị cho tiến trình kiểm thử qua `UNIFLOW_LOCAL_STORAGE_URL` và `UNIFLOW_LOCAL_STORAGE_SERVICE_ROLE_KEY`, rồi chạy lại lệnh integration ở trên. Script chỉ chấp nhận API trên loopback. Nếu gọi trực tiếp Storage thay vì qua gateway, đặt `UNIFLOW_LOCAL_STORAGE_DIRECT=1`.
+
+Chế độ này dùng cùng Firebase Emulator và kiểm tra với Storage thật. A tải lên bằng signed URL, finalize và đọc lại đúng bytes. B bị từ chối. URL công khai không đọc được object trong bucket private. Smoke tự xóa file thử và kiểm tra URL đã cấp cũng không đọc lại được bytes sau khi xóa.
+
 ## Smoke test môi trường PoC
 
 Trên môi trường do Tech Lead cấp, cần áp dụng migration private bucket, Firestore Rules và triển khai ``files-api``. Entrypoint yêu cầu ``FIREBASE_PROJECT_ID``, ``FIREBASE_SERVICE_ACCOUNT_BASE64``, ``SUPABASE_URL``, ``SUPABASE_SERVICE_ROLE_KEY`` và ``UNIFLOW_CRON_SECRET``. Có thể cấu hình ``UNIFLOW_WEB_ORIGINS`` bằng danh sách origin Firebase Hosting được phép, phân cách bằng dấu phẩy. Chỉ đưa thông tin xác thực server qua secret store. Gateway dùng cấu hình riêng cho ``files-api`` vì Edge tự xác minh Firebase ID token và xác thực Cron. [Supabase Function Configuration](https://supabase.com/docs/guides/functions/function-configuration)
