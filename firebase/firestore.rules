@@ -40,7 +40,7 @@ service cloud.firestore {
           'type', 'title', 'startAt', 'endAt', 'timezone', 'temporalKind',
           'sourceType', 'sourceId', 'semesterId', 'courseId', 'weekday',
           'startMinute', 'endMinute', 'room', 'effectiveFrom', 'effectiveUntil', 'repeatsWeekly',
-          'createdAt', 'updatedAt'
+          'createdAt', 'updatedAt', 'version'
         ]) &&
         (!('createdAt' in data) || data.createdAt is timestamp) &&
         (!('updatedAt' in data) || data.updatedAt is timestamp) &&
@@ -60,7 +60,8 @@ service cloud.firestore {
     }
     function validEvent(eventId) {
       return request.resource.data.keys().hasAll(['type', 'title', 'startAt', 'endAt', 'timezone']) &&
-        request.resource.data.type in ['CLASS', 'EXAM', 'DEADLINE', 'MEETING', 'OPPORTUNITY'] &&
+        (request.resource.data.type in ['CLASS', 'EXAM', 'DEADLINE', 'MEETING', 'OPPORTUNITY'] ||
+         ('version' in request.resource.data && request.resource.data.type == 'MAKEUP')) &&
         nonBlank(request.resource.data.title) &&
         request.resource.data.startAt is timestamp && request.resource.data.endAt is timestamp &&
         request.resource.data.startAt < request.resource.data.endAt &&
@@ -89,6 +90,86 @@ service cloud.firestore {
         (!('description' in data) || data.description == null || data.description is string) &&
         (!('courseId' in data) || data.courseId == null || nonBlank(data.courseId)) &&
         (!('semesterId' in data) || data.semesterId == null || nonBlank(data.semesterId));
+    }
+    function validVersionedEvent() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['sourceType', 'sourceId', 'version', 'createdAt', 'updatedAt']) &&
+        d.type in ['CLASS', 'EXAM', 'MEETING', 'MAKEUP'] &&
+        d.sourceType in ['TIMETABLE', 'EXTERNAL', 'PROJECT', 'CAREER'] && nonBlank(d.sourceId) &&
+        (d.type == 'CLASS' || d.keys().hasOnly(['type', 'title', 'startAt', 'endAt',
+          'timezone', 'sourceType', 'sourceId', 'version', 'createdAt', 'updatedAt'])) &&
+        d.version is int && d.version >= 1 && d.createdAt is timestamp &&
+        d.updatedAt is timestamp && d.updatedAt >= d.createdAt;
+    }
+    function validEventCreate(eventId) {
+      return validEvent(eventId) && (!('version' in request.resource.data) ||
+        (validVersionedEvent() && request.resource.data.version == 1));
+    }
+    function validEventUpdate(eventId) {
+      let d = request.resource.data;
+      let prev = resource.data;
+      return validEvent(eventId) && (('version' in d)
+        ? validVersionedEvent() && d.version == (('version' in prev) ? prev.version + 1 : 1) &&
+          (!('createdAt' in prev) || d.createdAt == prev.createdAt) &&
+          (!('updatedAt' in prev) || d.updatedAt >= prev.updatedAt)
+        : !('version' in prev));
+    }
+    // V2 is additive: legacy clients keep their existing shape, but cannot
+    // downgrade a versioned record. New V2 writers use optimistic versions.
+    function validV2Deadline() {
+      let d = request.resource.data;
+      let dueAt = d.dueAt != null;
+      let dueDate = d.dueDate != null;
+      return d.keys().hasAll(['title', 'courseId', 'dueAt', 'dueDate', 'timezone',
+          'estimatedMinutes', 'remainingMinutes', 'importance', 'status',
+          'sourceType', 'sourceId', 'version', 'updatedAt']) &&
+        d.keys().hasOnly(['title', 'courseId', 'dueAt', 'dueDate', 'timezone',
+          'estimatedMinutes', 'remainingMinutes', 'importance', 'status',
+          'sourceType', 'sourceId', 'version', 'updatedAt']) &&
+        nonBlank(d.title) && d.title.size() <= 500 && nonBlank(d.timezone) &&
+        (d.courseId == null || nonBlank(d.courseId)) &&
+        dueAt != dueDate && (!dueAt || d.dueAt is timestamp) &&
+        (!dueDate || validIsoDate(d.dueDate)) &&
+        d.estimatedMinutes is number && d.estimatedMinutes > 0 &&
+        d.estimatedMinutes - d.estimatedMinutes == 0 &&
+        d.remainingMinutes is number && d.remainingMinutes >= 0 &&
+        d.remainingMinutes - d.remainingMinutes == 0 &&
+        d.importance is int && d.importance >= 1 && d.importance <= 5 &&
+        d.status in ['OPEN', 'DONE', 'CANCELLED'] &&
+        d.sourceType in ['PERSONAL', 'PROJECT', 'CAREER', 'QUIZ_REVIEW', 'GOAL'] &&
+        (d.sourceId == null || nonBlank(d.sourceId)) &&
+        d.version is int && d.version >= 1 && d.updatedAt is timestamp;
+    }
+    function validDeadlineCreate() {
+      return ('version' in request.resource.data)
+        ? validV2Deadline() && request.resource.data.version == 1
+        : validDeadline();
+    }
+    function validDeadlineUpdate() {
+      let next = request.resource.data;
+      let prev = resource.data;
+      return ('version' in next)
+        ? validV2Deadline() &&
+          next.version == (('version' in prev) ? prev.version + 1 : 1) &&
+          (!('updatedAt' in prev) || next.updatedAt >= prev.updatedAt)
+        : !('version' in prev) && validDeadline() && next.createdAt == prev.createdAt;
+    }
+    function validClassException(uid, eventId, occurrenceDate) {
+      let p = get(/databases/$(database)/documents/users/$(uid)/events/$(eventId)).data;
+      let d = request.resource.data;
+      return p.type == 'CLASS' && p.sourceType == 'TIMETABLE' &&
+        validIsoDate(occurrenceDate) && occurrenceDate >= p.effectiveFrom &&
+        occurrenceDate <= p.effectiveUntil &&
+        d.keys().hasAll(['kind', 'newStartAt', 'newEndAt', 'newRoom', 'note', 'updatedAt']) &&
+        d.keys().hasOnly(['kind', 'newStartAt', 'newEndAt', 'newRoom', 'note', 'updatedAt']) &&
+        d.updatedAt is timestamp &&
+        (d.note == null || (d.note is string && d.note.size() <= 2000)) &&
+        (d.newRoom == null || (nonBlank(d.newRoom) && d.newRoom.size() <= 160)) &&
+        ((d.kind == 'CANCELLED' && d.newStartAt == null && d.newEndAt == null && d.newRoom == null) ||
+         (d.kind == 'MODIFIED' &&
+          ((d.newStartAt == null && d.newEndAt == null) ||
+           (d.newStartAt is timestamp && d.newEndAt is timestamp && d.newStartAt < d.newEndAt)) &&
+          (d.newStartAt != null || d.newRoom != null)));
     }
     // TV4 V2 private documents. Accept the explicit transitional mapper fields
     // in PR #26, alongside canonical timestamps, during the client migration.
@@ -272,13 +353,19 @@ service cloud.firestore {
       }
       match /events/{eventId} {
         allow read, delete: if owner(uid);
-        allow create, update: if owner(uid) && validEvent(eventId);
+        allow create: if owner(uid) && validEventCreate(eventId);
+        allow update: if owner(uid) && validEventUpdate(eventId);
+        match /exceptions/{occurrenceDate} {
+          allow read, delete: if owner(uid);
+          allow create: if owner(uid) && validClassException(uid, eventId, occurrenceDate);
+          allow update: if owner(uid) && validClassException(uid, eventId, occurrenceDate) &&
+            request.resource.data.updatedAt >= resource.data.updatedAt;
+        }
       }
       match /deadlines/{deadlineId} {
         allow read, delete: if owner(uid);
-        allow create: if owner(uid) && validDeadline();
-        allow update: if owner(uid) && validDeadline() &&
-          request.resource.data.createdAt == resource.data.createdAt;
+        allow create: if owner(uid) && validDeadlineCreate();
+        allow update: if owner(uid) && validDeadlineUpdate();
       }
       match /notes/{noteId} {
         function validNote(d) {
