@@ -50,6 +50,8 @@ class FirestorePerformanceRepository(
     private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
 ) : PerformanceRepository {
 
+    override val supportsConductPersistence: Boolean = false
+
     private val mutex = Mutex()
 
     // In-session simulator target only (explicitly not persisted to Firestore).
@@ -63,12 +65,19 @@ class FirestorePerformanceRepository(
     override suspend fun addCourse(course: Course): Boolean = mutex.withLock {
         requireOwner()
         val normalizedCode = CourseIdPolicy.normalizeCourseCode(course.code)
+        val canonicalId = CourseIdPolicy.canonicalCourseId(normalizedCode)
         val existing = coursesCol().get(Source.SERVER).awaitResult()
             .documents.mapNotNull { FirestorePerformanceMapper.mapCourse(it.id, it.data) }
         if (existing.any { CourseIdPolicy.normalizeCourseCode(it.code) == normalizedCode }) {
             return@withLock false
         }
-        val canonicalId = CourseIdPolicy.canonicalCourseId(normalizedCode)
+        val occupant = existing.firstOrNull { it.id == canonicalId }
+        if (occupant != null) {
+            throw IllegalStateException(
+                "Xung đột ID tài liệu '$canonicalId': đã thuộc về môn '${occupant.code}', không thể ghi bằng mã '$normalizedCode'."
+            )
+        }
+
         val cleanCourse = course.copy(
             id = canonicalId,
             code = normalizedCode,
@@ -76,20 +85,36 @@ class FirestorePerformanceRepository(
             semester = course.semester.trim()
         )
         val semId = cleanCourse.semester
-        val batch = db.batch()
-        batch.set(
-            semestersCol().document(semId),
-            FirestorePerformanceMapper.semesterToMap(semId, cleanCourse.semesterNumber) +
-                ("updatedAt" to FieldValue.serverTimestamp()),
-            SetOptions.merge()
-        )
-        batch.set(
-            coursesCol().document(cleanCourse.id),
-            FirestorePerformanceMapper.courseToMap(cleanCourse) +
-                ("updatedAt" to FieldValue.serverTimestamp())
-        )
-        batch.commit().awaitResult()
-        true
+        val courseRef = coursesCol().document(canonicalId)
+        val semesterRef = semestersCol().document(semId)
+
+        db.runTransaction { tx ->
+            val snap = tx.get(courseRef)
+            if (snap.exists()) {
+                val existingCourse = FirestorePerformanceMapper.mapCourse(snap.id, snap.data)
+                if (existingCourse != null && CourseIdPolicy.normalizeCourseCode(existingCourse.code) == normalizedCode) {
+                    return@runTransaction false
+                }
+                val otherCode = existingCourse?.code ?: snap.id
+                throw IllegalStateException(
+                    "Xung đột ID tài liệu '$canonicalId': tài liệu đã tồn tại với mã '$otherCode'."
+                )
+            }
+            tx.set(
+                semesterRef,
+                FirestorePerformanceMapper.semesterToMap(semId, cleanCourse.semesterNumber) +
+                    ("updatedAt" to FieldValue.serverTimestamp()),
+                SetOptions.merge()
+            )
+            tx.set(
+                courseRef,
+                FirestorePerformanceMapper.courseToMap(cleanCourse) + mapOf(
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            true
+        }.awaitResult()
     }
 
     override suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String> = mutex.withLock {
@@ -113,10 +138,18 @@ class FirestorePerformanceRepository(
                         SetOptions.merge()
                     )
                 }
+                val payload = FirestorePerformanceMapper.courseToMap(course) +
+                    if (course.id in reconciled.createdIds) {
+                        mapOf(
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    } else {
+                        mapOf("updatedAt" to FieldValue.serverTimestamp())
+                    }
                 batch.set(
                     coursesCol().document(course.id),
-                    FirestorePerformanceMapper.courseToMap(course) +
-                        ("updatedAt" to FieldValue.serverTimestamp()),
+                    payload,
                     SetOptions.merge()
                 )
             }
@@ -172,37 +205,53 @@ class FirestorePerformanceRepository(
     }
 
     override suspend fun addRetakeAttempt(courseId: String) {
-        mutex.withLock {
-            requireOwner()
-            val courseSnap = coursesCol().document(courseId).get(Source.SERVER).awaitResult()
-            val course = FirestorePerformanceMapper.mapCourse(courseSnap.id, courseSnap.data)
-                ?: throw NoSuchElementException("Không tìm thấy môn học $courseId")
+        requireOwner()
+        val existing = attemptsCol().whereEqualTo("courseId", courseId).get(Source.SERVER).awaitResult()
+            .documents.mapNotNull { FirestorePerformanceMapper.mapAttempt(it.id, ownerUid, it.data) }
+        var candidateNumber = (existing.maxOfOrNull { it.attemptNumber } ?: 0) + 1
+        val defaultAssessments = listOf(
+            AssessmentScore("Quá trình", 30.0, null),
+            AssessmentScore("Giữa kỳ", 20.0, null),
+            AssessmentScore("Cuối kỳ", 50.0, null)
+        )
+        val courseRef = coursesCol().document(courseId)
 
-            val existing = attemptsCol().whereEqualTo("courseId", courseId).get(Source.SERVER).awaitResult()
-                .documents.mapNotNull { FirestorePerformanceMapper.mapAttempt(it.id, ownerUid, it.data) }
-            val nextNumber = (existing.maxOfOrNull { it.attemptNumber } ?: 0) + 1
-            val retake = CourseAttempt(
-                id = "att_${courseId}_$nextNumber",
-                userId = ownerUid,
-                courseId = courseId,
-                attemptNumber = nextNumber,
-                status = CourseStatus.STUDYING,
-                isPassed = false,
-                countsTowardGpa = false,
-                countsAsEarned = false,
-                assessments = listOf(
-                    AssessmentScore("Quá trình", 30.0, null),
-                    AssessmentScore("Giữa kỳ", 20.0, null),
-                    AssessmentScore("Cuối kỳ", 50.0, null)
-                ),
-                semesterId = course.semester,
-                credits = course.credits
-            )
-            attemptsCol().document(retake.id).set(
-                FirestorePerformanceMapper.attemptToMap(retake) +
-                    ("updatedAt" to FieldValue.serverTimestamp())
-            ).awaitResult()
+        repeat(MAX_RETAKE_CLAIM_RETRIES) {
+            requireOwner()
+            val attemptId = "att_${courseId}_$candidateNumber"
+            val targetRef = attemptsCol().document(attemptId)
+            val claimed = db.runTransaction { tx ->
+                val courseSnap = tx.get(courseRef)
+                val course = FirestorePerformanceMapper.mapCourse(courseSnap.id, courseSnap.data)
+                    ?: throw NoSuchElementException("Không tìm thấy môn học $courseId")
+                val targetSnap = tx.get(targetRef)
+                if (targetSnap.exists()) {
+                    return@runTransaction false
+                }
+                val retake = CourseAttempt(
+                    id = attemptId,
+                    userId = ownerUid,
+                    courseId = courseId,
+                    attemptNumber = candidateNumber,
+                    status = CourseStatus.STUDYING,
+                    isPassed = false,
+                    countsTowardGpa = false,
+                    countsAsEarned = false,
+                    assessments = defaultAssessments,
+                    semesterId = course.semester,
+                    credits = course.credits
+                )
+                tx.set(
+                    targetRef,
+                    FirestorePerformanceMapper.attemptToMap(retake) +
+                        ("updatedAt" to FieldValue.serverTimestamp())
+                )
+                true
+            }.awaitResult()
+            if (claimed) return
+            candidateNumber += 1
         }
+        throw IllegalStateException("Không thể tạo lượt học mới cho $courseId do xung đột đồng thời.")
     }
 
     /** In-session simulator target only; NOT persisted to Firestore. */
@@ -217,7 +266,7 @@ class FirestorePerformanceRepository(
 
     override suspend fun saveConductRecord(record: ConductRecord) {
         throw UnsupportedOperationException(
-            "Lưu điểm rèn luyện lên Firestore chưa mở trong firestore.rules (thuộc PR Rules V2 + 17–20)."
+            "Lưu điểm rèn luyện lên Firestore chưa bật trong bản producer này (sẽ tích hợp ở PR 2 — 17–20)."
         )
     }
 
@@ -263,5 +312,6 @@ class FirestorePerformanceRepository(
 
     companion object {
         private const val BATCH_COURSE_CHUNK_SIZE = 200
+        private const val MAX_RETAKE_CLAIM_RETRIES = 20
     }
 }

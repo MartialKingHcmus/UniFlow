@@ -39,6 +39,12 @@ class FakePerformanceRepository(
             return false
         }
         val canonicalId = CourseIdPolicy.canonicalCourseId(normalizedCode)
+        val occupant = coursesFlow.value.firstOrNull { it.id == canonicalId }
+        if (occupant != null) {
+            throw IllegalStateException(
+                "Xung đột ID tài liệu '$canonicalId': đã thuộc về môn '${occupant.code}', không thể ghi bằng mã '$normalizedCode'."
+            )
+        }
         coursesFlow.update {
             it + course.copy(
                 id = canonicalId,

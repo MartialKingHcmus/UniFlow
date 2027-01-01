@@ -8,6 +8,7 @@ import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
 
 interface PerformanceRepository {
+    val supportsConductPersistence: Boolean get() = true
     fun observeCourses(): Flow<List<Course>>
     suspend fun addCourse(course: Course): Boolean
     suspend fun upsertCoursesReconciled(courses: List<Course>): Map<String, String>

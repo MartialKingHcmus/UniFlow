@@ -18,17 +18,23 @@ import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
  */
 object FirestorePerformanceMapper {
 
-    fun courseToMap(course: Course): Map<String, Any> = mapOf(
-        "code" to CourseIdPolicy.normalizeCourseCode(course.code),
-        "name" to course.name.trim(),
-        "courseName" to course.name.trim(), // required by core/firebase/FirestoreCourseRepository
-        "credits" to course.credits,
-        "semester" to course.semester.trim(),
-        "semesterId" to course.semester.trim(), // required by core/firebase/FirestoreCourseRepository
-        "semesterNumber" to course.semesterNumber,
-        "isRequired" to course.isRequired,
-        "knowledgeBlock" to course.knowledgeBlock.name
-    )
+    fun courseToMap(course: Course): Map<String, Any> {
+        val normalizedCode = CourseIdPolicy.normalizeCourseCode(course.code)
+        val trimmedName = course.name.trim()
+        val trimmedSemester = course.semester.trim()
+        return mapOf(
+            "code" to normalizedCode,
+            "courseCode" to normalizedCode, // preserves legacy v0 seed contract
+            "name" to trimmedName,
+            "courseName" to trimmedName, // required by core/firebase/FirestoreCourseRepository
+            "credits" to course.credits,
+            "semester" to trimmedSemester,
+            "semesterId" to trimmedSemester, // required by core/firebase/FirestoreCourseRepository
+            "semesterNumber" to course.semesterNumber,
+            "isRequired" to course.isRequired,
+            "knowledgeBlock" to course.knowledgeBlock.name
+        )
+    }
 
     fun semesterToMap(semesterId: String, semesterNumber: Int): Map<String, Any> = mapOf(
         "label" to semesterId.trim().replace('_', ' '), // required by core/firebase/FirestoreSemesterRepository
@@ -40,9 +46,10 @@ object FirestorePerformanceMapper {
         val cleanId = id.trim().takeIf { it.isNotEmpty() } ?: return null
         val name = ((map["name"] as? String) ?: (map["courseName"] as? String))
             ?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val code = CourseIdPolicy.normalizeCourseCode(
-            ((map["code"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: cleanId)
-        )
+        val rawCode = (map["code"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: (map["courseCode"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: cleanId
+        val code = CourseIdPolicy.normalizeCourseCode(rawCode)
         val credits = (map["credits"] as? Number)?.toInt()?.takeIf { it > 0 } ?: 4
         val semester = ((map["semesterId"] as? String) ?: (map["semester"] as? String))
             ?.trim()?.takeIf { it.isNotEmpty() } ?: "HK1"

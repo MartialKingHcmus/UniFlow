@@ -25,6 +25,7 @@ import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.ui.assessment.AssessmentViewModel
 import vn.hcmus.uniflow.feature.performance.ui.assessment.CourseResultsScreen
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductScoreScreen
+import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
 import vn.hcmus.uniflow.feature.performance.ui.planner.GraduationProgressScreen
 import vn.hcmus.uniflow.feature.performance.ui.planner.ProgressViewModel
 import vn.hcmus.uniflow.feature.performance.ui.roadmap.AcademicRoadmapScreen
@@ -89,7 +90,10 @@ fun PerformanceHubScreen() {
                         val vm = remember(repository) { SimulatorViewModel(repository) }
                         GpaSimulatorScreen(viewModel = vm)
                     }
-                    PerformanceDestination.CONDUCT -> ConductScoreScreen()
+                    PerformanceDestination.CONDUCT -> {
+                        val vm = remember(repository) { ConductViewModel(repository) }
+                        ConductScoreScreen(viewModel = vm)
+                    }
                     PerformanceDestination.PROGRESS -> {
                         val vm = remember(repository) { ProgressViewModel(repository) }
                         GraduationProgressScreen(viewModel = vm)
