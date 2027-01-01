@@ -2,6 +2,8 @@ package vn.hcmus.uniflow.feature.learning.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 import vn.hcmus.uniflow.feature.learning.domain.model.DocumentItem
+import vn.hcmus.uniflow.feature.learning.domain.model.LearningErrorCode
+import vn.hcmus.uniflow.feature.learning.domain.model.LearningException
 
 interface DocumentRepository {
     fun observeReadyDocumentCount(courseId: String): Flow<Result<Int>>
@@ -9,6 +11,14 @@ interface DocumentRepository {
     fun observeReadyDocuments(courseId: String): Flow<Result<List<DocumentItem>>>
 
     suspend fun get(documentId: String): Result<DocumentItem>
+
+    suspend fun getVersion(documentId: String, versionId: String): Result<DocumentItem> =
+        get(documentId).mapCatching { item ->
+            if ((item.sourceVersionId ?: "v${item.version}") != versionId) {
+                throw LearningException(LearningErrorCode.NOT_FOUND, "Phiên bản tài liệu nguồn không còn khả dụng.")
+            }
+            item
+        }
 
     suspend fun createPending(item: DocumentItem): Result<DocumentItem>
 

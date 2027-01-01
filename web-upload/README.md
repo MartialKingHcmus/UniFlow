@@ -20,7 +20,9 @@ web-upload/
 │   │   └── style.css
 │   └── js/
 │       ├── config.js           # USE_MOCK, DOCUMENT_LIMITS (< 20 MiB), ALLOWED_MIME_TYPES
-│       ├── firebase-config.js  # Placeholder (không import SDK CDN khi mock, không chứa secret)
+│       ├── firebase-config.js  # Cấu hình Firebase Web và endpoint File API
+│       ├── firebase-client.js  # Đăng nhập và đọc Firestore theo tài khoản
+│       ├── file-api.js         # Intent, upload signed URL, finalize và xóa
 │       ├── validator.js        # Validate tên, dung lượng, MIME, magic bytes (PDF/PNG/JPEG)
 │       ├── auth.js             # Lớp trừu tượng Auth (mock_uid_an / mock_uid_other)
 │       ├── documents.js        # Lớp trừu tượng danh sách môn & metadata tài liệu READY
@@ -57,4 +59,21 @@ node --test web-upload/tests/web-upload.test.mjs
 
 ## Kết nối V2
 
-Luồng thật dùng Firebase Auth, Firestore metadata và File Edge API của PoC 1 với Supabase Storage private. Nghiệm thu khi tài khoản A upload qua intent/finalize, Android của A đọc được và tài khoản B nhận `403`.
+Web dùng Firebase Auth để đăng nhập và Firestore để đọc môn học cùng metadata. File API cấp URL tải lên Supabase Storage và xác minh tệp trước khi chuyển tài liệu sang READY.
+
+### Chạy với emulator
+
+1. Khởi động Supabase Storage cục bộ và áp dụng migration bucket `supabase/migrations/202612250001_uniflow_private_bucket.sql`. Cấu hình `UNIFLOW_LOCAL_STORAGE_URL` cùng `UNIFLOW_LOCAL_STORAGE_SERVICE_ROLE_KEY` trong môi trường server. Đặt `UNIFLOW_LOCAL_STORAGE_DIRECT=1` nếu URL trỏ thẳng đến Storage API.
+2. Chạy bridge từ thư mục gốc với Firebase Auth và Firestore Emulator.
+
+   ```powershell
+   firebase emulators:exec --only auth,firestore --project demo-uniflow --config firebase/firebase.json 'deno run -A --frozen --config supabase/functions/files-api/deno.json supabase/tests/local-learning-files-api.mjs'
+   ```
+
+3. Mở [Web Upload Emulator](http://127.0.0.1:8787/?mode=firebase-emulator). Đăng nhập bằng tài khoản trong Auth Emulator đã có môn học, hoặc tạo môn từ ứng dụng UniFlow nối cùng Firestore Emulator. Android AVD dùng tùy chọn Gradle `-PlearningFilesApiUrl=http://10.0.2.2:8787`.
+
+Đổi script trong lệnh trên thành `supabase/tests/learning-clients.integration.mjs` để chạy bài kiểm thử tích hợp. Bài kiểm thử tự tạo tài khoản và dữ liệu demo. Đặt `UNIFLOW_RUN_BROWSER_INTEGRATION=1` để chạy thêm bài kiểm thử Chromium khi Python đã có Playwright và Chromium.
+
+### Cấu hình triển khai
+
+Điền Firebase Web API key, project ID và endpoint HTTPS của File API trong `public/js/firebase-config.js` khi đóng gói. Thêm origin của trang Web Upload vào `UNIFLOW_WEB_ORIGINS` ở File API. Service role và service account chỉ cấu hình ở server.

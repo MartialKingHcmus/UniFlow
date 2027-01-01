@@ -13,7 +13,7 @@ const PROGRESS_STEPS = [15, 38, 64, 88, 100];
 
 function generateDocumentId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `doc_web_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    return `doc_web_${crypto.randomUUID().replace(/-/g, '')}`;
   }
   return `doc_web_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -45,10 +45,12 @@ export async function readHeadBytes(file) {
 export function createUploaderService({
   useMock = USE_MOCK,
   documentService,
+  fileApi,
   behavior = { ...DEFAULT_MOCK_BEHAVIOR },
 } = {}) {
   const tasks = new Map();
   const abortFlags = new Map();
+  const requests = new Map();
   const listeners = new Set();
   let activeSession = null;
 
@@ -96,7 +98,7 @@ export function createUploaderService({
     function stopIfInactive() {
       if (!isCurrentSession(session) || !tasks.has(taskId)) return true;
       if (!abortFlags.get(taskId)) return false;
-      documentService.discardPending({ uid, documentId: task.documentId });
+      if (!fileApi) documentService.discardPending({ uid, documentId: task.documentId });
       updateTask(taskId, {
         state: UPLOAD_TASK_STATE.CANCELLED,
         errorCode: null,
@@ -122,6 +124,31 @@ export function createUploaderService({
         errorMessage: validation.message,
         canRetry: false,
       });
+      return;
+    }
+
+    if (fileApi) {
+      const controller = new AbortController();
+      requests.set(taskId, controller);
+      updateTask(taskId, { state: UPLOAD_TASK_STATE.UPLOADING, progress: 5, canRetry: false });
+      try {
+        await fileApi.upload({
+          uid, documentId: task.documentId, courseId, file: payload.file, fileName: fileName.trim(),
+          mimeType: validation.normalizedMime, sizeBytes, attempt: payload.attempt,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+          progress: (progress) => { if (isCurrentSession(session)) updateTask(taskId, { progress }); },
+        });
+        if (!stopIfInactive()) updateTask(taskId, {
+          state: UPLOAD_TASK_STATE.SUCCESS, progress: 100, canRetry: false,
+        });
+      } catch (error) {
+        if (!stopIfInactive()) updateTask(taskId, {
+          state: UPLOAD_TASK_STATE.FAILED, errorCode: error.code ?? ERROR_CODES.UNAVAILABLE,
+          errorMessage: error.message || 'Không thể tải tệp lên.', canRetry: error.retryable !== false,
+        });
+      } finally {
+        requests.delete(taskId);
+      }
       return;
     }
 
@@ -227,11 +254,13 @@ export function createUploaderService({
     setAccount(uid) {
       const previous = activeSession;
       const previousTasks = [...tasks.values()];
-      activeSession = useMock && uid ? Object.freeze({ uid }) : null;
+      activeSession = (useMock || fileApi) && uid ? Object.freeze({ uid }) : null;
+      for (const request of requests.values()) request.abort();
+      requests.clear();
       tasks.clear();
       abortFlags.clear();
       for (const task of previousTasks) {
-        if (task.state !== UPLOAD_TASK_STATE.SUCCESS && task.state !== UPLOAD_TASK_STATE.CANCELLED) {
+        if (!fileApi && task.state !== UPLOAD_TASK_STATE.SUCCESS && task.state !== UPLOAD_TASK_STATE.CANCELLED) {
           documentService.discardPending({ uid: previous.uid, documentId: task.documentId });
         }
       }
@@ -242,11 +271,11 @@ export function createUploaderService({
     /**
      * Bắt đầu tải 1 tệp. Trả về { taskId, documentId, promise }.
      */
-    enqueue({ session, courseId, fileName, mimeType, sizeBytes, headBytes = null }) {
+    enqueue({ session, courseId, fileName, mimeType, sizeBytes, headBytes = null, file = null }) {
       if (!isCurrentSession(session)) return null;
       const documentId = generateDocumentId();
       const taskId = `task_${documentId}`;
-      const payload = { session, courseId, fileName, mimeType, sizeBytes, headBytes };
+      const payload = { session, courseId, fileName, mimeType, sizeBytes, headBytes, file, attempt: {} };
 
       tasks.set(taskId, {
         taskId,
@@ -276,6 +305,7 @@ export function createUploaderService({
         mimeType: file.type,
         sizeBytes: file.size,
         headBytes,
+        file,
       });
     },
 
@@ -289,6 +319,7 @@ export function createUploaderService({
         return false;
       }
       abortFlags.set(taskId, true);
+      requests.get(taskId)?.abort();
       return true;
     },
 
@@ -320,7 +351,7 @@ export function createUploaderService({
     dismissTask(taskId) {
       const task = tasks.get(taskId);
       if (task?.state !== UPLOAD_TASK_STATE.FAILED) return;
-      documentService.discardPending({ uid: task._payload.session.uid, documentId: task.documentId });
+      if (!fileApi) documentService.discardPending({ uid: task._payload.session.uid, documentId: task.documentId });
       tasks.delete(taskId);
       abortFlags.delete(taskId);
       emit();

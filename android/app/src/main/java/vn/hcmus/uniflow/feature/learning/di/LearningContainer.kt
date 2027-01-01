@@ -1,6 +1,5 @@
 package vn.hcmus.uniflow.feature.learning.di
 
-import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
@@ -42,12 +41,14 @@ class LearningContainer(
     val ownerUid: String,
     private val cacheDir: File,
     private val appAssetManager: AssetManager? = null,
-    private val academicRepository: CourseRepository? = null,
+    academicRepository: CourseRepository? = null,
+    private val remoteDocuments: DocumentRepository? = null,
+    private val remoteFiles: LearningFileRepository? = null,
     currentUid: () -> String?,
 ) : ViewModel() {
     private val activeUid = { currentUid()?.takeIf { it == ownerUid }.orEmpty() }
 
-    val dataMode: LearningDataMode = LearningDataMode.MOCK
+    val dataMode = if (remoteFiles == null) LearningDataMode.MOCK else LearningDataMode.FIREBASE
 
     @Volatile
     var fakeBehavior: FakeBehavior = FakeBehavior()
@@ -59,46 +60,37 @@ class LearningContainer(
     }
 
     private val documentRepository: DocumentRepository by lazy {
-        when (dataMode) {
-            LearningDataMode.MOCK -> FakeDocumentRepository(
-                behaviorProvider = { fakeBehavior },
-                uidProvider = activeUid,
-                ownerUid = ownerUid,
-                initialDocuments = if (academicRepository == null) {
-                    MockSeed.documents.filter { it.ownerUid == MockSession.DEFAULT_UID }.map {
-                        it.copy(
-                            ownerUid = ownerUid,
-                            storagePath = "users/$ownerUid/documents/" + it.storagePath.substringAfter("/documents/"),
-                        )
-                    }
-                } else emptyList(),
-            )
-            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase DocumentRepository not implemented yet")
-        }
+        remoteDocuments ?: FakeDocumentRepository(
+            behaviorProvider = { fakeBehavior },
+            uidProvider = activeUid,
+            ownerUid = ownerUid,
+            initialDocuments = if (academicRepository == null) {
+                MockSeed.documents.filter { it.ownerUid == MockSession.DEFAULT_UID }.map {
+                    it.copy(
+                        ownerUid = ownerUid,
+                        storagePath = "users/$ownerUid/documents/" + it.storagePath.substringAfter("/documents/"),
+                    )
+                }
+            } else emptyList(),
+        )
     }
 
     private val learningRepository: LearningRepository by lazy {
-        when (dataMode) {
-            LearningDataMode.MOCK -> FakeLearningRepository(behaviorProvider = { fakeBehavior })
-            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase LearningRepository not implemented yet")
-        }
+        FakeLearningRepository(behaviorProvider = { fakeBehavior })
     }
 
     private val fileRepository: LearningFileRepository by lazy {
-        when (dataMode) {
-            LearningDataMode.MOCK -> FakeLearningFileRepository(
-                cacheRootProvider = { cacheDir },
-                uidProvider = activeUid,
-                failUploadProvider = { fakeBehavior.failUpload },
-                failDeleteProvider = { fakeBehavior.failDelete },
-                stepDelayMsProvider = { fakeBehavior.uploadStepDelayMs },
-                assetStreamProvider = ::openMockAssetForStoragePath,
-                failOpenProvider = { fakeBehavior.failOpen },
-                missingFileProvider = { fakeBehavior.missingFile },
-                corruptPdfProvider = { fakeBehavior.corruptPdf },
-            )
-            LearningDataMode.FIREBASE -> throw NotImplementedError("Firebase LearningFileRepository not implemented yet")
-        }
+        remoteFiles ?: FakeLearningFileRepository(
+            cacheRootProvider = { cacheDir },
+            uidProvider = activeUid,
+            failUploadProvider = { fakeBehavior.failUpload },
+            failDeleteProvider = { fakeBehavior.failDelete },
+            stepDelayMsProvider = { fakeBehavior.uploadStepDelayMs },
+            assetStreamProvider = ::openMockAssetForStoragePath,
+            failOpenProvider = { fakeBehavior.failOpen },
+            missingFileProvider = { fakeBehavior.missingFile },
+            corruptPdfProvider = { fakeBehavior.corruptPdf },
+        )
     }
 
     private val pdfPageSourceFactory: PdfPageSourceFactory<Bitmap> by lazy {

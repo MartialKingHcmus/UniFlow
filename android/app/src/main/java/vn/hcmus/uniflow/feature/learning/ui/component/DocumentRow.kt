@@ -36,7 +36,7 @@ import vn.hcmus.uniflow.feature.learning.domain.usecase.formatFileSize
 fun DocumentRow(
     document: DocumentItem,
     onClick: () -> Unit,
-    onRenameClick: () -> Unit,
+    onRenameClick: (() -> Unit)?,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -116,13 +116,15 @@ fun DocumentRow(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Đổi tên") },
-                        onClick = {
-                            menuExpanded = false
-                            onRenameClick()
-                        },
-                    )
+                    if (onRenameClick != null) {
+                        DropdownMenuItem(
+                            text = { Text("Đổi tên") },
+                            onClick = {
+                                menuExpanded = false
+                                onRenameClick()
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = {
                             Text(

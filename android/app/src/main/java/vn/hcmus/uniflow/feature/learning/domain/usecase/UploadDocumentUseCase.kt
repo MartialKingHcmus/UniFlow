@@ -44,7 +44,7 @@ class UploadDocumentUseCase(
 ) {
     operator fun invoke(params: UploadDocumentParams): Flow<UploadDocumentUpdate> = flow {
         val documentId = params.existingDocumentId
-            ?: "doc_${UUID.randomUUID().toString().replace("-", "").take(12)}"
+            ?: "doc_${UUID.randomUUID().toString().replace("-", "")}"
 
         if (params.courseId.isBlank() || params.ownerUid.isBlank()) {
             emit(
@@ -75,6 +75,21 @@ class UploadDocumentUseCase(
                     ),
                 )
             )
+            return@flow
+        }
+
+        if (fileRepository.managesMetadata) {
+            val request = UploadRequest(
+                documentId = documentId,
+                ownerUid = params.ownerUid,
+                storagePath = "",
+                fileName = params.fileName.trim(),
+                mimeType = params.mimeType.trim().lowercase(Locale.ROOT),
+                sizeBytes = params.sizeBytes,
+                openInputStream = params.openInputStream,
+                courseId = params.courseId,
+            )
+            fileRepository.upload(request).collect { emit(UploadDocumentUpdate(documentId, it)) }
             return@flow
         }
 

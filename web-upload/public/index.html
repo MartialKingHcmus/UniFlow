@@ -40,7 +40,7 @@
 
       <section id="loginSection" class="card login-card" aria-labelledby="loginTitle" hidden>
         <h1 id="loginTitle" class="card__title">Đăng nhập bản minh họa</h1>
-        <p class="card__desc">Dùng tài khoản demo có sẵn để thử tải tài liệu theo môn học.</p>
+        <p id="loginDescription" class="card__desc">Dùng tài khoản demo có sẵn để thử tải tài liệu theo môn học.</p>
 
         <form id="loginForm" class="form" novalidate>
           <label class="field">
@@ -74,9 +74,9 @@
           <button type="submit" class="btn btn--primary btn--full">Đăng nhập</button>
         </form>
 
-        <div class="divider"><span>Hoặc vào nhanh bản minh họa</span></div>
+        <div id="demoLoginDivider" class="divider"><span>Hoặc vào nhanh bản minh họa</span></div>
 
-        <div class="quick-login">
+        <div id="demoLoginButtons" class="quick-login">
           <button id="quickAnBtn" type="button" class="btn btn--secondary">
             Huỳnh Vĩnh An (mock_uid_an)
           </button>
@@ -98,7 +98,7 @@
           </div>
 
           <label class="field course-picker">
-            <span class="field__label">Môn học (HK1 2025-2026)</span>
+            <span class="field__label">Môn học</span>
             <select id="courseSelect" class="select" aria-label="Chọn môn học"></select>
           </label>
 
