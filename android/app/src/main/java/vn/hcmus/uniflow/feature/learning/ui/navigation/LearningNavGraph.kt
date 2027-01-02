@@ -39,7 +39,7 @@ const val LEARNING_ROUTE = "learning"
 private const val ARG_COURSE_ID = "courseId"
 private const val ARG_DOCUMENT_ID = "documentId"
 private const val DOCUMENT_LIBRARY_ROUTE = "learning/courses/{$ARG_COURSE_ID}/documents"
-private const val MANUAL_PRACTICE_ROUTE = "learning/courses/{$ARG_COURSE_ID}/practice"
+internal const val MANUAL_PRACTICE_ROUTE = "learning/courses/{$ARG_COURSE_ID}/practice"
 private const val DOCUMENT_VIEWER_ROUTE = "learning/documents/{$ARG_DOCUMENT_ID}?version={version}&page={page}"
 private const val SOURCE_NOTES_ROUTE = "learning/courses/{$ARG_COURSE_ID}/notes?doc={doc}&version={version}&page={page}"
 

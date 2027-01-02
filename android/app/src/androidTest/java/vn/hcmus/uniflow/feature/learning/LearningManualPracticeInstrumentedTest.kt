@@ -3,6 +3,7 @@ package vn.hcmus.uniflow.feature.learning
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -64,6 +65,17 @@ class LearningManualPracticeInstrumentedTest {
                     addQuestion("B", "Kiến thức B1")
                     addQuestion("B", "Kiến thức B2")
                     addQuestion("B", "Kiến thức B3")
+                    replace("practice-prompt", "Nháp chưa thêm")
+                    assertPracticeDockHidden()
+                    cancelPracticeExit()
+                    reveal("practice-prompt")
+                    ui.onNodeWithTag("practice-prompt").assertTextContains("Nháp chưa thêm")
+                    reveal("practice-title")
+                    ui.onNodeWithTag("practice-title").assertTextContains("Bộ câu hỏi cá nhân A")
+                    reveal("practice-edit-1")
+                    ui.onNodeWithTag("practice-edit-1").assertExists()
+                    reveal("practice-add-question")
+                    ui.onNodeWithText("Bỏ nháp").performClick()
                     reveal("practice-title")
                     capture("tv2-09-practice-builder.png")
                     click("practice-start")
@@ -73,6 +85,12 @@ class LearningManualPracticeInstrumentedTest {
                     awaitText("Câu 1/4 · 0 đã trả lời")
                     click("practice-answer-1")
                     click("practice-mark")
+                    assertPracticeDockHidden()
+                    cancelPracticeExit()
+                    reveal("practice-progress")
+                    ui.onNodeWithText("Câu 1/4 · 1 đã trả lời").assertExists()
+                    reveal("practice-mark")
+                    ui.onNodeWithText("Bỏ đánh dấu xem lại").assertExists()
                     click("practice-next")
                     click("practice-answer-0")
                     click("practice-next")
@@ -116,11 +134,16 @@ class LearningManualPracticeInstrumentedTest {
                     db.enableNetwork().awaitLearning()
 
                     // Leaving is explicit and discards private state, including history.
+                    assertPracticeDockHidden()
                     ui.onNodeWithTag("practice-back").performClick()
+                    ui.onNodeWithText("Kết thúc phiên luyện tập?").assertExists()
                     ui.onNodeWithTag("practice-confirm-exit").performClick()
                     awaitTag("learning-open-practice")
+                    assertDockVisible()
+                    capture("tv2-09-practice-return-library.png")
                     ui.onNodeWithTag("learning-open-practice").performClick()
                     awaitText("Chưa có câu hỏi nào.")
+                    assertPracticeDockHidden()
                     ui.onNodeWithText("Bộ câu hỏi cá nhân A").assertDoesNotExist()
                     replace("practice-title", "Bản nháp riêng A")
                     // Switch real Auth accounts with a private draft still open in MainActivity.
@@ -170,8 +193,35 @@ class LearningManualPracticeInstrumentedTest {
         awaitText(courseName)
         ui.onNodeWithText(courseName).performClick()
         awaitTag("learning-open-practice")
+        assertDockVisible()
         ui.onNodeWithTag("learning-open-practice").performClick()
         awaitText("Tự tạo và duyệt câu hỏi")
+        assertPracticeDockHidden()
+    }
+
+    private val dockRoutes = listOf("academic", "learning", "project", "performance", "career")
+
+    private fun assertPracticeDockHidden() {
+        ui.waitForIdle()
+        // Includes reselecting the current Learning tab: it must not even be a selectable node.
+        dockRoutes.forEach { route ->
+            ui.onNodeWithTag("nav-$route", useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    private fun assertDockVisible() {
+        ui.waitForIdle()
+        dockRoutes.forEach { route ->
+            ui.onNodeWithTag("nav-$route", useUnmergedTree = true).assertExists()
+        }
+    }
+
+    private fun cancelPracticeExit() {
+        ui.onNodeWithTag("practice-back").performClick()
+        ui.onNodeWithText("Kết thúc phiên luyện tập?").assertExists()
+        ui.onNodeWithText("Ở lại").performClick()
+        ui.onNodeWithText("Kết thúc phiên luyện tập?").assertDoesNotExist()
+        assertPracticeDockHidden()
     }
 
     private fun addQuestion(topic: String, prompt: String) {

@@ -49,6 +49,7 @@ import vn.hcmus.uniflow.feature.career.ui.navigation.careerNavGraph
 import vn.hcmus.uniflow.feature.career.ui.navigation.CAREER_ROUTE
 import vn.hcmus.uniflow.feature.learning.ui.navigation.learningNavGraph
 import vn.hcmus.uniflow.feature.learning.ui.navigation.LEARNING_ROUTE
+import vn.hcmus.uniflow.feature.learning.ui.navigation.MANUAL_PRACTICE_ROUTE
 import vn.hcmus.uniflow.feature.performance.ui.navigation.performanceNavGraph
 import vn.hcmus.uniflow.feature.performance.ui.navigation.PERFORMANCE_ROUTE
 import vn.hcmus.uniflow.feature.project.ui.navigation.PROJECT_ROUTE
@@ -58,6 +59,9 @@ import vn.hcmus.uniflow.feature.project.ui.navigation.projectNavGraph
 fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    // Practice owns an in-memory draft/attempt and confirms exit with its back handler.
+    // The shared dock would bypass that handler (including reselecting Learning).
+    val showDock = currentRoute != MANUAL_PRACTICE_ROUTE
     val tabs = listOf(
         Triple(ACADEMIC_ROUTE, stringResource(R.string.nav_academic), UniFlowIcons.Calendar), Triple(LEARNING_ROUTE, stringResource(R.string.nav_learning), UniFlowIcons.Book),
         Triple(PROJECT_ROUTE, stringResource(R.string.nav_project), UniFlowIcons.Project), Triple(PERFORMANCE_ROUTE, stringResource(R.string.nav_performance), UniFlowIcons.Chart),
@@ -71,7 +75,7 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
     val activity = LocalActivity.current
     val view = LocalView.current
     SideEffect {
-        activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightNavigationBars = !dark && !referenceShell }
+        activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightNavigationBars = !dark && (!referenceShell || !showDock) }
     }
     Column(modifier.fillMaxSize().then(if (referenceShell) {
         Modifier.background(if (darkFrosted) MaterialTheme.colorScheme.background else Color(0xFF171E21))
@@ -82,10 +86,14 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
             Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             UserAvatarButton(onClick = openSettings)
         }
-        AppBackdrop(Modifier.weight(1f), roundedBottom = referenceShell) {
-            Box(Modifier.fillMaxSize().then(if (referenceShell) Modifier
-                .consumeWindowInsets(AppWindowInsets.bottom)
-                .windowInsetsPadding(AppWindowInsets.content) else Modifier)) {
+        AppBackdrop(Modifier.weight(1f), roundedBottom = referenceShell && showDock) {
+            Box(Modifier.fillMaxSize().then(when {
+                referenceShell && showDock -> Modifier
+                    .consumeWindowInsets(AppWindowInsets.bottom)
+                    .windowInsetsPadding(AppWindowInsets.content)
+                referenceShell -> Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing)
+                else -> Modifier
+            })) {
                 CompositionLocalProvider(LocalOpenAppSettings provides if (referenceShell) openSettings else null) {
                     NavHost(
                         navController = navController, startDestination = PROJECT_ROUTE, modifier = Modifier.fillMaxSize(),
@@ -103,6 +111,7 @@ fun RootNavGraph(modifier: Modifier = Modifier, openSettings: () -> Unit = {}) {
                 }
             }
         }
+        if (!showDock) return@Column
         // Shared chrome only; feature routes and owner packages keep their contracts.
         val fontScale = LocalDensity.current.fontScale
         val dockShape = RoundedCornerShape(AppSpacing.page)
