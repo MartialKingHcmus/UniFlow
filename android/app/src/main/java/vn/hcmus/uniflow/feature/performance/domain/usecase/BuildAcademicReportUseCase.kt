@@ -132,7 +132,8 @@ class BuildAcademicReportUseCase(
         scenarios: List<GpaScenario>,
         pageSpec: ReportPageSpec = ReportPageSpec(),
         retakePolicy: RetakePolicy = RetakePolicy.BEST,
-        gradingPolicy: GradingPolicy = GradingPolicy(retakePolicy = retakePolicy)
+        gradingPolicy: GradingPolicy = GradingPolicy(retakePolicy = retakePolicy),
+        rawAttempts: List<CourseAttempt>? = null
     ): PaginatedReportDocument {
         val safeTitle = title.trim().ifEmpty { "Báo cáo học tập & Tiến độ tốt nghiệp" }
         val blocks = mutableListOf<ReportLayoutBlock>()
@@ -147,15 +148,25 @@ class BuildAcademicReportUseCase(
         val earned = gpaUseCase.calculateEarnedCredits(courses, attempts, retakePolicy)
 
         if (ReportSectionKind.GPA_SUMMARY in includedSections) {
-            blocks += ReportLayoutBlock.SummaryCardBlock(
-                lines = listOf(
-                    "GPA tích lũy thực tế: ${gpa?.toString() ?: "Chưa có điểm"} / 4.00",
-                    "Tín chỉ tích lũy: $earned / ${audit?.totalRequiredCredits ?: 138} TC",
-                    "Quy chế tính điểm: ${retakePolicy.label}",
-                    "Thang điểm: ${gradingPolicy.presetDisplayLabel()}",
-                    "Số môn đã ghi nhận: ${courses.size} môn"
-                )
-            )
+            val summaryLines = mutableListOf<String>()
+            if (gradingPolicy.verifiedWithUniversity) {
+                summaryLines += "GPA tích lũy thực tế: ${gpa?.toString() ?: "Chưa có điểm"} / 4.00"
+                summaryLines += "Tín chỉ tích lũy: $earned / ${audit?.totalRequiredCredits ?: 138} TC"
+            } else {
+                summaryLines += "GPA ước tính theo thang điểm dự thảo: ${gpa?.toString() ?: "Chưa có điểm"} / 4.00"
+                if (rawAttempts != null) {
+                    val rawGpa = gpaUseCase.calculateNullableCumulativeGpa(courses, rawAttempts, retakePolicy)
+                    val rawEarned = gpaUseCase.calculateEarnedCredits(courses, rawAttempts, retakePolicy)
+                    if (rawGpa != null && (rawGpa != gpa || rawEarned != earned)) {
+                        summaryLines += "Số gốc đã lưu: GPA $rawGpa / 4.00 · $rawEarned TC"
+                    }
+                }
+                summaryLines += "Tín chỉ tích lũy ước tính: $earned / ${audit?.totalRequiredCredits ?: 138} TC"
+            }
+            summaryLines += "Quy chế tính điểm: ${retakePolicy.label}"
+            summaryLines += "Thang điểm: ${gradingPolicy.presetDisplayLabel()}"
+            summaryLines += "Số môn đã ghi nhận: ${courses.size} môn"
+            blocks += ReportLayoutBlock.SummaryCardBlock(lines = summaryLines)
         }
 
         if (ReportChartKind.SEMESTER_GPA_TREND in chartSelections) {

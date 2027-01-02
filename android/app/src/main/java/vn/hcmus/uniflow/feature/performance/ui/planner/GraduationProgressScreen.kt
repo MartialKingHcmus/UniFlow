@@ -151,7 +151,11 @@ fun GraduationProgressScreen(
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "GPA thật: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc",
+                                    text = if (currentState.gradingPolicy.verifiedWithUniversity) {
+                                        "GPA thật: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc"
+                                    } else {
+                                        "GPA ước tính (dự thảo): ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc"
+                                    },
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))

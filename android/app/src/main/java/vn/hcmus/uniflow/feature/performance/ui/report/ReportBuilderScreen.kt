@@ -26,6 +26,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportChartKind
 import vn.hcmus.uniflow.feature.performance.domain.model.ReportSectionKind
 import vn.hcmus.uniflow.feature.performance.domain.usecase.ReportLayoutBlock
@@ -53,36 +55,40 @@ fun ReportBuilderScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    if (state.errorMessage != null) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = state.errorMessage.orEmpty(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.error
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = viewModel::retry) {
-                Text("Thử lại")
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = pageContainerColor
+    ) {
+        if (state.errorMessage != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = state.errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(onClick = viewModel::retry) {
+                    Text("Thử lại")
+                }
+            }
+            return@Surface
+        }
+
+        val exportPdfLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/pdf")
+        ) { uri ->
+            if (uri != null) {
+                viewModel.exportPdfToUri(context, uri)
             }
         }
-        return
-    }
 
-    val exportPdfLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri ->
-        if (uri != null) {
-            viewModel.exportPdfToUri(context, uri)
-        }
-    }
-
-    LazyColumn(
+        LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
@@ -455,5 +461,6 @@ fun ReportBuilderScreen(
                 }
             }
         }
+    }
     }
 }

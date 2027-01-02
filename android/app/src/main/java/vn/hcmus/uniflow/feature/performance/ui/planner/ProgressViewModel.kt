@@ -54,7 +54,7 @@ class ProgressViewModel(
                     ProgressUiState.Empty("Chưa có dữ liệu chương trình đào tạo để thống kê tiến độ.")
                 } else {
                     val retakePolicy = policy.retakePolicy
-                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable)
+                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable, courses)
                     val summary = progressUseCase.summarize(
                         courses = courses,
                         attempts = previewAttempts,

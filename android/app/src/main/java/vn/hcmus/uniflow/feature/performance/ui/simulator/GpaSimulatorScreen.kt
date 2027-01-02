@@ -154,7 +154,12 @@ fun GpaSimulatorScreen(
                                 )
                                 Text(
                                     text = sim.nullableCurrentGpa?.let {
-                                        "GPA tích lũy hiện tại: $it / 4.00 (${sim.gpaCredits} TC tính GPA)"
+                                        val prefix = if (data.gradingPolicy.verifiedWithUniversity) {
+                                            "GPA tích lũy thực tế"
+                                        } else {
+                                            "GPA ước tính (thang điểm dự thảo)"
+                                        }
+                                        "$prefix: $it / 4.00 (${sim.gpaCredits} TC tính GPA)"
                                     } ?: "GPA tích lũy hiện tại: Chưa có điểm (0 TC tính GPA)",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold

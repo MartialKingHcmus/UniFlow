@@ -183,7 +183,8 @@ class FirestorePerformanceRepository(
             val weighted = gpaUseCase.calculateWeightedScore10(assessments)
             val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it, policy.scaleTable) }
             val passed = weighted?.let { gpaUseCase.isPassingScore(it, policy.scaleTable) } ?: false
-            val excludedFromEarned = (current.isPassed || current.status == CourseStatus.PASSED) && !current.countsAsEarned
+            val effGpaEligible = (course?.countsInGpa ?: true) && current.gpaEligible
+            val effEarnedEligible = (course?.countsTowardEarnedCredits ?: true) && current.earnedCreditEligible
             val updated = current.copy(
                 semesterId = resolvedSemesterId,
                 credits = resolvedCredits,
@@ -192,8 +193,10 @@ class FirestorePerformanceRepository(
                 score4 = converted?.first,
                 letterGrade = converted?.second,
                 isPassed = passed,
-                countsTowardGpa = weighted != null,
-                countsAsEarned = if (excludedFromEarned) false else passed,
+                countsTowardGpa = effGpaEligible && weighted != null,
+                countsAsEarned = effEarnedEligible && passed,
+                gpaEligible = effGpaEligible,
+                earnedCreditEligible = effEarnedEligible,
                 status = when {
                     weighted == null -> CourseStatus.STUDYING
                     passed -> CourseStatus.PASSED
@@ -241,6 +244,8 @@ class FirestorePerformanceRepository(
                     isPassed = false,
                     countsTowardGpa = false,
                     countsAsEarned = false,
+                    gpaEligible = course.countsInGpa,
+                    earnedCreditEligible = course.countsTowardEarnedCredits,
                     assessments = defaultAssessments,
                     semesterId = course.semester,
                     credits = course.credits

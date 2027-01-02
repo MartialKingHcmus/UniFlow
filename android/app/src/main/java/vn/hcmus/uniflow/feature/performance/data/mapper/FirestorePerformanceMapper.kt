@@ -59,7 +59,9 @@ object FirestorePerformanceMapper {
             "isRequired" to course.isRequired,
             "knowledgeBlock" to course.knowledgeBlock.name,
             "prereqCodes" to course.prereqCodes.map { CourseIdPolicy.normalizeCourseCode(it) }
-                .filter { it.isNotEmpty() }
+                .filter { it.isNotEmpty() },
+            "countsInGpa" to course.countsInGpa,
+            "countsTowardEarnedCredits" to course.countsTowardEarnedCredits
         )
     }
 
@@ -88,6 +90,8 @@ object FirestorePerformanceMapper {
             ?.map { CourseIdPolicy.normalizeCourseCode(it) }
             ?.filter { it.isNotEmpty() }
             ?: emptyList()
+        val countsInGpa = (map["countsInGpa"] as? Boolean) ?: true
+        val countsTowardEarnedCredits = (map["countsTowardEarnedCredits"] as? Boolean) ?: true
 
         return Course(
             id = cleanId,
@@ -98,7 +102,9 @@ object FirestorePerformanceMapper {
             semesterNumber = semesterNumber,
             isRequired = isRequired,
             knowledgeBlock = block,
-            prereqCodes = prereqs
+            prereqCodes = prereqs,
+            countsInGpa = countsInGpa,
+            countsTowardEarnedCredits = countsTowardEarnedCredits
         )
     }
 
@@ -127,6 +133,8 @@ object FirestorePerformanceMapper {
             "credits" to attempt.credits,
             "countsInGpa" to attempt.countsTowardGpa,
             "countsAsEarned" to attempt.countsAsEarned,
+            "gpaEligible" to attempt.gpaEligible,
+            "earnedCreditEligible" to attempt.earnedCreditEligible,
             "status" to canonicalStatus,
             "attemptNumber" to attempt.attemptNumber,
             "letterGrade" to attempt.letterGrade
@@ -163,6 +171,9 @@ object FirestorePerformanceMapper {
             ?: (map["countsTowardGpa"] as? Boolean)
             ?: (score4 != null || score10 != null)
         val countsEarned = (map["countsAsEarned"] as? Boolean) ?: isPassed
+        val gpaEligible = (map["gpaEligible"] as? Boolean) ?: (countsGpa || (score10 == null && score4 == null))
+        val earnedCreditEligible = (map["earnedCreditEligible"] as? Boolean)
+            ?: (countsEarned || (!isPassed && status != CourseStatus.PASSED))
         val attemptNum = (map["attemptNumber"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1
 
         val rawComponents = (map["components"] as? List<*>)
@@ -191,7 +202,9 @@ object FirestorePerformanceMapper {
             status = status,
             assessments = assessments,
             semesterId = semesterId,
-            credits = credits
+            credits = credits,
+            gpaEligible = gpaEligible,
+            earnedCreditEligible = earnedCreditEligible
         )
     }
 

@@ -48,25 +48,33 @@ class CalculateGpaUseCase {
     /**
      * Re-evaluates attempts that have `score10` under [scaleTable] strictly for in-memory
      * preview without mutating persisted Firestore documents or immutable snapshots.
-     * Preserves explicit earned-credit exclusion (`countsAsEarned = false` on passed non-earned
-     * courses such as GDTC/GDQP/conditional courses).
+     * Uses independent [Course.countsInGpa]/[CourseAttempt.gpaEligible] and
+     * [Course.countsTowardEarnedCredits]/[CourseAttempt.earnedCreditEligible] flags so
+     * `passed -> failed -> passed` transitions never drop exclusions or lock normal failures.
      */
     fun projectAttemptsWithScale(
         attempts: List<CourseAttempt>,
-        scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable()
+        scaleTable: List<GradeScaleBand> = GradingPolicy.defaultMoetScaleTable(),
+        courses: List<Course> = emptyList()
     ): List<CourseAttempt> {
         if (scaleTable.isEmpty()) return attempts
+        val courseMap = courses.associateBy { it.id }
         return attempts.map { attempt ->
             val s10 = attempt.score10 ?: return@map attempt
+            val course = courseMap[attempt.courseId]
+            val effGpaEligible = (course?.countsInGpa ?: true) && attempt.gpaEligible
+            val effEarnedEligible = (course?.countsTowardEarnedCredits ?: true) && attempt.earnedCreditEligible
             val (s4, letter) = toScore4AndLetter(s10, scaleTable)
             val passed = isPassingScore(s10, scaleTable)
-            val excludedFromEarned = (attempt.isPassed || attempt.status == CourseStatus.PASSED) && !attempt.countsAsEarned
             attempt.copy(
                 score4 = s4,
                 letterGrade = letter,
                 isPassed = passed,
-                countsAsEarned = if (excludedFromEarned) false else passed,
-                status = if (passed) CourseStatus.PASSED else CourseStatus.FAILED
+                countsTowardGpa = effGpaEligible,
+                countsAsEarned = effEarnedEligible && passed,
+                status = if (passed) CourseStatus.PASSED else CourseStatus.FAILED,
+                gpaEligible = effGpaEligible,
+                earnedCreditEligible = effEarnedEligible
             )
         }
     }
