@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import vn.hcmus.uniflow.feature.learning.data.repository.FirestoreSourceNotesRepository
 import vn.hcmus.uniflow.feature.learning.domain.model.NoteSource
+import vn.hcmus.uniflow.feature.learning.domain.model.NoteSourceStatus
 import vn.hcmus.uniflow.feature.learning.domain.model.SourceNote
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,7 +101,21 @@ fun SourceNotesScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(note.title, style = MaterialTheme.typography.titleMedium)
                     Text(note.body)
-                    TextButton(onClick = { onOpenSource(note.source) }) {
+                    val sourceMessage = when (note.sourceStatus) {
+                        NoteSourceStatus.CHECKING -> "Đang kiểm tra nguồn tài liệu…"
+                        NoteSourceStatus.CURRENT -> null
+                        NoteSourceStatus.NEWER_VERSION -> "Có phiên bản mới. Ghi chú vẫn mở ${note.source.versionId}."
+                        NoteSourceStatus.DELETING -> "Nguồn tài liệu đang được xóa. Ghi chú vẫn được lưu."
+                        NoteSourceStatus.DELETED -> "Nguồn tài liệu đã bị xóa. Ghi chú vẫn được lưu."
+                        NoteSourceStatus.UNKNOWN -> "Chưa xác minh được nguồn tài liệu."
+                    }
+                    val sourceRemoved = note.sourceStatus == NoteSourceStatus.DELETING || note.sourceStatus == NoteSourceStatus.DELETED
+                    sourceMessage?.let {
+                        Text(it,
+                            color = if (sourceRemoved) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(enabled = !sourceRemoved, onClick = { onOpenSource(note.source) }) {
                         Text("Mở nguồn · ${note.source.versionId} · Trang ${note.source.pageNumber}")
                     }
                 }
