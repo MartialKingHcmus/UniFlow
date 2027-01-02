@@ -94,6 +94,23 @@ No member needs the Edge service account JSON, service-role key or Cron secret t
 
 After #43 lands, each member records their develop SHA and confirms clone/sync, toolchain, demo fixture, Emulator startup, Android build/launch and test login. Attach the result of one local workflow in the member's own package. TV2 checks a Learning workflow, TV3 a Project workflow, TV4 a Course/Semester workflow and TV5 a Career workflow. Record missing contracts or fixtures beside the affected workflow. Use the shared contracts and environment matrix linked in START_HERE for the current endpoints and review status. Local confirmation and hosted acceptance are tracked separately.
 
+## TV2–TV5 onboarding confirmation
+
+Each owner completes this checklist on their own machine after the setup PR is integrated. Use the same develop SHA in the confirmation so the group can compare results.
+
+| Check | TV2 An | TV3 Nam | TV4 Hoàng | TV5 Đạt |
+|---|---|---|---|---|
+| Clone or sync origin/develop and record SHA | ☐ | ☐ | ☐ | ☐ |
+| Install listed JDK, Android SDK, Node, Firebase CLI and Deno tools | ☐ | ☐ | ☐ | ☐ |
+| Generate ignored demo google-services.json fixture | ☐ | ☐ | ☐ | ☐ |
+| Start Auth, Firestore and Storage Emulators with demo-uniflow | ☐ | ☐ | ☐ | ☐ |
+| Build, install and open Android debug | ☐ | ☐ | ☐ | ☐ |
+| Sign in to a disposable Auth Emulator account and sign out | ☐ | ☐ | ☐ | ☐ |
+| Run one owned workflow and its relevant tests | ☐ | ☐ | ☐ | ☐ |
+| Record result or blocker in the member's PR | ☐ | ☐ | ☐ | ☐ |
+
+Feature smoke to select: TV2 uploads and opens a Learning document through its configured local test API; TV3 creates and edits a local Project item; TV4 reads canonical Course/Semester data and runs a Performance test; TV5 saves and reloads a Career profile for the signed-in Emulator UID. If a service needs an integration fixture that is not available locally, report that blocker instead of using Cloud server credentials.
+
 ## PRs and handoff
 
 Use develop as PR base, independent review, and real runtime UI evidence for UI changes according to [Git workflow](GIT_WORKFLOW.md). Keep feature work in your package. Shared changes require [owners](TEAM_OWNERSHIP.md) and affected consumers.
