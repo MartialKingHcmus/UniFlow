@@ -25,4 +25,4 @@ Targets đã được Khoa xác nhận: Firebase uniflow-dev-9100d (Spark), Supa
 | Hoàng — TV4 | 16–20; Course/Semester/Summary | [Performance](tv4-performance.md) |
 | Đạt — TV5 | 21–25; Career UID persistence | [Career](tv5-career.md) |
 
-Hồ sơ checkpoint cũ trong docs/foundation là snapshot theo SHA, không thay thế kết quả của PR mới. Không deploy Firebase Functions/Storage hoặc bật Blaze.
+Hồ sơ checkpoint cũ chưa được công bố trong nhánh bàn giao này. Dùng SHA và kết quả CI của PR tương ứng để đối chiếu bằng chứng. Không deploy Firebase Functions/Storage hoặc bật Blaze.

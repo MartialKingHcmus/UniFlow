@@ -12,7 +12,7 @@ Firebase ID token is sent as Authorization: Bearer. The handler derives UID from
 | DELETE /v1/files/{documentId} | expectedVersion; 202 operation, reject referenced/stale records |
 | POST /v1/maintenance/cleanup-orphans | Server X-Cron-Secret; optional dryRun/maxItems; lease-guarded cleanup counts |
 
-Mutations require Idempotency-Key or body requestId; both must match if supplied. Ledger rejects payload mismatch and replay does not duplicate records. Never accept objectPath from clients or persist/log signed URLs.
+Upload intent, finalize and delete require Idempotency-Key or body requestId. Both must match if supplied. The ledger rejects payload mismatches and prevents duplicate records on replay. Download URL does not require a key. Maintenance cleanup uses the server Cron secret and its own lease. Never accept objectPath from clients or persist/log signed URLs.
 
 ## Current limits
 
