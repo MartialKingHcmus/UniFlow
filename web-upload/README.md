@@ -74,6 +74,8 @@ Web dùng Firebase Auth để đăng nhập và Firestore để đọc môn họ
 
 Đổi script trong lệnh trên thành `supabase/tests/learning-clients.integration.mjs` để chạy bài kiểm thử tích hợp. Bài kiểm thử tự tạo tài khoản và dữ liệu demo. Đặt `UNIFLOW_RUN_BROWSER_INTEGRATION=1` để chạy thêm bài kiểm thử Chromium khi Python đã có Playwright và Chromium.
 
+Để kiểm tra **cùng documentId PDF từ Chromium sang Android MainActivity, v1/trang ghim sau v2, xóa nguồn và A/B**, bật thêm `UNIFLOW_RUN_ANDROID_INTEGRATION=1` và `UNIFLOW_RUN_CROSS_CLIENT_PDF=1`, chọn AVD riêng. Xem [lệnh tái lập, kết quả real local Storage và giới hạn](../docs/development/TV2_POC1_STORAGE.md#kiểm-thử-tích-hợp-web--android--ghi-chú-ghim-pdf-thật).
+
 ### Cấu hình triển khai
 
 Điền Firebase Web API key, project ID và endpoint HTTPS của File API trong `public/js/firebase-config.js` khi đóng gói. Thêm origin của trang Web Upload vào `UNIFLOW_WEB_ORIGINS` ở File API. Service role và service account chỉ cấu hình ở server.

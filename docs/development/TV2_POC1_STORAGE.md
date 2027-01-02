@@ -65,6 +65,42 @@ Dùng một stack Supabase local đã áp dụng migration `202612250001_uniflow
 
 Chế độ này dùng cùng Firebase Emulator và kiểm tra với Storage thật. A tải lên bằng signed URL, finalize và đọc lại đúng bytes. B bị từ chối. URL công khai không đọc được object trong bucket private. Smoke tự xóa file thử và kiểm tra URL đã cấp cũng không đọc lại được bytes sau khi xóa.
 
+### Kiểm thử tích hợp Web → Android → ghi chú ghim PDF thật
+
+Ca tích hợp tùy chọn `06/07` dùng **cùng owner, môn và documentId** từ Chromium đến MainActivity, không tạo metadata tài liệu giả. Trước khi chạy, chuẩn bị stack Supabase local riêng có migration private bucket (phần trên), Auth/Firestore Emulator chưa chạy, Python Playwright và Chromium, cùng AVD/device được phép sử dụng. Tạo debug fixture và build APK với `-PlearningFilesApiUrl=http://10.0.2.2:8787` như phần Android trên.
+
+```powershell
+# Chỉ lấy URL loopback và service-role dùng một lần từ stack test local riêng.
+# UNIFLOW_LOCAL_STORAGE_URL và UNIFLOW_LOCAL_STORAGE_SERVICE_ROLE_KEY phải đã có
+# trong môi trường tiến trình server; không dùng/ghi key Cloud.
+$env:UNIFLOW_RUN_BROWSER_INTEGRATION = "1"
+$env:UNIFLOW_RUN_ANDROID_INTEGRATION = "1"
+$env:UNIFLOW_RUN_CROSS_CLIENT_PDF = "1"
+$env:UNIFLOW_ADB = "adb" # hoặc đường dẫn adb trên máy
+$env:UNIFLOW_ANDROID_DEVICE = "emulator-5564" # chọn đúng serial test riêng
+# Tùy chọn: thư mục đã tạo, ngoài Git, để lưu 7 PNG thực tế.
+# $env:UNIFLOW_PR_CROSS_CLIENT_EVIDENCE_DIR = "<local-output-directory>"
+firebase emulators:exec --only auth,firestore --project demo-uniflow --config firebase/firebase.json 'deno run -A --frozen --config supabase/functions/files-api/deno.json supabase/tests/learning-clients.integration.mjs'
+# Bỏ cờ Android khi chạy contract Storage độc lập:
+Remove-Item Env:UNIFLOW_RUN_ANDROID_INTEGRATION
+firebase emulators:exec --only auth,firestore --project demo-uniflow --config firebase/firebase.json 'deno run -A --frozen --config supabase/functions/files-api/deno.json supabase/tests/source-notes.integration.mjs'
+```
+
+Cross-client mode yêu cầu cả Browser và Android; runner đợi tối đa 180 giây cho đúng AVD boot để có thể chạy Chromium trước, tắt Chromium rồi mới chạy AVD trên máy ít RAM. Runner tự tạo hai tài khoản Auth Emulator dùng một lần và môn Algorithms. Không dùng tài khoản thật, không chạy reader test trên Cloud. PDF v1/v2 dùng chính hai fixture/hash nêu ở trên.
+
+| Ca kiểm tra local | Kết quả thực tế trên candidate |
+|---|---|
+| Chromium owner A tải PDF 8 trang; test làm mất phản hồi finalize sau commit thật, UI retry cùng key và chỉ một PUT | PASS, một PDF READY v1, metadata SHA đúng; B không thấy tài liệu/hàng đợi |
+| Android upload/đọc PDF hồi quy | `LearningFilesInstrumentedTest` PASS 1/1, 34.695s |
+| Android MainActivity Learning → Algorithms → Reader v1 trang 2/8 → ghi chú | `createsPinnedNoteFromBrowserPdf` PASS 1/1, 118.015s; đúng bytes/hash và neo docId/v1/trang 2 của PDF từ Web |
+| Tạo v2 khác 1 trang qua File API; xóa cache v1 của riêng fixture và mở nguồn ghi chú; mở từ cache ấm khi ngắt mạng Firestore SDK; mở bản hiện hành v2 | `reopensPinnedBytesAfterReplacementAndVerifiesDeletionAndIsolation` PASS 1/1, 134.982s (cả pha 2); tải lạnh lại đúng v1 trang 2/8, v2 trang 1/1 có hash khác; UNKNOWN khi SDK chưa xác minh nguồn |
+| DELETE nguồn qua File API, kiểm tra tombstone/410, ghi chú còn, link disabled; A/B sai quyền | PASS trong pha 2; B không thấy dữ liệu A trong app, B API 403 trước xóa; A xin URL mới sau xóa trả 410 |
+| `source-notes.integration.mjs` với Storage thật | PASS exit 0, A/B Rules CRUD, optimistic version, immutable anchor, v1/v2 khác bytes/hash, xóa nguồn giữ note |
+
+Môi trường đã chạy: candidate `e7f3e200213099eb2b13fba1644ccaf41b45b3d5`, Windows, JDK 21.0.7, Node 24.16.0, Deno 2.9.10, Firebase CLI 15.39, Supabase CLI 2.122.1 và Storage API v1.84.19 trên Docker Desktop 29.4.0 (stack mới riêng, migration thật), Chromium Playwright 1.58.0, Pixel 7 AVD read-only Android 14/API 34. Cả hai runner `emulators:exec` thoát 0. Android 272/272 JVM tests, lint/build và các APK debug đạt (full build 6m51s; kiểm tra lại candidate e7f3e20 dùng cache Gradle thành công 51s, 85 task up-to-date); Node 30/30, Deno check với lockfile đã ghim. [Ảnh thực tế mục TV2](../reports/pr-evidence/index.html#tv2). Test MainActivity dùng tag `nav-learning` sẵn có (tab chưa chọn chỉ render icon, nên selector text cũ không tìm được). Đây là minh chứng tích hợp local bổ sung cho ca cảnh báo riêng ở trên.
+
+**Chưa nghiệm thu:** API 35/36 baseline chưa cài trên máy chạy; API 34 là bổ sung. V2 và DELETE đi qua File API như contract, chưa xác nhận UI thay bản/dedup/xóa cache/trạng thái offline đầy đủ. Firestore SDK offline + cache ấm không đồng nghĩa airplane mode. Chưa chờ hết TTL signed URL thật, chưa chạy hosted/JWT cloud hoặc E2E Cloud/F7; Foundation vẫn CLOUD_PENDING/HOLD. Không tuyên bố DONE toàn bộ 06/07. Runner dùng dữ liệu test disposable; chỉ dọn stack/AVD tạo riêng khi kết thúc, giữ các container và workspace khác nguyên trạng.
+
 ## Smoke test môi trường PoC
 
 Trên môi trường do Tech Lead cấp, cần áp dụng migration private bucket, Firestore Rules và triển khai ``files-api``. Entrypoint yêu cầu ``FIREBASE_PROJECT_ID``, ``FIREBASE_SERVICE_ACCOUNT_BASE64``, ``SUPABASE_URL``, ``SUPABASE_SERVICE_ROLE_KEY`` và ``UNIFLOW_CRON_SECRET``. Có thể cấu hình ``UNIFLOW_WEB_ORIGINS`` bằng danh sách origin Firebase Hosting được phép, phân cách bằng dấu phẩy. Chỉ đưa thông tin xác thực server qua secret store. Gateway dùng cấu hình riêng cho ``files-api`` vì Edge tự xác minh Firebase ID token và xác thực Cron. [Supabase Function Configuration](https://supabase.com/docs/guides/functions/function-configuration)
