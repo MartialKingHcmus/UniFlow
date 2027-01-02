@@ -874,6 +874,99 @@
           </dl>
         </div>
       </article>
+
+      <article id="tv2-09-practice-builder-player">
+        <figure>
+          <a href="images/tv2/tv2-09-practice-builder.png">
+            <img src="images/tv2/tv2-09-practice-builder.png" alt="Danh sách câu hỏi do người học nhập, kiểm tra lựa chọn và lời giải" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-09-practice-player.png">
+            <img src="images/tv2/tv2-09-practice-player.png" alt="Câu 4/4, đã trả lời và đánh dấu xem lại câu 1" loading="lazy">
+          </a>
+          <figcaption>Câu hỏi thật do instrumentation nhập vào form; không có bộ đề mẫu dựng sẵn hoặc lưu Cloud.</figcaption>
+        </figure>
+        <div>
+          <h3>Luyện kiến thức · Tự tạo, duyệt và làm bài</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Các bước</dt><dd>A đăng nhập Auth Emulator; mở Học tập, chọn môn canonical, vào phiên local; nhập bốn câu, duyệt, làm từng câu và đánh dấu xem lại. Tắt mạng SDK Firestore sau khi môn đã tải.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Duyệt và làm câu hỏi đúng trong phiên, còn form/lựa chọn/đánh dấu; không gọi AI, không ghi Firestore.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS trong LearningManualPracticeInstrumentedTest. Bốn câu từ form, lượt làm SDK-offline thực tế được nộp qua Compose semantics.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chỉ có phiên bộ nhớ trong build emulator; không lưu lịch sử tài khoản, không AI, không source PDF, không bridge TV1/Study Pack hoặc Cloud acceptance.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-09-practice-gap-retry">
+        <figure>
+          <a href="images/tv2/tv2-09-practice-result.png">
+            <img src="images/tv2/tv2-09-practice-result.png" alt="Lượt 1 đúng 1/4, 25 phần trăm, mỗi câu có đáp án và lời giải" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-09-practice-gap.png">
+            <img src="images/tv2/tv2-09-practice-gap.png" alt="Topic A thiếu dữ liệu, Topic B yếu 33 phần trăm và nút luyện riêng" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-09-practice-retry.png">
+            <img src="images/tv2/tv2-09-practice-retry.png" alt="Topic B sau luyện riêng: 6 lượt trả lời, 67 phần trăm, đang tiến bộ" loading="lazy">
+          </a>
+          <figcaption>Chấm deterministic và phân tích theo số mẫu/trọng số; không nhầm một câu sai thành yếu.</figcaption>
+        </figure>
+        <div>
+          <h3>Kết quả từng câu · Knowledge Gap và luyện lại</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Các bước</dt><dd>Lượt 1: A một câu sai, B ba câu (đúng một). Mở kết quả và gap; luyện riêng B, trả lời đúng cả ba.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>A INSUFFICIENT_DATA, B WEAK 33%, chỉ B được luyện riêng; lượt 2 3/3, B có 6 mẫu và DEVELOPING khoảng 67%.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS tất cả assert. Unit thêm 8 ca; 281/281 JVM. Fixture riêng trên class JVM đã build: cùng raw 2/3, hai câu đúng cũ 28d + sai mới → WEAK 33%; đảo recency → SOLID 89%; hai mẫu → INSUFFICIENT_DATA.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chỉ có phiên bộ nhớ trong build emulator; không lưu lịch sử tài khoản, không AI, không source PDF, không bridge TV1/Study Pack hoặc Cloud acceptance.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-09-practice-card-review">
+        <figure>
+          <a href="images/tv2/tv2-09-practice-card.png">
+            <img src="images/tv2/tv2-09-practice-card.png" alt="Thẻ được lật, hiện đáp án và lời giải kèm lựa chọn tự đánh giá" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-09-practice-card-schedule.png">
+            <img src="images/tv2/tv2-09-practice-card-schedule.png" alt="Thẻ sau Đã nhớ hiển thị gợi ý ôn sau 3 ngày" loading="lazy">
+          </a>
+          <figcaption>Thẻ phụ trợ tạo từ câu chưa đúng; không tạo lịch thật hoặc thông báo.</figcaption>
+        </figure>
+        <div>
+          <h3>Thẻ ôn tập · Lật thẻ và gợi ý thời điểm ôn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở thẻ A do câu sai tạo ra, lật thẻ, xem đáp án và chọn Đã nhớ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Đề xuất lại sau 3 ngày, không thêm lượt làm/ghi lịch TV1, không tạo thẻ trùng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS. Test domain kiểm thêm Cần ôn sau 1 ngày, guard chưa đến hạn, tăng interval/cap, dedup khi làm lại.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chỉ có phiên bộ nhớ trong build emulator; không lưu lịch sử tài khoản, không AI, không source PDF, không bridge TV1/Study Pack hoặc Cloud acceptance.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-09-practice-isolation">
+        <figure>
+          <a href="images/tv2/tv2-09-practice-isolation.png">
+            <img src="images/tv2/tv2-09-practice-isolation.png" alt="Tài khoản B cùng course ID canonical mở phiên trống, không có bộ đề hoặc nháp của A" loading="lazy">
+          </a>
+          <figcaption>Fixture B có môn riêng, không mang câu hỏi/lượt làm/draft của A.</figcaption>
+        </figure>
+        <div>
+          <h3>Phiên cục bộ · Thoát phiên và đổi tài khoản</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Các bước</dt><dd>A xác nhận kết thúc phiên, mở lại thấy rỗng; nhập nháp riêng rồi đổi Auth sang B ngay trong MainActivity, cùng course ID dưới UID B. Thử owner read/write và B đọc cross-UID các path 09.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Phiên mới trống, dữ liệu A không xuất hiện; Rules từ chối persistence hiện chưa được duyệt.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS; OK (1 test), 279.738s, exit 0, 8 ảnh app-root thực tế. AVD có hộp thoại Android system/GMS/Bluetooth ANR do môi trường tài nguyên; chọn Wait một lần ở OS, không sửa state hay thao tác app ngoài test. Compose semantic assertions tiếp tục và pass; ảnh chụp root app không gồm lớp dialog OS. Không coi đây là kiểm thử thiết bị vật lý/API35/36, persistence hay Cloud.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chỉ có phiên bộ nhớ trong build emulator; không lưu lịch sử tài khoản, không AI, không source PDF, không bridge TV1/Study Pack hoặc Cloud acceptance.</dd></div>
+          </dl>
+        </div>
+      </article>
+
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
