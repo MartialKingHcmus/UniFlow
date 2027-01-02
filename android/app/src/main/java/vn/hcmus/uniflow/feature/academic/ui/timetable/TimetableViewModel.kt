@@ -117,7 +117,7 @@ class TimetableViewModel(
         return conflictWarning(draft, editingId)
     }
 
-    fun save(draft: ClassSessionDraft, editingId: String?, onSaved: () -> Unit) {
+    fun save(draft: ClassSessionDraft, editingId: String?, expectedVersion: Long? = null, onSaved: () -> Unit) {
         val normalized = draft.copy(
             room = draft.room.trim(),
             effectiveFrom = draft.effectiveFrom.trim(),
@@ -136,7 +136,7 @@ class TimetableViewModel(
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
             ?: "Lịch học"
-        mutate("Đã lưu ca học", onSaved) { timetable.save(uid, normalized, editingId, courseTitle) }
+        mutate("Đã lưu ca học", onSaved) { timetable.save(uid, normalized, editingId, courseTitle, expectedVersion) }
     }
 
     fun delete(sessionId: String, onDeleted: () -> Unit) =

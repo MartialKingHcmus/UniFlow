@@ -58,6 +58,59 @@ Get the approved google-services.json privately from Khoa. Put it only at androi
 
 The confirmed Cloud targets and current blockers are in [environment matrix](ENVIRONMENT_MATRIX.md). Cloud Firestore currently denies all. A build flag does not deploy, seed or grant access.
 
+## Web client staging
+
+The team can run the Emulator without the backend credential or Cron secret. The project owner can generate a separate local Web config using Node 22+ after preparing the six fields in [web-upload/.env.example](../../web-upload/.env.example). Keep the root `.env.example` unchanged; it is the separate local Gemini template, not a Web generator input. Never copy Gemini or backend credential fields into `uniflow-client.env`. Use an absolute path to an existing private input file and a new output path. The generator refuses to overwrite a file.
+
+~~~powershell
+node scripts/generate-web-config.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-client-staging\firebase-config.js"
+~~~
+
+This path is specific to Khoa's machine. Other members use their own path and obtain the public Web configuration from the project owner or Firebase Console. To create a complete local Hosting artifact, select a new directory and run:
+
+~~~powershell
+node scripts/package-web-upload.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-hosting-artifact"
+~~~
+
+The artifact contains its own firebase.json, SHA256.json and public directory with generated client configuration. The packager reads public assets from the current commit and refuses modified, untracked or ignored files under web-upload/public. Use a checkout at the candidate SHA. Record that SHA and the SHA-256 of SHA256.json in the approved deployment manifest. Before Hosting deployment, compare that digest with the approved manifest and run:
+
+~~~powershell
+node scripts/hosting-artifact-hashes.mjs "D:\UniFlow\build\uniflow-hosting-artifact"
+~~~
+
+For approved F5 only, pass the absolute artifact firebase.json to Firebase CLI with --config and use --project uniflow-dev-9100d --only hosting. The repository firebase/firebase.json points to the tracked placeholder and is for local use in this workflow. Keep backend credentials and Cron secrets out of the artifact and member handoff.
+
+A fresh clone of the tooling branch at 64c348d on Windows with the documented JDK and an existing Android SDK and Gradle cache generated the ignored demo fixture, passed preflight and built Android debug. Web tests passed 17/17 at that SHA. Individual member login and feature validation are still pending.
+
+| Member | Local setup | Optional Cloud inputs after approval |
+|---|---|---|
+| TV1 Khoa | Demo fixture and Emulator | Android google-services.json; Web client config when staging |
+| TV2 An | Demo fixture and Emulator | Android google-services.json and approved Files API URL |
+| TV3 Nam | Demo fixture and Emulator | Android google-services.json; local Functions only if needed |
+| TV4 Hoàng | Demo fixture and Emulator | Android google-services.json |
+| TV5 Đạt | Demo fixture and Emulator | Android google-services.json |
+
+No member needs the Edge service account JSON, service-role key or Cron secret to run Android Emulator.
+
+After #43 lands, each member records their develop SHA and confirms clone/sync, toolchain, demo fixture, Emulator startup, Android build/launch and test login. Attach the result of one local workflow in the member's own package. TV2 checks a Learning workflow, TV3 a Project workflow, TV4 a Course/Semester workflow and TV5 a Career workflow. Record missing contracts or fixtures beside the affected workflow. Use the shared contracts and environment matrix linked in START_HERE for the current endpoints and review status. Local confirmation and hosted acceptance are tracked separately.
+
+## TV2–TV5 onboarding confirmation
+
+Each owner completes this checklist on their own machine after the setup PR is integrated. Use the same develop SHA in the confirmation so the group can compare results.
+
+| Check | TV2 An | TV3 Nam | TV4 Hoàng | TV5 Đạt |
+|---|---|---|---|---|
+| Clone or sync origin/develop and record SHA | ☐ | ☐ | ☐ | ☐ |
+| Install listed JDK, Android SDK, Node, Firebase CLI and Deno tools | ☐ | ☐ | ☐ | ☐ |
+| Generate ignored demo google-services.json fixture | ☐ | ☐ | ☐ | ☐ |
+| Start Auth, Firestore and Storage Emulators with demo-uniflow | ☐ | ☐ | ☐ | ☐ |
+| Build, install and open Android debug | ☐ | ☐ | ☐ | ☐ |
+| Sign in to a disposable Auth Emulator account and sign out | ☐ | ☐ | ☐ | ☐ |
+| Run one owned workflow and its relevant tests | ☐ | ☐ | ☐ | ☐ |
+| Record result or blocker in the member's PR | ☐ | ☐ | ☐ | ☐ |
+
+Feature smoke to select: TV2 uploads and opens a Learning document through its configured local test API; TV3 creates and edits a local Project item; TV4 reads canonical Course/Semester data and runs a Performance test; TV5 saves and reloads a Career profile for the signed-in Emulator UID. If a service needs an integration fixture that is not available locally, report that blocker instead of using Cloud server credentials.
+
 ## PRs and handoff
 
 Use develop as PR base, independent review, and real runtime UI evidence for UI changes according to [Git workflow](GIT_WORKFLOW.md). Keep feature work in your package. Shared changes require [owners](TEAM_OWNERSHIP.md) and affected consumers.

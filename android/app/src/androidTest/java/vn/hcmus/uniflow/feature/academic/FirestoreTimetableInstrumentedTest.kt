@@ -110,6 +110,29 @@ class FirestoreTimetableInstrumentedTest {
 
             val createdSnapshot = awaitTask("verify custom title written", events.document(createdId).get(Source.SERVER))
             assertEquals("Môn demo", createdSnapshot.getString("title"))
+            assertFalse(createdSnapshot.contains("version"))
+
+            val versionedClass = events.document(createdId)
+            awaitTask("migrate class to V2", versionedClass.update("version", 1L))
+            runBlocking {
+                val repo = FirestoreTimetableRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
+                val loaded = withTimeout(30_000) {
+                    repo.observe(uidA).first { it.classes.any { c -> c.id == createdId } && !it.fromCache }
+                }.classes.single { it.id == createdId }
+                assertEquals(1L, loaded.version)
+                val edit = loaded.schedule.copy(room = "V2-A101")
+                withTimeout(30_000) { repo.save(uidA, edit, loaded.id, "Môn demo", loaded.version) }
+                try {
+                    withTimeout(30_000) { repo.save(uidA, edit.copy(room = "Stale"), loaded.id, "Môn demo", loaded.version) }
+                    fail("Repository accepted an outdated edit")
+                } catch (expected: IllegalStateException) {
+                    assertTrue(expected.message.orEmpty().contains("đã thay đổi"))
+                }
+            }
+            val v2Snapshot = awaitTask("read edited V2 class", versionedClass.get(Source.SERVER))
+            assertEquals(2L, v2Snapshot.getLong("version"))
+            assertEquals("V2-A101", v2Snapshot.getString("room"))
+            assertEquals(createdSnapshot.getTimestamp("createdAt"), v2Snapshot.getTimestamp("createdAt"))
 
             // Verify real cross-user isolation under Firestore Rules with a second account B.
             auth.signOut()

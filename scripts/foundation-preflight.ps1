@@ -18,6 +18,8 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
 foreach ($relative in @('android/gradlew.bat', 'firebase/firebase.json', 'firebase/firestore.rules', 'supabase/config.toml')) {
     Write-Output "$relative : $(Test-Path -LiteralPath (Join-Path $repoRoot $relative))"
 }
+Write-Output "Web config generator : $(Test-Path -LiteralPath (Join-Path $repoRoot 'scripts/generate-web-config.mjs'))"
+Write-Output 'Web client config validation requires a separate local input and an unused staging output path.'
 & git -C $repoRoot check-ignore android/app/google-services.json android/app/src/debug/google-services.json
 Write-Output 'No cloud checks performed. Compare results with docs/development/TEAM_SETUP.md.'
 Write-Output 'A successful preflight command does not mean the Foundation acceptance gate has passed.'

@@ -12,7 +12,7 @@ Bám theo `firebase/firebase.json` (`"hosting": { "public": "../web-upload/publi
 
 ```text
 web-upload/
-├── .env.example
+├── .env.example       # Web client fields only
 ├── README.md
 ├── public/
 │   ├── index.html
@@ -78,4 +78,13 @@ Web dùng Firebase Auth để đăng nhập và Firestore để đọc môn họ
 
 ### Cấu hình triển khai
 
-Điền Firebase Web API key, project ID và endpoint HTTPS của File API trong `public/js/firebase-config.js` khi đóng gói. Thêm origin của trang Web Upload vào `UNIFLOW_WEB_ORIGINS` ở File API. Service role và service account chỉ cấu hình ở server.
+Dùng [mẫu Web riêng](.env.example) để tạo `uniflow-client.env` ngoài repo. Không dùng mẫu `.env.example` ở gốc repo (dành riêng cho Gemini/AI local), và không đưa khóa Gemini hay backend vào cấu hình Web. Điền Firebase Web client config và File API URL theo [hướng dẫn staging](../docs/development/TEAM_SETUP.md#web-client-staging). Giữ nguyên placeholder `public/js/firebase-config.js` trong Git.
+
+Chạy từ thư mục gốc với đường dẫn tuyệt đối và thư mục đầu ra chưa tồn tại.
+
+```powershell
+node scripts/package-web-upload.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-hosting-artifact"
+node scripts/hosting-artifact-hashes.mjs "D:\UniFlow\build\uniflow-hosting-artifact"
+```
+
+Artifact chứa cấu hình client công khai. Service role, service account và Cron secret chỉ dùng ở server. Lưu hash của `SHA256.json` trong deployment manifest và dùng artifact đã duyệt cho Firebase Hosting.

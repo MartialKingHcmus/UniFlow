@@ -837,7 +837,7 @@ private fun SessionEditor(
                 if (validationError != null || draft == null) {
                     attemptedSave = true
                 } else {
-                    viewModel.save(draft, editing?.id, onClose)
+                    viewModel.save(draft, editing?.id, editing?.version, onClose)
                 }
             }) { Text(if (editing == null) "Thêm ca" else "Lưu thay đổi") }
         },
