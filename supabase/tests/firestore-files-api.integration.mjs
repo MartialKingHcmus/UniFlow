@@ -4,6 +4,7 @@ import { getAuth } from "npm:firebase-admin@14.5.1/auth";
 import { initializeFirestore } from "npm:firebase-admin@14.5.1/firestore";
 import { OAuth2Client } from "npm:google-auth-library@11.4.1";
 import { createHash } from "node:crypto";
+import { createCloudStorageAdapter } from "../../functions/poc/firebase-files/cloud-storage.mjs";
 import { createFilesApiHandler, SIGNED_UPLOAD_RETENTION_MS } from "../functions/files-api/core.mjs";
 import { createFirestoreMetadataStore } from "../functions/files-api/firestore-store.mjs";
 import { createSupabaseStorageAdapter } from "../functions/files-api/supabase-storage.mjs";
@@ -67,9 +68,31 @@ const engine = createSupabaseStorageAdapter("https://edge.example.test", "local-
   },
 );
 const storage = createFirestoreMetadataStore(db);
+const authVerifier = (token) => getAuth(app).verifyIdToken(token);
 const handler = createFilesApiHandler({
-  authVerifier: async (token) => ({ uid: (await getAuth(app).verifyIdToken(token)).uid }),
-  metadataStore: storage, storageAdapter: engine, cronSecret, now: () => nowMs,
+  authVerifier, metadataStore: storage, storageAdapter: engine, cronSecret, now: () => nowMs,
+});
+const firebaseObjects = new Map();
+const firebaseHandler = createFilesApiHandler({
+  authVerifier,
+  metadataStore: createFirestoreMetadataStore(db, { provider: "FIREBASE_STORAGE" }),
+  storageAdapter: createCloudStorageAdapter({
+    file(path) {
+      return {
+        async getMetadata() {
+          assert.ok(firebaseObjects.has(path), "The Firebase fixture must contain the requested object.");
+          return [{ size: firebaseObjects.get(path).length, contentType: mime, generation: "1" }];
+        },
+        async *createReadStream() {
+          yield firebaseObjects.get(path);
+        },
+        async delete() {
+          if (!firebaseObjects.delete(path)) throw Object.assign(new Error("Object missing"), { code: 404 });
+        },
+      };
+    },
+  }, { sign: async () => "https://firebase-storage.example.test/local-grant" }),
+  cronSecret, now: () => nowMs,
 });
 
 async function createUser() {
@@ -84,12 +107,12 @@ async function createUser() {
   return await response.json();
 }
 
-async function endpoint(method, route, token, requestId, body, extraHeaders) {
+async function endpoint(method, route, token, requestId, body, extraHeaders, api = handler) {
   const headers = new Headers(extraHeaders);
   headers.set("Content-Type", "application/json");
   if (requestId) headers.set("Idempotency-Key", requestId);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const result = await handler(new Request("https://edge.example.test/functions/v1/files-api/v1/" + route, {
+  const result = await api(new Request("https://edge.example.test/functions/v1/files-api/v1/" + route, {
     method, headers, body: JSON.stringify(body ?? {}),
   }));
   return { status: result.status, body: await result.json() };
@@ -175,6 +198,46 @@ try {
   objects.set(duplicate.objectPath, bytes);
   assert.equal(check(await finalize(duplicate, "duplicate-finalize"), 200).duplicateWarning, true);
 
+  // The two adapter implementations share Firestore, with separate simulated buckets.
+  for (const [label, correct, wrong, correctObjects, wrongObjects] of [
+    ["supabase", handler, firebaseHandler, objects, firebaseObjects],
+    ["firebase", firebaseHandler, handler, firebaseObjects, objects],
+  ]) {
+    const doc = check(await endpoint("POST", "files/upload-intent", a, "intent-" + label,
+      uploadArgs, undefined, correct), 201);
+    correctObjects.set(doc.objectPath, bytes);
+    wrongObjects.set(doc.objectPath, bytes); // Detect a mistaken delete call even if the bucket has the same path.
+    check(await endpoint("POST", "files/finalize", a, "finalize-" + label,
+      { intentId: doc.intentId, versionId: doc.versionId }, undefined, correct), 200);
+    const ref = ownerDoc(doc.documentId);
+    const version = ref.collection("versions").doc(doc.versionId);
+    const metadata = (await ref.get()).data();
+    const savedVersion = (await version.get()).data();
+    const removeWith = (api) => endpoint("DELETE", "files/" + doc.documentId, a,
+      "delete-" + label, { expectedVersion: 1 }, undefined, api);
+
+    check(await removeWith(wrong), 404, "NOT_FOUND");
+    assert.deepEqual((await ref.get()).data(), metadata);
+    assert.deepEqual((await version.get()).data(), savedVersion);
+    assert.deepEqual(correctObjects.get(doc.objectPath), bytes);
+    assert.deepEqual(wrongObjects.get(doc.objectPath), bytes);
+
+    const foreignProvider = label === "firebase" ? "SUPABASE" : "FIREBASE_STORAGE";
+    await version.update({ provider: foreignProvider });
+    check(await removeWith(correct), 409, "CONFLICT");
+    assert.deepEqual((await ref.get()).data(), metadata);
+    assert.deepEqual((await version.get()).data(), { ...savedVersion, provider: foreignProvider });
+    assert.deepEqual(correctObjects.get(doc.objectPath), bytes);
+    await version.update({ provider: savedVersion.provider });
+
+    check(await removeWith(correct), 202);
+    assert.equal((await ref.get()).get("status"), "DELETED");
+    assert.equal((await version.get()).get("status"), "DELETED");
+    assert.equal(correctObjects.has(doc.objectPath), false);
+    assert.deepEqual(wrongObjects.get(doc.objectPath), bytes);
+    wrongObjects.delete(doc.objectPath);
+  }
+
   const attempts = await Promise.all([
     reserve("v2-one", { documentId: upload.documentId, expectedVersion: 1 }),
     reserve("v2-two", { documentId: upload.documentId, expectedVersion: 1 }),
@@ -215,6 +278,19 @@ try {
   failDelete = true;
   check(await remove("delete"), 503, "UNAVAILABLE");
   check(await download(upload.documentId), 410, "GONE");
+  const deletingRef = ownerDoc(upload.documentId);
+  const deleteOperation = {
+    ownerUid: first.localId, documentId: upload.documentId, requestId: "delete",
+    operationId: (await deletingRef.get()).get("deleteOperationId"), nowMs,
+  };
+  await deletingRef.update({ provider: "FIREBASE_STORAGE" });
+  check(await remove("delete"), 404, "NOT_FOUND");
+  await assert.rejects(storage.listDeletionPaths(deleteOperation), { code: "NOT_FOUND" });
+  await assert.rejects(storage.commitDelete(deleteOperation), { code: "NOT_FOUND" });
+  assert.equal((await deletingRef.get()).get("status"), "DELETING");
+  assert.equal((await db.doc(versionPath).get()).get("status"), "READY");
+  assert.deepEqual(objects.get(thirdVersion.objectPath), bytes);
+  await deletingRef.update({ provider: "SUPABASE" });
   const deleted = check(await remove("delete"), 202);
   assert.deepEqual(check(await remove("delete"), 202), deleted);
   assert.equal(objects.has(thirdVersion.objectPath), false);
@@ -225,6 +301,11 @@ try {
   objects.set(pendingDeletion.objectPath, bytes); // An already-issued upload URL may still be usable.
   const orphan = check(await reserve("orphan"), 201);
   objects.set(orphan.objectPath, bytes);
+  const movedOrphan = check(await reserve("moved-orphan"), 201);
+  objects.set(movedOrphan.objectPath, bytes);
+  const movedDocRef = ownerDoc(movedOrphan.documentId);
+  const movedVersionRef = movedDocRef.collection("versions").doc(movedOrphan.versionId);
+  await movedDocRef.update({ provider: "FIREBASE_STORAGE" });
   nowMs += 20 * 60 * 1000;
   check(await finalize(orphan, "late"), 410, "GONE");
   assert.equal(check(await cleanup(), 200).deleted, 0);
@@ -240,6 +321,19 @@ try {
   assert.equal(objects.has(pendingDeletion.objectPath), false);
   assert.equal(objects.has(upload.objectPath), false);
   assert.equal(objects.has(duplicate.objectPath), true);
+  assert.deepEqual(objects.get(movedOrphan.objectPath), bytes);
+  assert.equal((await movedDocRef.get()).get("status"), "PENDING");
+  assert.equal((await movedVersionRef.get()).get("status"), "INTENT_CREATED");
+  await movedDocRef.update({ provider: "SUPABASE" });
+  const leaseId = "moved-orphan-lease";
+  assert.equal(await storage.acquireCleanupLease(leaseId, nowMs, 1000), true);
+  const claim = { intentId: movedOrphan.intentId, leaseId, nowMs };
+  assert.equal((await storage.claimOrphan(claim)).objectPath, movedOrphan.objectPath);
+  await movedVersionRef.update({ provider: "FIREBASE_STORAGE" });
+  await assert.rejects(storage.commitOrphan(claim), { code: "LEASE_HELD" });
+  await storage.releaseCleanupLease(leaseId);
+  assert.equal((await movedDocRef.get()).get("status"), "PENDING");
+  assert.equal((await movedVersionRef.get()).get("status"), "DELETING");
 
   await verifyHostedFilesApi({
     endpoint: "https://edge.example.test/functions/v1/files-api",
