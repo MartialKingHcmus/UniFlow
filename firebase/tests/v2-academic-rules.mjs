@@ -77,6 +77,9 @@ const event = { type: 'CLASS', title: 'Class', startAt: stamp, endAt: later,
   repeatsWeekly: true, version: 1, createdAt: stamp, updatedAt: stamp };
 const ep = `${root}/events/class-v2`;
 await check(ep, a, 'PATCH', event, 200);
+await check(ep, a, 'PATCH', { ...event, version: 2, startMinute: 1380, endMinute: 60 }, 403);
+await check(ep, a, 'PATCH', { ...event, version: 2, endMinute: event.startMinute }, 403);
+await check(ep, a, 'PATCH', { ...event, version: 2, endAt: { timestampValue: '2027-01-10T02:00:00Z' } }, 403);
 await check(ep, a, 'PATCH', event, 403); // stale version
 await check(ep, a, 'PATCH', { ...event, version: 2 }, 200);
 const oldEvent = { ...event }; delete oldEvent.version;

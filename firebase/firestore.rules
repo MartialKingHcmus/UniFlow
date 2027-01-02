@@ -52,6 +52,9 @@ service cloud.firestore {
         data.startMinute is int && data.startMinute >= 0 && data.startMinute <= 1439 &&
         data.endMinute is int && data.endMinute >= 1 && data.endMinute <= 1440 &&
         data.startMinute < data.endMinute &&
+        // Bound elapsed time while allowing local offset changes. The producer
+        // validates the exact IANA wall-clock to timestamp mapping.
+        data.endAt - data.startAt <= duration.value(26, 'h') &&
         nonBlank(data.room) &&
         validIsoDate(data.effectiveFrom) && validIsoDate(data.effectiveUntil) &&
         data.effectiveFrom <= data.effectiveUntil &&
