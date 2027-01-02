@@ -772,6 +772,108 @@
           </dl>
         </div>
       </article>
+
+      <article id="tv2-cross-client-web-pdf">
+        <figure>
+          <a href="images/tv2/tv2-cross-client-web-pdf.png">
+            <img src="images/tv2/tv2-cross-client-web-pdf.png" alt="Web Upload hiển thị PDF v1 đã READY và hàng đợi hoàn tất" loading="lazy">
+          </a>
+          <figcaption>PDF v1 từ Chromium, 1 bản ghi READY sau retry; tài khoản demo dùng email example.test.</figcaption>
+        </figure>
+        <div>
+          <h3>Workspace tài liệu · Chromium tải PDF và retry finalize</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>06 – Workspace tài liệu app/web</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>e7f3e200213099eb2b13fba1644ccaf41b45b3d5</code>; Android debug/Pixel 7 read-only AVD Android 14 API 34 (bổ sung, chưa phải API 35/36 chuẩn), Chromium Playwright, Auth/Firestore Emulator <code>demo-uniflow</code>, Storage API Supabase local thật v1.84.19, migration private bucket. Dữ liệu và UID demo tạo riêng, không dùng Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Owner A đăng nhập Web Upload, chọn môn Algorithms, dùng tệp PDF mẫu 8 trang. Test chủ động làm mất phản hồi finalize đầu tiên sau khi server thực sự commit, bấm Thử lại; sau đó chuyển B.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cùng idempotency key, chỉ một PUT, chỉ một PDF READY; B không có tài liệu hoặc hàng đợi A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS Chromium thật và Storage thật: một PUT, 2 finalize dùng cùng key, một docId/phiên bản v1. B rỗng. SHA-256 server đúng với tệp v1.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-cross-client-android-reader">
+        <figure>
+          <a href="images/tv2/tv2-cross-client-android-reader.png">
+            <img src="images/tv2/tv2-cross-client-android-reader.png" alt="Android MainActivity hiển thị PDF tải trên Web tại trang 2 trên 8" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-cross-client-android-created-note.png">
+            <img src="images/tv2/tv2-cross-client-android-created-note.png" alt="Ghi chú được lưu với liên kết v1 trang 2" loading="lazy">
+          </a>
+          <figcaption>Màn hình thật từ Learning dock: điều hướng trang 2/8, lưu ghi chú ghim nguồn.</figcaption>
+        </figure>
+        <div>
+          <h3>Workspace → Reader → Ghi chú · Cùng tài khoản và PDF v1</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>06/07 – Workspace và ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>e7f3e200213099eb2b13fba1644ccaf41b45b3d5</code>; Android debug/Pixel 7 read-only AVD Android 14 API 34 (bổ sung, chưa phải API 35/36 chuẩn), Chromium Playwright, Auth/Firestore Emulator <code>demo-uniflow</code>, Storage API Supabase local thật v1.84.19, migration private bucket. Dữ liệu và UID demo tạo riêng, không dùng Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập A trong Android, bấm tab Learning của MainActivity, mở Algorithms, đúng PDF do Chromium tải, nhảy trang 2 và tạo ghi chú từ Reader.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không dùng metadata giả, cache chứa đúng bytes/hash v1; Firestore lưu đúng docId/phiên bản/trang và nội dung.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS <code>createsPinnedNoteFromBrowserPdf</code>, 118.015s. PDF v1 SHA-256 khớp tệp Web, Reader render trang 2/8, ghi chú ghim v1/trang 2 và topic thật. Test sửa selector tab không được chọn: dùng <code>nav-learning</code> đã có, không thay UI.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-cross-client-android-pinned-reader">
+        <figure>
+          <a href="images/tv2/tv2-cross-client-android-newer-note.png">
+            <img src="images/tv2/tv2-cross-client-android-newer-note.png" alt="Ghi chú báo có v2 mới, liên kết vẫn v1 trang 2" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-cross-client-android-pinned-reader.png">
+            <img src="images/tv2/tv2-cross-client-android-pinned-reader.png" alt="Reader đã tải lại PDF v1 và hiển thị đúng trang 2 trên 8" loading="lazy">
+          </a>
+          <figcaption>Cảnh báo phiên bản mới và Reader mở lại chính v1 trang 2 sau khi cache v1 đã bị xóa trong test.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn · v2 hiện hành, vẫn mở đúng v1</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>06/07 – PDF version và neo bất biến</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>e7f3e200213099eb2b13fba1644ccaf41b45b3d5</code>; Android debug/Pixel 7 read-only AVD Android 14 API 34 (bổ sung, chưa phải API 35/36 chuẩn), Chromium Playwright, Auth/Firestore Emulator <code>demo-uniflow</code>, Storage API Supabase local thật v1.84.19, migration private bucket. Dữ liệu và UID demo tạo riêng, không dùng Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Runner gọi File API bằng A để reserve/PUT/finalize PDF khác 1 trang thành v2 của cùng documentId. Android mở Library/Ghi chú, test xóa đúng file cache v1 của fixture, bấm Mở nguồn rồi kiểm tra hash; tiếp tục thử mở lại từ cache khi ngắt mạng SDK Firestore.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Ghi chú giữ v1/trang 2, link tải lại bytes v1 thực sự; cache ấm giữ đúng bytes và không báo xóa khi chưa xác minh nguồn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS <code>reopensPinnedBytesAfterReplacementAndVerifiesDeletionAndIsolation</code>, 134.982s (cả pha 2). Reader v1 trang 2/8, SHA đúng sau tải lạnh; khi Firestore SDK offline, nguồn UNKNOWN, mở lại cache đã có. Không giả lập mất kết nối toàn thiết bị.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-cross-client-android-latest-reader">
+        <figure>
+          <a href="images/tv2/tv2-cross-client-android-latest-reader.png">
+            <img src="images/tv2/tv2-cross-client-android-latest-reader.png" alt="Reader hiển thị tài liệu thay thế v2 có đúng 1 trang" loading="lazy">
+          </a>
+          <figcaption>Mở tài liệu từ thư viện: PDF v2 trang 1/1, nội dung và bytes khác v1.</figcaption>
+        </figure>
+        <div>
+          <h3>Workspace tài liệu · Mở bản hiện hành v2</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>06 – Workspace tài liệu và phiên bản</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>e7f3e200213099eb2b13fba1644ccaf41b45b3d5</code>; Android debug/Pixel 7 read-only AVD Android 14 API 34 (bổ sung, chưa phải API 35/36 chuẩn), Chromium Playwright, Auth/Firestore Emulator <code>demo-uniflow</code>, Storage API Supabase local thật v1.84.19, migration private bucket. Dữ liệu và UID demo tạo riêng, không dùng Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Quay lại Library cùng môn, mở đúng tên PDF mới v2. Kiểm tra trang render và SHA-256 file cache.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Library mở currentVersionId v2, không nhầm cache v1; Reader trang 1/1 và nội dung khác.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS pha 2; cache tách theo UID/docId/version, digest v2 khớp fixture một trang. Backend thay v2 qua API, không phải chức năng thay phiên bản trên Web/Android UI.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-cross-client-android-deleted-note">
+        <figure>
+          <a href="images/tv2/tv2-cross-client-android-deleted-note.png">
+            <img src="images/tv2/tv2-cross-client-android-deleted-note.png" alt="Nguồn PDF bị xóa; nội dung ghi chú còn và nút mở nguồn disabled" loading="lazy">
+          </a>
+          <figcaption>Xóa nguồn thật qua File API; ghi chú còn nguyên, link v1/trang 2 bị vô hiệu hóa.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn · Xóa nguồn và cách ly tài khoản</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>06/07 – File lifecycle và giữ ghi chú</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>e7f3e200213099eb2b13fba1644ccaf41b45b3d5</code>; Android debug/Pixel 7 read-only AVD Android 14 API 34 (bổ sung, chưa phải API 35/36 chuẩn), Chromium Playwright, Auth/Firestore Emulator <code>demo-uniflow</code>, Storage API Supabase local thật v1.84.19, migration private bucket. Dữ liệu và UID demo tạo riêng, không dùng Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>A gọi DELETE File API với expectedVersion, quan sát ghi chú trong MainActivity; runner đọc tombstone và thử xin URL; chuyển B rồi mở Library/Ghi chú.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Document DELETED; URL mới trả 410, ghi chú giữ v1/trang 2/nội dung, link disabled. B không thao tác/nhìn thấy dữ liệu A; API B bị từ chối 403 trước khi xóa.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS pha 2; tài khoản B ở Android thấy môn demo nhưng không có tài liệu/ghi chú A, các repository UID cũ và File API từ chối truy cập; runner xác nhận tombstone và note còn. Auth/Firestore emulators + Storage thật, exit 0. Contract <code>source-notes.integration.mjs</code> chạy riêng trên Storage thật cũng PASS.</dd></div>
+            <div><dt>Giới hạn và bước tiếp theo</dt><dd>Chỉ xác minh local trên API 34; API 35/36 chuẩn chưa được cài trên laptop. Không dùng Cloud, không chờ hết TTL thật của signed URL, không xác minh offline toàn thiết bị hoặc UI xóa cache/thay phiên bản/dedup. Phạm vi này không xác nhận DONE toàn bộ 06/07 hay Foundation ACCEPTED.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
