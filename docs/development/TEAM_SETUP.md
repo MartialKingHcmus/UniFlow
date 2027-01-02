@@ -72,7 +72,7 @@ This path is specific to Khoa's machine. Other members use their own path and ob
 node scripts/package-web-upload.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-hosting-artifact"
 ~~~
 
-The artifact contains its own firebase.json, SHA256.json and public directory with generated client configuration. Record the SHA-256 of SHA256.json in the approved deployment manifest. Before Hosting deployment, compare that digest with the approved manifest and run:
+The artifact contains its own firebase.json, SHA256.json and public directory with generated client configuration. The packager reads public assets from the current commit and refuses modified, untracked or ignored files under web-upload/public. Use a checkout at the candidate SHA. Record that SHA and the SHA-256 of SHA256.json in the approved deployment manifest. Before Hosting deployment, compare that digest with the approved manifest and run:
 
 ~~~powershell
 node scripts/hosting-artifact-hashes.mjs "D:\UniFlow\build\uniflow-hosting-artifact"
