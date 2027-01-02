@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.core.auth.AuthState
+import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.HttpLearningFilesApi
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.awaitLearning
@@ -30,6 +31,7 @@ import vn.hcmus.uniflow.feature.learning.domain.model.NoteSource
 import vn.hcmus.uniflow.feature.learning.domain.storage.StorageException
 import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentLibraryRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.DocumentViewerRoute
+import vn.hcmus.uniflow.feature.learning.ui.screen.ManualPracticeRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.MyCoursesRoute
 import vn.hcmus.uniflow.feature.learning.ui.screen.SourceNotesScreen
 
@@ -37,6 +39,7 @@ const val LEARNING_ROUTE = "learning"
 private const val ARG_COURSE_ID = "courseId"
 private const val ARG_DOCUMENT_ID = "documentId"
 private const val DOCUMENT_LIBRARY_ROUTE = "learning/courses/{$ARG_COURSE_ID}/documents"
+internal const val MANUAL_PRACTICE_ROUTE = "learning/courses/{$ARG_COURSE_ID}/practice"
 private const val DOCUMENT_VIEWER_ROUTE = "learning/documents/{$ARG_DOCUMENT_ID}?version={version}&page={page}"
 private const val SOURCE_NOTES_ROUTE = "learning/courses/{$ARG_COURSE_ID}/notes?doc={doc}&version={version}&page={page}"
 
@@ -72,11 +75,45 @@ fun NavGraphBuilder.learningNavGraph(navController: NavController) {
                 courseId = courseId,
                 onNavigateBack = { navController.popBackStack() },
                 onOpenNotes = container.sourceNotes?.let { { navController.openSourceNotes(courseId) } },
+                // Feature 09 persistence/TV1 producer contract is pending. The local session
+                // is intentionally exposed only in the emulator build, never Cloud/release.
+                onOpenPractice = if (BuildConfig.USE_FIREBASE_EMULATORS) {
+                    { navController.navigate("learning/courses/${Uri.encode(courseId)}/practice") }
+                } else null,
                 onOpenDocument = { documentId ->
                     val encodedDocId = Uri.encode(documentId)
                     navController.navigate("learning/documents/$encodedDocId")
                 },
             )
+        }
+    }
+
+    if (BuildConfig.USE_FIREBASE_EMULATORS) {
+        composable(
+            route = MANUAL_PRACTICE_ROUTE,
+            arguments = listOf(navArgument(ARG_COURSE_ID) { type = NavType.StringType }),
+        ) { entry ->
+            val courseId = entry.arguments?.getString(ARG_COURSE_ID).orEmpty()
+            WithLearningAccount(navController, entry) { container ->
+                val sessionState by FirebaseServices.sessionCoordinator.state.collectAsStateWithLifecycle()
+                val session = sessionState as? SessionState.SignedIn ?: return@WithLearningAccount
+                if (session.uid != container.ownerUid || !session.scope.isActive) return@WithLearningAccount
+                // A new login of the same UID is also a new private practice session.
+                key(session.scope) {
+                    ManualPracticeRoute(
+                        ownerUid = session.uid,
+                        courseId = courseId,
+                        currentUid = {
+                            val active = FirebaseServices.sessionCoordinator.state.value as? SessionState.SignedIn
+                            FirebaseServices.authRepository.currentUid().takeIf {
+                                session.scope.isActive && active?.scope === session.scope
+                            }
+                        },
+                        courseRepository = FirebaseServices.courseRepository,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+            }
         }
     }
 

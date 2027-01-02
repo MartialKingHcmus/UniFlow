@@ -4,6 +4,8 @@
 
 Minh chứng local: [PoC 1 – File API/Storage](TV2_POC1_STORAGE.md) · [PoC 3 – Tutor kiểm quyền và nguồn PDF](TV2_POC3_TUTOR.md). PoC 3 chưa bật Gemini, Cloud hoặc UI/history.
 
+[Feature 09 - Phiên luyện kiến thức thủ công (local)](TV2_MANUAL_PRACTICE.md) · chưa có persistence/bridge TV1, chỉ bản emulator.
+
 Business owner and editable area: `feature.learning; web-upload/; document contract proposals`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv2-learning.html). Full feature IDs, screens, priority and acceptance stay there.
 
 - **P0 first:** F2.01 My Courses, F2.02 Library, F2.03 mobile upload, F2.04 Web Upload, F2.05 viewer, F2.08 Notes.
