@@ -1,0 +1,20 @@
+name: Web packaging
+on:
+  pull_request:
+    branches: [develop, docs/foundation-local-handoff]
+    paths:
+      - 'scripts/generate-web-config.mjs'
+      - 'scripts/package-web-upload.mjs'
+      - 'scripts/web-packaging.test.mjs'
+      - 'scripts/hosting-artifact-hashes.mjs'
+      - 'web-upload/**'
+      - '.github/workflows/web-packaging.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/web-packaging.test.mjs web-upload/tests/web-upload.test.mjs
