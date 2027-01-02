@@ -8,7 +8,7 @@ import {
   readOperation,
   createFilesApiHandler,
 } from "../functions/files-api/core.mjs";
-import { verifyFirebaseIdToken } from "../functions/files-api/jwt.mjs";
+import { createCachedJwksFetcher, verifyFirebaseIdToken } from "../functions/files-api/jwt.mjs";
 
 const PROJECT_ID = "demo-uniflow";
 const CRON_SECRET = "local-poc1-cron-secret-value";
@@ -51,7 +51,7 @@ async function createRsaTestSigner(kid = "test-kid-1") {
   return { jwks, signJwt };
 }
 
-function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T12:00:00Z")) {
+function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T12:00:00Z"), jwksFetcher = async () => signer.jwks) {
   let clockMs = initialClockMs;
   const idempotency = new Map();
   const docs = new Map();
@@ -222,7 +222,7 @@ function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T1
     authVerifier: (token) =>
       verifyFirebaseIdToken(token, {
         projectId: PROJECT_ID,
-        jwksFetcher: async () => signer.jwks,
+        jwksFetcher,
         now: () => Math.floor(clockMs / 1000),
       }),
     metadataStore,
@@ -310,6 +310,87 @@ test("PoC 1 JWT Gate: validates real RS256 Firebase ID tokens and rejects invali
   const valid = await h.tokenFor("uidA");
   const okRes = await h.call("POST", "/v1/files/upload-intent", { token: valid, body: baseBody });
   assert.equal(okRes.status, 201);
+});
+
+test("PoC 1 JWT Gate: JWKS availability errors fail closed with retryable 503 and recover", async (t) => {
+  const signer = await createRsaTestSigner();
+  const url = "https://jwks.example.test/keys";
+  const validKeys = () => Response.json({ keys: signer.jwks }, { headers: { "Cache-Control": "max-age=3600" } });
+  let respond = validKeys;
+  let fetchCount = 0;
+  // Exercise the hosted cached JWKS fetcher, with no real network or Firebase credentials.
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    assert.equal(input, url);
+    assert.equal(init.method, "GET");
+    assert.ok(init.signal instanceof AbortSignal);
+    fetchCount++;
+    return respond();
+  });
+  const baseBody = {
+    requestId: "jwks-retry",
+    documentId: "doc-jwks-recovery",
+    courseId: "csc13009",
+    fileName: "slide.pdf",
+    mimeType: "application/pdf",
+    sizeBytes: 1024,
+    sha256: VALID_SHA,
+  };
+  const send = (h, token, body = baseBody) =>
+    h.call("POST", "/v1/files/upload-intent", { token, body });
+  const cases = [
+    ["network", () => { throw new TypeError("mock network failure"); }],
+    ["timeout", () => { throw new DOMException("mock timeout", "TimeoutError"); }],
+    ["upstream HTTP", () => new Response(null, { status: 503 })],
+    ["invalid JSON", () => new Response("not-json")],
+    ["invalid key set", () => Response.json({ keys: null })],
+  ];
+
+  for (const [label, unavailable] of cases) {
+    const h = createInMemoryHarness(signer, undefined, createCachedJwksFetcher(url));
+    const token = await h.tokenFor("uidA");
+    respond = unavailable;
+    const failed = await send(h, token);
+    assert.equal(failed.status, 503, label + " is a dependency failure, not an invalid token");
+    assert.deepEqual(failed.json.error, {
+      code: "UNAVAILABLE", message: "Authentication is temporarily unavailable.", retryable: true,
+    }, label + " returns a safe retryable error");
+    assert.equal(h.getDocRaw(baseBody.documentId), undefined, label + " must not reserve metadata");
+    assert.equal(failed.json.signedUploadUrl, undefined);
+
+    respond = validKeys;
+    const beforeRecovery = fetchCount;
+    const recovered = await send(h, token);
+    assert.equal(recovered.status, 201, label + " must recover with the same idempotency key");
+    assert.equal(recovered.json.versionId, "v1");
+    const replay = await send(h, token);
+    assert.equal(replay.status, 201);
+    assert.equal(replay.json.intentId, recovered.json.intentId);
+    assert.equal(fetchCount, beforeRecovery + 1, "a successful response is cached");
+  }
+
+  // Unknown kid during normal refresh: a failed refresh is a dependency error.
+  // When the refresh succeeds but the key is still absent, the token is rejected.
+  const h = createInMemoryHarness(signer, undefined, createCachedJwksFetcher(url));
+  const token = await h.tokenFor("uidA");
+  assert.equal((await send(h, token)).status, 201);
+  const unknown = await h.tokenFor("uidA", { header: { kid: "unknown-kid" } });
+  const other = { ...baseBody, requestId: "unknown-kid", documentId: "doc-unknown-kid" };
+  respond = cases[0][1];
+  const failedRefresh = await send(h, unknown, other);
+  assert.equal(failedRefresh.status, 503);
+  assert.equal(failedRefresh.json.error.retryable, true);
+  assert.equal(h.getDocRaw(other.documentId), undefined);
+  const afterFailedRefresh = fetchCount;
+  assert.equal((await send(h, token)).status, 201, "failed forced refresh must not discard existing valid cached keys");
+  assert.equal(fetchCount, afterFailedRefresh);
+  respond = validKeys;
+  const absentKey = await send(h, unknown, other);
+  assert.equal(absentKey.status, 401);
+  assert.equal(absentKey.json.error.code, "UNAUTHENTICATED");
+  assert.equal(h.getDocRaw(other.documentId), undefined);
+  const tampered = await h.tokenFor("uidA", { tamperSignature: true });
+  assert.equal((await send(h, tampered, other)).status, 401);
+  assert.equal(h.getDocRaw(other.documentId), undefined);
 });
 
 test("PoC 1 Happy Path & Isolation: Account A upload->finalize->download; Account B gets 403", async () => {
