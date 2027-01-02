@@ -677,21 +677,78 @@
         </div>
       </article>
 
+      <article id="tv2-source-note-editor">
+        <figure>
+          <a href="images/tv2/tv2-source-note-editor.png">
+            <img src="images/tv2/tv2-source-note-editor.png" alt="Form nhập tiêu đề, chủ đề, nội dung và trạng thái hiểu của ghi chú v1 trang 2" loading="lazy">
+          </a>
+          <figcaption>Tạo ghi chú với neo v1 · Trang 2, chủ đề và trạng thái hiểu.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn – Tạo ghi chú ghim trang</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 – Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ee80b79bc717041b3fea263d3773ce82afc089e2</code>; Pixel 7 AVD read-only, Android 14/API 34 (minh chứng bổ sung cấp màn hình). <code>SourceNotesScreen</code> và <code>UniFlowTheme</code> thật trong Compose test Activity; Auth/Firestore Emulator <code>demo-uniflow</code>, Rules thật; metadata PDF fixture, không dùng Storage thật.</dd></div>
+            <div><dt>Các bước</dt><dd>Nhập tiêu đề, chủ đề, nội dung, chọn trạng thái; mô phỏng khôi phục saved state cùng tài khoản, rồi lưu và thử replay cùng draft ID.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Bản nháp và trạng thái được khôi phục; ghi chú có version 1, đúng topic/understanding và neo bất biến; replay không tạo ghi chú trùng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đủ dữ liệu sau khôi phục; owner lưu thành công, version 1, đúng neo; replay chỉ có một ghi chú. Cùng <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 185.887s.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-source-note-clarification-queue">
+        <figure>
+          <a href="images/tv2/tv2-source-note-clarification-queue.png">
+            <img src="images/tv2/tv2-source-note-clarification-queue.png" alt="Hàng đợi hiển thị ghi chú chưa hiểu trước ghi chú cần xem lại và bộ lọc chủ đề" loading="lazy">
+          </a>
+          <figcaption>Hàng đợi ưu tiên Chưa hiểu trước Cần xem lại; bộ lọc chủ đề độc lập.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn – Duyệt chủ đề và hàng đợi</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 – Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ee80b79bc717041b3fea263d3773ce82afc089e2</code>; Pixel 7 AVD read-only, Android 14/API 34 (minh chứng bổ sung cấp màn hình). <code>SourceNotesScreen</code> và <code>UniFlowTheme</code> thật trong Compose test Activity; Auth/Firestore Emulator <code>demo-uniflow</code>, Rules thật; metadata PDF fixture, không dùng Storage thật.</dd></div>
+            <div><dt>Các bước</dt><dd>Tạo ba ghi chú có đủ trạng thái và ba chủ đề; mở Cần làm rõ, sau đó lọc Cây và Đồ thị.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không hiển thị ghi chú đã làm rõ trong queue; trạng thái chưa hiểu đứng trước cần xem lại; chỉ hiển thị đúng chủ đề đã chọn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Thứ tự queue và kết quả của hai bộ lọc đúng; unit test kiểm tra thứ tự theo thời gian/ID, lọc chủ đề gồm không có chủ đề. Cùng <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 185.887s.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-source-note-offline-pending">
+        <figure>
+          <a href="images/tv2/tv2-source-note-offline-pending.png">
+            <img src="images/tv2/tv2-source-note-offline-pending.png" alt="Màn hình sửa offline giữ nội dung, hiện chờ đồng bộ, nút lưu bị vô hiệu hóa" loading="lazy">
+          </a>
+          <figcaption>Mất kết nối Firestore, ghi chú chờ đồng bộ; không báo lưu thành công sớm.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn – Sửa offline và xung đột</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 – Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ee80b79bc717041b3fea263d3773ce82afc089e2</code>; Pixel 7 AVD read-only, Android 14/API 34 (minh chứng bổ sung cấp màn hình). <code>SourceNotesScreen</code> và <code>UniFlowTheme</code> thật trong Compose test Activity; Auth/Firestore Emulator <code>demo-uniflow</code>, Rules thật; metadata PDF fixture, không dùng Storage thật.</dd></div>
+            <div><dt>Các bước</dt><dd>Sửa nội dung và trạng thái, ngắt mạng SDK Firestore, lưu, nối lại; thử sửa/xóa theo version cũ và sửa cạnh tranh khi form đang mở.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiện cache/pending; chặn lưu lặp trong lúc đợi ack, chỉ báo thành công sau ack. Version cũ không ghi đè/xóa; giữ bản nháp khi xung đột và yêu cầu xác nhận trước khi tải bản mới.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Pending version 2 được ghi nhận; khi nối lại server xác nhận version 2, neo giữ nguyên. Version cũ bị từ chối; version 3 từ thiết bị khác không làm mất bản nháp trong form. Cùng <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 185.887s.</dd></div>
+          </dl>
+        </div>
+      </article>
+
       <article id="tv2-source-note-newer-version">
         <figure>
           <a href="images/tv2/tv2-source-note-newer-version.png">
-            <img src="images/tv2/tv2-source-note-newer-version.png" alt="Cảnh báo có phiên bản mới và liên kết v1 trang 2 vẫn khả dụng" loading="lazy">
+            <img src="images/tv2/tv2-source-note-newer-version.png" alt="Cảnh báo có v2 mới và liên kết v1 trang 2 vẫn khả dụng" loading="lazy">
           </a>
           <figcaption>Phiên bản hiện hành là v2, ghi chú vẫn neo v1 · Trang 2.</figcaption>
         </figure>
         <div>
-          <h3>Ghi chú liên kết nguồn · Cảnh báo có phiên bản mới</h3>
+          <h3>Ghi chú liên kết nguồn – Cảnh báo có phiên bản mới</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>07 · Ghi chú liên kết nguồn</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>ec040d6b093032ddeae588498e9a07364ba05d17</code> (runtime <code>760adf8</code>), Pixel 7 AVD read-only, Android 14/API 34. Minh chứng bổ sung cấp màn hình; Auth/Firestore Emulator <code>demo-uniflow</code> thật, metadata file fixture do test cấp, không dùng Storage thật. Compose test Activity chạy đúng <code>SourceNotesScreen</code> và <code>UniFlowTheme</code>.</dd></div>
-            <div><dt>Các bước</dt><dd>Ghi chú ghim v1/trang 2; ngắt mạng Firestore để kiểm tra trạng thái chưa xác minh, nối lại, chuyển metadata tài liệu READY sang v2, bấm Mở nguồn.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Không báo đã xóa từ cache/offline; khi v2 hiện hành, cảnh báo phiên bản mới, liên kết vẫn mở theo v1/trang 2.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Đúng cảnh báo, nút còn khả dụng và callback nhận chính xác <code>NoteSource(docId, v1, 2)</code>. Native instrumentation <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 84.666s.</dd></div>
+            <div><dt>Tính năng</dt><dd>07 – Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ee80b79bc717041b3fea263d3773ce82afc089e2</code>; Pixel 7 AVD read-only, Android 14/API 34 (minh chứng bổ sung cấp màn hình). <code>SourceNotesScreen</code> và <code>UniFlowTheme</code> thật trong Compose test Activity; Auth/Firestore Emulator <code>demo-uniflow</code>, Rules thật; metadata PDF fixture, không dùng Storage thật.</dd></div>
+            <div><dt>Các bước</dt><dd>Ngắt và nối mạng để kiểm tra nguồn chưa xác minh, cập nhật metadata READY từ v1 lên v2; bấm Mở nguồn.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cache/offline không bị hiểu nhầm là đã xóa; v2 hiện hành nhưng link mở đúng neo gốc v1/trang 2.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cảnh báo đúng; callback nhận chính xác <code>NoteSource(docId, v1, 2)</code>. Bài File API fixture riêng kiểm tra hai PDF khác bytes/hash và tải lại đúng v1 sau v2. Cùng <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 185.887s.</dd></div>
           </dl>
         </div>
       </article>
@@ -704,14 +761,14 @@
           <figcaption>Nguồn đã xóa, ghi chú vẫn còn; nút Mở nguồn không khả dụng.</figcaption>
         </figure>
         <div>
-          <h3>Ghi chú liên kết nguồn · Nguồn đang xóa hoặc đã xóa</h3>
+          <h3>Ghi chú liên kết nguồn – Nguồn đang xóa hoặc đã xóa</h3>
           <dl class="details">
-            <div><dt>Tính năng</dt><dd>07 · Ghi chú liên kết nguồn</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>ec040d6b093032ddeae588498e9a07364ba05d17</code>, cùng AVD API 34 và fixture metadata ở ca trên (minh chứng bổ sung).</dd></div>
-            <div><dt>Các bước</dt><dd>Metadata nguồn chuyển DELETING rồi DELETED qua Firestore Emulator, quan sát ghi chú đang mở; đổi tài khoản để kiểm tra repository cũ.</dd></div>
-            <div><dt>Kết quả mong đợi</dt><dd>Cảnh báo theo trạng thái server xác nhận, giữ nội dung và neo v1/trang 2, vô hiệu hóa nút mở nguồn; repository UID cũ từ chối phiên mới.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>Cả hai cảnh báo và trạng thái nút disabled đã được assert; nội dung còn nguyên, neo không đổi, repository cũ từ chối B. Cùng bài instrumentation PASS.</dd></div>
-            <div><dt>Giới hạn và bước tiếp theo</dt><dd>Chưa đạt full MainActivity: lần chạy API 37 bị <code>Process crashed</code>, API 34 thử từ MainActivity timeout chờ menu Học tập. Harness riêng chứng minh màn hình thật nhưng không thay cho điều hướng end-to-end, API 35/36 chính, hai PDF khác bytes/hash, Supabase Storage và hosted PoC. Cloud vẫn HOLD.</dd></div>
+            <div><dt>Tính năng</dt><dd>07 – Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ee80b79bc717041b3fea263d3773ce82afc089e2</code>; Pixel 7 AVD read-only, Android 14/API 34 (minh chứng bổ sung cấp màn hình). <code>SourceNotesScreen</code> và <code>UniFlowTheme</code> thật trong Compose test Activity; Auth/Firestore Emulator <code>demo-uniflow</code>, Rules thật; metadata PDF fixture, không dùng Storage thật.</dd></div>
+            <div><dt>Các bước</dt><dd>Đổi metadata nguồn sang DELETING rồi DELETED; xác nhận xóa riêng ghi chú; đổi tài khoản để kiểm tra repository cũ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cảnh báo theo trạng thái server xác nhận, giữ nội dung và neo v1/trang 2, vô hiệu hóa link; xóa ghi chú không đổi tombstone tài liệu. Repository UID cũ từ chối phiên mới.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cả hai cảnh báo và nút disabled đã được assert, nội dung/neo còn nguyên; xóa ghi chú thành công, tài liệu vẫn DELETED; repository cũ từ chối B. Cùng <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 185.887s.</dd></div>
+            <div><dt>Giới hạn và bước tiếp theo</dt><dd>Chưa có full MainActivity: lần chạy API 37 bị <code>Process crashed</code>; API 34 thử từ MainActivity timeout chờ menu Học tập. Test trên chứng minh màn hình thật, không thay cho điều hướng end-to-end, API 35/36 chính, tải PDF thật trên Android hay Supabase Storage local/hosted. Kiểm tra cache/pending trong một phiên và Compose saved state, không khẳng định khôi phục offline qua mọi lần dừng tiến trình. Cloud vẫn HOLD.</dd></div>
           </dl>
         </div>
       </article>

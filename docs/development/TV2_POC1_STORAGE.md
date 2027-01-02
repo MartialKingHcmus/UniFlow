@@ -34,7 +34,30 @@ firebase emulators:exec --only auth,firestore --project demo-uniflow --config fi
 
 Bộ integration dùng Auth và Firestore Emulator thật cùng Storage HTTP fixture. Kịch bản bao gồm A/B, Firestore Rules cũ và mới, cấp/thu hồi grant, retry sau lỗi Storage, tranh chấp phiên bản, kiểm tra hash từ bytes và cleanup sau khi URL upload hết hiệu lực. Workflow ``File API PoC CI`` chạy cùng các kiểm tra này.
 
-Cùng suite CI cũng chạy contract `07` trong `supabase/tests/source-note-contract.mjs`: A tạo/đọc/sửa/xóa ghi chú qua Firestore Rules thật, B bị từ chối đọc/ghi/xóa hoặc neo tài liệu của A; từ chối nguồn chưa READY, sai môn hoặc phiên bản/trang không hợp lệ. Sửa ghi chú giữ neo bất biến và tăng version; đọc đúng PDF v1 khi v2 thành bản hiện hành, xóa file trả `410 GONE` mà không xóa ghi chú. CI dùng Storage HTTP fixture. Runner `supabase/tests/source-notes.integration.mjs` dùng chung bộ kiểm tra với Supabase Storage local thật và tùy chọn Android; đây không phải bằng chứng Cloud hay kiểm tra giao diện cảnh báo nguồn đã xóa.
+Cùng suite CI cũng chạy contract `07` trong `supabase/tests/source-note-contract.mjs`: A tạo/đọc/sửa/xóa ghi chú qua Firestore Rules thật, B bị từ chối đọc/ghi/xóa hoặc neo tài liệu của A; từ chối nguồn chưa READY, sai môn hoặc phiên bản/trang không hợp lệ. Sửa ghi chú giữ neo bất biến và tăng version; đọc đúng PDF v1 khi v2 thành bản hiện hành, xóa file trả `410 GONE` mà không xóa ghi chú. CI dùng Storage HTTP fixture. Runner `supabase/tests/source-notes.integration.mjs` dùng chung bộ kiểm tra với Supabase Storage local thật và tùy chọn Android; đây không phải bằng chứng Cloud; kiểm tra giao diện cảnh báo nguồn được mô tả riêng bên dưới.
+
+Bản contract dùng hai PDF hợp lệ khác nhau: v1 `sample_lecture.pdf` (8 trang, SHA-256 `b16d8f4554ad30d3675c94f94acd50a854f52341930fefcdeb485fda890b55cf`) và v2 `supabase/tests/fixtures/source-note-replacement.pdf` (1 trang, SHA-256 `cfbf811ba0eeea0a11d35ed83a548e17f94711ba284555915e560c8547376de3`). Test đối chiếu hash ở finalize, tải chính xác bytes v1 từ neo ghi chú và bytes khác của v2 hiện hành. Đây là kết quả với Storage HTTP fixture, không thay thế nghiệm thu Storage thật.
+
+### Kiểm tra ghi chú ghim nguồn trên Android
+
+Dùng build debug kết nối Auth/Firestore Emulator project `demo-uniflow`; không dùng tài khoản hoặc cấu hình Cloud. Từ thư mục gốc repo:
+
+```powershell
+node firebase/tests/write-demo-google-services.mjs
+Push-Location android
+.\gradlew.bat --offline --no-daemon --console=plain --max-workers=2 -PlearningFilesApiUrl=http://10.0.2.2:8787 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+Pop-Location
+adb devices
+# Chọn đúng serial của AVD local riêng đang chạy.
+$device = "emulator-5564"
+adb -s $device install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb -s $device install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+firebase emulators:exec --only auth,firestore --project demo-uniflow --config firebase/firebase.json "adb -s $device shell am instrument -w -e class vn.hcmus.uniflow.feature.learning.LearningNoteSourceStatusInstrumentedTest vn.hcmus.uniflow.test/androidx.test.runner.AndroidJUnitRunner"
+```
+
+Nếu chưa có dependency Android trong cache, chuẩn bị theo hướng dẫn môi trường repo trước khi dùng `--offline`. Test dùng `SourceNotesScreen` thật trong Compose test Activity; tạo owner demo và metadata tài liệu/phiên bản qua server fixture cục bộ, sử dụng SDK/Rules thật cho ghi chú. Kiểm tra tạo/sửa/xóa owner, chủ đề/trạng thái, queue, saved-state cùng owner, pending edit khi ngắt mạng Firestore, version conflict và bản nháp, cảnh báo nguồn v2/đang xóa/đã xóa, callback neo v1/trang 2 và đổi phiên A/B. Có thể thêm `-e captureEvidence true` vào lệnh instrumentation để lưu PNG bằng `captureToImage` trong thư mục files của app debug.
+
+Minh chứng ghi trong [mục TV2](../reports/pr-evidence/index.html#tv2): commit `ee80b79bc717041b3fea263d3773ce82afc089e2`, Pixel 7 Android 14/API 34 (bổ sung cấp màn hình), instrumentation PASS 1 test, 185.887s; 272 unit test, lint và build thành công. Chưa chứng minh điều hướng MainActivity đầy đủ (API 37 crash trước assertion; API 34 timeout chờ menu Học tập ở harness cũ), API 35/36 chính, tải PDF thật từ Storage trên Android, hay hosted PoC. Saved-state và pending trong bài test không phải bảo đảm khôi phục offline qua mọi lần dừng tiến trình. Cloud vẫn HOLD.
 
 ### Chạy thêm với Supabase Storage local
 
