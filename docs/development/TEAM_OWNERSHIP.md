@@ -1,5 +1,7 @@
 # Team ownership
 
+> **V2 Foundation overlay (2027-01-01):** This register remains the source for feature ownership and review. The runtime boundary follows the V2 decision: Khoa governs Firebase Auth, Firestore, Hosting, Rules and indexes; TV2 owns File/Document behavior and the File API with Khoa review; TV3 owns Project commands and project ACL with Khoa review. Firebase Cloud Storage and Cloud Functions are not deploy targets while the Firebase project stays on Spark. Supabase group project ownership is still unverified. See [shared contracts](SHARED_CONTRACTS.md) and [acceptance checklist](MASTER_ACCEPTANCE_CHECKLIST.md).
+
 **Võ Minh Khoa (TV1) is UniFlow's Tech Lead and Firebase Foundation owner.** He owns architecture and engineering standards, integration environments, CI/CD and PR quality. He approves changes to shared code and infrastructure. Feature owners own implementation, business validation, tests and delivery evidence in their packages.
 
 | ID | Member | Kotlin package | Confirmed business ownership | GitHub username |
@@ -65,3 +67,16 @@ Mỗi thành viên phụ trách đúng **5 nghiệp vụ cốt lõi** (tổng c�
 - **TV5 (`21–25`, `feature.career`):** sở hữu nguồn cơ hội, bộ máy eligibility rule-based, application lifecycle và CV/portfolio minh chứng. Không dùng Generative AI ở bản đầu.
 
 Mọi thay đổi liên phân hệ cần sự đồng thuận của producer, consumer và trưởng nhóm. Các thành viên có thể đề xuất phương án cải tiến (nêu rõ nhu cầu, lợi ích, phạm vi, tính khả thi và ảnh hưởng dữ liệu/tiến độ/phân hệ liên quan). Sau khi thống nhất phải cập nhật kế hoạch và contract chung.
+
+## Bộ tài liệu Foundation Handoff chuẩn hóa (F7)
+
+Mọi thành viên bắt buộc đối chiếu bộ 8 tài liệu chuẩn trước khi mở PR nghiệp vụ F8:
+
+1. [TEAM_SETUP.md](TEAM_SETUP.md) — Cài đặt toolchain, Emulator local và quy trình PR.
+2. [ENVIRONMENT_MATRIX.md](ENVIRONMENT_MATRIX.md) — Ma trận Mock / Local Emulator / Hosted Staging / Release.
+3. [SHARED_CONTRACTS.md](SHARED_CONTRACTS.md) - Draft contracts and required producer/consumer sign-off; not frozen.
+4. [FIREBASE_RULES_GUIDE.md](FIREBASE_RULES_GUIDE.md) — Bản đồ Security Rules, kiểm thử Emulator và rollback.
+5. [EDGE_API_CONTRACT.md](EDGE_API_CONTRACT.md) — Hợp đồng `files-api` và danh sách scope chưa hỗ trợ.
+6. [TEAM_OWNERSHIP.md](TEAM_OWNERSHIP.md) — Ma trận quyền sở hữu và reviewer bắt buộc (tài liệu này).
+7. [CLOUD_DEPLOYMENT_RUNBOOK.md](CLOUD_DEPLOYMENT_RUNBOOK.md) — Deployment Manifest, IAM tối thiểu và kiểm thử Hosted F6.
+8. [MASTER_ACCEPTANCE_CHECKLIST.md](MASTER_ACCEPTANCE_CHECKLIST.md) — Tiêu chí nghiệm thu F0–F7 và bàn giao F8.
