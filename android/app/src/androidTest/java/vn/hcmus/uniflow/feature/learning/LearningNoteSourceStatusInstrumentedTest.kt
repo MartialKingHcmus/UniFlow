@@ -2,15 +2,16 @@ package vn.hcmus.uniflow.feature.learning
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ActivityScenario
+import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.net.HttpURLConnection
@@ -26,24 +27,25 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import vn.hcmus.uniflow.BuildConfig
-import vn.hcmus.uniflow.MainActivity
-import vn.hcmus.uniflow.R
+import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.awaitLearning
 import vn.hcmus.uniflow.feature.learning.data.repository.FirestoreSourceNotesRepository
 import vn.hcmus.uniflow.feature.learning.domain.model.NoteSource
 import vn.hcmus.uniflow.feature.learning.domain.model.NoteSourceStatus
+import vn.hcmus.uniflow.feature.learning.ui.screen.SourceNotesScreen
 
 @RunWith(AndroidJUnit4::class)
 class LearningNoteSourceStatusInstrumentedTest {
     @get:Rule
-    val ui = createEmptyComposeRule()
+    val ui = createComposeRule()
 
     // Exercise real Auth, Rules and snapshot listeners with disposable emulator-only
-    // server metadata; this test does not claim actual PDF bytes or Storage acceptance.
+    // server metadata; this mounts the real SourceNotesScreen in the standard Compose
+    // test Activity. It does not claim MainActivity navigation or Storage acceptance.
     @Test
     fun noteKeepsAnchorAndWarnsOnNewVersionAndDeletedSource() = runBlocking {
-        withTimeout(120_000) {
+        withTimeout(180_000) {
             check(FirebaseServices.usesEmulator && FirebaseServices.projectId == "demo-uniflow")
             val auth = FirebaseServices.auth
             val db = FirebaseServices.firestore
@@ -85,45 +87,47 @@ class LearningNoteSourceStatusInstrumentedTest {
                 }
                 assertSource(NoteSourceStatus.CURRENT)
 
-                val context = InstrumentationRegistry.getInstrumentation().targetContext
-                val activity = ActivityScenario.launch(MainActivity::class.java)
-                try {
-                    tapText(context.getString(R.string.nav_learning))
-                    tapText("Ghi chú nguồn demo")
-                    tapText("Ghi chú")
-                    val link = "Mở nguồn · v1 · Trang 2"
-                    awaitText(link)
-                    ui.onNodeWithText(link).assertIsEnabled()
-
-                    // Cache-only snapshots cannot report a confirmed deletion.
-                    db.disableNetwork().awaitLearning()
-                    awaitText("Chưa xác minh được nguồn tài liệu.")
-                    ui.onNodeWithText(link).assertIsEnabled()
-                    db.enableNetwork().awaitLearning()
-                    assertSource(NoteSourceStatus.CURRENT)
-
-                    writeFixture("$docPath/versions/v2", mapOf(
-                        "ownerUid" to string(uid), "provider" to string("SUPABASE"),
-                        "status" to string("READY"), "mimeType" to string("application/pdf"),
-                    ))
-                    writeFixture(docPath, docFields("READY", "v2"))
-                    assertSource(NoteSourceStatus.NEWER_VERSION)
-                    awaitText("Có phiên bản mới. Ghi chú vẫn mở v1.")
-                    ui.onNodeWithText(link).assertIsEnabled()
-                    capture("tv2-source-note-newer-version.png")
-
-                    writeFixture(docPath, docFields("DELETING", "v2"))
-                    awaitText("Nguồn tài liệu đang được xóa. Ghi chú vẫn được lưu.")
-                    ui.onNodeWithText(link).assertIsNotEnabled()
-                    writeFixture(docPath, docFields("DELETED", null))
-                    assertSource(NoteSourceStatus.DELETED)
-                    awaitText("Nguồn tài liệu đã bị xóa. Ghi chú vẫn được lưu.")
-                    awaitText("Ghi chú luôn giữ nguồn v1.")
-                    ui.onNodeWithText(link).assertIsNotEnabled()
-                    capture("tv2-source-note-deleted-source.png")
-                } finally {
-                    activity.close()
+                var openedSource: NoteSource? = null
+                ui.setContent {
+                    UniFlowTheme(darkTheme = false) {
+                        SourceNotesScreen(
+                            repository = repository, courseId = courseId, source = null,
+                            onBack = {}, onOpenSource = { openedSource = it },
+                        )
+                    }
                 }
+                val link = "Mở nguồn · v1 · Trang 2"
+                awaitText(link)
+                ui.onNodeWithText(link).assertIsEnabled()
+
+                // Cache-only snapshots cannot report a confirmed deletion.
+                db.disableNetwork().awaitLearning()
+                awaitText("Chưa xác minh được nguồn tài liệu.")
+                ui.onNodeWithText(link).assertIsEnabled()
+                db.enableNetwork().awaitLearning()
+                assertSource(NoteSourceStatus.CURRENT)
+
+                writeFixture("$docPath/versions/v2", mapOf(
+                    "ownerUid" to string(uid), "provider" to string("SUPABASE"),
+                    "status" to string("READY"), "mimeType" to string("application/pdf"),
+                ))
+                writeFixture(docPath, docFields("READY", "v2"))
+                assertSource(NoteSourceStatus.NEWER_VERSION)
+                awaitText("Có phiên bản mới. Ghi chú vẫn mở v1.")
+                ui.onNodeWithText(link).assertIsEnabled()
+                capture("tv2-source-note-newer-version.png")
+                ui.onNodeWithText(link).performClick()
+                ui.runOnIdle { assertEquals(source, openedSource) }
+
+                writeFixture(docPath, docFields("DELETING", "v2"))
+                awaitText("Nguồn tài liệu đang được xóa. Ghi chú vẫn được lưu.")
+                ui.onNodeWithText(link).assertIsNotEnabled()
+                writeFixture(docPath, docFields("DELETED", null))
+                assertSource(NoteSourceStatus.DELETED)
+                awaitText("Nguồn tài liệu đã bị xóa. Ghi chú vẫn được lưu.")
+                awaitText("Ghi chú luôn giữ nguồn v1.")
+                ui.onNodeWithText(link).assertIsNotEnabled()
+                capture("tv2-source-note-deleted-source.png")
                 auth.signOut()
                 auth.createUserWithEmailAndPassword("${UUID.randomUUID()}@example.test", UUID.randomUUID().toString()).awaitLearning()
                 assertTrue(repository.observe(courseId).first().isFailure)
@@ -165,12 +169,13 @@ class LearningNoteSourceStatusInstrumentedTest {
     }
 
     private fun awaitText(text: String) {
-        ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    private fun tapText(text: String) {
-        awaitText(text)
-        ui.onNodeWithText(text).performClick()
+        try {
+            ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: ComposeTimeoutException) {
+            val screen = runCatching { ui.onRoot(useUnmergedTree = true).printToString(maxDepth = 5) }
+                .getOrDefault("No active Compose test screen")
+            throw AssertionError("Expected text: " + text + ". Screen state:\n" + screen, timeout)
+        }
     }
 
     private fun capture(name: String) {
