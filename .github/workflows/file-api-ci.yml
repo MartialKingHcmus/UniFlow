@@ -35,10 +35,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: 'v2.9.10'
-      - name: File API unit tests
-        run: node --test supabase/tests/poc1-files-api.test.mjs
-      - name: Type-check Edge entrypoint
-        run: deno check --config supabase/functions/files-api/deno.json supabase/functions/files-api/index.ts
+      - name: File API and Tutor unit tests
+        run: node --test supabase/tests/poc1-files-api.test.mjs supabase/tests/learning-ai-poc3.test.mjs supabase/tests/learning-tutor-handler.test.mjs
+      - name: Type-check File API and local Tutor modules
+        run: deno check --config supabase/functions/files-api/deno.json supabase/functions/files-api/index.ts supabase/functions/learning-ai/tutor-handler.mjs supabase/tests/learning-tutor-contract.mjs
       - name: Auth and Firestore integration
         run: >-
           npx --yes firebase-tools@15.39.0 emulators:exec --only auth,firestore

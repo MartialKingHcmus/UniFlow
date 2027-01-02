@@ -9,6 +9,7 @@ import { createFirestoreMetadataStore } from "../functions/files-api/firestore-s
 import { createSupabaseStorageAdapter } from "../functions/files-api/supabase-storage.mjs";
 import { verifyHostedFilesApi } from "./hosted-files-api-smoke.mjs";
 import { verifySourceNoteLifecycle } from "./source-note-contract.mjs";
+import { verifyTutorGrounding } from "./learning-tutor-contract.mjs";
 
 const projectId = "demo-uniflow";
 const firestoreHost = Deno.env.get("FIRESTORE_EMULATOR_HOST") ?? "";
@@ -426,6 +427,13 @@ try {
     otherUid: second.localId, tokenA: a, tokenB: b, courseId: uploadArgs.courseId, pdf, fetchFiles: fetchFixtureFile,
   });
 
+  await verifyTutorGrounding({
+    endpoint: fixtureEndpoint, firestoreOrigin: "http://" + firestoreHost, db,
+    metadataStore: storage, storageAdapter: engine, authVerifier: (token) => getAuth(app).verifyIdToken(token),
+    ownerUid: first.localId, otherUid: second.localId, tokenA: a, tokenB: b,
+    courseId: uploadArgs.courseId, pdf, fetchFiles: fetchFixtureFile,
+  });
+
   const localStorageUrl = Deno.env.get("UNIFLOW_LOCAL_STORAGE_URL");
   const localStorageKey = Deno.env.get("UNIFLOW_LOCAL_STORAGE_SERVICE_ROLE_KEY");
   if (localStorageUrl || localStorageKey) {
@@ -445,10 +453,11 @@ try {
       const path = directStorage ? url.pathname.slice("/storage/v1".length) : url.pathname;
       return fetch(new URL(path + url.search, local), { ...init, redirect: "error" });
     };
+    const localEngine = createSupabaseStorageAdapter(smokeOrigin, localStorageKey, forward);
     const localHandler = createFilesApiHandler({
       authVerifier: (token) => getAuth(app).verifyIdToken(token),
       metadataStore: storage,
-      storageAdapter: createSupabaseStorageAdapter(smokeOrigin, localStorageKey, forward),
+      storageAdapter: localEngine,
       cronSecret,
     });
     let checkedPrivateObject = false;
@@ -484,6 +493,15 @@ try {
     await deletedObject.body?.cancel();
     assert.ok([400, 404].includes(deletedObject.status), "The previously signed URL can no longer retrieve the deleted object.");
     console.log("Real local Supabase Storage passed: signed upload, checksum finalize, A download, B denied, private bucket and physical deletion.");
+    await verifyTutorGrounding({
+      endpoint: smokeOrigin + "/functions/v1/files-api", firestoreOrigin: "http://" + firestoreHost, db,
+      metadataStore: storage, storageAdapter: localEngine, authVerifier: (token) => getAuth(app).verifyIdToken(token),
+      ownerUid: first.localId, otherUid: second.localId, tokenA: a, tokenB: b,
+      courseId: uploadArgs.courseId, pdf, storageLabel: "real local Supabase Storage",
+      useLocalTextTools: Deno.env.get("UNIFLOW_TUTOR_LOCAL_TEXT_TOOLS") === "1",
+      fetchFiles: (input, init) => new URL(input).pathname.startsWith("/functions/v1/files-api/")
+        ? localHandler(new Request(input, init)) : forward(input, init),
+    });
   }
 
   console.log("File API Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, provider-safe upload/finalize/download/delete and retries, and orphan cleanup.");

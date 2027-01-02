@@ -76,3 +76,71 @@ test("deadline cancels the model request and returns a manual fallback", async (
   assert.equal(result.status, 503);
   assert.match(result.body.fallbackNote, /PDF.*thủ công/);
 });
+
+test("untrusted docRef fields are not forwarded and only selected owner text is supplied", async () => {
+  const request = {
+    ...qa,
+    docRef: { ...docRef, ownerUid: "forged-owner", objectPath: "users/other/private.pdf" },
+    pageRanges: [{ start: 2, end: 2 }],
+  };
+  const result = await runTutorPoc3(request, {
+    source,
+    generate: async (input) => {
+      assert.deepEqual(input.docRef, docRef);
+      assert.deepEqual(input.pageText, { 2: source.pages[2] });
+      assert.deepEqual(Object.keys(input).sort(), ["docRef", "mode", "pageText", "prompt", "signal"]);
+      return JSON.stringify({ answer, citations: [citation(2, "n - 1 cạnh")] });
+    },
+  });
+  assert.equal(result.status, 200);
+});
+
+test("missing or oversized source text fails closed without invoking a model", async () => {
+  let calls = 0;
+  const generate = () => { calls++; throw Error("model should not run"); };
+  const missing = await runTutorPoc3(qa, { source: { ...docRef, pages: { 1: "  " } }, generate });
+  assert.equal(missing.status, 503);
+  assert.equal(missing.body.error.code, "AI_UNAVAILABLE");
+  assert.match(missing.body.fallbackNote, /PDF.*thủ công/);
+  const large = await runTutorPoc3(qa, { source: { ...docRef, pages: { 1: "x".repeat(48_001) } }, generate });
+  assert.equal(large.status, 422);
+  assert.equal(calls, 0);
+});
+
+test("all-unconfirmed citations never surface fabricated QA or self-explanation claims", async () => {
+  const invented = "Khẳng định không có trong tài liệu.";
+  const result = await simulate(qa, { answer: invented, citations: [citation(1, invented)] });
+  assert.equal(result.status, 200);
+  assert.notEqual(result.body.answer, invented);
+  assert.match(result.body.answer, /Không tìm thấy căn cứ/);
+  assert.equal(result.body.citations[0].excerptCheckStatus, "EXCERPT_NOT_CONFIRMED");
+  assert.equal(result.body.citations[0].claimSupportStatus, "UNREVIEWED");
+  assert.match(result.body.fallbackNote, /PDF.*thủ công/);
+
+  const explanation = await simulate(selfExplain, {
+    feedback: { correct: [invented], missing: [], possibleMisconception: [] }, citations: [],
+  });
+  assert.equal(explanation.status, 200);
+  assert.deepEqual(explanation.body.feedback, { correct: [], missing: [], possibleMisconception: [] });
+  assert.match(explanation.body.fallbackNote, /PDF.*thủ công/);
+});
+
+test("external cancellation aborts the model and keeps the established fallback envelope", async () => {
+  const control = new AbortController();
+  let signal, abortedAtCancel;
+  const pending = runTutorPoc3(qa, {
+    source, signal: control.signal, timeoutMs: 5_000,
+    generate: (input) => {
+      signal = input.signal;
+      control.abort();
+      abortedAtCancel = signal.aborted;
+      return new Promise(() => {});
+    },
+  });
+  const result = await pending;
+  assert.equal(abortedAtCancel, true);
+  assert.equal(signal.aborted, true);
+  assert.deepEqual(result.body.error, { code: "AI_UNAVAILABLE" });
+  assert.deepEqual(result.body.citations, []);
+  assert.match(result.body.fallbackNote, /PDF.*thủ công/);
+});
