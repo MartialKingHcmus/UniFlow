@@ -883,16 +883,16 @@
           <a href="images/tv2/tv2-09-practice-player.png">
             <img src="images/tv2/tv2-09-practice-player.png" alt="Câu 4/4, đã trả lời và đánh dấu xem lại câu 1" loading="lazy">
           </a>
-          <figcaption>Câu hỏi thật do instrumentation nhập vào form; không có bộ đề mẫu dựng sẵn hoặc lưu Cloud.</figcaption>
+          <figcaption>Câu hỏi thật do instrumentation nhập; dock bị ẩn trong builder/player, giữ dữ liệu khi chọn Ở lại.</figcaption>
         </figure>
         <div>
           <h3>Luyện kiến thức · Tự tạo, duyệt và làm bài</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>7508b074a167ddd9e85a7ae6292f37032d5a9c7b</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
             <div><dt>Các bước</dt><dd>A đăng nhập Auth Emulator; mở Học tập, chọn môn canonical, vào phiên local; nhập bốn câu, duyệt, làm từng câu và đánh dấu xem lại. Tắt mạng SDK Firestore sau khi môn đã tải.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Duyệt và làm câu hỏi đúng trong phiên, còn form/lựa chọn/đánh dấu; không gọi AI, không ghi Firestore.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>PASS trong LearningManualPracticeInstrumentedTest. Bốn câu từ form, lượt làm SDK-offline thực tế được nộp qua Compose semantics.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS trong LearningManualPracticeInstrumentedTest. Bốn câu từ form; nháp và đáp án/đánh dấu được giữ khi cancel xác nhận rời, tất cả 5 dock tags không tồn tại; lượt làm SDK-offline thực tế được nộp qua Compose semantics.</dd></div>
             <div><dt>Giới hạn</dt><dd>Chỉ có phiên bộ nhớ trong build emulator; không lưu lịch sử tài khoản, không AI, không source PDF, không bridge TV1/Study Pack hoặc Cloud acceptance.</dd></div>
           </dl>
         </div>
@@ -915,7 +915,7 @@
           <h3>Kết quả từng câu · Knowledge Gap và luyện lại</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>7508b074a167ddd9e85a7ae6292f37032d5a9c7b</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
             <div><dt>Các bước</dt><dd>Lượt 1: A một câu sai, B ba câu (đúng một). Mở kết quả và gap; luyện riêng B, trả lời đúng cả ba.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>A INSUFFICIENT_DATA, B WEAK 33%, chỉ B được luyện riêng; lượt 2 3/3, B có 6 mẫu và DEVELOPING khoảng 67%.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>PASS tất cả assert. Unit thêm 8 ca; 281/281 JVM. Fixture riêng trên class JVM đã build: cùng raw 2/3, hai câu đúng cũ 28d + sai mới → WEAK 33%; đảo recency → SOLID 89%; hai mẫu → INSUFFICIENT_DATA.</dd></div>
@@ -938,7 +938,7 @@
           <h3>Thẻ ôn tập · Lật thẻ và gợi ý thời điểm ôn</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>7508b074a167ddd9e85a7ae6292f37032d5a9c7b</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
             <div><dt>Các bước</dt><dd>Mở thẻ A do câu sai tạo ra, lật thẻ, xem đáp án và chọn Đã nhớ.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Đề xuất lại sau 3 ngày, không thêm lượt làm/ghi lịch TV1, không tạo thẻ trùng.</dd></div>
             <div><dt>Kết quả thực tế</dt><dd>PASS. Test domain kiểm thêm Cần ôn sau 1 ngày, guard chưa đến hạn, tăng interval/cap, dedup khi làm lại.</dd></div>
@@ -958,15 +958,37 @@
           <h3>Phiên cục bộ · Thoát phiên và đổi tài khoản</h3>
           <dl class="details">
             <div><dt>Tính năng</dt><dd>09 - Quiz &amp; Knowledge Gap, phiên manual local</dd></div>
-            <div><dt>Commit và môi trường</dt><dd><code>6b66b0b75a761ccda4e26f6baf4c692ffb4241b4</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>7508b074a167ddd9e85a7ae6292f37032d5a9c7b</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
             <div><dt>Các bước</dt><dd>A xác nhận kết thúc phiên, mở lại thấy rỗng; nhập nháp riêng rồi đổi Auth sang B ngay trong MainActivity, cùng course ID dưới UID B. Thử owner read/write và B đọc cross-UID các path 09.</dd></div>
             <div><dt>Kết quả mong đợi</dt><dd>Phiên mới trống, dữ liệu A không xuất hiện; Rules từ chối persistence hiện chưa được duyệt.</dd></div>
-            <div><dt>Kết quả thực tế</dt><dd>PASS; OK (1 test), 279.738s, exit 0, 8 ảnh app-root thực tế. AVD có hộp thoại Android system/GMS/Bluetooth ANR do môi trường tài nguyên; chọn Wait một lần ở OS, không sửa state hay thao tác app ngoài test. Compose semantic assertions tiếp tục và pass; ảnh chụp root app không gồm lớp dialog OS. Không coi đây là kiểm thử thiết bị vật lý/API35/36, persistence hay Cloud.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS; OK (1 test), 335.776s, exit 0, 9 ảnh app-root và 1 ảnh dialog app thực tế. AVD có System UI/GMS ANR do môi trường tài nguyên; chọn Wait một lần ở OS, không sửa state hay thao tác app ngoài test. Compose semantic assertions tiếp tục và pass; không có ANR UniFlow trong log kiểm tra, các ảnh không gồm lớp dialog OS. Không coi đây là kiểm thử thiết bị vật lý/API35/36, persistence hay Cloud.</dd></div>
             <div><dt>Giới hạn</dt><dd>Chỉ có phiên bộ nhớ trong build emulator; không lưu lịch sử tài khoản, không AI, không source PDF, không bridge TV1/Study Pack hoặc Cloud acceptance.</dd></div>
           </dl>
         </div>
       </article>
 
+      <article id="tv2-09-practice-exit-guard">
+        <figure>
+          <a href="images/tv2/tv2-09-practice-exit-confirm.png">
+            <img src="images/tv2/tv2-09-practice-exit-confirm.png" alt="Hộp thoại xác nhận rời phiên luyện khi đang có nháp, không có dock bên dưới" loading="lazy">
+          </a>
+          <a href="images/tv2/tv2-09-practice-return-library.png">
+            <img src="images/tv2/tv2-09-practice-return-library.png" alt="Trở về thư viện sau xác nhận kết thúc phiên, dock năm tab hoạt động trở lại" loading="lazy">
+          </a>
+          <figcaption>Ảnh xác nhận chụp trực tiếp màn hình AVD trong lúc test; ảnh thư viện chụp root app. Dock chỉ ẩn trên route phiên luyện.</figcaption>
+        </figure>
+        <div>
+          <h3>Luyện kiến thức · Chặn rời phiên ngoài xác nhận (TV1 Request Changes #58)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>09 - Bảo vệ draft/lượt làm bộ nhớ</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>7508b074a167ddd9e85a7ae6292f37032d5a9c7b</code>; Pixel 7 read-only AVD Android 14/API 34 (bổ sung, chưa phải API35/36 chuẩn), MainActivity debug emulator, Auth/Firestore thật <code>demo-uniflow</code>, course/UID fixture riêng.</dd></div>
+            <div><dt>Các bước</dt><dd>Vào thư viện (đủ 5 tab), mở phiên luyện, tạo bốn câu và nhập nháp chưa thêm. Kiểm tra toàn bộ tag dock (academic, learning, project, performance, career) không tồn tại kể cả khi Learning đang chọn. Bấm quay lại và Ở lại; kiểm tra nháp/tên bộ câu/câu đã tạo. Bắt đầu làm, trả lời và đánh dấu câu 1, thử quay lại/Ở lại lần nữa. Kết thúc có xác nhận; quay về thư viện và mở phiên mới.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không có lối dock bypass xác nhận. Cancel giữ dữ liệu/đáp án/đánh dấu. Confirm bỏ phiên, dock xuất hiện lại trên thư viện, mở lại trống.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>PASS tất cả assertion MainActivity, full suite 335.776s exit 0. RootNavGraph chỉ ẩn dock ở exact MANUAL_PRACTICE_ROUTE; inset hệ thống được tôn trọng. Không đổi session/auth lifecycle, các nghiệp vụ hay nav route khác.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Phiên local vẫn mất khi kết thúc/logout/restart như thiết kế; không thêm persistence/Cloud.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
