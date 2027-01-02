@@ -11,10 +11,12 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import vn.hcmus.uniflow.core.auth.AuthRepository
+import vn.hcmus.uniflow.core.auth.AuthState
 import vn.hcmus.uniflow.feature.performance.data.mapper.FirestorePerformanceMapper
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
@@ -486,6 +488,13 @@ class FirestorePerformanceRepository(
         mapper: (com.google.firebase.firestore.QuerySnapshot) -> T
     ): Flow<T> = callbackFlow {
         requireOwner()
+        val authWatcher = launch {
+            auth.state.collect { state ->
+                if (state is AuthState.SignedOut || (state is AuthState.SignedIn && state.uid != ownerUid)) {
+                    close()
+                }
+            }
+        }
         val registration = col.addSnapshotListener { snapshot, error ->
             if (auth.currentUid() != ownerUid) {
                 close()
@@ -495,7 +504,10 @@ class FirestorePerformanceRepository(
                 trySend(mapper(snapshot))
             }
         }
-        awaitClose { registration.remove() }
+        awaitClose {
+            authWatcher.cancel()
+            registration.remove()
+        }
     }
 
     private fun userDoc() = db.collection("users").document(ownerUid)
