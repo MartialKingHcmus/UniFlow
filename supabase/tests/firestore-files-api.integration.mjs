@@ -238,6 +238,35 @@ try {
     wrongObjects.delete(doc.objectPath);
   }
 
+  const providerCheck = check(await reserve("provider-check"), 201);
+  objects.set(providerCheck.objectPath, bytes);
+  check(await finalize(providerCheck, "ready-provider-check"), 200);
+  const providerDoc = ownerDoc(providerCheck.documentId);
+  const providerVersion = providerDoc.collection("versions").doc(providerCheck.versionId);
+  const savedDocument = (await providerDoc.get()).data();
+  const savedVersion = (await providerVersion.get()).data();
+  const deleteProviderCheck = () => endpoint("DELETE", "files/" + providerCheck.documentId, a,
+    "delete-provider-check", { expectedVersion: savedDocument.version });
+
+  await providerDoc.update({ provider: "FIREBASE_STORAGE" });
+  check(await deleteProviderCheck(), 404, "NOT_FOUND");
+  assert.deepEqual((await providerDoc.get()).data(), { ...savedDocument, provider: "FIREBASE_STORAGE" });
+  assert.deepEqual((await providerVersion.get()).data(), savedVersion);
+  assert.deepEqual(objects.get(providerCheck.objectPath), bytes);
+
+  await providerDoc.update({ provider: "SUPABASE" });
+  await providerVersion.update({ provider: "FIREBASE_STORAGE" });
+  check(await deleteProviderCheck(), 409, "CONFLICT");
+  assert.deepEqual((await providerDoc.get()).data(), savedDocument);
+  assert.deepEqual((await providerVersion.get()).data(), { ...savedVersion, provider: "FIREBASE_STORAGE" });
+  assert.deepEqual(objects.get(providerCheck.objectPath), bytes);
+
+  await providerVersion.update({ provider: "SUPABASE" });
+  const providerDeleted = check(await deleteProviderCheck(), 202);
+  assert.equal((await providerVersion.get()).get("status"), "DELETED");
+  assert.equal(objects.has(providerCheck.objectPath), false);
+  assert.deepEqual(check(await deleteProviderCheck(), 202), providerDeleted);
+
   const attempts = await Promise.all([
     reserve("v2-one", { documentId: upload.documentId, expectedVersion: 1 }),
     reserve("v2-two", { documentId: upload.documentId, expectedVersion: 1 }),
@@ -416,7 +445,7 @@ try {
     console.log("Real local Supabase Storage passed: signed upload, checksum finalize, A download, B denied, private bucket and physical deletion.");
   }
 
-  console.log("PoC 1 Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, delete retry and orphan retention.");
+  console.log("File API Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, provider-safe delete and retries, and orphan cleanup.");
 } finally {
   await deleteApp(app);
 }

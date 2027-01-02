@@ -4,30 +4,80 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import android.content.res.Configuration
+import android.content.Intent
+import android.graphics.Color as AndroidColor
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import vn.hcmus.uniflow.core.auth.AuthScreen
 import vn.hcmus.uniflow.core.auth.SessionState
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
-import vn.hcmus.uniflow.core.designsystem.UniFlowIcons
+import vn.hcmus.uniflow.core.designsystem.LocalUserEmail
+import vn.hcmus.uniflow.core.designsystem.LocalUserPhoto
+import vn.hcmus.uniflow.core.designsystem.UserAvatarButton
+import vn.hcmus.uniflow.core.designsystem.AppWindowInsets
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.core.settings.*
 import vn.hcmus.uniflow.navigation.RootNavGraph
+import vn.hcmus.uniflow.R
 
 class MainActivity : AppCompatActivity() {
+    override fun onPostResume() {
+        super.onPostResume()
+        // AppCompat reapplies its window theme during recreation. Restore edge-to-edge
+        // after that work, including icon contrast for Frosted's dark navigation dock.
+        val settings = (application as UniFlowApplication).settings.currentSettings.value ?: UserSettings()
+        val dark = when (settings.theme) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        val darkDock = settings.appearance == AppearanceStyle.FROSTED && FirebaseServices.authRepository.currentUid() != null
+        // Older Android versions cannot draw dark navigation icons; retain a dark fallback.
+        val lightBars = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.BLACK)
+        val darkBars = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = if (dark) darkBars else lightBars,
+            navigationBarStyle = if (dark || darkDock) darkBars else lightBars)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -45,17 +95,44 @@ class MainActivity : AppCompatActivity() {
             }
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
+                    isAppearanceLightStatusBars = !dark
                 }
             }
-            CompositionLocalProvider(LocalUserSettings provides settings) {
+            val sessionState by FirebaseServices.sessionCoordinator.state.collectAsState(
+                initial = SessionState.Bootstrapping
+            )
+            val current = sessionState as? SessionState.SignedIn
+            fun isCurrentSession(session: SessionState.SignedIn): Boolean =
+                session.scope.isActive &&
+                    (FirebaseServices.sessionCoordinator.state.value as? SessionState.SignedIn)?.scope === session.scope &&
+                    FirebaseServices.authRepository.currentUid() == session.uid
+
+            var avatarRevision by remember(current?.scope) { mutableIntStateOf(0) }
+            val photo by key(current?.scope) {
+                produceState<ImageBitmap?>(null, avatarRevision) {
+                    val session = current ?: return@produceState
+                    val bitmap = DeviceAvatar.read(applicationContext, session.uid)
+                    if (isCurrentSession(session)) value = bitmap?.asImageBitmap()
+                }
+            }
+            var minimumSplashElapsed by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(1_500)
+                minimumSplashElapsed = true
+            }
+            CompositionLocalProvider(
+                LocalUserSettings provides settings,
+                LocalUserEmail provides current?.email,
+                LocalUserPhoto provides photo
+            ) {
                 UniFlowTheme(darkTheme = dark) {
-                    val scope = rememberCoroutineScope()
+                    val scope = key(current?.scope) { rememberCoroutineScope() }
                     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-                    var saving by remember { mutableStateOf(false) }
-                    var saveError by remember { mutableStateOf(false) }
-                    val state by FirebaseServices.sessionCoordinator.state.collectAsState(initial = SessionState.Bootstrapping)
-                    val current = state as? SessionState.SignedIn
+                    var saving by remember(current?.scope) { mutableStateOf(false) }
+                    var saveError by remember(current?.scope) { mutableStateOf(false) }
+                    if (current == null) SideEffect {
+                        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
+                    }
                     fun save(action: suspend () -> Unit) {
                         if (saving) return
                         saving = true; saveError = false
@@ -66,35 +143,146 @@ class MainActivity : AppCompatActivity() {
                             finally { saving = false }
                         }
                     }
-                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { settingsOpen = true }, enabled = preferences != null, modifier = Modifier.testTag("open-settings")) {
-                                Icon(UniFlowIcons.Settings, stringResource(R.string.settings_title), Modifier.size(21.dp))
+                    val appReady = preferences != null && sessionState !is SessionState.Bootstrapping
+                    Box(Modifier.fillMaxSize()) {
+                        if (appReady && minimumSplashElapsed) {
+                            Column(Modifier.fillMaxSize().then(if (current == null) Modifier.windowInsetsPadding(AppWindowInsets.safeDrawing) else Modifier)) {
+                                if (current == null) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("UniFlow", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    UserAvatarButton(onClick = { settingsOpen = true })
+                                }
+                                when (val currentState = sessionState) {
+                                    SessionState.Bootstrapping -> Unit
+                                    SessionState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
+                                        googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
+                                            ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
+                                    is SessionState.SignedIn -> key(currentState.uid) {
+                                        RootNavGraph(Modifier.weight(1f), openSettings = { settingsOpen = true })
+                                    }
+                                }
                             }
                         }
-                        if (preferences == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
-                        else when (val currentState = state) {
-                            SessionState.Bootstrapping -> Text(stringResource(R.string.checking_auth), Modifier.padding(16.dp))
-                            SessionState.SignedOut -> AuthScreen(FirebaseServices.authRepository, FirebaseServices.usesEmulator,
-                                googleSignIn = if (!FirebaseServices.usesEmulator && FirebaseServices.googleSignIn.configured)
-                                    ({ FirebaseServices.googleSignIn.idToken(this@MainActivity) }) else null)
-                            is SessionState.SignedIn -> key(currentState.uid) { RootNavGraph(Modifier.weight(1f)) }
+                        AnimatedVisibility(
+                            visible = !appReady || !minimumSplashElapsed,
+                            modifier = Modifier.fillMaxSize(),
+                            enter = fadeIn(),
+                            exit = fadeOut() + scaleOut(targetScale = 1.02f)
+                        ) {
+                            UniFlowLoadingSplash(dark)
                         }
                     }
-                    if (settingsOpen) SettingsScreen(settings, current?.email, current != null, saving, saveError,
-                        dismiss = { settingsOpen = false }, signOut = { save {
-                            try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
-                            finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
-                        } }, theme = { save { repository.setTheme(it) } }, density = { save { repository.setDensity(it) } },
-                        date = { save { repository.setDate(it) } }, time = { save { repository.setTime(it) } },
-                        avatar = {
-                            if (current != null) key(current.scope) {
-                                AccountAvatar(current, FirebaseServices.sessionCoordinator.state, FirebaseServices.authRepository::currentUid)
-                            }
-                        })
+                    if (settingsOpen) key(current?.scope) {
+                        SettingsScreen(
+                            settings = settings,
+                            email = current?.email,
+                            displayName = FirebaseServices.auth.currentUser?.displayName,
+                            avatar = photo,
+                            signedIn = current != null,
+                            passwordProvider = FirebaseServices.auth.currentUser?.providerData
+                                ?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true,
+                            busy = saving,
+                            error = saveError,
+                            dismiss = { settingsOpen = false },
+                            signOut = { save {
+                                try { if (!FirebaseServices.usesEmulator) FirebaseServices.googleSignIn.clearSession() }
+                                finally { FirebaseServices.sessionCoordinator.signOut(); settingsOpen = false }
+                            } },
+                            updateAccount = { displayName, email, currentPassword, newPassword ->
+                                save {
+                                    val user = checkNotNull(FirebaseServices.auth.currentUser) { "Sign in before editing account details" }
+                                    val emailChanged = email != user.email
+                                    val passwordChanged = newPassword.isNotBlank()
+                                    if (emailChanged || passwordChanged) {
+                                        val passwordAccount = user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }
+                                        val credential = if (passwordAccount) {
+                                            require(currentPassword.isNotBlank()) { "Enter your current password to confirm this change" }
+                                            EmailAuthProvider.getCredential(checkNotNull(user.email), currentPassword)
+                                        } else {
+                                            GoogleAuthProvider.getCredential(FirebaseServices.googleSignIn.idToken(this@MainActivity), null)
+                                        }
+                                        user.reauthenticate(credential).awaitResult()
+                                    }
+                                    if (displayName != user.displayName) {
+                                        user.updateProfile(UserProfileChangeRequest.Builder()
+                                            .setDisplayName(displayName.ifBlank { null }).build()).awaitResult()
+                                    }
+                                    if (emailChanged) {
+                                        require(email.contains('@')) { "Enter a valid email address" }
+                                        user.verifyBeforeUpdateEmail(email).awaitResult()
+                                    }
+                                    if (passwordChanged) {
+                                        require(newPassword.length >= 6) { "Password must contain at least 6 characters" }
+                                        user.updatePassword(newPassword).awaitResult()
+                                    }
+                                }
+                            },
+                            accountAvatar = {
+                                val session = current
+                                if (session != null) key(session.scope) {
+                                    AccountAvatar(
+                                        session,
+                                        FirebaseServices.sessionCoordinator.state,
+                                        FirebaseServices.authRepository::currentUid,
+                                        onSaved = { if (isCurrentSession(session)) avatarRevision++ },
+                                    )
+                                }
+                            },
+                            openNotifications = {
+                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                                } else {
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                                }
+                                startActivity(intent)
+                            },
+                            theme = { save { repository.setTheme(it) } },
+                            density = { save { repository.setDensity(it) } },
+                            date = { save { repository.setDate(it) } },
+                            time = { save { repository.setTime(it) } },
+                            appearance = { save { repository.setAppearance(it) } },
+                            reduceMotion = { save { repository.setReduceMotion(it) } }
+                        )
+                    }
                 }
             }
+
+        }
+    }
+}
+
+@Composable
+private fun UniFlowLoadingSplash(dark: Boolean) {
+    Box(
+        Modifier.fillMaxSize().background(if (dark) Color.Black else Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(420)) + scaleIn(initialScale = 0.9f, animationSpec = tween(520))
+        ) {
+            Text(
+                text = "UniFlow",
+                style = TextStyle(
+                    fontFamily = FontFamily(Font(R.font.dancing_script, FontWeight.Normal)),
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = 0.sp,
+                    brush = Brush.linearGradient(
+                        if (dark) listOf(Color(0xFFFF8FAF), Color(0xFFC68AE0), Color(0xFF78B8FF))
+                        else listOf(Color(0xFFEC5790), Color(0xFF9758D3), Color(0xFF377DD7))
+                    )
+                )
+            )
+        }
+    }
+}
+
+private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
+    addOnCompleteListener { task ->
+        if (continuation.isActive) {
+            if (task.isSuccessful) continuation.resume(task.result)
+            else continuation.resumeWithException(task.exception ?: IllegalStateException("Firebase request failed"))
         }
     }
 }

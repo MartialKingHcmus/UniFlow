@@ -17,7 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
+import vn.hcmus.uniflow.core.designsystem.AppCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -126,7 +126,7 @@ fun ApplicationWorkspaceScreen(
 
                     items(current.items, key = { it.id }) { app ->
                         val doneCount = app.checklist.count { it.completed }
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        AppCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     CareerTagChip(app.status.name)

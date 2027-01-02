@@ -49,10 +49,14 @@ class AccountAvatarTest {
             compose.setContent {
                 UniFlowTheme(darkTheme = dark.value) {
                     val active = visible.value
-                    SettingsScreen(UserSettings(), "avatar-review@example.test", true, false, false,
-                        {}, {}, {}, {}, {}, {}, avatar = {
+                    SettingsScreen(
+                        settings = UserSettings(), email = "avatar-review@example.test",
+                        displayName = null, avatar = null, signedIn = true, passwordProvider = false,
+                        busy = false, error = false, dismiss = {}, signOut = {}, updateAccount = { _, _, _, _ -> },
+                        openNotifications = {}, theme = {}, density = {}, date = {}, time = {}, appearance = {}, reduceMotion = {},
+                        accountAvatar = {
                             key(active.scope) {
-                                AccountAvatar(active, current) { (current.value as? SessionState.SignedIn)?.uid }
+                                AccountAvatar(active, current, currentUid = { (current.value as? SessionState.SignedIn)?.uid })
                             }
                         })
                 }

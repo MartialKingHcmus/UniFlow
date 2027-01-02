@@ -11,7 +11,8 @@ data class ChecklistItem(val title: String, val done: Boolean = false) : java.io
 data class ProjectTask(val id: String = "", val title: String = "", val description: String = "",
     val status: TaskStatus = TaskStatus.TODO, val priority: String = "MEDIUM", val assigneeUid: String? = null,
     val milestoneId: String? = null, val dueAt: Long? = null, val estimatedHours: Double = 0.0,
-    val checklist: List<ChecklistItem> = emptyList(), val completedAt: Long? = null, val version: Int = 1) : java.io.Serializable {
+    val checklist: List<ChecklistItem> = emptyList(), val completedAt: Long? = null, val version: Int = 1,
+    val reviewRequired: Boolean = false, val latestSubmissionId: String? = null) : java.io.Serializable {
     fun isOverdue(now: Long) = status != TaskStatus.DONE && dueAt != null && dueAt < now
 }
 data class Milestone(val id: String = "", val title: String = "", val dueAt: Long? = null, val version: Int = 1) : java.io.Serializable
