@@ -29,6 +29,8 @@ const objects = new Map();
 let failUploadSign = false;
 let failDelete = false;
 let onDownloadSign;
+let onObjectRead;
+const storageCalls = { uploadSign: 0, downloadSign: 0, objectRead: 0 };
 let nowMs = Date.now();
 const urlPrefix = "/storage/v1/object/";
 const engine = createSupabaseStorageAdapter("https://edge.example.test", "local-test-service-role",
@@ -39,6 +41,7 @@ const engine = createSupabaseStorageAdapter("https://edge.example.test", "local-
     assert.equal(init.redirect, "error");
     const path = decodeURIComponent(url.pathname.slice(urlPrefix.length));
     if (init.method === "POST" && path.startsWith("upload/sign/uniflow-private/")) {
+      storageCalls.uploadSign++;
       assert.equal(init.headers["x-upsert"], "false");
       if (failUploadSign) {
         failUploadSign = false;
@@ -47,11 +50,14 @@ const engine = createSupabaseStorageAdapter("https://edge.example.test", "local-
       return Response.json({ url: `/object/${url.pathname.slice(urlPrefix.length)}?token=upload-local` });
     }
     if (init.method === "POST" && path.startsWith("sign/uniflow-private/")) {
+      storageCalls.downloadSign++;
       await onDownloadSign?.();
       assert.equal(JSON.parse(init.body).expiresIn, 600);
       return Response.json({ signedURL: `/object/${url.pathname.slice(urlPrefix.length)}?token=download-local` });
     }
     if (!init.method && path.startsWith("authenticated/uniflow-private/")) {
+      storageCalls.objectRead++;
+      await onObjectRead?.();
       const object = objects.get(path.slice("authenticated/uniflow-private/".length));
       if (!object) return Response.json({ statusCode: "404" }, { status: 400 });
       return new Response(object, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -174,6 +180,86 @@ try {
   const duplicate = check(await reserve("duplicate"), 201);
   objects.set(duplicate.objectPath, bytes);
   assert.equal(check(await finalize(duplicate, "duplicate-finalize"), 200).duplicateWarning, true);
+
+  // Provider changes are server-side emulator fixtures, not client permissions or a migration.
+  // A replay must not issue a fresh Supabase URL or extend cleanup for another provider.
+  const guardUploadKey = "provider-guard-upload";
+  const guarded = check(await reserve(guardUploadKey), 201);
+  objects.set(guarded.objectPath, bytes);
+  const guardedDoc = ownerDoc(guarded.documentId);
+  const guardedVersion = guardedDoc.collection("versions").doc(guarded.versionId);
+  const guardedIntent = db.collection("fileUploadIntents").doc(guarded.intentId);
+  nowMs += 1000; // A replay would otherwise extend the signed-upload cleanup marker.
+
+  for (const [target, status, code] of [
+    [guardedDoc, 404, "NOT_FOUND"],
+    [guardedVersion, 409, "CONFLICT"],
+  ]) {
+    await target.update({ provider: "FIREBASE_STORAGE" });
+    const documentBefore = (await guardedDoc.get()).data();
+    const versionBefore = (await guardedVersion.get()).data();
+    const intentBefore = (await guardedIntent.get()).data();
+    const callsBefore = { ...storageCalls };
+    check(await reserve(guardUploadKey), status, code);
+    check(await finalize(guarded, "provider-guard-finalize"), status, code);
+    assert.deepEqual(storageCalls, callsBefore, "wrong provider must not reach Storage");
+    assert.deepEqual((await guardedDoc.get()).data(), documentBefore);
+    assert.deepEqual((await guardedVersion.get()).data(), versionBefore);
+    assert.deepEqual((await guardedIntent.get()).data(), intentBefore);
+    assert.deepEqual(objects.get(guarded.objectPath), bytes);
+    assert.equal((await db.doc("users/" + first.localId + "/fileOperations/finalize_provider-guard-finalize").get()).exists,
+      false, "rejected finalize must not reserve an operation");
+    await target.update({ provider: "SUPABASE" });
+  }
+
+  const stillPending = check(await reserve(guardUploadKey), 201);
+  assert.equal(stillPending.intentId, guarded.intentId);
+  assert.equal(stillPending.versionId, guarded.versionId);
+
+  // The provider changes during the external Storage read, after beginFinalize.
+  // Commit must revalidate rather than mark the new provider's document READY.
+  onObjectRead = () => guardedVersion.update({ provider: "FIREBASE_STORAGE" });
+  check(await finalize(guarded, "provider-guard-finalize"), 409, "CONFLICT");
+  onObjectRead = undefined;
+  assert.equal((await guardedDoc.get()).get("status"), "PENDING");
+  assert.equal((await guardedVersion.get()).get("status"), "VERIFYING");
+  assert.equal((await guardedVersion.get()).get("provider"), "FIREBASE_STORAGE");
+  assert.equal((await db.doc("users/" + first.localId + "/fileOperations/finalize_provider-guard-finalize").get()).get("result"),
+    null, "failed commit must not cache READY");
+  await guardedVersion.update({ provider: "SUPABASE" });
+  const guardedReady = check(await finalize(guarded, "provider-guard-finalize"), 200);
+  assert.equal(guardedReady.status, "READY");
+  assert.deepEqual(check(await finalize(guarded, "provider-guard-finalize"), 200), guardedReady);
+  check(await download(guarded.documentId), 200);
+
+  for (const [target, status, code] of [
+    [guardedDoc, 404, "NOT_FOUND"],
+    [guardedVersion, 409, "CONFLICT"],
+  ]) {
+    await target.update({ provider: "FIREBASE_STORAGE" });
+    const callsBefore = { ...storageCalls };
+    const documentBefore = (await guardedDoc.get()).data();
+    const versionBefore = (await guardedVersion.get()).data();
+    // Even a cached successful finalize must not report READY for the wrong provider.
+    check(await finalize(guarded, "provider-guard-finalize"), status, code);
+    check(await finalize(guarded, "wrong-provider-new-finalize"), status, code);
+    check(await download(guarded.documentId), 404, "NOT_FOUND");
+    check(await download(guarded.documentId, a, guarded.versionId), 404, "NOT_FOUND");
+    assert.deepEqual(storageCalls, callsBefore, "wrong provider must not sign an URL");
+    assert.deepEqual((await guardedDoc.get()).data(), documentBefore);
+    assert.deepEqual((await guardedVersion.get()).data(), versionBefore);
+    assert.deepEqual(objects.get(guarded.objectPath), bytes);
+    await target.update({ provider: "SUPABASE" });
+  }
+
+  onDownloadSign = () => guardedVersion.update({ provider: "FIREBASE_STORAGE" });
+  const blockedDownload = await download(guarded.documentId, a, guarded.versionId);
+  check(blockedDownload, 404, "NOT_FOUND");
+  assert.equal(blockedDownload.body.signedUrl, undefined, "do not expose a URL after provider changes during signing");
+  onDownloadSign = undefined;
+  await guardedVersion.update({ provider: "SUPABASE" });
+  check(await download(guarded.documentId), 200);
+  assert.deepEqual(check(await finalize(guarded, "provider-guard-finalize"), 200), guardedReady);
 
   const providerCheck = check(await reserve("provider-check"), 201);
   objects.set(providerCheck.objectPath, bytes);
@@ -382,7 +468,7 @@ try {
     console.log("Real local Supabase Storage passed: signed upload, checksum finalize, A download, B denied, private bucket and physical deletion.");
   }
 
-  console.log("File API Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, provider-safe delete and retries, and orphan cleanup.");
+  console.log("File API Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, provider-safe upload/finalize/download/delete and retries, and orphan cleanup.");
 } finally {
   await deleteApp(app);
 }

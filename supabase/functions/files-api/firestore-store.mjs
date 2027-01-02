@@ -96,7 +96,6 @@ export function createFirestoreMetadataStore(db) {
   async function resolveFinalize(tx, input) {
     const op = operationRef(input, "finalize");
     const operation = readOperation((await tx.get(op)).data(), input.payloadHash);
-    if (operation?.result) return { result: operation.result };
 
     const intent = intents.doc(input.intentId);
     const pointer = (await tx.get(intent)).data();
@@ -105,10 +104,18 @@ export function createFirestoreMetadataStore(db) {
 
     const doc = docRef(input.ownerUid, pointer.documentId);
     const docData = (await tx.get(doc)).data();
-    if (!docData || TOMBSTONES.has(docData.status)) fail(410, "GONE", "Document has been deleted.");
+    if (!docData) fail(410, "GONE", "Document has been deleted.");
+    if (docData.provider !== PROVIDER || docData.ownerUid !== input.ownerUid) {
+      fail(404, "NOT_FOUND", "Document not found.");
+    }
+    if (!operation?.result && TOMBSTONES.has(docData.status)) fail(410, "GONE", "Document has been deleted.");
     const version = versionRef(input.ownerUid, pointer.documentId, pointer.versionId);
     const record = (await tx.get(version)).data();
     if (!record || record.intentId !== input.intentId) fail(404, "NOT_FOUND", "Upload intent not found.");
+    if (record.provider !== PROVIDER) fail(409, "CONFLICT", "Document version belongs to a different storage provider.");
+    // A successful idempotency result is usable only while its document and version
+    // still belong to this provider; beginFinalize and commitFinalize share this check.
+    if (operation?.result) return { result: operation.result };
 
     if (record.status === "READY") {
       const result = readyResult(record);
@@ -139,8 +146,14 @@ export function createFirestoreMetadataStore(db) {
           const pointer = (await tx.get(intent)).data();
           const doc = (await tx.get(docRef(input.ownerUid, previous.documentId))).data();
           const record = (await tx.get(versionRef(input.ownerUid, previous.documentId, previous.versionId))).data();
-          if (!pointer || !doc || TOMBSTONES.has(doc.status) || !record ||
-              !UPLOAD_STATES.has(record.status) || record.expiresAt.toMillis() <= input.nowMs) {
+          if (!pointer || !doc || !record) fail(410, "GONE", "This upload intent is no longer active.");
+          if (doc.provider !== PROVIDER || doc.ownerUid !== input.ownerUid) {
+            fail(404, "NOT_FOUND", "Document not found.");
+          }
+          if (record.provider !== PROVIDER) {
+            fail(409, "CONFLICT", "Document version belongs to a different storage provider.");
+          }
+          if (TOMBSTONES.has(doc.status) || !UPLOAD_STATES.has(record.status) || record.expiresAt.toMillis() <= input.nowMs) {
             fail(410, "GONE", "This upload intent is no longer active.");
           }
           if (!pointer.cleanupAt || pointer.cleanupAt.toMillis() < input.cleanupAtMs) {
@@ -251,7 +264,9 @@ export function createFirestoreMetadataStore(db) {
     async getVersion(documentId, versionId) {
       const located = await lookupDocument(documentId);
       if (!located) return null;
-      return (await located.doc.collection("versions").doc(versionId).get()).data() ?? null;
+      const version = (await located.doc.collection("versions").doc(versionId).get()).data();
+      // Used both before signing and during the post-sign access recheck.
+      return version?.provider === PROVIDER ? version : null;
     },
 
     async getPackGrant(targetUid, documentId, versionId, purpose, nowMs) {
