@@ -12,6 +12,7 @@ Bám theo `firebase/firebase.json` (`"hosting": { "public": "../web-upload/publi
 
 ```text
 web-upload/
+├── .env.example       # Web client fields only
 ├── README.md
 ├── public/
 │   ├── index.html
@@ -75,7 +76,7 @@ Web dùng Firebase Auth để đăng nhập và Firestore để đọc môn họ
 
 ### Cấu hình triển khai
 
-Dùng [mẫu cấu hình ở gốc repo](../.env.example) để tạo `uniflow-client.env` ngoài repo. Điền Firebase Web client config và File API URL theo [hướng dẫn staging](../docs/development/TEAM_SETUP.md#web-client-staging). Giữ nguyên placeholder `public/js/firebase-config.js` trong Git.
+Dùng [mẫu Web riêng](.env.example) để tạo `uniflow-client.env` ngoài repo. Không dùng mẫu `.env.example` ở gốc repo (dành riêng cho Gemini/AI local), và không đưa khóa Gemini hay backend vào cấu hình Web. Điền Firebase Web client config và File API URL theo [hướng dẫn staging](../docs/development/TEAM_SETUP.md#web-client-staging). Giữ nguyên placeholder `public/js/firebase-config.js` trong Git.
 
 Chạy từ thư mục gốc với đường dẫn tuyệt đối và thư mục đầu ra chưa tồn tại.
 
