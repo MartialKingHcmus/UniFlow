@@ -164,8 +164,8 @@ function createInMemoryHarness(signer, initialClockMs = Date.parse("2026-12-25T1
       idempotency.set(key, operation);
       return operation;
     },
-    async listDeletionPaths(_uid, docId) {
-      return [...versions.values()].filter((v) => v.documentId === docId).map((v) => v.objectPath);
+    async listDeletionPaths({ documentId }) {
+      return [...versions.values()].filter((v) => v.documentId === documentId).map((v) => v.objectPath);
     },
     async commitDelete(input) {
       docs.get(input.documentId).status = "DELETED";

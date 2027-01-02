@@ -175,6 +175,35 @@ try {
   objects.set(duplicate.objectPath, bytes);
   assert.equal(check(await finalize(duplicate, "duplicate-finalize"), 200).duplicateWarning, true);
 
+  const providerCheck = check(await reserve("provider-check"), 201);
+  objects.set(providerCheck.objectPath, bytes);
+  check(await finalize(providerCheck, "ready-provider-check"), 200);
+  const providerDoc = ownerDoc(providerCheck.documentId);
+  const providerVersion = providerDoc.collection("versions").doc(providerCheck.versionId);
+  const savedDocument = (await providerDoc.get()).data();
+  const savedVersion = (await providerVersion.get()).data();
+  const deleteProviderCheck = () => endpoint("DELETE", "files/" + providerCheck.documentId, a,
+    "delete-provider-check", { expectedVersion: savedDocument.version });
+
+  await providerDoc.update({ provider: "FIREBASE_STORAGE" });
+  check(await deleteProviderCheck(), 404, "NOT_FOUND");
+  assert.deepEqual((await providerDoc.get()).data(), { ...savedDocument, provider: "FIREBASE_STORAGE" });
+  assert.deepEqual((await providerVersion.get()).data(), savedVersion);
+  assert.deepEqual(objects.get(providerCheck.objectPath), bytes);
+
+  await providerDoc.update({ provider: "SUPABASE" });
+  await providerVersion.update({ provider: "FIREBASE_STORAGE" });
+  check(await deleteProviderCheck(), 409, "CONFLICT");
+  assert.deepEqual((await providerDoc.get()).data(), savedDocument);
+  assert.deepEqual((await providerVersion.get()).data(), { ...savedVersion, provider: "FIREBASE_STORAGE" });
+  assert.deepEqual(objects.get(providerCheck.objectPath), bytes);
+
+  await providerVersion.update({ provider: "SUPABASE" });
+  const providerDeleted = check(await deleteProviderCheck(), 202);
+  assert.equal((await providerVersion.get()).get("status"), "DELETED");
+  assert.equal(objects.has(providerCheck.objectPath), false);
+  assert.deepEqual(check(await deleteProviderCheck(), 202), providerDeleted);
+
   const attempts = await Promise.all([
     reserve("v2-one", { documentId: upload.documentId, expectedVersion: 1 }),
     reserve("v2-two", { documentId: upload.documentId, expectedVersion: 1 }),
@@ -215,6 +244,19 @@ try {
   failDelete = true;
   check(await remove("delete"), 503, "UNAVAILABLE");
   check(await download(upload.documentId), 410, "GONE");
+  const deletingRef = ownerDoc(upload.documentId);
+  const deleteOperation = {
+    ownerUid: first.localId, documentId: upload.documentId, requestId: "delete",
+    operationId: (await deletingRef.get()).get("deleteOperationId"), nowMs,
+  };
+  await deletingRef.update({ provider: "FIREBASE_STORAGE" });
+  check(await remove("delete"), 404, "NOT_FOUND");
+  await assert.rejects(storage.listDeletionPaths(deleteOperation), { code: "NOT_FOUND" });
+  await assert.rejects(storage.commitDelete(deleteOperation), { code: "NOT_FOUND" });
+  assert.equal((await deletingRef.get()).get("status"), "DELETING");
+  assert.equal((await db.doc(versionPath).get()).get("status"), "READY");
+  assert.deepEqual(objects.get(thirdVersion.objectPath), bytes);
+  await deletingRef.update({ provider: "SUPABASE" });
   const deleted = check(await remove("delete"), 202);
   assert.deepEqual(check(await remove("delete"), 202), deleted);
   assert.equal(objects.has(thirdVersion.objectPath), false);
@@ -225,6 +267,11 @@ try {
   objects.set(pendingDeletion.objectPath, bytes); // An already-issued upload URL may still be usable.
   const orphan = check(await reserve("orphan"), 201);
   objects.set(orphan.objectPath, bytes);
+  const movedOrphan = check(await reserve("moved-orphan"), 201);
+  objects.set(movedOrphan.objectPath, bytes);
+  const movedDocRef = ownerDoc(movedOrphan.documentId);
+  const movedVersionRef = movedDocRef.collection("versions").doc(movedOrphan.versionId);
+  await movedDocRef.update({ provider: "FIREBASE_STORAGE" });
   nowMs += 20 * 60 * 1000;
   check(await finalize(orphan, "late"), 410, "GONE");
   assert.equal(check(await cleanup(), 200).deleted, 0);
@@ -240,6 +287,19 @@ try {
   assert.equal(objects.has(pendingDeletion.objectPath), false);
   assert.equal(objects.has(upload.objectPath), false);
   assert.equal(objects.has(duplicate.objectPath), true);
+  assert.deepEqual(objects.get(movedOrphan.objectPath), bytes);
+  assert.equal((await movedDocRef.get()).get("status"), "PENDING");
+  assert.equal((await movedVersionRef.get()).get("status"), "INTENT_CREATED");
+  await movedDocRef.update({ provider: "SUPABASE" });
+  const leaseId = "moved-orphan-lease";
+  assert.equal(await storage.acquireCleanupLease(leaseId, nowMs, 1000), true);
+  const claim = { intentId: movedOrphan.intentId, leaseId, nowMs };
+  assert.equal((await storage.claimOrphan(claim)).objectPath, movedOrphan.objectPath);
+  await movedVersionRef.update({ provider: "FIREBASE_STORAGE" });
+  await assert.rejects(storage.commitOrphan(claim), { code: "LEASE_HELD" });
+  await storage.releaseCleanupLease(leaseId);
+  assert.equal((await movedDocRef.get()).get("status"), "PENDING");
+  assert.equal((await movedVersionRef.get()).get("status"), "DELETING");
 
   await verifyHostedFilesApi({
     endpoint: "https://edge.example.test/functions/v1/files-api",
@@ -322,7 +382,7 @@ try {
     console.log("Real local Supabase Storage passed: signed upload, checksum finalize, A download, B denied, private bucket and physical deletion.");
   }
 
-  console.log("PoC 1 Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, delete retry and orphan retention.");
+  console.log("File API Firestore/Auth Emulator passed: concurrent reservations and finalize, signed URL retry, A/B ownership and grant revocation, Rules, provider-safe delete and retries, and orphan cleanup.");
 } finally {
   await deleteApp(app);
 }
