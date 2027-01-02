@@ -676,6 +676,45 @@
           </dl>
         </div>
       </article>
+
+      <article id="tv2-source-note-newer-version">
+        <figure>
+          <a href="images/tv2/tv2-source-note-newer-version.png">
+            <img src="images/tv2/tv2-source-note-newer-version.png" alt="Cảnh báo có phiên bản mới và liên kết v1 trang 2 vẫn khả dụng" loading="lazy">
+          </a>
+          <figcaption>Phiên bản hiện hành là v2, ghi chú vẫn neo v1 · Trang 2.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn · Cảnh báo có phiên bản mới</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 · Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ec040d6b093032ddeae588498e9a07364ba05d17</code> (runtime <code>760adf8</code>), Pixel 7 AVD read-only, Android 14/API 34. Minh chứng bổ sung cấp màn hình; Auth/Firestore Emulator <code>demo-uniflow</code> thật, metadata file fixture do test cấp, không dùng Storage thật. Compose test Activity chạy đúng <code>SourceNotesScreen</code> và <code>UniFlowTheme</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Ghi chú ghim v1/trang 2; ngắt mạng Firestore để kiểm tra trạng thái chưa xác minh, nối lại, chuyển metadata tài liệu READY sang v2, bấm Mở nguồn.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không báo đã xóa từ cache/offline; khi v2 hiện hành, cảnh báo phiên bản mới, liên kết vẫn mở theo v1/trang 2.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng cảnh báo, nút còn khả dụng và callback nhận chính xác <code>NoteSource(docId, v1, 2)</code>. Native instrumentation <code>LearningNoteSourceStatusInstrumentedTest</code> PASS, <code>OK (1 test)</code>, 84.666s.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv2-source-note-deleted-source">
+        <figure>
+          <a href="images/tv2/tv2-source-note-deleted-source.png">
+            <img src="images/tv2/tv2-source-note-deleted-source.png" alt="Nguồn đã xóa, nội dung ghi chú còn nguyên và nút mở nguồn bị vô hiệu hóa" loading="lazy">
+          </a>
+          <figcaption>Nguồn đã xóa, ghi chú vẫn còn; nút Mở nguồn không khả dụng.</figcaption>
+        </figure>
+        <div>
+          <h3>Ghi chú liên kết nguồn · Nguồn đang xóa hoặc đã xóa</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>07 · Ghi chú liên kết nguồn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>ec040d6b093032ddeae588498e9a07364ba05d17</code>, cùng AVD API 34 và fixture metadata ở ca trên (minh chứng bổ sung).</dd></div>
+            <div><dt>Các bước</dt><dd>Metadata nguồn chuyển DELETING rồi DELETED qua Firestore Emulator, quan sát ghi chú đang mở; đổi tài khoản để kiểm tra repository cũ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cảnh báo theo trạng thái server xác nhận, giữ nội dung và neo v1/trang 2, vô hiệu hóa nút mở nguồn; repository UID cũ từ chối phiên mới.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cả hai cảnh báo và trạng thái nút disabled đã được assert; nội dung còn nguyên, neo không đổi, repository cũ từ chối B. Cùng bài instrumentation PASS.</dd></div>
+            <div><dt>Giới hạn và bước tiếp theo</dt><dd>Chưa đạt full MainActivity: lần chạy API 37 bị <code>Process crashed</code>, API 34 thử từ MainActivity timeout chờ menu Học tập. Harness riêng chứng minh màn hình thật nhưng không thay cho điều hướng end-to-end, API 35/36 chính, hai PDF khác bytes/hash, Supabase Storage và hosted PoC. Cloud vẫn HOLD.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
