@@ -1,20 +1,28 @@
-# Bắt đầu với UniFlow (Kế hoạch V2 — 25 nghiệp vụ)
+# UniFlow V2 — Bắt đầu tại đây
 
-> **Trạng thái V2:** Business Scope `LOCKED` · Implementation Specification `READY` · Technical PoC `PENDING` (0/7) · Product Acceptance `NOT READY`.
+**LOCAL_READY / CLOUD_PENDING / NOT ACCEPTED.** Nhóm có thể phát triển local trên develop; Foundation chưa freeze. Phạm vi vẫn là 25 nghiệp vụ V2, chưa mở rộng UI hoặc TV1 trong checkpoint này.
 
-1. Đọc [Scope đã chốt (25 nghiệp vụ)](../UNIFLOW_SCOPE.md), [Kế hoạch hiện hành](../UNIFLOW_PLAN_CURRENT.html), [Đặc tả kỹ thuật V2](../UNIFLOW_ENGINEERING_V2.html) và **[Schema V2](../schema/SCHEMA_V2.md)** (chuẩn dữ liệu hiện hành).
-2. Đọc bối cảnh chuyển đổi code thật sang V2 tại [Implementation Context](../reports/implementation-context/UNIFLOW_IMPLEMENTATION_CONTEXT.md), [Gap Matrix](../reports/implementation-context/UNIFLOW_V2_FEATURE_GAP_MATRIX.md) và [Transition Roadmap](../reports/implementation-context/UNIFLOW_V2_TRANSITION_ROADMAP.md).
-3. Mở [Documentation Index](../README.md), [Android ADR](../architecture/ADR-001-android-ui.md), [Ownership Matrix](TEAM_OWNERSHIP.md), [Governance Index](../governance/README.md) và [Contract Matrix](CONTRACT_MATRIX.md). Năm feature package dùng chung một Android `app` Gradle module.
-4. Chọn slice [Ready](DEFINITION_OF_READY.md), tạo nhánh từ `develop` mới nhất theo [Git workflow](GIT_WORKFLOW.md). Sử dụng package và public route của phân hệ mình; không import implementation chéo.
-5. Thiết lập môi trường Android/Emulator theo [Firebase handoff](FIREBASE_TEAM_HANDOFF.md) và [Firebase foundation](FIREBASE_FOUNDATION.md). Trên Windows, chạy `.\gradlew.bat assembleDebug testDebugUnitTest` trong `android/`. Hướng dẫn Emulator chỉ phục vụ phát triển cục bộ v0, không thay thế PoC cloud/Supabase Edge.
-6. Tái sử dụng code và interface hiện có trong `core/model/` và các nhánh đã đối chiếu; tách rõ mock/fixture khỏi production wiring. Xem tiêu chí hoàn thành tại [Definition of Done](DEFINITION_OF_DONE.md).
+| Tài liệu | Mục đích |
+|---|---|
+| [TEAM_SETUP.md](TEAM_SETUP.md) | Clone, toolchain, demo Emulator, seed và build |
+| [ENVIRONMENT_MATRIX.md](ENVIRONMENT_MATRIX.md) | Mock/local/cloud, target và cấu hình |
+| [SHARED_CONTRACTS.md](SHARED_CONTRACTS.md) | Source hiện có, producer/consumer và sign-off còn thiếu |
+| [FIREBASE_RULES_GUIDE.md](FIREBASE_RULES_GUIDE.md) | Quyền local/Cloud, regression, compatibility và rollback |
+| [EDGE_API_CONTRACT.md](EDGE_API_CONTRACT.md) | Files API, JWT/ACL, lifecycle và scope chưa hỗ trợ |
+| [TEAM_OWNERSHIP.md](TEAM_OWNERSHIP.md) | Owner package/shared paths và reviewer |
+| [CLOUD_DEPLOYMENT_RUNBOOK.md](CLOUD_DEPLOYMENT_RUNBOOK.md) | F0–F7, manifest và approval trước Cloud writes |
+| [MASTER_ACCEPTANCE_CHECKLIST.md](MASTER_ACCEPTANCE_CHECKLIST.md) | Gate, evidence và điều kiện ACCEPTED |
 
-## Trang hướng dẫn riêng từng thành viên
+Targets đã được Khoa xác nhận: Firebase uniflow-dev-9100d (Spark), Supabase uniflow-dev/xcktvpzqjcianiszpfvo, KorZ, eu-west-2. Xác nhận target không duyệt deployment candidate. Free plan, runtime IAM, key ACL và hosted acceptance phải được kiểm tra riêng.
 
-- **TV1 — Võ Minh Khoa (`01–05`, Tech Lead & Shared Foundation):** [HTML V2](../../members/tv1-academic.html) · [Handoff](tv1-academic.md)
-- **TV2 — Huỳnh Vĩnh An (`06–10`, Learning, Storage & Web Upload):** [HTML V2](../../members/tv2-learning.html) · [Handoff](tv2-learning.md)
-- **TV3 — Nguyễn Quốc Nam (`11–15`, Project & Supabase Edge):** [HTML V2](../../members/tv3-project.html) · [Handoff](tv3-project.md)
-- **TV4 — Trương Lê Vũ Hoàng (`16–20`, Performance & Degree Audit):** [HTML V2](../../members/tv4-performance.html) · [Handoff](tv4-performance.md)
-- **TV5 — Trần Tiến Đạt (`21–25`, Career & Opportunities):** [HTML V2](../../members/tv5-career.html) · [Handoff](tv5-career.md)
+Đọc [scope](../UNIFLOW_SCOPE.md), [schema V2](../schema/SCHEMA_V2.md), [đặc tả kỹ thuật](../UNIFLOW_ENGINEERING_V2.html), [Git workflow](GIT_WORKFLOW.md) và [quy tắc evidence](PR_UI_EVIDENCE.md). Contract chưa có consumer sign-off vẫn là bản review; không coi sự hiện diện của tài liệu là nghiệm thu.
 
-Tài liệu lịch sử: [Baseline v3.1 (74 mã cũ)](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md) chỉ dùng để truy vết.
+| Thành viên | Nghiệp vụ | Hướng dẫn |
+|---|---|---|
+| Khoa — TV1 | 01–05; shared integration | [Academic](tv1-academic.md) |
+| An — TV2 | 06–10; file lifecycle | [Learning](tv2-learning.md) |
+| Nam — TV3 | 11–15; Project Edge | [Project](tv3-project.md) |
+| Hoàng — TV4 | 16–20; Course/Semester/Summary | [Performance](tv4-performance.md) |
+| Đạt — TV5 | 21–25; Career UID persistence | [Career](tv5-career.md) |
+
+Hồ sơ checkpoint cũ chưa được công bố trong nhánh bàn giao này. Dùng SHA và kết quả CI của PR tương ứng để đối chiếu bằng chứng. Không deploy Firebase Functions/Storage hoặc bật Blaze.

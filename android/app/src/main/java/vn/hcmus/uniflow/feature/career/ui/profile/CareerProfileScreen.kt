@@ -16,7 +16,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import vn.hcmus.uniflow.core.designsystem.AppCard
+import vn.hcmus.uniflow.core.designsystem.AppSpacing
+import vn.hcmus.uniflow.core.designsystem.AppTabItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import vn.hcmus.uniflow.feature.career.domain.model.GoalStatus
 import vn.hcmus.uniflow.feature.career.domain.model.SkillCategory
@@ -61,15 +64,11 @@ fun CareerProfileScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.content, vertical = AppSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             items(ProfileSectionTab.entries) { tab ->
-                FilterChip(
-                    selected = selectedTab == tab,
-                    onClick = { viewModel.selectTab(tab) },
-                    label = { Text(tab.label) }
-                )
+                AppTabItem(tab.label, selectedTab == tab, { viewModel.selectTab(tab) })
             }
         }
 
@@ -88,8 +87,8 @@ fun CareerProfileScreen(
             is CareerProfileUiState.Success -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(AppSpacing.content),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                 ) {
                     current.feedbackMessage?.let { msg ->
                         item {
@@ -105,12 +104,15 @@ fun CareerProfileScreen(
                             item {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                                 ) {
                                     Text(
                                         text = "Danh mục nghề nghiệp (F5.01)",
+                                        modifier = Modifier.weight(1f),
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Button(onClick = { showAddPositionDialog = true }) {
                                         Text("+ Thêm vị trí")
@@ -118,7 +120,7 @@ fun CareerProfileScreen(
                                 }
                             }
                             items(current.positions, key = { it.id }) { pos ->
-                                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                AppCard(modifier = Modifier.fillMaxWidth()) {
                                     Column(modifier = Modifier.padding(14.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -201,7 +203,7 @@ fun CareerProfileScreen(
                                 }
                             } else {
                                 items(current.goals, key = { it.id }) { goal ->
-                                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                    AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
                                             Text(
                                                 text = goal.targetTitle,
@@ -267,7 +269,7 @@ fun CareerProfileScreen(
                                 }
                             } else {
                                 items(current.skills, key = { it.id }) { skill ->
-                                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                    AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 CareerTagChip(skill.category.name)
@@ -338,7 +340,7 @@ fun CareerProfileScreen(
                                 }
                             } else {
                                 items(current.jobDescriptions, key = { it.id }) { jd ->
-                                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                    AppCard(modifier = Modifier.fillMaxWidth()) {
                                         Column(modifier = Modifier.padding(14.dp)) {
                                             Text(
                                                 text = "${jd.positionTitle} — ${jd.company}",
@@ -350,7 +352,8 @@ fun CareerProfileScreen(
                                                 Text(
                                                     text = jd.rawContent,
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    maxLines = 3
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                             Spacer(modifier = Modifier.height(6.dp))

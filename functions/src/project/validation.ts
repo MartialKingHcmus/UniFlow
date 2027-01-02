@@ -7,6 +7,9 @@ export function text(value: unknown, name: string, max = 200, optional = false):
   check(typeof value === "string", `${name} must be text`);
   const result = value.trim();
   check((optional || result.length > 0) && result.length <= max, `${name} has invalid length`);
+  check(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(result), `${name} contains control characters`);
+  check([...result].every(c => { const point = c.codePointAt(0)!; return point < 0xd800 || point > 0xdfff; }), `${name} contains invalid Unicode`);
+  check(optional || result.replace(/[\s\p{Cf}]/gu, "").length > 0, `${name} must contain visible text`);
   return result;
 }
 export function id(value: unknown, name = "id"): string {

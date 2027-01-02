@@ -3,6 +3,7 @@
 > **[Đặc tả TV3 hiện hành](../../members/tv3-project.html#scope-update)** · [SCHEMA_V2.md](../schema/SCHEMA_V2.md) gồm đúng 5 nghiệp vụ cốt lõi: `11` Phân tích đề và kế hoạch · `12` Phân công và workload · `13` Kanban và nghiệm thu · `14` Lịch họp · `15` Biên bản và quyết định (AI dùng tại `11`, `15`; cảnh báo trễ/bị chặn giữ làm quy tắc phụ trợ ở `12`/`13`). Nội dung bên dưới là ghi chú bàn giao lịch sử baseline v3.1 để truy vết mã cũ.
 
 Local P0 implementation and run/test commands: [TV3 MVP guide](TV3_MVP.md).
+P1 branch implementation, integration limits and checks: [TV3 P1](TV3_P1.md).
 
 Business owner and editable area: `feature.project`. Read [baseline](../../UniFlow_Project_Scope_and_Development_Guide_v3.1.md), [contract matrix](CONTRACT_MATRIX.md), [schema](../schema/README.md), and your [website page](../../members/tv3-project.html). Full feature IDs, screens, priority and acceptance stay there.
 
@@ -23,4 +24,4 @@ Business owner and editable area: `feature.project`. Read [baseline](../../UniFl
 2. In P1, let Owner/Leader paste an approved transcript or meeting notes to generate a draft. Show discussion topics, open issues, decisions and action items. Require review before publication to project members. Keep a manual editor available if AI fails.
 3. In P2, test importing permitted Meet transcripts and transcribing an authorized meeting recording. Verify Vietnamese input, account eligibility, OAuth, storage cleanup and quota before enabling. Inform participants and obtain agreement before recording, transcribing or sending content to AI. [Meet artifacts](https://developers.google.com/workspace/meet/api/guides/artifacts)
 
-Design only. Validate membership, publication role and fallback in Emulator before marking F3.11 complete. Use sample transcripts until the external integrations are ready. [Proposed schema](../schema/projects-and-tasks.md#biên-bản-họp-f311--đề-xuất) · [Proposed callable contracts](../api/README.md#tv3-meeting-minutes--proposed)
+The text/manual flow is locally implemented on `tv3-p1` with Emulator authorization coverage. Device acceptance and shared integration remain pending. Use sample transcripts until external integrations are ready. [Proposed schema](../schema/projects-and-tasks.md#biên-bản-họp-f311--đề-xuất) · [Proposed callable contracts](../api/README.md#tv3-meeting-minutes--proposed)
