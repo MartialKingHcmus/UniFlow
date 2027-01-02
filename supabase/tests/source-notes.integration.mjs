@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { createFirebaseAuth } from "../../web-upload/public/js/firebase-client.js";
 import { startLocalLearningFilesApi } from "./local-learning-files-api.mjs";
+import { verifySourceNoteLifecycle } from "./source-note-contract.mjs";
 
 const local = startLocalLearningFilesApi();
 const { settings, db } = local;
@@ -27,67 +27,14 @@ try {
   const b = await seed(credentialsB);
   const auth = createFirebaseAuth(settings);
   const pdf = await Deno.readFile(new URL("../../android/app/src/main/assets/mock/sample_lecture.pdf", import.meta.url));
-  const sha256 = createHash("sha256").update(pdf).digest("hex");
   assert.equal((await auth.signIn(credentialsA)).ok, true);
   const tokenA = await auth.token(a);
-  const tokenHeaders = { Authorization: "Bearer " + tokenA, "Content-Type": "application/json" };
-  const api = (path, data, key) => fetch(settings.endpoint + "/v1/files/" + path, {
-    method: "POST", headers: { ...tokenHeaders, "Idempotency-Key": key }, body: JSON.stringify(data),
-  });
-  const intentResponse = await api("upload-intent", {
-    courseId, fileName: "note-source.pdf", mimeType: "application/pdf", sizeBytes: pdf.length, sha256,
-  }, "notes-source-reserve");
-  assert.equal(intentResponse.status, 201);
-  const intent = await intentResponse.json();
-  assert.ok((await fetch(intent.signedUploadUrl, {
-    method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf,
-  })).ok);
-  assert.equal((await api("finalize", { intentId: intent.intentId, versionId: intent.versionId }, "notes-source-finalize")).status, 200);
-
-  const firestore = settings.firestoreOrigin + "/v1/projects/demo-uniflow/databases/(default)/documents/";
-  const notePath = `users/${a}/notes/pinned-page`;
-  async function commitNote(fields, token) {
-    return fetch(firestore.replace(/documents\/$/, "documents:commit"), {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ writes: [{
-        update: { name: "projects/demo-uniflow/databases/(default)/documents/" + notePath, fields },
-        updateTransforms: ["createdAt", "updatedAt"].map((fieldPath) =>
-          ({ fieldPath, setToServerValue: "REQUEST_TIME" })),
-      }] }),
-    });
-  }
-  const field = (stringValue) => ({ stringValue });
-  const note = {
-    ownerUid: field(a), courseId: field(courseId), title: field("Pinned source"), topic: field(""),
-    body: field("Read this page"), status: field("UNRESOLVED"), docId: field(intent.documentId),
-    sourceVersionId: field(intent.versionId), pageNumber: { integerValue: "2" }, version: { integerValue: "1" },
-  };
-  assert.equal((await commitNote({ ...note, sourceVersionId: field("v999") }, tokenA)).status, 403);
-  const saved = await commitNote(note, tokenA);
-  assert.equal(saved.status, 200, await saved.text());
-  const replacement = await api("upload-intent", {
-    documentId: intent.documentId, expectedVersion: 1, courseId, fileName: "note-source-v2.pdf",
-    mimeType: "application/pdf", sizeBytes: pdf.length, sha256,
-  }, "notes-replace-reserve");
-  assert.equal(replacement.status, 201);
-  const latest = await replacement.json();
-  assert.equal(latest.versionId, "v2");
-  assert.ok((await fetch(latest.signedUploadUrl, {
-    method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf,
-  })).ok);
-  assert.equal((await api("finalize", { intentId: latest.intentId, versionId: latest.versionId }, "notes-replace-finalize")).status, 200);
-  const current = await db.doc(`users/${a}/documents/${intent.documentId}`).get();
-  assert.equal(current.get("currentVersionId"), latest.versionId);
-  const pinned = await api("download-url", { documentId: intent.documentId, versionId: intent.versionId }, "notes-read-source");
-  assert.equal(pinned.status, 200);
-  const pinnedLink = new URL((await pinned.json()).signedUrl);
-  assert.match(pinnedLink.pathname, /\/v1\/[^/]+_note-source\.pdf$/);
   assert.equal((await auth.signIn(credentialsB)).ok, true);
-  assert.equal((await fetch(firestore + notePath, { headers: { Authorization: "Bearer " + await auth.token(b) } })).status, 403);
-  const stored = await db.doc(notePath).get();
-  assert.equal(stored.get("sourceVersionId"), intent.versionId);
-  assert.equal(stored.get("pageNumber"), 2);
-  console.log("PASS source notes: Rules isolate the owner and the note keeps v1 after v2 becomes current");
+  const tokenB = await auth.token(b);
+  await verifySourceNoteLifecycle({
+    endpoint: settings.endpoint, firestoreOrigin: settings.firestoreOrigin,
+    ownerUid: a, otherUid: b, tokenA, tokenB, courseId, pdf,
+  });
   if (Deno.env.get("UNIFLOW_RUN_ANDROID_INTEGRATION") === "1") {
     const adb = Deno.env.get("UNIFLOW_ADB") ?? "adb";
     const device = Deno.env.get("UNIFLOW_ANDROID_DEVICE") ?? "localhost:5563";

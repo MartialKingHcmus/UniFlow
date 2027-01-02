@@ -1,5 +1,6 @@
 package vn.hcmus.uniflow.feature.performance
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -18,6 +19,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
+import vn.hcmus.uniflow.core.settings.AppearanceStyle
+import vn.hcmus.uniflow.core.settings.LocalUserSettings
+import vn.hcmus.uniflow.core.settings.UserSettings
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductScoreScreen
 import vn.hcmus.uniflow.feature.performance.ui.conduct.ConductViewModel
@@ -135,13 +139,26 @@ class PerformanceScreensUiTest {
     fun hubTabSelectionSurvivesSavedStateRestoration() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            UniFlowTheme {
-                PerformanceHubScreen()
+            CompositionLocalProvider(LocalUserSettings provides UserSettings(appearance = AppearanceStyle.CLASSIC)) {
+                UniFlowTheme { PerformanceHubScreen() }
             }
         }
         compose.onNodeWithText("4.3 Mục tiêu").performScrollTo().performClick()
         compose.onNodeWithText("GPA & Mục tiêu tốt nghiệp").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("GPA & Mục tiêu tốt nghiệp").assertIsDisplayed()
+    }
+
+    @Test
+    fun frostedHubCanOpenReportAndReturnToRoadmap() {
+        compose.setContent {
+            CompositionLocalProvider(LocalUserSettings provides UserSettings(appearance = AppearanceStyle.FROSTED)) {
+                UniFlowTheme { PerformanceHubScreen() }
+            }
+        }
+        compose.onNodeWithText("Báo cáo").performScrollTo().performClick()
+        compose.onNodeWithText("Trình tạo Báo cáo học tập", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Lộ trình").performScrollTo().performClick()
+        compose.onNodeWithText("Khung CTĐT & Lộ trình 8 kỳ").assertIsDisplayed()
     }
 }

@@ -27,6 +27,7 @@ else
 fi
 
 prepare_backend() {
+  node scripts/project-ai-env.mjs
   if [[ ! -d functions/node_modules ]]; then npm ci --prefix functions; fi
   npm run build --prefix functions
 }
@@ -138,7 +139,7 @@ JS
     fixture
     (cd android && bash ./gradlew assembleDebug testDebugUnitTest lintDebug -PfirebaseEnvironment=emulator -PfirebaseEmulatorHost=127.0.0.1)
     exec "${firebase_cmd[@]}" emulators:exec --config firebase/firebase.json --only auth,firestore,functions --project demo-uniflow \
-      'node firebase/tests/emulator-smoke.mjs && node firebase/tests/project-mvp-smoke.mjs'
+      'node firebase/tests/emulator-smoke.mjs && node firebase/tests/project-mvp-smoke.mjs && node firebase/tests/project-p1-smoke.mjs'
     ;;
   *) printf '%s\n' 'Usage: bash scripts/project-dev.sh services|phone|cloud-phone|stop|test'; exit 2 ;;
 esac

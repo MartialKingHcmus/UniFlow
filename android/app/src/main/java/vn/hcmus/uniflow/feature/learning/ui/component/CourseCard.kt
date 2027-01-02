@@ -9,7 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import vn.hcmus.uniflow.core.designsystem.frostedAppearance
+import vn.hcmus.uniflow.core.designsystem.frostedSurfaceBrush
+import vn.hcmus.uniflow.core.designsystem.pressFeedback
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,11 +45,20 @@ fun CourseCard(
             "${summary.noteCount} ghi chú, " +
             "tiến độ ôn tập quiz $progressLabel"
 
-    ElevatedCard(
+    val interaction = remember { MutableInteractionSource() }
+    val darkFrosted = frostedAppearance && MaterialTheme.colorScheme.background.luminance() < 0.3f
+    val cardShape = MaterialTheme.shapes.medium
+    Card(
+        interactionSource = interaction,
+        colors = CardDefaults.cardColors(containerColor = if (darkFrosted) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (frostedAppearance) 0.dp else 2.dp),
+        border = if (frostedAppearance) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         onClick = onClick,
-        modifier = modifier
+        modifier = (if (darkFrosted) modifier.clip(cardShape).background(frostedSurfaceBrush()) else modifier)
+            .pressFeedback(interaction)
             .fillMaxWidth()
             .semantics { contentDescription = cardDescription },
+        shape = cardShape
     ) {
         Column(
             modifier = Modifier

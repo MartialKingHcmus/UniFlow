@@ -327,7 +327,9 @@ export function createFilesApiHandler({
     try {
       user = await authVerifier(token);
     } catch (error) {
-      if (error?.code === "UNAVAILABLE") abort(503, "UNAVAILABLE", "Authentication is temporarily unavailable.");
+      if (error?.code === "UNAVAILABLE") {
+        abort(503, "UNAVAILABLE", "Authentication is temporarily unavailable.", { retryable: true });
+      }
       abort(401, "UNAUTHENTICATED", "Invalid or expired token.");
     }
     if (!user?.uid || !SAFE_ID_REGEX.test(user.uid)) abort(401, "UNAUTHENTICATED", "Invalid user identity.");
@@ -471,9 +473,10 @@ export function createFilesApiHandler({
     };
     const { result, complete } = await metadataStore.beginDelete({ ...deletion, nowMs: now() });
     if (!complete) {
-      const paths = await metadataStore.listDeletionPaths(uid, documentId);
+      const operation = { ...deletion, operationId: result.operationId };
+      const paths = await metadataStore.listDeletionPaths(operation);
       await storageAdapter.deleteObjects(BUCKET_NAME, paths);
-      await metadataStore.commitDelete({ ...deletion, operationId: result.operationId, nowMs: now() });
+      await metadataStore.commitDelete({ ...operation, nowMs: now() });
     }
     return jsonResponse(202, result);
   }

@@ -84,4 +84,4 @@ jobs:
           npx --yes --package firebase-tools@14.14.0 firebase emulators:exec \
             --config firebase/firebase.json --project demo-uniflow \
             --only auth,firestore,storage \
-            'node firebase/tests/emulator-smoke.mjs && node firebase/tests/storage-smoke.mjs'
+            'node firebase/tests/emulator-smoke.mjs && node firebase/tests/v2-academic-rules.mjs && node firebase/tests/storage-smoke.mjs'

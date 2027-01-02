@@ -1,5 +1,8 @@
 package vn.hcmus.uniflow.feature.performance.ui.conduct
 
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -83,13 +86,11 @@ fun ConductScoreScreen(
     }
 
     Scaffold(
+        containerColor = pageContainerColor,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
-                    Text(
-                        text = "Điểm rèn luyện (Rubric V2)",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    AppPageTitle("Điểm rèn luyện (Rubric V2)")
                 }
             )
         }

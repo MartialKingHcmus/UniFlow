@@ -52,6 +52,19 @@ object UniFlowIcons {
     }
     val Arrow = icon("ArrowRight") { moveTo(5f, 12f); lineTo(19f, 12f); moveTo(13f, 6f); lineTo(19f, 12f); lineTo(13f, 18f) }
     val Back = icon("ArrowBack") { moveTo(19f, 12f); lineTo(5f, 12f); moveTo(11f, 6f); lineTo(5f, 12f); lineTo(11f, 18f) }
+    val Pencil = ImageVector.Builder("Pencil", 24.dp, 24.dp, 24f, 24f).apply {
+        addPath(
+            pathData = addPathNodes(
+                "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z " +
+                    "M20.71 7.04a1 1 0 0 0 0-1.42l-2.34-2.34a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75z"
+            ),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        )
+    }.build()
     val Logout = icon("Logout") {
         moveTo(9f, 4f); lineTo(4f, 4f); lineTo(4f, 20f); lineTo(9f, 20f)
         moveTo(9f, 12f); lineTo(21f, 12f); moveTo(16f, 7f); lineTo(21f, 12f); lineTo(16f, 17f)

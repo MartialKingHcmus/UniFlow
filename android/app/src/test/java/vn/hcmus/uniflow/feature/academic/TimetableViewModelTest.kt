@@ -455,7 +455,9 @@ class TimetableViewModelTest {
             snapshots.collect { emit(it) }
         }
 
-        override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?, title: String) {
+        override suspend fun save(
+            ownerUid: String, draft: ClassSessionDraft, editingId: String?, title: String, expectedVersion: Long?,
+        ) {
             savedCalls += Triple(ownerUid, draft, editingId)
             savedTitles += title
             saveGate?.await()
