@@ -34,6 +34,8 @@ firebase emulators:exec --only auth,firestore --project demo-uniflow --config fi
 
 Bộ integration dùng Auth và Firestore Emulator thật cùng Storage HTTP fixture. Kịch bản bao gồm A/B, Firestore Rules cũ và mới, cấp/thu hồi grant, retry sau lỗi Storage, tranh chấp phiên bản, kiểm tra hash từ bytes và cleanup sau khi URL upload hết hiệu lực. Workflow ``File API PoC CI`` chạy cùng các kiểm tra này.
 
+Cùng suite CI cũng chạy contract `07` trong `supabase/tests/source-note-contract.mjs`: A tạo/đọc/sửa/xóa ghi chú qua Firestore Rules thật, B bị từ chối đọc/ghi/xóa hoặc neo tài liệu của A; từ chối nguồn chưa READY, sai môn hoặc phiên bản/trang không hợp lệ. Sửa ghi chú giữ neo bất biến và tăng version; đọc đúng PDF v1 khi v2 thành bản hiện hành, xóa file trả `410 GONE` mà không xóa ghi chú. CI dùng Storage HTTP fixture. Runner `supabase/tests/source-notes.integration.mjs` dùng chung bộ kiểm tra với Supabase Storage local thật và tùy chọn Android; đây không phải bằng chứng Cloud hay kiểm tra giao diện cảnh báo nguồn đã xóa.
+
 ### Chạy thêm với Supabase Storage local
 
 Dùng một stack Supabase local đã áp dụng migration `202612250001_uniflow_private_bucket.sql`. Lấy URL API và service-role key của stack local từ `supabase status`. Truyền hai giá trị cho tiến trình kiểm thử qua `UNIFLOW_LOCAL_STORAGE_URL` và `UNIFLOW_LOCAL_STORAGE_SERVICE_ROLE_KEY`, rồi chạy lại lệnh integration ở trên. Script chỉ chấp nhận API trên loopback. Nếu gọi trực tiếp Storage thay vì qua gateway, đặt `UNIFLOW_LOCAL_STORAGE_DIRECT=1`.
