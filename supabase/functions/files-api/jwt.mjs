@@ -55,14 +55,24 @@ export function createCachedJwksFetcher(jwksUrl = FIREBASE_JWKS_URL) {
     if (!forceRefresh && cache && cache.expiresAtMs > nowMs) {
       return cache.keys;
     }
-    const res = await fetch(jwksUrl, {
-      method: "GET",
-      signal: AbortSignal.timeout(5000),
-    });
+    let res;
+    try {
+      res = await fetch(jwksUrl, {
+        method: "GET",
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      throw new JwtVerificationError("UNAVAILABLE", "Unable to fetch Firebase JWKS.");
+    }
     if (!res.ok) {
       throw new JwtVerificationError("UNAVAILABLE", "Unable to fetch Firebase JWKS.");
     }
-    const body = await res.json();
+    let body;
+    try {
+      body = await res.json();
+    } catch {
+      throw new JwtVerificationError("UNAVAILABLE", "Invalid Firebase JWKS response.");
+    }
     if (!body || !Array.isArray(body.keys)) {
       throw new JwtVerificationError("UNAVAILABLE", "Invalid Firebase JWKS response.");
     }

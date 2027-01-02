@@ -327,7 +327,9 @@ export function createFilesApiHandler({
     try {
       user = await authVerifier(token);
     } catch (error) {
-      if (error?.code === "UNAVAILABLE") abort(503, "UNAVAILABLE", "Authentication is temporarily unavailable.");
+      if (error?.code === "UNAVAILABLE") {
+        abort(503, "UNAVAILABLE", "Authentication is temporarily unavailable.", { retryable: true });
+      }
       abort(401, "UNAUTHENTICATED", "Invalid or expired token.");
     }
     if (!user?.uid || !SAFE_ID_REGEX.test(user.uid)) abort(401, "UNAUTHENTICATED", "Invalid user identity.");
