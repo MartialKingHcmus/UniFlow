@@ -1,8 +1,5 @@
 package vn.hcmus.uniflow.feature.performance.ui.planner
 
-import vn.hcmus.uniflow.core.designsystem.AppTopBar
-import vn.hcmus.uniflow.core.designsystem.AppPageTitle
-import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,19 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -40,8 +30,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import vn.hcmus.uniflow.core.designsystem.AppCard
+import vn.hcmus.uniflow.core.designsystem.AppPageTitle
+import vn.hcmus.uniflow.core.designsystem.AppTopBar
+import vn.hcmus.uniflow.core.designsystem.pageContainerColor
 import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.BlockAuditStatus
+import vn.hcmus.uniflow.feature.performance.ui.components.BadgeTone
+import vn.hcmus.uniflow.feature.performance.ui.components.KpiMetric
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceBadge
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceControlDeck
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceDeckDivider
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceFeedbackBanner
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceKpiStrip
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceOptionPill
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformancePrimaryButton
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceProgressBar
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceSecondaryButton
+import vn.hcmus.uniflow.feature.performance.ui.components.PerformanceSectionHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,9 +111,7 @@ fun GraduationProgressScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Button(onClick = { viewModel.retry() }) {
-                        Text("Thử lại")
-                    }
+                    PerformancePrimaryButton(text = "Thử lại", onClick = { viewModel.retry() })
                 }
             }
             is ProgressUiState.Success -> {
@@ -124,62 +128,75 @@ fun GraduationProgressScreen(
                 ) {
                     currentState.feedbackMessage?.let { msg ->
                         item {
-                            AssistChip(
-                                onClick = { viewModel.clearFeedback() },
-                                label = { Text("$msg (Chạm để ẩn)") }
+                            PerformanceFeedbackBanner(
+                                message = msg,
+                                onDismiss = { viewModel.clearFeedback() }
                             )
                         }
                     }
 
+                    // Direction 3: 3-column Frosted KPI Strip
                     item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    text = "Tín chỉ tích lũy: ${summary.earnedCredits}/${summary.totalRequiredCredits} TC ($overallPct%)",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                LinearProgressIndicator(
-                                    progress = { summary.overallPercent },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = if (currentState.gradingPolicy.verifiedWithUniversity) {
-                                        "GPA thật: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc"
+                        PerformanceKpiStrip(
+                            items = listOf(
+                                KpiMetric(value = "$overallPct%", label = "Hoàn thành", accent = true),
+                                KpiMetric(
+                                    value = "${summary.earnedCredits}/${summary.totalRequiredCredits}",
+                                    label = "Tín chỉ"
+                                ),
+                                KpiMetric(
+                                    value = "${summary.cumulativeGpa}",
+                                    label = if (currentState.gradingPolicy.verifiedWithUniversity) {
+                                        "GPA thật"
                                     } else {
-                                        "GPA ước tính (dự thảo): ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Thang điểm: ${currentState.gradingPolicy.presetDisplayLabel()}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                )
-                                if (audit != null) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "Kiểm toán MRV: ${audit.allocationStatus.name}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        OutlinedButton(onClick = { viewModel.saveAuditSnapshot() }) {
-                                            Text("Lưu snapshot")
-                                        }
+                                        "GPA dự thảo"
                                     }
+                                )
+                            )
+                        )
+                    }
+
+                    // Progress Rail & Audit Snapshot Deck
+                    item {
+                        PerformanceControlDeck {
+                            Text(
+                                text = "Tín chỉ tích lũy: ${summary.earnedCredits}/${summary.totalRequiredCredits} TC ($overallPct%)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            PerformanceProgressBar(
+                                progress = summary.overallPercent,
+                                heightDp = 9
+                            )
+                            Text(
+                                text = if (currentState.gradingPolicy.verifiedWithUniversity) {
+                                    "GPA thật: ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc"
+                                } else {
+                                    "GPA ước tính (dự thảo): ${summary.cumulativeGpa}/4.00 · Còn ${summary.remainingRequiredCourses.size} môn bắt buộc"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Thang điểm: ${currentState.gradingPolicy.presetDisplayLabel()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (audit != null) {
+                                PerformanceDeckDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    PerformanceBadge(
+                                        text = "MRV: ${audit.allocationStatus.name}",
+                                        tone = BadgeTone.SECONDARY
+                                    )
+                                    PerformanceSecondaryButton(
+                                        text = "Lưu snapshot",
+                                        onClick = { viewModel.saveAuditSnapshot() }
+                                    )
                                 }
                             }
                         }
@@ -187,66 +204,64 @@ fun GraduationProgressScreen(
 
                     if (audit != null && audit.allocationStatus == AuditAllocationStatus.HEURISTIC_FALLBACK_BOUNDED) {
                         item {
-                            Card(
+                            AppCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                                colors = CardDefaults.outlinedCardColors(
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                                )
                             ) {
                                 Text(
                                     text = "Chạm giới hạn tìm kiếm (${audit.maxExpandedStates} trạng thái): đang hiển thị phân bổ tốt nhất và cho phép đối chiếu tay.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(12.dp)
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(14.dp)
                                 )
                             }
                         }
                     }
 
                     item {
-                        Text(
-                            text = "Đối chiếu theo khối kiến thức (Degree Audit)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        PerformanceSectionHeader(title = "Đối chiếu theo khối kiến thức (Degree Audit)")
                     }
 
                     if (audit != null) {
-                        items(audit.blockSummaries, key = { it.blockId }) { block ->
-                            val statusColor = when (block.status) {
-                                BlockAuditStatus.PASSED -> MaterialTheme.colorScheme.primary
-                                BlockAuditStatus.NOT_MET -> MaterialTheme.colorScheme.error
-                                BlockAuditStatus.UNKNOWN_RULE -> MaterialTheme.colorScheme.tertiary
-                            }
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = block.blockName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold
+                        item {
+                            PerformanceControlDeck {
+                                audit.blockSummaries.forEachIndexed { idx, block ->
+                                    if (idx > 0) PerformanceDeckDivider()
+                                    val tone = when (block.status) {
+                                        BlockAuditStatus.PASSED -> BadgeTone.PRIMARY
+                                        BlockAuditStatus.NOT_MET -> BadgeTone.ERROR
+                                        BlockAuditStatus.UNKNOWN_RULE -> BadgeTone.TERTIARY
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = block.blockName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            PerformanceBadge(
+                                                text = "${block.status.label} · ${block.earnedCredits}/${block.requiredCredits} TC",
+                                                tone = tone
+                                            )
+                                        }
+                                        PerformanceProgressBar(
+                                            progress = block.progressPercent,
+                                            heightDp = 7,
+                                            useSecondaryAccent = false
                                         )
                                         Text(
-                                            text = "${block.status.label} · ${block.earnedCredits}/${block.requiredCredits} TC",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = statusColor,
-                                            fontWeight = FontWeight.Bold
+                                            text = block.explanation,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    LinearProgressIndicator(
-                                        progress = { block.progressPercent },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(6.dp)
-                                    )
-                                    Text(
-                                        text = block.explanation,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                 }
                             }
                         }
@@ -264,50 +279,45 @@ fun GraduationProgressScreen(
 
                         if (audit.allocationResult.isNotEmpty() && audit.blockSummaries.isNotEmpty()) {
                             item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Chỉnh tay phân bổ khối kiến thức",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    if (currentState.manualOverrides.isNotEmpty()) {
-                                        OutlinedButton(onClick = { viewModel.clearManualOverrides() }) {
-                                            Text("Đặt lại mặc định")
+                                PerformanceSectionHeader(
+                                    title = "Chỉnh tay phân bổ khối kiến thức",
+                                    trailingAction = if (currentState.manualOverrides.isNotEmpty()) {
+                                        {
+                                            PerformanceSecondaryButton(
+                                                text = "Đặt lại mặc định",
+                                                onClick = { viewModel.clearManualOverrides() }
+                                            )
                                         }
+                                    } else {
+                                        null
                                     }
-                                }
+                                )
                             }
                             items(audit.allocationResult.entries.toList(), key = { "ovr_${it.key}" }) { (courseCode, assignedBlockId) ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                                ) {
+                                AppCard(modifier = Modifier.fillMaxWidth()) {
                                     Column(
                                         modifier = Modifier.padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         val isOverridden = courseCode in currentState.manualOverrides
                                         Text(
                                             text = if (isOverridden) "$courseCode (Đã chỉnh tay)" else courseCode,
                                             style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Bold
                                         )
                                         Row(
                                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             audit.blockSummaries.forEach { block ->
-                                                FilterChip(
+                                                PerformanceOptionPill(
+                                                    label = block.blockName,
                                                     selected = assignedBlockId == block.blockId,
                                                     onClick = {
                                                         val nextId = if (assignedBlockId == block.blockId && isOverridden) null else block.blockId
                                                         viewModel.setManualBlockOverride(courseCode, nextId)
                                                     },
-                                                    label = { Text(block.blockName) }
+                                                    tonal = true
                                                 )
                                             }
                                         }
@@ -318,29 +328,25 @@ fun GraduationProgressScreen(
 
                         if (audit.unknownRules.isNotEmpty()) {
                             item {
-                                Text(
-                                    text = "Điều kiện cần đối chiếu thêm",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                PerformanceSectionHeader(title = "Điều kiện cần đối chiếu thêm")
                             }
-                            items(audit.unknownRules, key = { it.ruleId }) { rule ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(
-                                            text = "${rule.title} (Chưa rõ quy chế)",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.tertiary
-                                        )
-                                        Text(
-                                            text = rule.reason,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                            item {
+                                PerformanceControlDeck {
+                                    audit.unknownRules.forEachIndexed { idx, rule ->
+                                        if (idx > 0) PerformanceDeckDivider()
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "${rule.title} (Chưa rõ quy chế)",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.tertiary
+                                            )
+                                            Text(
+                                                text = rule.reason,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -348,37 +354,50 @@ fun GraduationProgressScreen(
                     }
 
                     item {
-                        Text(
-                            text = "Các môn bắt buộc còn nợ (${summary.remainingRequiredCourses.size})",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                        PerformanceSectionHeader(
+                            title = "Các môn bắt buộc còn nợ",
+                            trailing = "${summary.remainingRequiredCourses.size} môn"
                         )
                     }
 
                     if (summary.remainingRequiredCourses.isEmpty()) {
                         item {
-                            Text(
-                                text = "Bạn đã hoàn thành toàn bộ môn bắt buộc trong khung.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            AppCard(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = "Bạn đã hoàn thành toàn bộ môn bắt buộc trong khung.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.padding(14.dp)
+                                )
+                            }
                         }
                     } else {
                         items(summary.remainingRequiredCourses, key = { it.id }) { course ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                            ) {
+                            val missingPrereqs = course.prereqCodes.filterNot { it in currentState.passedCourseCodes }
+                            AppCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(12.dp),
+                                        .padding(14.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            PerformanceBadge(text = course.code, tone = BadgeTone.PRIMARY)
+                                            PerformanceBadge(text = "${course.credits} TC", tone = BadgeTone.MUTED)
+                                        }
                                         Text(
-                                            text = "${course.code} · ${course.name}",
+                                            text = course.name,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -387,27 +406,15 @@ fun GraduationProgressScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        val missingPrereqs = course.prereqCodes.filterNot { it in currentState.passedCourseCodes }
-                                        Text(
+                                        PerformanceBadge(
                                             text = if (missingPrereqs.isEmpty()) {
                                                 "Sẵn sàng đăng ký"
                                             } else {
                                                 "Cần học trước: ${missingPrereqs.joinToString(", ")}"
                                             },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (missingPrereqs.isEmpty()) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.error
-                                            }
+                                            tone = if (missingPrereqs.isEmpty()) BadgeTone.PRIMARY else BadgeTone.ERROR
                                         )
                                     }
-                                    Text(
-                                        text = "${course.credits} TC",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
                                 }
                             }
                         }
