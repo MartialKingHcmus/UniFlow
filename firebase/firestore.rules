@@ -156,10 +156,19 @@ service cloud.firestore {
           (!('updatedAt' in prev) || next.updatedAt >= prev.updatedAt)
         : !('version' in prev) && validDeadline() && next.createdAt == prev.createdAt;
     }
+    function eventPath(uid, eventId) {
+      return /databases/$(database)/documents/users/$(uid)/events/$(eventId);
+    }
+    function exceptionHistoryPath(uid, eventId) {
+      return /databases/$(database)/documents/users/$(uid)/events/$(eventId)/lifecycle/exception-history;
+    }
+    function timetableClass(event) {
+      return event.type == 'CLASS' && event.sourceType == 'TIMETABLE';
+    }
     function validClassException(uid, eventId, occurrenceDate) {
-      let p = get(/databases/$(database)/documents/users/$(uid)/events/$(eventId)).data;
+      let p = getAfter(eventPath(uid, eventId)).data;
       let d = request.resource.data;
-      return p.type == 'CLASS' && p.sourceType == 'TIMETABLE' &&
+      return timetableClass(p) && existsAfter(exceptionHistoryPath(uid, eventId)) &&
         validIsoDate(occurrenceDate) && occurrenceDate >= p.effectiveFrom &&
         occurrenceDate <= p.effectiveUntil &&
         d.keys().hasAll(['kind', 'newStartAt', 'newEndAt', 'newRoom', 'note', 'updatedAt']) &&
@@ -355,10 +364,19 @@ service cloud.firestore {
       }
       match /events/{eventId} {
         allow read, delete: if owner(uid);
-        allow create: if owner(uid) && validEventCreate(eventId);
-        allow update: if owner(uid) && validEventUpdate(eventId);
+        allow create: if owner(uid) && validEventCreate(eventId) && !exists(exceptionHistoryPath(uid, eventId));
+        allow update: if owner(uid) && validEventUpdate(eventId) &&
+          (!existsAfter(exceptionHistoryPath(uid, eventId)) || timetableClass(request.resource.data));
+        // A permanent marker prevents recreated parents from attaching to old subcollection data.
+        match /lifecycle/exception-history {
+          allow get: if owner(uid);
+          allow create: if owner(uid) && timetableClass(getAfter(eventPath(uid, eventId)).data) &&
+            request.resource.data.keys().hasOnly(['registered']) && request.resource.data.registered == true;
+        }
         match /exceptions/{occurrenceDate} {
-          allow read, delete: if owner(uid);
+          allow read: if owner(uid) && exists(exceptionHistoryPath(uid, eventId)) &&
+            timetableClass(get(eventPath(uid, eventId)).data);
+          allow delete: if owner(uid);
           allow create: if owner(uid) && validClassException(uid, eventId, occurrenceDate);
           allow update: if owner(uid) && validClassException(uid, eventId, occurrenceDate) &&
             request.resource.data.updatedAt >= resource.data.updatedAt;

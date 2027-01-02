@@ -33,6 +33,8 @@
   - Validation: `isValidIanaTimezone(timezone)`, `effectiveUntil >= effectiveFrom`, `endAt > startAt`, owner-only (`uid == auth.uid`).
 - **Subcollection:** `users/{uid}/events/{eventId}/exceptions/{occurrenceDate}` (ID là `YYYY-MM-DD`).
   - Fields: `kind: MODIFIED|CANCELLED`, `newStartAt: Timestamp|null`, `newEndAt: Timestamp|null`, `newRoom: string|null`, `note: string|null`, `updatedAt: Timestamp`.
+  - Khi ghi ngoại lệ lần đầu, tạo marker `events/{eventId}/lifecycle/exception-history` với `{ registered: true }` trong cùng batch. Khi marker đã tồn tại, chỉ ghi ngoại lệ. Rules kiểm tra parent và marker sau batch.
+  - Parent đã có marker giữ loại `CLASS/TIMETABLE` và chỉ được tạo lại với ID mới sau khi xóa. Xóa parent làm các ngoại lệ cũ không còn đọc được. Owner vẫn có thể xóa các ngoại lệ theo ID đã biết. Marker bất biến và được giữ lại sau cleanup. Dữ liệu thử trước khi có marker phải xóa hoặc di trú có kiểm tra trước khi sử dụng.
 - **State machine:** `SCHEDULED → MODIFIED | CANCELLED` (trên từng buổi); chuỗi gốc giữ nguyên.
 
 ### `02` Deadline & Workload (`users/{uid}/deadlines`, `workItemRefs`)

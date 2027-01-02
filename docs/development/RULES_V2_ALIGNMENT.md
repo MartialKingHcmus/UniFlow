@@ -1,6 +1,6 @@
 # Academic Rules V2 alignment candidate
 
-Base: develop 91e025c. This changes local Rules and CI only; Cloud remains deny-all until the final manifest is approved.
+Original base: develop 91e025c. This PR changes Rules, Android Timetable compatibility and their regression coverage. The Cloud deployment is pending approval of the final manifest.
 
 ## Compatibility
 
@@ -10,7 +10,9 @@ V2 create starts at version 1. Updates increment by one and cannot regress updat
 
 Versioned events require V2 metadata and version increments; legacy unversioned timetable payloads remain compatible. CLASS allows the version field. Versioned non-CLASS payloads have a field allow-list; MAKEUP is enabled only for versioned V2 records.
 
-Exceptions use users/{uid}/events/{eventId}/exceptions/{YYYY-MM-DD}. The existing parent must be CLASS/TIMETABLE and the date must be a real calendar date inside the effective range. CANCELLED clears overrides; MODIFIED requires a valid interval and/or nonblank room. Exact fields, typed values, bounded note/room and monotonic updatedAt are checked. Cross-UID and anonymous access are denied.
+Exceptions use users/{uid}/events/{eventId}/exceptions/{YYYY-MM-DD}. Rules validate the parent after the batch: it must remain CLASS/TIMETABLE and the exception date must fall inside the effective range. Register lifecycle/exception-history with { registered: true } in the first exception batch. That permanent marker prevents an existing event from changing type and prevents a deleted event ID from being reused. Once the parent is deleted, its exceptions cannot be read or modified; the owner may still delete them. CANCELLED clears overrides; MODIFIED requires a valid interval and/or nonblank room. Cross-UID and anonymous access are denied. The app does not yet produce or consume exceptions.
+
+The Android Timetable repository keeps legacy CLASS edits unversioned. For versioned CLASS it carries the version from the opened editor, compares it inside a transaction, and increments it without changing createdAt. A stale edit or a record changed after the server snapshot used for conflict checking is rejected.
 
 ## Limits and review
 
@@ -30,4 +32,4 @@ Use JDK21+ and the existing CLI:
 firebase.cmd emulators:exec --config firebase/firebase.json --project demo-uniflow --only auth,firestore,storage "node firebase/tests/emulator-smoke.mjs && node firebase/tests/v2-academic-rules.mjs && node firebase/tests/storage-smoke.mjs"
 ~~~
 
-The CI Rules job now includes the same V2 test script. A File API Auth/Firestore integration run with Deno 2.9.10 also passed against the candidate; Storage there is an HTTP fixture, not hosted Supabase.
+The CI Rules job includes the same V2 test script. The File API CI runs a separate Auth/Firestore integration gate with Deno and a Storage HTTP fixture. Hosted Supabase acceptance is tracked separately.

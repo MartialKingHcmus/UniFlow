@@ -32,6 +32,19 @@ async function check(path, who, method, data, expected) {
   assert.equal(response.status, expected, `${method} ${path.replace(a.localId, 'A')} expected ${expected}`);
   checks++;
 }
+const fullName = path => `projects/demo-uniflow/databases/(default)/documents/${path}`;
+const write = (path, value) => ({
+  update: { name: fullName(path), fields: Object.fromEntries(Object.entries(value).map(([k, v]) => [k, field(v)])) },
+});
+async function commit(who, writes, expected, label) {
+  const response = await fetch(`${base}:commit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${who.idToken}` },
+    body: JSON.stringify({ writes }),
+  });
+  assert.equal(response.status, expected, label);
+  checks++;
+}
 const deadline = { title: 'Workload', courseId: null, dueAt: stamp, dueDate: null,
   timezone: 'Asia/Ho_Chi_Minh', estimatedMinutes: 60, remainingMinutes: 40, importance: 3,
   status: 'OPEN', sourceType: 'PERSONAL', sourceId: null, version: 1, updatedAt: stamp };
@@ -86,8 +99,27 @@ const oldEvent = { ...event }; delete oldEvent.version;
 await check(ep, a, 'PATCH', oldEvent, 403);
 const cancel = { kind: 'CANCELLED', newStartAt: null, newEndAt: null, newRoom: null, note: null, updatedAt: stamp };
 const ex = `${ep}/exceptions/2027-01-02`;
-await check(ex, a, 'PATCH', cancel, 200);
+const marker = `${ep}/lifecycle/exception-history`;
+await check(ex, a, 'PATCH', cancel, 403);
+await commit(a, [write(marker, { registered: true }), write(ex, cancel)], 200, 'owner registers first exception atomically');
 await check(ex, a, 'GET', null, 200);
+for (const who of [b, null]) {
+  await check(marker, who, 'GET', null, 403);
+  await check(marker, who, 'PATCH', { registered: true }, 403);
+}
+await check(marker, a, 'DELETE', null, 403);
+await check(marker, a, 'PATCH', { registered: false }, 403);
+await commit(a, [{ delete: fullName(ep) }, write(ex, { ...cancel, updatedAt: later })], 403,
+  'batch cannot delete a parent and update its exception');
+await commit(a, [{ delete: fullName(ep) }, write(`${ep}/exceptions/2027-01-09`, cancel)], 403,
+  'batch cannot delete a parent and create an exception');
+const versionedNonClass = { type: 'EXAM', title: 'Exam', startAt: stamp, endAt: later,
+  timezone: 'UTC', sourceType: 'EXTERNAL', sourceId: 'sample', version: 1, createdAt: stamp, updatedAt: stamp };
+await commit(a, [write(ep, { ...versionedNonClass, version: 3 }), write(ex, cancel)], 403,
+  'batch cannot change a CLASS with exception history into an exam');
+await commit(a, [write(ep, { ...event, version: 3, effectiveFrom: '2027-01-09' }), write(ex, cancel)], 403,
+  'batch validates the exception against the new effective dates');
+await check(ep, a, 'PATCH', { ...event, version: 3, room: 'A2' }, 200);
 for (const who of [b, null]) {
   await check(ex, who, 'GET', null, 403);
   await check(ex, who, 'PATCH', cancel, 403);
@@ -112,6 +144,24 @@ await check(`${root}/events/exam`, a, 'PATCH', { type: 'EXAM', title: 'Exam', st
 await check(`${root}/events/exam/exceptions/2027-01-02`, a, 'PATCH', cancel, 403);
 await check(ex, a, 'PATCH', { ...cancel, updatedAt: later }, 200);
 await check(ex, a, 'PATCH', cancel, 403); // monotonic update time
-await check(ex, a, 'DELETE', null, 200);
+await check(ep, a, 'DELETE', null, 200);
+await check(ex, a, 'GET', null, 403);
+await check(ex, a, 'PATCH', cancel, 403);
+await check(ep, a, 'PATCH', event, 403);
+await check(ex, a, 'DELETE', null, 200); // owner can clean up inaccessible orphan rows
+await check(ep, a, 'PATCH', event, 403); // cleanup does not release the ID
+const oldPath = `${root}/events/legacy-class`;
+const oldClass = { ...oldEvent, sourceId: 'legacy-class' };
+await check(oldPath, a, 'PATCH', oldClass, 200);
+await check(oldPath, a, 'DELETE', null, 200);
+await check(oldPath, a, 'PATCH', oldClass, 200); // no history marker, legacy behavior remains
+for (const type of ['EXAM', 'MEETING', 'MAKEUP']) {
+  const target = `${root}/events/${type.toLowerCase()}-v2`;
+  const data = { ...versionedNonClass, type };
+  await check(target, a, 'PATCH', data, 200);
+  await check(target, a, 'PATCH', { ...data, version: 2, updatedAt: later }, 200);
+  await check(target, b, 'PATCH', { ...data, version: 3 }, 403);
+  await check(target, a, 'PATCH', { ...data, version: 3, updatedAt: later, unexpected: true }, 403);
+}
 await check(`${root}/events/class-v2/unreviewed/x`, a, 'PATCH', cancel, 403);
 console.log(`V2 Academic Rules: ${checks} allow/deny checks passed on demo-uniflow.`);

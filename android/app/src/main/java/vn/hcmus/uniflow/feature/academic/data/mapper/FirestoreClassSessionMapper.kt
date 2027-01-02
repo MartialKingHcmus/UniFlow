@@ -48,8 +48,10 @@ object FirestoreClassSessionMapper {
                 continue
             }
             val schedule = data.timetableSchedule(id, zone)
-            if (schedule != null && DetectScheduleConflict.firstOccurrence(schedule) == interval) {
-                classes += ClassSession(id, ownerUid, schedule)
+            val version = (data["version"] as? Long)?.takeIf { it in 1 until Long.MAX_VALUE }
+            val validVersion = !data.containsKey("version") || version != null
+            if (schedule != null && validVersion && DetectScheduleConflict.firstOccurrence(schedule) == interval) {
+                classes += ClassSession(id, ownerUid, schedule, version)
             } else {
                 // The stored interval remains usable. Never infer recurrence or repair on read.
                 legacy += LegacyClassInterval(id, title, data.text("semesterId"), zone, interval)
