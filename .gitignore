@@ -36,6 +36,7 @@ node_modules/
 google-services.json
 *service-account*.json
 .firebase/
+supabase/.temp/
 firebase-debug.log
 firestore-debug.log
 .gradle-local/
