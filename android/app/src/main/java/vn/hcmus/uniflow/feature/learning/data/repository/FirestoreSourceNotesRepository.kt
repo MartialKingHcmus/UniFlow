@@ -35,6 +35,7 @@ class FirestoreSourceNotesRepository(
     private val ownerUid: String,
     private val currentUid: () -> String?,
 ) : LearningRepository {
+    internal val ownerSessionKey: String get() = ownerUid
     private val user = firestore.collection("users").document(ownerUid)
     private val notes = user.collection("notes")
     private val documents = user.collection("documents")

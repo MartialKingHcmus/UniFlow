@@ -81,7 +81,7 @@ fun SourceNotesScreen(
     onOpenSource: (NoteSource) -> Unit,
 ) {
     // Do not carry a draft across account/course/anchor changes if a destination is reused.
-    key(repository, courseId, source) {
+    key(repository.ownerSessionKey, courseId, source) {
         SourceNotesContent(repository, courseId, source, onBack, onOpenSource)
     }
 }

@@ -5,9 +5,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -96,7 +98,8 @@ class LearningNoteSourceStatusInstrumentedTest {
                     awaitNotes { rows -> rows.any { it.id == id && predicate(it) } }.first { it.id == id }
 
                 var openedSource: NoteSource? = null
-                ui.setContent {
+                val restoration = StateRestorationTester(ui)
+                restoration.setContent {
                     UniFlowTheme(darkTheme = false) {
                         SourceNotesScreen(repository, courseId, source, onBack = {}, onOpenSource = { openedSource = it })
                     }
@@ -106,6 +109,16 @@ class LearningNoteSourceStatusInstrumentedTest {
                 replaceText("source-note-title", "Đồ thị liên thông")
                 replaceText("source-note-topic", "Đồ thị")
                 replaceText("source-note-body", "Ghi chú luôn giữ nguồn v1.")
+                clickStatus("source-note-status-REVIEW_NEEDED")
+                restoration.emulateSavedInstanceStateRestore()
+                reveal("source-note-title")
+                ui.onNodeWithTag("source-note-title").assertTextContains("Đồ thị liên thông")
+                reveal("source-note-topic")
+                ui.onNodeWithTag("source-note-topic").assertTextContains("Đồ thị")
+                reveal("source-note-body")
+                ui.onNodeWithTag("source-note-body").assertTextContains("Ghi chú luôn giữ nguồn v1.")
+                reveal("source-note-status-options")
+                ui.onNodeWithTag("source-note-status-REVIEW_NEEDED").assertIsSelected()
                 clickStatus("source-note-status-UNRESOLVED")
                 top()
                 capture("tv2-source-note-editor.png")
