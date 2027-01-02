@@ -18,4 +18,34 @@ class NoteSourceStatusTest {
         assertEquals(NoteSourceStatus.UNKNOWN, resolveNoteSourceStatus("v1", "READY", null))
         assertEquals(NoteSourceStatus.UNKNOWN, resolveNoteSourceStatus("v1", "READY", "v0"))
     }
+
+    @Test fun `draft validation uses current Firestore field limits and trims input`() {
+        val normalized = SourceNoteDraft("  Title ", " Body  ", " Topic ", NoteUnderstanding.REVIEW_NEEDED).validated()
+        assertEquals(SourceNoteDraft("Title", "Body", "Topic", NoteUnderstanding.REVIEW_NEEDED), normalized)
+        org.junit.Assert.assertTrue(runCatching { SourceNoteDraft("", "body").validated() }.isFailure)
+        org.junit.Assert.assertTrue(runCatching { SourceNoteDraft("title", "   ").validated() }.isFailure)
+        org.junit.Assert.assertTrue(runCatching { SourceNoteDraft("t", "b", "x".repeat(121)).validated() }.isFailure)
+        org.junit.Assert.assertTrue(runCatching { SourceNoteDraft("x".repeat(121), "b").validated() }.isFailure)
+        org.junit.Assert.assertTrue(runCatching { SourceNoteDraft("t", "x".repeat(20_001)).validated() }.isFailure)
+    }
+
+    @Test fun `clarification queue prioritizes unresolved then review-needed newest first`() {
+        fun note(id: String, understanding: NoteUnderstanding, updated: Long, topic: String) = SourceNote(
+            id, id, "body", NoteSource("doc", "v1", 2),
+            topic = topic, understanding = understanding, updatedAtMillis = updated,
+        )
+        val notes = listOf(
+            note("clarified", NoteUnderstanding.CLARIFIED, 99, "Graph"),
+            note("review", NoteUnderstanding.REVIEW_NEEDED, 88, "Tree"),
+            note("older", NoteUnderstanding.UNRESOLVED, 1, "Graph"),
+            note("newer", NoteUnderstanding.UNRESOLVED, 2, "Graph"),
+            note("untagged", NoteUnderstanding.REVIEW_NEEDED, 3, ""),
+        )
+        assertEquals(listOf("newer", "older", "review", "untagged"),
+            visibleSourceNotes(notes, true, null).map { it.id })
+        assertEquals(listOf("clarified", "review", "untagged", "newer", "older"),
+            visibleSourceNotes(notes, false, null).map { it.id })
+        assertEquals(listOf("newer", "older"), visibleSourceNotes(notes, true, "Graph").map { it.id })
+        assertEquals(listOf("untagged"), visibleSourceNotes(notes, false, "").map { it.id })
+    }
 }
