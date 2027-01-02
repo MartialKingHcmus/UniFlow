@@ -16,7 +16,7 @@ Exceptions use users/{uid}/events/{eventId}/exceptions/{YYYY-MM-DD}. The existin
 
 Rules do not prove IANA membership or implement the V2 overnight recurrence algorithm. Occurrence weekday matching is still an application/domain responsibility. No Deadline feature/UI, projection collection, producer mutation or unrelated member package is implemented. Do not claim full V2 business acceptance.
 
-**FEATURE_PENDING — TV1, nghiệp vụ 01.** Schema V2 retains overnight and equal-minute semantics. This PR keeps the existing rejection for those writes. The CLASS timestamp interval is capped at 26 elapsed hours to reject multi-day input while allowing a local offset change. Exact wall-clock mapping stays with the producer.
+**FEATURE_PENDING — TV1, nghiệp vụ 01.** Schema V2 retains overnight and equal-minute semantics. This PR keeps the existing rejection for those writes. The CLASS timestamp interval is capped at 26 elapsed hours to reject multi-day input and allow for offset changes. The bound does not verify IANA timezone conversion, recurrence dates, or exact agreement between local minutes and timestamps. Those remain feature work with dedicated producer and consumer tests.
 
 TV1's local branch `feature/tv1-overnight-wip` at `e5cc267` retains the Android edits and the regression that expects 23:00–01:00 to succeed but currently receives 403. TV1 owns that regression, DST, mapper and recurrence tests. Deadline, event versions and exception field validation do not depend on interpreting overnight recurrence. No overnight consumer was found in the TV2–TV5 Android packages at this baseline.
 
