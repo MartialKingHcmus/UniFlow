@@ -94,46 +94,77 @@ export function selectMissing(values, inventory) {
   }
   return missing;
 }
-function cli(args) {
+export function worktreeRoots(root) {
+  const output = execFileSync('git', ['-C', root, 'worktree', 'list', '--porcelain', '-z'], {
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const roots = output.split('\0').filter(field => field.startsWith('worktree ')).map(field => field.slice(9));
+  if (!roots.length) fail('WORKTREE_INVENTORY_UNAVAILABLE');
+  return roots.map(worktree => {
+    try {
+      return fs.realpathSync(worktree);
+    } catch (error) {
+      // A removed worktree can still be registered with Git.
+      if (error.code === 'ENOENT' && !fs.existsSync(worktree)) return path.resolve(worktree);
+      throw error;
+    }
+  });
+}
+function cli(args, cwd) {
   const npmEntry = path.join(path.dirname(process.execPath), 'node_modules','npm','bin','npx-cli.js');
   if (process.platform === 'win32' && !fs.existsSync(npmEntry)) fail('NPX_ENTRYPOINT_MISSING');
   const exe = process.platform === 'win32' ? process.execPath : 'npx';
   const argv = [...(process.platform === 'win32' ? [npmEntry] : []), '--yes','supabase@3.8.0',...args];
-  const result = spawnSync(exe, argv, { shell:false, encoding:'utf8', stdio:['ignore','pipe','pipe'], timeout:120000 });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !name.toUpperCase().startsWith('SUPABASE_') || name.toUpperCase() === 'SUPABASE_ACCESS_TOKEN'));
+  const result = spawnSync(exe, argv, { cwd, env, shell:false, encoding:'utf8', stdio:['ignore','pipe','pipe'], timeout:120000 });
   if (result.status !== 0 || result.error) fail('SUPABASE_CLI_FAILED');
   return result.stdout;
 }
-export function withPrivateEnv(values, action) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uniflow-secrets-'));
-  const file = path.join(dir, 'secrets.env');
+function withPrivateDirectory(action) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'uniflow-secrets-')));
   try {
     // Restrict the EMPTY directory before placing any secret inside it.
     if (process.platform === 'win32') execFileSync('icacls.exe', [dir,'/inheritance:r','/grant:r','*'+currentSid()+':(OI)(CI)F'], {stdio:'ignore'});
     else fs.chmodSync(dir,0o700);
-    fs.writeFileSync(file,Object.entries(values).map(([name,value])=>name+'='+value).join('\n')+'\n',{flag:'wx',mode:0o600});
+    return action(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+export function withPrivateEnv(values, action, dir) {
+  if (dir === undefined) return withPrivateDirectory(privateDir => withPrivateEnv(values, action, privateDir));
+  const file = path.join(dir, 'secrets.env');
+  fs.writeFileSync(file,Object.entries(values).map(([name,value])=>name+'='+value).join('\n')+'\n',{flag:'wx',mode:0o600});
+  try {
     checkPrivateAcl(file);
     return action(file);
   } finally {
-    if (fs.existsSync(file)) fs.unlinkSync(file);
-    fs.rmdirSync(dir);
+    fs.unlinkSync(file);
   }
 }
-export function main(argv, { runCli = cli, prepare = prepareSecrets, temp = withPrivateEnv } = {}) {
+export function main(argv, { root = ROOT, runCli = cli, prepare = prepareSecrets } = {}) {
   const args = parseArgs(argv);
-  // Also exclude the primary checkout containing all worktrees.
-  const common = execFileSync('git',['-C',ROOT,'rev-parse','--path-format=absolute','--git-common-dir'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
-  const values = prepare(args, { roots:[ROOT,path.dirname(common)] });
+  const roots = worktreeRoots(root);
+  const values = prepare(args, { roots });
   if (!args.apply) {
     console.log('DRY_RUN_VALID: local identity/key/ACL/origins checked; no files created or Cloud calls made.');
     return;
   }
-  const head = execFileSync('git',['-C',ROOT,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  const head = execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   if (args['approved-sha'] !== head || !/^[a-f0-9]{40}$/.test(head)) fail('APPROVED_SHA_REQUIRED');
-  const changes = execFileSync('git',['-C',ROOT,'status','--porcelain'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  const changes = execFileSync('git',['-C',root,'status','--porcelain'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   if (changes) fail('CLEAN_REVIEWED_CHECKOUT_REQUIRED');
-  const inventory = JSON.parse(runCli(['secrets','list','--remote='+REF,'--output','json']));
-  const missing = selectMissing(values,inventory);
-  if (Object.keys(missing).length) temp(missing,file => runCli(['secrets','set','--env-file',file,'--remote='+REF,'--yes']));
+  withPrivateDirectory(dir => {
+    if (roots.some(worktree => inside(worktree, dir))) fail('REPOSITORY_TEMP_FORBIDDEN');
+    // Explicit workdir stops config discovery above the private directory.
+    const flags = ['--workdir', dir, '--remote='+REF];
+    const response = JSON.parse(runCli(['secrets', 'list', ...flags, '--output', 'json'], dir));
+    const missing = selectMissing(values, Array.isArray(response) ? response : response?.secrets);
+    if (Object.keys(missing).length) {
+      withPrivateEnv(missing, file => runCli(['secrets', 'set', ...flags, '--env-file', file, '--yes'], dir), dir);
+    }
+  });
   console.log('SECRET_SETUP_COMPLETE: existing equal secrets preserved; CLI output suppressed.');
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

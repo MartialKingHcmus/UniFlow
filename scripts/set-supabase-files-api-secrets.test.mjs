@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { parseArgs, externalFile, checkPrivateAcl, validateOrigins, prepareSecrets, selectMissing, withPrivateEnv, main } from './set-supabase-files-api-secrets.mjs';
+import { parseArgs, externalFile, checkPrivateAcl, validateOrigins, prepareSecrets, selectMissing, withPrivateEnv, worktreeRoots, main } from './set-supabase-files-api-secrets.mjs';
 
 const base = ['--project-ref','xcktvpzqjcianiszpfvo','--firebase-project','uniflow-dev-9100d'];
 test('mode defaults to no write and rejects ambiguous flags or wrong targets', () => {
@@ -80,10 +80,58 @@ test('private temp file is removed on success and callback failure; no values in
   assert.equal(fs.existsSync(target),false);
 });
 test('dry-run never invokes CLI/temp writer; apply needs exact approved SHA', () => {
-  let cliCalls=0,tempCalls=0;
-  const options={prepare:()=>({FIREBASE_PROJECT_ID:'uniflow-dev-9100d'}),runCli:()=>{cliCalls++;return '[]';},temp:()=>{tempCalls++;}};
+  let cliCalls=0;
+  const options={prepare:()=>({FIREBASE_PROJECT_ID:'uniflow-dev-9100d'}),runCli:()=>{cliCalls++;return '[]';}};
   main(base,options);
-  assert.equal(cliCalls,0);assert.equal(tempCalls,0);
+  assert.equal(cliCalls,0);
   assert.throws(()=>main([...base,'--apply','--approved-sha','0'.repeat(40)],options));
-  assert.equal(cliCalls,0);assert.equal(tempCalls,0);
+  assert.equal(cliCalls,0);
+});
+
+test('apply isolates caller config and rejects credentials in an external linked worktree', () => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'uniflow-secret-worktrees-'));
+  const root = path.join(fixture, 'primary');
+  const linked = path.join(fixture, 'linked checkout');
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  let invocationDir;
+  try {
+    fs.mkdirSync(path.join(root, 'supabase'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'supabase', 'config.toml'), '[edge_runtime.secrets]\nEXTRA = "fixture-only"\n');
+    git('init');
+    git('add', 'supabase/config.toml');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-m', 'Fixture');
+    git('worktree', 'add', '--detach', linked, 'HEAD');
+    const file = path.join(linked, 'credential.json');
+    fs.writeFileSync(file, '{}');
+    const roots = worktreeRoots(root);
+    assert.ok(roots.includes(fs.realpathSync(linked)));
+    assert.throws(() => externalFile(file, roots), /REPOSITORY_CREDENTIAL_FORBIDDEN/);
+
+    const project = 'uniflow-dev-9100d';
+    const approved = git('rev-parse', 'HEAD');
+    let calls = 0;
+    main([...base, '--apply', '--approved-sha', approved], {
+      root,
+      prepare: () => ({ FIREBASE_PROJECT_ID: project, UNIFLOW_CRON_SECRET: 'fixture-only' }),
+      runCli(args, cwd) {
+        calls++;
+        invocationDir = cwd;
+        assert.equal(args[args.indexOf('--workdir') + 1], cwd);
+        assert.notEqual(cwd, root);
+        assert.ok(args.includes('--remote=xcktvpzqjcianiszpfvo'));
+        assert.equal(fs.existsSync(path.join(cwd, 'supabase')), false);
+        if (args[1] === 'list') return JSON.stringify({ secrets: [{
+          name: 'FIREBASE_PROJECT_ID', digest: createHash('sha256').update(project).digest('hex'),
+        }] });
+        assert.equal(args[1], 'set');
+        const envFile = args[args.indexOf('--env-file') + 1];
+        assert.equal(path.dirname(envFile), cwd);
+        assert.equal(fs.readFileSync(envFile, 'utf8'), 'UNIFLOW_CRON_SECRET=fixture-only\n');
+      },
+    });
+    assert.equal(calls, 2);
+    assert.equal(fs.existsSync(invocationDir), false);
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
 });
