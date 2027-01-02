@@ -9,8 +9,7 @@ import kotlin.math.roundToInt
 
 /**
  * Pure Kotlin graduation goal simulator (`[P0] Goal Simulator`, Screen 4.3).
- * Uses [gpaCredits] for current GPA calculation and [earnedCredits] (passed courses only)
- * for remaining graduation credits.
+ * Computes the required GPA across remaining credits to reach the target classification.
  */
 class SimulateGraduationUseCase(
     private val calculateGpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
@@ -18,37 +17,34 @@ class SimulateGraduationUseCase(
 
     fun calculateRequiredAverage(
         targetGpa: Double,
-        totalRequiredCredits: Int,
+        totalGpaCredits: Int,
         currentQualityPoints: Double,
-        gpaCredits: Int,
-        earnedCredits: Int = gpaCredits
+        completedGpaCredits: Int
     ): SimulationResult {
-        val currentGpa = if (gpaCredits > 0) {
-            round2(currentQualityPoints / gpaCredits)
+        val currentGpa = if (completedGpaCredits > 0) {
+            round2(currentQualityPoints / completedGpaCredits)
         } else {
             0.0
         }
-        val remainingCredits = totalRequiredCredits - earnedCredits
+        val remainingCredits = totalGpaCredits - completedGpaCredits
         if (remainingCredits <= 0) {
             return SimulationResult(
                 currentGpa = currentGpa,
-                gpaCredits = gpaCredits,
-                earnedCredits = earnedCredits,
+                completedCredits = completedGpaCredits,
                 remainingCredits = 0,
                 requiredAverage = 0.0,
                 isFeasible = currentGpa >= targetGpa
             )
         }
 
-        val targetTotalPoints = targetGpa * totalRequiredCredits
+        val targetTotalPoints = targetGpa * totalGpaCredits
         val pointsNeeded = targetTotalPoints - currentQualityPoints
         val requiredAvg = pointsNeeded / remainingCredits
 
         return if (requiredAvg > 4.0) {
             SimulationResult(
                 currentGpa = currentGpa,
-                gpaCredits = gpaCredits,
-                earnedCredits = earnedCredits,
+                completedCredits = completedGpaCredits,
                 remainingCredits = remainingCredits,
                 requiredAverage = round2(requiredAvg),
                 isFeasible = false
@@ -56,8 +52,7 @@ class SimulateGraduationUseCase(
         } else {
             SimulationResult(
                 currentGpa = currentGpa,
-                gpaCredits = gpaCredits,
-                earnedCredits = earnedCredits,
+                completedCredits = completedGpaCredits,
                 remainingCredits = remainingCredits,
                 requiredAverage = round2(max(0.0, requiredAvg)),
                 isFeasible = true
@@ -70,22 +65,18 @@ class SimulateGraduationUseCase(
         attempts: List<CourseAttempt>,
         goal: GraduationGoal
     ): SimulationResult {
-        val (gpaCredits, qualityPoints) = calculateGpaUseCase.calculateCompletedGpaCreditsAndPoints(
-            courses = courses,
-            attempts = attempts
-        )
-        val earnedCredits = calculateGpaUseCase.calculateEarnedCredits(
+        val (completedCredits, qualityPoints) = calculateGpaUseCase.calculateCompletedGpaCreditsAndPoints(
             courses = courses,
             attempts = attempts
         )
         return calculateRequiredAverage(
             targetGpa = goal.targetGpa,
-            totalRequiredCredits = goal.totalRequiredCredits,
+            totalGpaCredits = goal.totalRequiredCredits,
             currentQualityPoints = qualityPoints,
-            gpaCredits = gpaCredits,
-            earnedCredits = earnedCredits
+            completedGpaCredits = completedCredits
         )
     }
 
     private fun round2(value: Double): Double = (value * 100.0).roundToInt() / 100.0
 }
+

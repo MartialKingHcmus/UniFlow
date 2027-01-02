@@ -18,9 +18,9 @@ data class GraduationGoal(
 
 data class SimulationResult(
     val currentGpa: Double,
-    val gpaCredits: Int,
-    val earnedCredits: Int,
+    val completedCredits: Int,
     val remainingCredits: Int,
     val requiredAverage: Double,
     val isFeasible: Boolean
 )
+

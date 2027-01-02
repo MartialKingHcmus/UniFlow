@@ -16,7 +16,7 @@ const config = {
       mobilesdk_app_id: '1:1234567890:android:0123456789abcdef',
       android_client_info: { package_name: 'vn.hcmus.uniflow' }
     },
-    api_key: [{ current_key: 'AIza' + '0'.repeat(35) }]
+    api_key: [{ current_key: 'demo-uniflow-local-only' }]
   }],
   configuration_version: '1'
 };
