@@ -6,6 +6,7 @@ data class ClassSession(
     val id: String,
     val ownerUid: String,
     val schedule: ClassSessionDraft,
+    val version: Long? = null,
 )
 
 /** ISO weekday (Monday = 1) and wall-clock minutes in the stored timezone. */

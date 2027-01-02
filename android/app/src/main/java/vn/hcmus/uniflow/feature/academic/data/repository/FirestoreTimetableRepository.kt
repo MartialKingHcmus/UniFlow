@@ -42,7 +42,9 @@ class FirestoreTimetableRepository(
         awaitClose { listener.remove() }
     }
 
-    override suspend fun save(ownerUid: String, draft: ClassSessionDraft, editingId: String?, title: String) {
+    override suspend fun save(
+        ownerUid: String, draft: ClassSessionDraft, editingId: String?, title: String, expectedVersion: Long?,
+    ) {
         mutex.withLock {
             requireOwner(ownerUid)
             if (editingId != null && editingId.isBlank()) {
@@ -50,7 +52,8 @@ class FirestoreTimetableRepository(
             }
             DetectScheduleConflict.validate(draft)?.let { throw IllegalArgumentException(it) }
             try {
-                val current = classes(ownerUid).get(Source.SERVER).awaitResult().toTimetable(ownerUid)
+                val snapshot = classes(ownerUid).get(Source.SERVER).awaitResult()
+                val current = snapshot.toTimetable(ownerUid)
                 if (editingId != null && current.classes.none { it.id == editingId }) {
                     throw NoSuchElementException("Ca học không tồn tại hoặc chỉ đọc được dưới dạng lịch cũ")
                 }
@@ -64,7 +67,20 @@ class FirestoreTimetableRepository(
                 if (editingId == null) {
                     reference.set(data + ("createdAt" to FieldValue.serverTimestamp())).awaitResult()
                 } else {
-                    reference.update(data).awaitResult()
+                    val observed = snapshot.documents.first { it.id == editingId }.data
+                    db.runTransaction { transaction ->
+                        requireOwner(ownerUid)
+                        val stored = transaction.get(reference)
+                        check(stored.exists() && stored.data == observed) {
+                            "Ca học đã thay đổi. Tải lại thời khóa biểu trước khi lưu."
+                        }
+                        check(stored.get("version") == expectedVersion) {
+                            "Ca học đã thay đổi. Tải lại thời khóa biểu trước khi lưu."
+                        }
+                        val versionedData = if (expectedVersion == null) data
+                            else data + ("version" to expectedVersion + 1)
+                        transaction.update(reference, versionedData)
+                    }.awaitResult()
                 }
             } catch (error: FirebaseFirestoreException) {
                 throw mapFirestoreError(error, "Không lưu được ca học")

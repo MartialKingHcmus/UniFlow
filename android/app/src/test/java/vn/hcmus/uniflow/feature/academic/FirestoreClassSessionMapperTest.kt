@@ -34,6 +34,14 @@ class FirestoreClassSessionMapperTest {
         assertEquals(draft, mapped("class-1", complete - "temporalKind").classes.single().schedule)
     }
 
+    @Test fun versionedRowsKeepTheEditVersionAndInvalidVersionsRemainReadOnly() {
+        assertEquals(null, mapped("class-1", complete).classes.single().version)
+        assertEquals(5L, mapped("class-1", complete + ("version" to 5L)).classes.single().version)
+        val invalid = mapped("class-1", complete + ("version" to "5"))
+        assertTrue(invalid.classes.isEmpty())
+        assertEquals("class-1", invalid.legacy.single().id)
+    }
+
     @Test fun intervalOnlyClassIsVisibleWithoutInferredRecurrence() {
         val result = mapped("legacy", legacy)
         assertTrue(result.classes.isEmpty())
