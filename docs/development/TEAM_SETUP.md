@@ -58,6 +58,32 @@ Get the approved google-services.json privately from Khoa. Put it only at androi
 
 The confirmed Cloud targets and current blockers are in [environment matrix](ENVIRONMENT_MATRIX.md). Cloud Firestore currently denies all. A build flag does not deploy, seed or grant access.
 
+## Web client staging
+
+The team can run the Emulator without the backend credential or Cron secret. The project owner can generate a separate local Web config using Node 22+ after preparing the six fields in .env.example. Use an absolute path to an existing private input file and a new output path. The generator refuses to overwrite a file.
+
+~~~powershell
+node scripts/generate-web-config.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-client-staging\firebase-config.js"
+~~~
+
+This path is specific to Khoa's machine. Other members use their own path and obtain the public Web configuration from the project owner or Firebase Console. To create a complete local Hosting artifact, select a new directory and run:
+
+~~~powershell
+node scripts/package-web-upload.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-hosting-artifact"
+~~~
+
+The artifact contains its own firebase.json and public directory with generated client configuration. Hash and review all files before approval. The command does not deploy. Do not pass a service account or Cron secret to it.
+
+| Member | Local setup | Optional Cloud inputs after approval |
+|---|---|---|
+| TV1 Khoa | Demo fixture and Emulator | Android google-services.json; Web client config when staging |
+| TV2 An | Demo fixture and Emulator | Android google-services.json and approved Files API URL |
+| TV3 Nam | Demo fixture and Emulator | Android google-services.json; local Functions only if needed |
+| TV4 Hoàng | Demo fixture and Emulator | Android google-services.json |
+| TV5 Đạt | Demo fixture and Emulator | Android google-services.json |
+
+No member needs the Edge service account JSON, service-role key or Cron secret to run Android Emulator.
+
 ## PRs and handoff
 
 Use develop as PR base, independent review, and real runtime UI evidence for UI changes according to [Git workflow](GIT_WORKFLOW.md). Keep feature work in your package. Shared changes require [owners](TEAM_OWNERSHIP.md) and affected consumers.
