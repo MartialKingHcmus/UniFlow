@@ -9,6 +9,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class AppearanceStyle { CLASSIC, FROSTED }
 enum class DisplayDensity { COMPACT, STANDARD }
 enum class DateStyle { SYSTEM, DAY_FIRST, MONTH_FIRST, ISO }
 enum class TimeStyle { SYSTEM, H12, H24 }
@@ -17,7 +18,9 @@ data class UserSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val density: DisplayDensity = DisplayDensity.COMPACT,
     val date: DateStyle = DateStyle.SYSTEM,
-    val time: TimeStyle = TimeStyle.SYSTEM
+    val time: TimeStyle = TimeStyle.SYSTEM,
+    val appearance: AppearanceStyle = AppearanceStyle.FROSTED,
+    val reduceMotion: Boolean = false
 )
 
 val LocalUserSettings = staticCompositionLocalOf { UserSettings() }
