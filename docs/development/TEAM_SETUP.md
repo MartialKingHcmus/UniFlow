@@ -72,7 +72,15 @@ This path is specific to Khoa's machine. Other members use their own path and ob
 node scripts/package-web-upload.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-hosting-artifact"
 ~~~
 
-The artifact contains its own firebase.json and public directory with generated client configuration. Hash and review all files before approval. The command does not deploy. Do not pass a service account or Cron secret to it.
+The artifact contains its own firebase.json, SHA256.json and public directory with generated client configuration. Record the SHA-256 of SHA256.json in the approved deployment manifest. Before Hosting deployment, compare that digest with the approved manifest and run:
+
+~~~powershell
+node scripts/hosting-artifact-hashes.mjs "D:\UniFlow\build\uniflow-hosting-artifact"
+~~~
+
+For approved F5 only, pass the absolute artifact firebase.json to Firebase CLI with --config and use --project uniflow-dev-9100d --only hosting. The repository firebase/firebase.json points to the tracked placeholder and is for local use in this workflow. Keep backend credentials and Cron secrets out of the artifact and member handoff.
+
+A fresh clone of the tooling branch at 64c348d on Windows with the documented JDK and an existing Android SDK and Gradle cache generated the ignored demo fixture, passed preflight and built Android debug. Web tests passed 17/17 at that SHA. Individual member login and feature validation are still pending.
 
 | Member | Local setup | Optional Cloud inputs after approval |
 |---|---|---|
@@ -83,6 +91,8 @@ The artifact contains its own firebase.json and public directory with generated 
 | TV5 Đạt | Demo fixture and Emulator | Android google-services.json |
 
 No member needs the Edge service account JSON, service-role key or Cron secret to run Android Emulator.
+
+After #43 lands, each member records their develop SHA and confirms clone/sync, toolchain, demo fixture, Emulator startup, Android build/launch and test login. Attach the result of one local workflow in the member's own package. TV2 checks a Learning workflow, TV3 a Project workflow, TV4 a Course/Semester workflow and TV5 a Career workflow. Record missing contracts or fixtures beside the affected workflow. Use the shared contracts and environment matrix linked in START_HERE for the current endpoints and review status. Local confirmation and hosted acceptance are tracked separately.
 
 ## PRs and handoff
 

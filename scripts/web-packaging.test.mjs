@@ -27,11 +27,17 @@ test('valid client configuration packages safely and rejects overwrite or mismat
     assert.match(config, /uniflow-dev-9100d/);
     assert.match(config, /xcktvpzqjcianiszpfvo/);
     assert.equal(JSON.parse(fs.readFileSync(path.join(artifact, 'firebase.json'))).hosting.public, 'public');
+    assert.equal(run('hosting-artifact-hashes.mjs', artifact).status, 0);
     assert.notEqual(run('package-web-upload.mjs', env, artifact).status, 0);
     assert.equal(fs.readFileSync(path.join(artifact, 'public/js/firebase-config.js'), 'utf8'), config);
     fs.writeFileSync(env, fs.readFileSync(env, 'utf8').replace('FIREBASE_PROJECT_ID=uniflow-dev-9100d', 'FIREBASE_PROJECT_ID=other'));
     assert.notEqual(run('generate-web-config.mjs', env, path.join(temp, 'wrong.js')).status, 0);
     assert.equal(fs.existsSync(path.join(temp, 'wrong.js')), false);
+    const failedArtifact = path.join(temp, 'failed-artifact');
+    assert.notEqual(run('package-web-upload.mjs', env, failedArtifact).status, 0);
+    assert.equal(fs.existsSync(failedArtifact), false);
+    fs.appendFileSync(path.join(artifact, 'public/js/firebase-config.js'), '// changed');
+    assert.notEqual(run('hosting-artifact-hashes.mjs', artifact).status, 0);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }

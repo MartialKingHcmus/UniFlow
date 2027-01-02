@@ -6,6 +6,7 @@ on:
       - 'scripts/generate-web-config.mjs'
       - 'scripts/package-web-upload.mjs'
       - 'scripts/web-packaging.test.mjs'
+      - 'scripts/hosting-artifact-hashes.mjs'
       - 'web-upload/**'
       - '.github/workflows/web-packaging.yml'
 jobs:
