@@ -60,7 +60,7 @@ The confirmed Cloud targets and current blockers are in [environment matrix](ENV
 
 ## Web client staging
 
-The team can run the Emulator without the backend credential or Cron secret. The project owner can generate a separate local Web config using Node 22+ after preparing the six fields in .env.example. Use an absolute path to an existing private input file and a new output path. The generator refuses to overwrite a file.
+The team can run the Emulator without the backend credential or Cron secret. The project owner can generate a separate local Web config using Node 22+ after preparing the six fields in [web-upload/.env.example](../../web-upload/.env.example). Keep the root `.env.example` unchanged; it is the separate local Gemini template, not a Web generator input. Never copy Gemini or backend credential fields into `uniflow-client.env`. Use an absolute path to an existing private input file and a new output path. The generator refuses to overwrite a file.
 
 ~~~powershell
 node scripts/generate-web-config.mjs "C:\Users\Khoa\.uniflow-secrets\uniflow-client.env" "D:\UniFlow\build\uniflow-client-staging\firebase-config.js"
