@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -72,6 +73,7 @@ fun DocumentLibraryRoute(
     onOpenDocument: (String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenNotes: (() -> Unit)? = null,
+    onOpenPractice: (() -> Unit)? = null,
     viewModel: DocumentLibraryViewModel = viewModel(
         key = "document_library:${container.ownerUid}:$courseId",
         factory = container.provideDocumentLibraryViewModelFactory(courseId),
@@ -119,6 +121,7 @@ fun DocumentLibraryRoute(
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onOpenNotes = onOpenNotes,
+        onOpenPractice = onOpenPractice,
         onLaunchUploadPicker = {
             openDocumentLauncher.launch(DocumentLimits.ALLOWED_MIME_TYPES.toTypedArray())
         },
@@ -137,6 +140,7 @@ fun DocumentLibraryScreen(
     onEvent: (DocumentLibraryUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     onOpenNotes: (() -> Unit)? = null,
+    onOpenPractice: (() -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -209,6 +213,13 @@ fun DocumentLibraryScreen(
         ) {
             if (uiState.showMockBanner) {
                 MockDataBanner()
+            }
+
+            if (onOpenPractice != null) {
+                OutlinedButton(
+                    onClick = { dismissKeyboard(); onOpenPractice() },
+                    modifier = Modifier.fillMaxWidth().testTag("learning-open-practice"),
+                ) { Text("Luyện kiến thức (phiên cục bộ)") }
             }
 
             OutlinedTextField(
