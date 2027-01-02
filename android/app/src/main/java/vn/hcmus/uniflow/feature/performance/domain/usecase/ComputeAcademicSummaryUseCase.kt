@@ -20,7 +20,7 @@ class ComputeAcademicSummaryUseCase(
         policy: GradingPolicy = GradingPolicy(),
         conductComputation: ConductComputationResult? = null
     ): AcademicSummary {
-        val effectiveAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable)
+        val effectiveAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable, courses)
         val gpa = gpaUseCase.calculateNullableCumulativeGpa(courses, effectiveAttempts, policy.retakePolicy)
         val gpaCredits = gpaUseCase.calculateCompletedGpaCreditsAndPoints(courses, effectiveAttempts, policy.retakePolicy).first
         val earnedCredits = gpaUseCase.calculateEarnedCredits(courses, effectiveAttempts, policy.retakePolicy)

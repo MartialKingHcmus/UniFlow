@@ -11,10 +11,12 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import vn.hcmus.uniflow.core.auth.AuthRepository
+import vn.hcmus.uniflow.core.auth.AuthState
 import vn.hcmus.uniflow.feature.performance.data.mapper.FirestorePerformanceMapper
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
@@ -183,7 +185,8 @@ class FirestorePerformanceRepository(
             val weighted = gpaUseCase.calculateWeightedScore10(assessments)
             val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it, policy.scaleTable) }
             val passed = weighted?.let { gpaUseCase.isPassingScore(it, policy.scaleTable) } ?: false
-            val excludedFromEarned = (current.isPassed || current.status == CourseStatus.PASSED) && !current.countsAsEarned
+            val effGpaEligible = (course?.countsInGpa ?: true) && current.gpaEligible
+            val effEarnedEligible = (course?.countsTowardEarnedCredits ?: true) && current.earnedCreditEligible
             val updated = current.copy(
                 semesterId = resolvedSemesterId,
                 credits = resolvedCredits,
@@ -192,8 +195,10 @@ class FirestorePerformanceRepository(
                 score4 = converted?.first,
                 letterGrade = converted?.second,
                 isPassed = passed,
-                countsTowardGpa = weighted != null,
-                countsAsEarned = if (excludedFromEarned) false else passed,
+                countsTowardGpa = effGpaEligible && weighted != null,
+                countsAsEarned = effEarnedEligible && passed,
+                gpaEligible = effGpaEligible,
+                earnedCreditEligible = effEarnedEligible,
                 status = when {
                     weighted == null -> CourseStatus.STUDYING
                     passed -> CourseStatus.PASSED
@@ -241,6 +246,8 @@ class FirestorePerformanceRepository(
                     isPassed = false,
                     countsTowardGpa = false,
                     countsAsEarned = false,
+                    gpaEligible = course.countsInGpa,
+                    earnedCreditEligible = course.countsTowardEarnedCredits,
                     assessments = defaultAssessments,
                     semesterId = course.semester,
                     credits = course.credits
@@ -481,6 +488,13 @@ class FirestorePerformanceRepository(
         mapper: (com.google.firebase.firestore.QuerySnapshot) -> T
     ): Flow<T> = callbackFlow {
         requireOwner()
+        val authWatcher = launch {
+            auth.state.collect { state ->
+                if (state is AuthState.SignedOut || (state is AuthState.SignedIn && state.uid != ownerUid)) {
+                    close()
+                }
+            }
+        }
         val registration = col.addSnapshotListener { snapshot, error ->
             if (auth.currentUid() != ownerUid) {
                 close()
@@ -490,7 +504,10 @@ class FirestorePerformanceRepository(
                 trySend(mapper(snapshot))
             }
         }
-        awaitClose { registration.remove() }
+        awaitClose {
+            authWatcher.cancel()
+            registration.remove()
+        }
     }
 
     private fun userDoc() = db.collection("users").document(ownerUid)

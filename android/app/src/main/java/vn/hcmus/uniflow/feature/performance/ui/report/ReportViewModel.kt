@@ -102,7 +102,7 @@ class ReportViewModel(
                     val activePolicy = core.policy.retakePolicy
                     // Always compute live preview audit from current data & policy (including active
                     // scaleTable) without mutating persisted attempts or historical snapshots.
-                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(core.attempts, core.policy.scaleTable)
+                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(core.attempts, core.policy.scaleTable, core.courses)
                     val liveAudit = degreeAuditUseCase.solveDegreeAudit(
                         curriculum = activeCurriculum,
                         courses = core.courses,
@@ -130,7 +130,8 @@ class ReportViewModel(
                         conductRecords = core.conduct,
                         scenarios = core.scenarios,
                         retakePolicy = activePolicy,
-                        gradingPolicy = core.policy
+                        gradingPolicy = core.policy,
+                        rawAttempts = core.attempts
                     )
                     val safePageIdx = cfg.draft.previewPageIndex.coerceIn(0, (document.pages.size - 1).coerceAtLeast(0))
 

@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -33,6 +34,7 @@ import vn.hcmus.uniflow.core.firebase.FirestoreCourseRepository
 import vn.hcmus.uniflow.core.firebase.FirestoreSemesterRepository
 import vn.hcmus.uniflow.feature.learning.data.repository.AcademicCourseRepository
 import vn.hcmus.uniflow.feature.performance.data.repository.FirestorePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.data.repository.PerformanceAcademicSummaryRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.AuditAllocationStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
@@ -1075,6 +1077,226 @@ class FirestorePerformanceInstrumentedTest {
             }
         } finally {
             FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun academicSummaryContractProducerIsolationAndConsumerReadBack() {
+        val uidA = signInNewUser("perf-summary")
+        try {
+            runBlocking {
+                val repoA = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uidA,
+                )
+                val summaryRepoA = PerformanceAcademicSummaryRepository(uidA, repoA)
+
+                // Empty user: nullable GPA stays null, complete stays false.
+                val emptySummary = withTimeout(30_000) { summaryRepoA.getForOwner(uidA) }
+                assertNotNull(emptySummary)
+                assertNull(emptySummary!!.gpa)
+                assertNull(emptySummary.gpaScale)
+                assertEquals(0, emptySummary.earnedCredits)
+                assertEquals(0, emptySummary.gpaCredits)
+                assertFalse(emptySummary.complete)
+
+                // Seed 3 courses (including PE001 exempt) + HCMUS draft policy + semester + conduct entry.
+                val cs1 = Course("c_csc10001", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION)
+                val cs4 = Course("c_csc10004", "CSC10004", "CTDL & Giải thuật", 4, "HK1_2026_2027", 2, true, KnowledgeBlock.FOUNDATION)
+                val pe = Course(
+                    id = "c_pe001",
+                    code = "PE001",
+                    name = "Giáo dục thể chất",
+                    credits = 2,
+                    semester = "HK1_2026_2027",
+                    semesterNumber = 1,
+                    isRequired = true,
+                    knowledgeBlock = KnowledgeBlock.GENERAL,
+                    countsInGpa = false,
+                    countsTowardEarnedCredits = false,
+                )
+                withTimeout(30_000) {
+                    repoA.updateGradingPolicy(
+                        GradingPolicy(
+                            retakePolicy = RetakePolicy.BEST,
+                            verifiedWithUniversity = false,
+                            scaleTable = GradingPolicy.hcmusDraftScaleTable(),
+                        )
+                    )
+                    repoA.addCourse(cs1)
+                    repoA.addCourse(cs4)
+                    repoA.addCourse(pe)
+                    repoA.addRetakeAttempt(cs1.id)
+                    repoA.addRetakeAttempt(cs4.id)
+                    repoA.addRetakeAttempt(pe.id)
+                    repoA.saveAssessments("att_${cs1.id}_1", listOf(AssessmentScore("Cuối kỳ", 100.0, 8.5)))
+                    repoA.saveAssessments("att_${cs4.id}_1", listOf(AssessmentScore("Cuối kỳ", 100.0, 4.5)))
+                    repoA.saveAssessments("att_${pe.id}_1", listOf(AssessmentScore("Cuối kỳ", 100.0, 8.0)))
+                    repoA.saveConductRecord(ConductRecord("HK1_2026_2027", "HK1_2026_2027", 20, 15, 10))
+                    repoA.saveConductEntry(
+                        ConductEntry(
+                            id = "ce_sum_1",
+                            termId = "HK1_2026_2027",
+                            criterionId = "c4_2",
+                            title = "Hoạt động cộng đồng",
+                            points = 5.0,
+                            createdAtEpochMs = System.currentTimeMillis(),
+                        )
+                    )
+                }
+
+                // Owner summary matches HCMUS draft scale with PE001 excluded.
+                val computed = withTimeout(30_000) { summaryRepoA.getForOwner(uidA) }!!
+                assertEquals(2.0, computed.gpa!!, 0.001)
+                assertEquals(4.0, computed.gpaScale!!, 0.001)
+                assertEquals(8, computed.gpaCredits)
+                assertEquals(4, computed.earnedCredits)
+                assertEquals(5.0, computed.conductScore!!, 0.001)
+                assertFalse(computed.complete)
+                assertNull(summaryRepoA.getForOwner("other_uid"))
+
+                // Shared consumer adapters read canonical IDs, courseCode/courseName, and semester.
+                val courseRefs = withTimeout(30_000) {
+                    FirestoreCourseRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
+                        .observeCourses(uidA)
+                        .first { it.size == 3 }
+                }
+                assertEquals(setOf("c_csc10001", "c_csc10004", "c_pe001"), courseRefs.map { it.courseId }.toSet())
+                assertEquals(setOf("CSC10001", "CSC10004", "PE001"), courseRefs.map { it.code }.toSet())
+
+                val semRefs = withTimeout(30_000) {
+                    FirestoreSemesterRepository(FirebaseServices.firestore, FirebaseServices.authRepository)
+                        .observeSemesters(uidA)
+                        .first { it.isNotEmpty() }
+                }
+                assertTrue(semRefs.any { it.semesterId == "HK1_2026_2027" || it.label.contains("HK1") })
+            }
+        } finally {
+            FirebaseServices.auth.signOut()
+        }
+    }
+
+    @Test
+    fun sessionLogoutInFlightCancelsListenersAndRestartPersistsServerData() {
+        assertTrue(FirebaseServices.usesEmulator)
+        assertEquals("demo-uniflow", FirebaseServices.projectId)
+        assertEmulatorReachable("Auth", 9099)
+        assertEmulatorReachable("Firestore", 8080)
+
+        val auth = FirebaseServices.auth
+        auth.signOut()
+        auth.firebaseAuthSettings.setAppVerificationDisabledForTesting(true)
+        val email = "perf-session-${UUID.randomUUID()}@example.test"
+        val password = UUID.randomUUID().toString()
+        val uid = checkNotNull(
+            awaitTask("createUser-session", auth.createUserWithEmailAndPassword(email, password)).user
+        ).uid
+
+        try {
+            runBlocking {
+                val repoA = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uid,
+                )
+                val pe = Course(
+                    id = "c_pe001",
+                    code = "PE001",
+                    name = "Giáo dục thể chất",
+                    credits = 2,
+                    semester = "HK1_2026_2027",
+                    semesterNumber = 1,
+                    isRequired = true,
+                    knowledgeBlock = KnowledgeBlock.GENERAL,
+                    countsInGpa = false,
+                    countsTowardEarnedCredits = false,
+                )
+                val cs1 = Course("c_csc10001", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1)
+                withTimeout(30_000) {
+                    repoA.addCourse(cs1)
+                    repoA.addCourse(pe)
+                    repoA.updateGradingPolicy(
+                        GradingPolicy(
+                            retakePolicy = RetakePolicy.LATEST,
+                            verifiedWithUniversity = false,
+                            scaleTable = GradingPolicy.hcmusDraftScaleTable(),
+                        )
+                    )
+                    repoA.saveConductEntry(
+                        ConductEntry(
+                            id = "ce_restart_1",
+                            termId = "HK1_2026_2027",
+                            criterionId = "c4_2",
+                            title = "Minh chứng bền vững",
+                            points = 4.0,
+                            createdAtEpochMs = System.currentTimeMillis(),
+                        )
+                    )
+                }
+
+                // Wait until both listeners receive initial emissions before logging out mid-stream.
+                val firstCourseEmission = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val firstConductEmission = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val coursesJob = launch {
+                    repoA.observeCourses().collect { list ->
+                        if (list.size == 2 && !firstCourseEmission.isCompleted) {
+                            firstCourseEmission.complete(Unit)
+                        }
+                    }
+                }
+                val conductJob = launch {
+                    repoA.observeConductEntries("HK1_2026_2027").collect { list ->
+                        if (list.isNotEmpty() && !firstConductEmission.isCompleted) {
+                            firstConductEmission.complete(Unit)
+                        }
+                    }
+                }
+                withTimeout(20_000) {
+                    firstCourseEmission.await()
+                    firstConductEmission.await()
+                }
+
+                // SESSION-01: logout while listeners are active must close them cleanly and block further writes.
+                auth.signOut()
+                withTimeout(10_000) {
+                    coursesJob.join()
+                    conductJob.join()
+                }
+                var rejectedAfterLogout = false
+                try {
+                    repoA.addCourse(Course("c_blocked", "BLK101", "Blocked", 3, "HK1_2026_2027", 1))
+                } catch (e: IllegalStateException) {
+                    rejectedAfterLogout = true
+                }
+                assertTrue("Expected post-logout write rejection", rejectedAfterLogout)
+
+                // RESTART-01: re-sign in same user and read back via brand-new repository instance.
+                awaitTask("reSignIn-session", auth.signInWithEmailAndPassword(email, password))
+                val freshRepo = FirestorePerformanceRepository(
+                    db = FirebaseServices.firestore,
+                    auth = FirebaseServices.authRepository,
+                    ownerUid = uid,
+                )
+                val persistedCourses = withTimeout(20_000) {
+                    freshRepo.observeCourses().first { it.size == 2 }
+                }
+                val persistedPe = persistedCourses.first { it.id == "c_pe001" }
+                assertFalse(persistedPe.countsInGpa)
+                assertFalse(persistedPe.countsTowardEarnedCredits)
+
+                val persistedPolicy = withTimeout(20_000) {
+                    freshRepo.observeGradingPolicy().first { it.retakePolicy == RetakePolicy.LATEST }
+                }
+                assertEquals(GradingPolicy.hcmusDraftScaleTable(), persistedPolicy.scaleTable)
+
+                val persistedEntries = withTimeout(20_000) {
+                    freshRepo.observeConductEntries("HK1_2026_2027").first { it.any { e -> e.id == "ce_restart_1" } }
+                }
+                assertEquals("Minh chứng bền vững", persistedEntries.first { it.id == "ce_restart_1" }.title)
+            }
+        } finally {
+            auth.signOut()
         }
     }
 

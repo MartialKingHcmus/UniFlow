@@ -1,8 +1,10 @@
 package vn.hcmus.uniflow.feature.performance.di
 
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
+import vn.hcmus.uniflow.core.model.AcademicSummaryRepository
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.data.repository.FirestorePerformanceRepository
+import vn.hcmus.uniflow.feature.performance.data.repository.PerformanceAcademicSummaryRepository
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
 
 /**
@@ -17,10 +19,7 @@ object PerformanceContainer {
 
     fun repositoryFor(uid: String?): PerformanceRepository {
         if (uid.isNullOrBlank()) {
-            synchronized(lock) {
-                cachedUid = null
-                cachedRepo = null
-            }
+            clearSessionCache()
             return FakePerformanceRepository.instance
         }
         synchronized(lock) {
@@ -36,6 +35,30 @@ object PerformanceContainer {
             cachedUid = uid
             cachedRepo = created
             return created
+        }
+    }
+
+    /**
+     * Provides the shared [AcademicSummaryRepository] contract scoped to [uid].
+     * Fails closed (always returns `null`) when signed out so consumers never read fake data.
+     */
+    fun academicSummaryRepositoryFor(uid: String?): AcademicSummaryRepository {
+        if (uid.isNullOrBlank()) {
+            return PerformanceAcademicSummaryRepository(
+                ownerUid = "",
+                performanceRepository = FakePerformanceRepository.instance
+            )
+        }
+        return PerformanceAcademicSummaryRepository(
+            ownerUid = uid,
+            performanceRepository = repositoryFor(uid)
+        )
+    }
+
+    fun clearSessionCache() {
+        synchronized(lock) {
+            cachedUid = null
+            cachedRepo = null
         }
     }
 

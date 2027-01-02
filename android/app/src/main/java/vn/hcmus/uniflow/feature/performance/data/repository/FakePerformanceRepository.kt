@@ -96,15 +96,18 @@ class FakePerformanceRepository(
                 if (attempt.id != attemptId) return@map attempt
                 val course = courseById[attempt.courseId]
                 val passed = weighted?.let { gpaUseCase.isPassingScore(it, scaleTable) } ?: false
-                val excludedFromEarned = (attempt.isPassed || attempt.status == CourseStatus.PASSED) && !attempt.countsAsEarned
+                val effGpaEligible = (course?.countsInGpa ?: true) && attempt.gpaEligible
+                val effEarnedEligible = (course?.countsTowardEarnedCredits ?: true) && attempt.earnedCreditEligible
                 attempt.copy(
                     assessments = assessments,
                     score10 = weighted,
                     score4 = converted?.first,
                     letterGrade = converted?.second,
                     isPassed = passed,
-                    countsTowardGpa = weighted != null,
-                    countsAsEarned = if (excludedFromEarned) false else passed,
+                    countsTowardGpa = effGpaEligible && weighted != null,
+                    countsAsEarned = effEarnedEligible && passed,
+                    gpaEligible = effGpaEligible,
+                    earnedCreditEligible = effEarnedEligible,
                     status = when {
                         weighted == null -> CourseStatus.STUDYING
                         passed -> CourseStatus.PASSED
@@ -129,6 +132,8 @@ class FakePerformanceRepository(
                 status = CourseStatus.STUDYING,
                 countsTowardGpa = false,
                 countsAsEarned = false,
+                gpaEligible = course?.countsInGpa ?: true,
+                earnedCreditEligible = course?.countsTowardEarnedCredits ?: true,
                 assessments = listOf(
                     AssessmentScore("Quá trình", 30.0, null),
                     AssessmentScore("Giữa kỳ", 20.0, null),

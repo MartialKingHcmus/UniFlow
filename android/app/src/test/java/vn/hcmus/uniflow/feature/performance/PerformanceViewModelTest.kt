@@ -570,9 +570,12 @@ class PerformanceViewModelTest {
             assertTrue(persistedAttempt.isPassed)
             assertEquals(4, snapshotFlow.value?.totalEarnedCredits)
             assertEquals(false, policyFlow.value.verifiedWithUniversity)
-            // Draft preset label propagates to both 4.5 ProgressViewModel and 4.6 ReportViewModel!
+            // Draft preset label propagates to both 4.5 ProgressViewModel and 4.6 ReportViewModel,
+            // and ReportViewModel separates raw saved baseline (1.0 / 4 TC) from draft preview (0.0 / 0 TC)!
             assertTrue(progHcmus.gradingPolicy.presetDisplayLabel().contains("DỰ THẢO"))
             assertTrue(repVm.uiState.value.activeGradingPolicy.presetDisplayLabel().contains("DỰ THẢO"))
+            assertTrue(repHcmusSummary.any { it.contains("GPA ước tính theo thang điểm dự thảo") })
+            assertTrue(repHcmusSummary.any { it.contains("Số gốc đã lưu") && it.contains("1.0") && it.contains("4 TC") })
             assertTrue(repHcmusSummary.any { it.contains("DỰ THẢO") })
             assertTrue(repVm.uiState.value.missingItems.any { it.code == "UNVERIFIED_GRADING_POLICY" })
         } finally {

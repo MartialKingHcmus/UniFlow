@@ -48,7 +48,7 @@ class SimulatorViewModel(
                 if (courses.isEmpty() || attempts.isEmpty()) {
                     SimulatorUiState.Empty("Chưa có dữ liệu điểm môn học để mô phỏng GPA tốt nghiệp.")
                 } else {
-                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable)
+                    val previewAttempts = gpaUseCase.projectAttemptsWithScale(attempts, policy.scaleTable, courses)
                     val simulation = simulateUseCase.simulateForCourses(
                         courses = courses,
                         attempts = previewAttempts,

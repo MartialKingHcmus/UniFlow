@@ -1,6 +1,6 @@
 package vn.hcmus.uniflow.feature.performance
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,7 +22,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import vn.hcmus.uniflow.core.designsystem.theme.UniFlowTheme
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
+import vn.hcmus.uniflow.core.settings.AppearanceStyle
+import vn.hcmus.uniflow.core.settings.LocalUserSettings
+import vn.hcmus.uniflow.core.settings.UserSettings
 import vn.hcmus.uniflow.feature.performance.data.repository.FirestorePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEntry
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
@@ -87,8 +91,10 @@ class PerformanceConductAccountSwitchUiTest {
             }
 
             composeRule.setContent {
-                MaterialTheme {
-                    PerformanceHubScreen()
+                CompositionLocalProvider(LocalUserSettings provides UserSettings(appearance = AppearanceStyle.FROSTED)) {
+                    UniFlowTheme {
+                        PerformanceHubScreen()
+                    }
                 }
             }
 
@@ -98,7 +104,7 @@ class PerformanceConductAccountSwitchUiTest {
             }
 
             // User A sees own persisted conduct entry on 4.4 Conduct (no fake seeded entries).
-            composeRule.onNodeWithText("4.4 Rèn luyện").performScrollTo().performClick()
+            composeRule.onNodeWithText("Rèn luyện").performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 15_000) {
                 composeRule.onAllNodesWithText("Hoạt động riêng User A", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
@@ -128,7 +134,7 @@ class PerformanceConductAccountSwitchUiTest {
 
             // Switch back to 4.1 Roadmap: User B must NOT see User A's course.
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("4.1 Lộ trình").performScrollTo().performClick()
+            composeRule.onNodeWithText("Lộ trình").performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 15_000) {
                 composeRule.onAllNodesWithText("Chưa có môn học nào", substring = true).fetchSemanticsNodes().isNotEmpty()
             }

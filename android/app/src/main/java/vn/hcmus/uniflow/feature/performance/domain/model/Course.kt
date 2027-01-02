@@ -21,6 +21,8 @@ data class Course(
     val semesterNumber: Int = 1,
     val isRequired: Boolean = true,
     val knowledgeBlock: KnowledgeBlock = KnowledgeBlock.FOUNDATION,
-    val prereqCodes: List<String> = emptyList()
+    val prereqCodes: List<String> = emptyList(),
+    val countsInGpa: Boolean = true,
+    val countsTowardEarnedCredits: Boolean = true
 )
 

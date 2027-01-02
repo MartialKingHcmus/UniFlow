@@ -20,6 +20,7 @@ import vn.hcmus.uniflow.feature.performance.data.remote.EdgeHttpTransport
 import vn.hcmus.uniflow.feature.performance.data.remote.SimpleJson
 import vn.hcmus.uniflow.feature.performance.data.repository.FakePerformanceRepository
 import vn.hcmus.uniflow.feature.performance.data.repository.PerformanceAcademicSummaryRepository
+import vn.hcmus.uniflow.feature.performance.di.PerformanceContainer
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductComputationResult
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductEvidenceRef
@@ -443,5 +444,64 @@ class EdgeAdaptersAndSummaryTest {
         val saved = state.data.entries.first { it.title == "Hiến máu có ảnh" }
         assertTrue(saved.evidence?.storagePath?.endsWith("/proof.jpg") == true)
         vm.dispose()
+    }
+
+    @Test
+    fun `academic summary respects independent eligibility flags and container fails closed when signed out`() = runBlocking {
+        val repo = FakePerformanceRepository()
+        val pe = Course(
+            id = "c_pe001",
+            code = "PE001",
+            name = "Giáo dục thể chất",
+            credits = 2,
+            semester = "HK1_2026_2027",
+            semesterNumber = 1,
+            isRequired = true,
+            knowledgeBlock = KnowledgeBlock.GENERAL,
+            countsInGpa = false,
+            countsTowardEarnedCredits = false
+        )
+        val cs1 = Course("c_csc10001", "CSC10001", "NMLT", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION)
+        val cs4 = Course("c_csc10004", "CSC10004", "CTDL & GT", 4, "HK1_2026_2027", 2, true, KnowledgeBlock.FOUNDATION)
+        val useCase = ComputeAcademicSummaryUseCase()
+        val attempts = listOf(
+            CourseAttempt("a1", "u1", cs1.id, score10 = 8.5, score4 = 4.0, letterGrade = "A", isPassed = true, countsTowardGpa = true, countsAsEarned = true, status = CourseStatus.PASSED),
+            CourseAttempt("a2", "u1", cs4.id, score10 = 4.5, score4 = 1.0, letterGrade = "D", isPassed = true, countsTowardGpa = true, countsAsEarned = true, status = CourseStatus.PASSED),
+            CourseAttempt("a3", "u1", pe.id, score10 = 8.0, score4 = 3.5, letterGrade = "B+", isPassed = true, countsTowardGpa = false, countsAsEarned = false, gpaEligible = false, earnedCreditEligible = false, status = CourseStatus.PASSED)
+        )
+
+        val draftHcmus = useCase.compute(
+            courses = listOf(cs1, cs4, pe),
+            attempts = attempts,
+            policy = GradingPolicy(verifiedWithUniversity = false, scaleTable = GradingPolicy.hcmusDraftScaleTable())
+        )
+        assertEquals(2.0, draftHcmus.gpa!!, 0.001)
+        assertEquals(8, draftHcmus.gpaCredits)
+        assertEquals(4, draftHcmus.earnedCredits)
+        assertNull(draftHcmus.conductScore)
+        assertFalse(draftHcmus.complete)
+
+        val verifiedWithOfficialConduct = useCase.compute(
+            courses = listOf(cs1, cs4, pe),
+            attempts = attempts,
+            policy = GradingPolicy(verifiedWithUniversity = true, scaleTable = GradingPolicy.hcmusDraftScaleTable()),
+            conductComputation = ConductComputationResult(
+                termId = "HK1_2026_2027",
+                selfAssessedScore = 82,
+                officialScore = 85,
+                classification = ConductClassification.GOOD,
+                sectionScores = emptyMap(),
+                criterionScores = emptyMap(),
+                warnings = emptyList(),
+                validEntryCount = 1
+            )
+        )
+        assertTrue(verifiedWithOfficialConduct.complete)
+        assertEquals(85.0, verifiedWithOfficialConduct.conductScore!!, 0.001)
+
+        // Signed-out container must fail closed so consumers never receive fake fixture data.
+        assertNull(PerformanceContainer.academicSummaryRepositoryFor(null).getForOwner("any_uid"))
+        assertNull(PerformanceContainer.academicSummaryRepositoryFor("   ").getForOwner("any_uid"))
+        assertNull(PerformanceAcademicSummaryRepository("u_ok", repo).getForOwner("u_other"))
     }
 }

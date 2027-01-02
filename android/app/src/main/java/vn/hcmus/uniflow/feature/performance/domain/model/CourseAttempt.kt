@@ -32,5 +32,7 @@ data class CourseAttempt(
     val assessments: List<AssessmentScore> = emptyList(),
     val semesterId: String = "",
     val credits: Int = 0,
-    val countsAsEarned: Boolean = isPassed
+    val countsAsEarned: Boolean = isPassed,
+    val gpaEligible: Boolean = countsTowardGpa || (score10 == null && score4 == null),
+    val earnedCreditEligible: Boolean = countsAsEarned || (!isPassed && status != CourseStatus.PASSED)
 )
