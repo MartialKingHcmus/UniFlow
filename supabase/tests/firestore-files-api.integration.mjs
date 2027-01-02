@@ -8,6 +8,7 @@ import { createFilesApiHandler, SIGNED_UPLOAD_RETENTION_MS } from "../functions/
 import { createFirestoreMetadataStore } from "../functions/files-api/firestore-store.mjs";
 import { createSupabaseStorageAdapter } from "../functions/files-api/supabase-storage.mjs";
 import { verifyHostedFilesApi } from "./hosted-files-api-smoke.mjs";
+import { verifySourceNoteLifecycle } from "./source-note-contract.mjs";
 
 const projectId = "demo-uniflow";
 const firestoreHost = Deno.env.get("FIRESTORE_EMULATOR_HOST") ?? "";
@@ -26,6 +27,7 @@ const bytes = new TextEncoder().encode("UniFlow emulator document");
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const mime = "text/plain";
 const objects = new Map();
+const objectContentTypes = new Map();
 let failUploadSign = false;
 let failDelete = false;
 let onDownloadSign;
@@ -58,9 +60,10 @@ const engine = createSupabaseStorageAdapter("https://edge.example.test", "local-
     if (!init.method && path.startsWith("authenticated/uniflow-private/")) {
       storageCalls.objectRead++;
       await onObjectRead?.();
-      const object = objects.get(path.slice("authenticated/uniflow-private/".length));
+      const objectPath = path.slice("authenticated/uniflow-private/".length);
+      const object = objects.get(objectPath);
       if (!object) return Response.json({ statusCode: "404" }, { status: 400 });
-      return new Response(object, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      return new Response(object, { headers: { "Content-Type": objectContentTypes.get(objectPath) ?? "text/plain; charset=utf-8" } });
     }
     assert.equal(init.method, "DELETE");
     assert.equal(path, "uniflow-private");
@@ -68,7 +71,10 @@ const engine = createSupabaseStorageAdapter("https://edge.example.test", "local-
       failDelete = false;
       return new Response(null, { status: 503 });
     }
-    for (const objectPath of JSON.parse(init.body).prefixes) objects.delete(objectPath);
+    for (const objectPath of JSON.parse(init.body).prefixes) {
+      objects.delete(objectPath);
+      objectContentTypes.delete(objectPath);
+    }
     return Response.json([]);
   },
 );
@@ -387,25 +393,37 @@ try {
   assert.equal((await movedDocRef.get()).get("status"), "PENDING");
   assert.equal((await movedVersionRef.get()).get("status"), "DELETING");
 
-  await verifyHostedFilesApi({
-    endpoint: "https://edge.example.test/functions/v1/files-api",
-    tokenA: a, tokenB: b,
-    fetchImpl: async (input, init) => {
-      const url = new URL(input);
-      if (url.pathname.startsWith("/functions/v1/files-api/")) return handler(new Request(url, init));
-      assert.equal(url.origin, "https://edge.example.test");
-      const path = decodeURIComponent(url.pathname);
-      assert.ok(!new Headers(init.headers).has("Authorization"));
-      if (init.method === "PUT") {
-        const objectPath = path.split("/storage/v1/object/upload/sign/uniflow-private/")[1];
-        assert.ok(objectPath);
-        objects.set(objectPath, new Uint8Array(init.body));
-        return new Response(null, { status: 201 });
-      }
-      const objectPath = path.split("/storage/v1/object/sign/uniflow-private/")[1];
+  const fixtureEndpoint = "https://edge.example.test/functions/v1/files-api";
+  async function fetchFixtureFile(input, init = {}) {
+    const url = new URL(input);
+    assert.equal(url.origin, "https://edge.example.test");
+    if (url.pathname.startsWith("/functions/v1/files-api/")) return handler(new Request(url, init));
+    const path = decodeURIComponent(url.pathname);
+    const headers = new Headers(init.headers);
+    assert.ok(!headers.has("Authorization"));
+    if (init.method === "PUT") {
+      const objectPath = path.split("/storage/v1/object/upload/sign/uniflow-private/")[1];
       assert.ok(objectPath);
-      return new Response(objects.get(objectPath));
-    },
+      objects.set(objectPath, new Uint8Array(init.body));
+      objectContentTypes.set(objectPath, headers.get("Content-Type") ?? "application/octet-stream");
+      return new Response(null, { status: 201 });
+    }
+    const objectPath = path.split("/storage/v1/object/sign/uniflow-private/")[1];
+    assert.ok(objectPath);
+    const object = objects.get(objectPath);
+    return object ? new Response(object) : new Response(null, { status: 404 });
+  }
+
+  await verifyHostedFilesApi({
+    endpoint: fixtureEndpoint, tokenA: a, tokenB: b, fetchImpl: fetchFixtureFile,
+  });
+
+  // Exercise 07 through the same production API handler and actual Rules in CI.
+  // The bytes are a tracked PDF fixture, not an assertion against hosted Supabase.
+  const pdf = await Deno.readFile(new URL("../../android/app/src/main/assets/mock/sample_lecture.pdf", import.meta.url));
+  await verifySourceNoteLifecycle({
+    endpoint: fixtureEndpoint, firestoreOrigin: "http://" + firestoreHost, ownerUid: first.localId,
+    otherUid: second.localId, tokenA: a, tokenB: b, courseId: uploadArgs.courseId, pdf, fetchFiles: fetchFixtureFile,
   });
 
   const localStorageUrl = Deno.env.get("UNIFLOW_LOCAL_STORAGE_URL");
