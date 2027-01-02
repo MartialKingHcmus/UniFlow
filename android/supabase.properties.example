@@ -1,4 +1,0 @@
-# PUBLIC configuration only; copy to ignored android/supabase.properties.
-# Firebase cloud login/Firestore still use android/app/google-services.json.
-projectBackend=supabase
-supabaseUrl=https://YOUR_PROJECT_REF.supabase.co
