@@ -96,15 +96,19 @@ class ReportBuilderTest {
             chartSelections = emptySet(),
             commentary = "",
             courses = courses,
-            attempts = attempts,
+            attempts = listOf(CourseAttempt("a1", "u1", "c1", score10 = 4.5, score4 = 0.0, letterGrade = "F", isPassed = false)),
             audit = null,
             conductRecords = emptyList(),
             scenarios = emptyList(),
-            gradingPolicy = draftPolicy
+            gradingPolicy = draftPolicy,
+            rawAttempts = listOf(CourseAttempt("a1", "u1", "c1", score10 = 4.5, score4 = 1.0, letterGrade = "D", isPassed = true))
         )
         val draftLines = draftDoc.pages.flatMap { it.blocks }
             .filterIsInstance<ReportLayoutBlock.SummaryCardBlock>()
             .flatMap { it.lines }
+        assertTrue(draftLines.any { it.contains("GPA ước tính theo thang điểm dự thảo") })
+        assertFalse(draftLines.any { it.contains("GPA tích lũy thực tế") })
+        assertTrue(draftLines.any { it.contains("Số gốc đã lưu") && it.contains("1.0") && it.contains("4 TC") })
         assertTrue(draftLines.any { it.contains("HCMUS") && it.contains("DỰ THẢO") })
 
         val draftMissing = useCase.computeCompletenessReview(courses, attempts, null, draftPolicy)
@@ -129,6 +133,7 @@ class ReportBuilderTest {
         val verifiedLines = verifiedDoc.pages.flatMap { it.blocks }
             .filterIsInstance<ReportLayoutBlock.SummaryCardBlock>()
             .flatMap { it.lines }
+        assertTrue(verifiedLines.any { it.contains("GPA tích lũy thực tế") })
         assertFalse(verifiedLines.any { it.contains("DỰ THẢO") })
     }
 }

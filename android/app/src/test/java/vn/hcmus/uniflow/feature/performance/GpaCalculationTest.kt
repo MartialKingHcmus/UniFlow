@@ -245,7 +245,16 @@ class GpaCalculationTest {
         val field = FakePerformanceRepository::class.java.getDeclaredField("attemptsFlow").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
         val flow = field.get(repo) as kotlinx.coroutines.flow.MutableStateFlow<List<CourseAttempt>>
-        flow.value = flow.value.map { if (it.id == "att_1") it.copy(countsAsEarned = false, countsTowardGpa = false) else it }
+        flow.value = flow.value.map {
+            if (it.id == "att_1") {
+                it.copy(
+                    countsAsEarned = false,
+                    countsTowardGpa = false,
+                    gpaEligible = false,
+                    earnedCreditEligible = false
+                )
+            } else it
+        }
 
         repo.saveAssessments(
             "att_1",
@@ -257,6 +266,96 @@ class GpaCalculationTest {
         val att1After = repo.observeCourseAttempts().first().first { it.id == "att_1" }
         assertTrue(att1After.isPassed)
         assertFalse("saveAssessments must preserve countsAsEarned=false", att1After.countsAsEarned)
+    }
+
+    @Test
+    fun `eligibility stays independent across passed to failed to passed transitions and never locks normal failures`() = runBlocking {
+        val repo = FakePerformanceRepository(gpaUseCase)
+        // Add a non-GPA, non-earned course (e.g. GDTC/GDQP).
+        val peCourse = Course(
+            id = "c_pe001",
+            code = "PE001",
+            name = "Giáo dục thể chất",
+            credits = 2,
+            semester = "HK1_2026_2027",
+            semesterNumber = 1,
+            knowledgeBlock = KnowledgeBlock.GENERAL,
+            countsInGpa = false,
+            countsTowardEarnedCredits = false
+        )
+        assertTrue(repo.addCourse(peCourse))
+        repo.addRetakeAttempt("c_pe001")
+        val peAttId = repo.observeCourseAttempts().first().first { it.courseId == "c_pe001" }.id
+
+        // passed (8.0) -> failed (3.0) -> passed (8.5): flags MUST remain false throughout!
+        repo.saveAssessments(peAttId, listOf(AssessmentScore("Quá trình", 40.0, 8.0), AssessmentScore("Cuối kỳ", 60.0, 8.0)))
+        val pePassed1 = repo.observeCourseAttempts().first().first { it.id == peAttId }
+        assertTrue(pePassed1.isPassed)
+        assertFalse(pePassed1.countsTowardGpa)
+        assertFalse(pePassed1.countsAsEarned)
+        assertFalse(pePassed1.gpaEligible)
+        assertFalse(pePassed1.earnedCreditEligible)
+
+        repo.saveAssessments(peAttId, listOf(AssessmentScore("Quá trình", 40.0, 3.0), AssessmentScore("Cuối kỳ", 60.0, 3.0)))
+        val peFailed = repo.observeCourseAttempts().first().first { it.id == peAttId }
+        assertFalse(peFailed.isPassed)
+        assertFalse(peFailed.countsTowardGpa)
+        assertFalse(peFailed.countsAsEarned)
+
+        repo.saveAssessments(peAttId, listOf(AssessmentScore("Quá trình", 40.0, 8.5), AssessmentScore("Cuối kỳ", 60.0, 8.5)))
+        val pePassed2 = repo.observeCourseAttempts().first().first { it.id == peAttId }
+        assertTrue(pePassed2.isPassed)
+        assertFalse(pePassed2.countsTowardGpa)
+        assertFalse(pePassed2.countsAsEarned)
+
+        // Non-GPA but earned-eligible course (P/NP style): countsTowardGpa stays false while countsAsEarned follows pass/fail.
+        val pnpCourse = Course(
+            id = "c_pnp101",
+            code = "PNP101",
+            name = "Thực tập định hướng",
+            credits = 2,
+            semester = "HK1_2026_2027",
+            semesterNumber = 1,
+            knowledgeBlock = KnowledgeBlock.GENERAL,
+            countsInGpa = false,
+            countsTowardEarnedCredits = true
+        )
+        assertTrue(repo.addCourse(pnpCourse))
+        repo.addRetakeAttempt("c_pnp101")
+        val pnpAttId = repo.observeCourseAttempts().first().first { it.courseId == "c_pnp101" }.id
+        repo.saveAssessments(pnpAttId, listOf(AssessmentScore("Quá trình", 50.0, 7.0), AssessmentScore("Cuối kỳ", 50.0, 7.0)))
+        val pnpPass1 = repo.observeCourseAttempts().first().first { it.id == pnpAttId }
+        assertFalse(pnpPass1.countsTowardGpa)
+        assertTrue(pnpPass1.countsAsEarned)
+        repo.saveAssessments(pnpAttId, listOf(AssessmentScore("Quá trình", 50.0, 2.0), AssessmentScore("Cuối kỳ", 50.0, 2.0)))
+        val pnpFail = repo.observeCourseAttempts().first().first { it.id == pnpAttId }
+        assertFalse(pnpFail.countsTowardGpa)
+        assertFalse(pnpFail.countsAsEarned)
+        repo.saveAssessments(pnpAttId, listOf(AssessmentScore("Quá trình", 50.0, 8.0), AssessmentScore("Cuối kỳ", 50.0, 8.0)))
+        val pnpPass2 = repo.observeCourseAttempts().first().first { it.id == pnpAttId }
+        assertFalse(pnpPass2.countsTowardGpa)
+        assertTrue(pnpPass2.countsAsEarned)
+
+        // Normal failed attempt (4.5 saved under HCMUS >= 5.0) projected under MOET (>= 4.0) MUST flip countsAsEarned=true!
+        val normalFailed = CourseAttempt(
+            id = "att_normal_45",
+            userId = "u1",
+            courseId = "c_norm",
+            score10 = 4.5,
+            score4 = 0.0,
+            letterGrade = "F",
+            isPassed = false,
+            countsTowardGpa = true,
+            countsAsEarned = false,
+            status = CourseStatus.FAILED
+        )
+        val projectedMoet = gpaUseCase.projectAttemptsWithScale(
+            listOf(normalFailed),
+            GradingPolicy.defaultMoetScaleTable()
+        ).single()
+        assertTrue(projectedMoet.isPassed)
+        assertTrue(projectedMoet.countsTowardGpa)
+        assertTrue("Normal failed attempt must NOT be blanket-locked to countsAsEarned=false", projectedMoet.countsAsEarned)
     }
 }
 
