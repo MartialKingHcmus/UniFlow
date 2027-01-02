@@ -7,12 +7,17 @@ import kotlinx.coroutines.flow.update
 import vn.hcmus.uniflow.feature.performance.domain.model.ConductRecord
 import vn.hcmus.uniflow.feature.performance.domain.model.Course
 import vn.hcmus.uniflow.feature.performance.domain.model.CourseAttempt
+import vn.hcmus.uniflow.feature.performance.domain.model.CourseStatus
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationClassification
 import vn.hcmus.uniflow.feature.performance.domain.model.GraduationGoal
 import vn.hcmus.uniflow.feature.performance.domain.model.KnowledgeBlock
 import vn.hcmus.uniflow.feature.performance.domain.repository.PerformanceRepository
+import vn.hcmus.uniflow.feature.performance.domain.usecase.AssessmentScore
+import vn.hcmus.uniflow.feature.performance.domain.usecase.CalculateGpaUseCase
 
-class FakePerformanceRepository : PerformanceRepository {
+class FakePerformanceRepository(
+    private val gpaUseCase: CalculateGpaUseCase = CalculateGpaUseCase()
+) : PerformanceRepository {
 
     private val coursesFlow = MutableStateFlow(seedCourses())
     private val attemptsFlow = MutableStateFlow(seedAttempts())
@@ -27,7 +32,59 @@ class FakePerformanceRepository : PerformanceRepository {
 
     override fun observeCourses(): Flow<List<Course>> = coursesFlow.asStateFlow()
 
+    override suspend fun addCourse(course: Course): Boolean {
+        val normalizedCode = course.code.trim().uppercase()
+        if (coursesFlow.value.any { it.code.equals(normalizedCode, ignoreCase = true) }) {
+            return false
+        }
+        coursesFlow.update { it + course.copy(code = normalizedCode) }
+        return true
+    }
+
     override fun observeCourseAttempts(): Flow<List<CourseAttempt>> = attemptsFlow.asStateFlow()
+
+    override suspend fun saveAssessments(attemptId: String, assessments: List<AssessmentScore>) {
+        val weighted = gpaUseCase.calculateWeightedScore10(assessments)
+        val converted = weighted?.let { gpaUseCase.toScore4AndLetter(it) }
+        attemptsFlow.update { list ->
+            list.map { attempt ->
+                if (attempt.id != attemptId) return@map attempt
+                val passed = (converted?.first ?: 0.0) >= 1.0
+                attempt.copy(
+                    assessments = assessments,
+                    score10 = weighted,
+                    score4 = converted?.first,
+                    letterGrade = converted?.second,
+                    isPassed = passed,
+                    countsTowardGpa = weighted != null,
+                    status = when {
+                        weighted == null -> CourseStatus.STUDYING
+                        passed -> CourseStatus.PASSED
+                        else -> CourseStatus.FAILED
+                    }
+                )
+            }
+        }
+    }
+
+    override suspend fun addRetakeAttempt(courseId: String) {
+        attemptsFlow.update { list ->
+            val nextNumber = (list.filter { it.courseId == courseId }.maxOfOrNull { it.attemptNumber } ?: 0) + 1
+            list + CourseAttempt(
+                id = "att_${courseId}_$nextNumber",
+                userId = "u_hoang",
+                courseId = courseId,
+                attemptNumber = nextNumber,
+                status = CourseStatus.STUDYING,
+                countsTowardGpa = false,
+                assessments = listOf(
+                    AssessmentScore("Quá trình", 30.0, null),
+                    AssessmentScore("Giữa kỳ", 20.0, null),
+                    AssessmentScore("Cuối kỳ", 50.0, null)
+                )
+            )
+        }
+    }
 
     override fun observeGraduationGoal(): Flow<GraduationGoal> = goalFlow.asStateFlow()
 
@@ -51,14 +108,98 @@ class FakePerformanceRepository : PerformanceRepository {
             Course("c_nmlt", "CSC10001", "Nhập môn lập trình", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.FOUNDATION),
             Course("c_vtp1", "MTH10001", "Vi tích phân 1", 4, "HK1_2026_2027", 1, true, KnowledgeBlock.GENERAL),
             Course("c_ktlt", "CSC10002", "Kỹ thuật lập trình", 4, "HK2_2026_2027", 2, true, KnowledgeBlock.FOUNDATION),
+            Course("c_trr", "MTH10004", "Toán rời rạc", 4, "HK2_2026_2027", 2, true, KnowledgeBlock.GENERAL),
             Course("c_ctdl", "CSC10004", "Cấu trúc dữ liệu & Giải thuật", 4, "HK1_2027_2028", 3, true, KnowledgeBlock.FOUNDATION),
-            Course("c_mad", "CSC13009", "Phát triển ứng dụng di động", 4, "HK1_2027_2028", 5, false, KnowledgeBlock.ELECTIVE)
+            Course("c_csdl", "CSC10006", "Cơ sở dữ liệu", 4, "HK2_2027_2028", 4, true, KnowledgeBlock.FOUNDATION),
+            Course("c_mad", "CSC13009", "Phát triển ứng dụng di động", 4, "HK1_2028_2029", 5, false, KnowledgeBlock.ELECTIVE),
+            Course("c_se", "CSC13002", "Nhập môn Công nghệ phần mềm", 4, "HK1_2028_2029", 5, true, KnowledgeBlock.SPECIALIZED),
+            Course("c_ai", "CSC14003", "Cơ sở trí tuệ nhân tạo", 4, "HK2_2028_2029", 6, true, KnowledgeBlock.SPECIALIZED),
+            Course("c_da", "CSC13102", "Đồ án chuyên ngành", 4, "HK1_2029_2030", 7, true, KnowledgeBlock.GRADUATION),
+            Course("c_kl", "CSC19001", "Khóa luận tốt nghiệp", 10, "HK2_2029_2030", 8, true, KnowledgeBlock.GRADUATION)
         )
 
         private fun seedAttempts(): List<CourseAttempt> = listOf(
-            CourseAttempt("att_1", "u_hoang", "c_nmlt", score10 = 8.5, score4 = 4.0, letterGrade = "A", isPassed = true),
-            CourseAttempt("att_2", "u_hoang", "c_vtp1", score10 = 7.2, score4 = 3.0, letterGrade = "B", isPassed = true),
-            CourseAttempt("att_3", "u_hoang", "c_ktlt", score10 = 8.0, score4 = 3.5, letterGrade = "B+", isPassed = true)
+            CourseAttempt(
+                id = "att_1",
+                userId = "u_hoang",
+                courseId = "c_nmlt",
+                score10 = 8.5,
+                score4 = 4.0,
+                letterGrade = "A",
+                isPassed = true,
+                attemptNumber = 1,
+                status = CourseStatus.PASSED,
+                assessments = listOf(
+                    AssessmentScore("Quá trình", 30.0, 8.5),
+                    AssessmentScore("Giữa kỳ", 20.0, 8.0),
+                    AssessmentScore("Cuối kỳ", 50.0, 8.7)
+                )
+            ),
+            CourseAttempt(
+                id = "att_2",
+                userId = "u_hoang",
+                courseId = "c_vtp1",
+                score10 = 7.2,
+                score4 = 3.0,
+                letterGrade = "B",
+                isPassed = true,
+                attemptNumber = 1,
+                status = CourseStatus.PASSED,
+                assessments = listOf(
+                    AssessmentScore("Quá trình", 30.0, 7.0),
+                    AssessmentScore("Giữa kỳ", 20.0, 7.0),
+                    AssessmentScore("Cuối kỳ", 50.0, 7.4)
+                )
+            ),
+            CourseAttempt(
+                id = "att_3",
+                userId = "u_hoang",
+                courseId = "c_ktlt",
+                score10 = 8.0,
+                score4 = 3.5,
+                letterGrade = "B+",
+                isPassed = true,
+                attemptNumber = 1,
+                status = CourseStatus.PASSED,
+                assessments = listOf(
+                    AssessmentScore("Quá trình", 30.0, 8.0),
+                    AssessmentScore("Giữa kỳ", 20.0, 7.5),
+                    AssessmentScore("Cuối kỳ", 50.0, 8.2)
+                )
+            ),
+            CourseAttempt(
+                id = "att_4",
+                userId = "u_hoang",
+                courseId = "c_ctdl",
+                score10 = 3.4,
+                score4 = 0.0,
+                letterGrade = "F",
+                isPassed = false,
+                attemptNumber = 1,
+                status = CourseStatus.FAILED,
+                assessments = listOf(
+                    AssessmentScore("Quá trình", 30.0, 4.0),
+                    AssessmentScore("Giữa kỳ", 20.0, 3.5),
+                    AssessmentScore("Cuối kỳ", 50.0, 3.0)
+                )
+            ),
+            CourseAttempt(
+                id = "att_5",
+                userId = "u_hoang",
+                courseId = "c_mad",
+                score10 = null,
+                score4 = null,
+                letterGrade = null,
+                isPassed = false,
+                countsTowardGpa = false,
+                attemptNumber = 1,
+                status = CourseStatus.STUDYING,
+                assessments = listOf(
+                    AssessmentScore("Quá trình", 30.0, 8.0),
+                    AssessmentScore("Giữa kỳ", 20.0, 7.5),
+                    AssessmentScore("Cuối kỳ", 50.0, null)
+                )
+            )
         )
 
         private fun seedConductRecords(): List<ConductRecord> = listOf(

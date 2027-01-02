@@ -82,27 +82,1140 @@
     <!-- Thành viên chỉ sửa section của mình. Mẫu article nằm trong docs/development/PR_UI_EVIDENCE.md. -->
     <section class="member" id="tv1" aria-labelledby="tv1-title">
       <h2 id="tv1-title">TV1 · Võ Minh Khoa · Academic Planner</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv1-f102-f107-status">
+        <h3>Màn 1.2 · Thời khóa biểu &amp; Kiểm tra trùng lịch · Local Build/Unit/Lint/Instrumentation PASS · UI evidence: VERIFIED (8/8)</h3>
+        <dl class="details">
+          <div><dt>Tính năng</dt><dd>F1.02 · Timetable Management, F1.07 · Schedule Conflict Detection (Màn hình 1.2 · P0)</dd></div>
+          <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feature/tv1-timetable-conflict-p0</code>, base <code>origin/develop</code> (<code>e3d851e</code>), merge <code>5a8d732</code>, candidate mã nguồn mới nhất <code>37f6f54</code> (gồm <code>83ac1b4</code>, <code>fce5405</code>, <code>fb717f5</code>, <code>c60d5c2</code>, <code>e160650</code>, <code>96f3b9e</code>, và <code>37f6f54</code> củng cố <code>FirestoreTimetableInstrumentedTest</code>). Môi trường kiểm chứng: Android Studio JBR <code>25.0.3</code>, Gradle <code>9.6.0</code>, AGP <code>9.4.1</code>, Kotlin <code>2.2.10</code>, Android Emulator <code>Medium_Phone</code> (<code>android-36/google_apis_playstore/x86_64</code>, headless SwiftShader), Firebase Emulator <code>demo-uniflow</code> (JBR <code>21.0.11</code>).</dd></div>
+          <div><dt>Trạng thái kiểm chứng</dt><dd><code>testDebugUnitTest</code> trên <code>37f6f54</code>: <strong>PASS</strong> — <code>113/113</code> toàn repo (riêng <code>feature/academic</code>: <code>63/63</code>, gồm <code>20/20</code> regression test trong <code>TimetableDisplayStateTest</code>; 0 fail/error/skip). <code>assembleDebug</code>: <strong>PASS</strong> (<code>23,093,076</code> bytes) &amp; <code>assembleDebugAndroidTest</code>: <strong>PASS</strong> (<code>620,916</code> bytes). <code>lintDebug</code>: <strong>PASS</strong> — <code>0 errors, 11 warnings, 2 hints</code> (0 error/warning mới ở TV1). <code>node firebase/tests/emulator-smoke.mjs</code> (<code>demo-uniflow</code> Auth/Firestore): <strong>PASS</strong> (<code>10/10</code>). <code>FirestoreTimetableInstrumentedTest</code> trên <code>Medium_Phone</code> + <code>demo-uniflow</code>: <strong>PASS</strong> (<code>OK (1 test)</code>, <code>18.354s</code>). Kiểm thử UI thực tế (12 tương tác, Empty state khi chỉ có legacy ở <code>ALL</code>/<code>WEEK</code>/<code>DAY</code>, không ghi đè legacy, cách ly UID <code>a@abc.cc</code>/<code>b@abc.cc</code>): <strong>VERIFIED (8/8 ảnh thật)</strong>. <strong>Firebase Cloud: NOT TESTED</strong>.</dd></div>
+          <div><dt>Ranh giới và phụ thuộc</dt><dd>Kiểm tra trùng lịch sử dụng <code>Mutex</code> cục bộ kết hợp đọc <code>Source.SERVER</code> trước khi ghi, không đảm bảo ngăn concurrent writes tuyệt đối đa thiết bị nếu chưa có server-side transaction/Cloud Function; các phụ thuộc nền dùng chung A04 (Auth/Session reset), A05 (<code>validClassEvent</code> Rules) và A06 (shared contract / TV4 CRUD) tách riêng theo lộ trình nhóm.</dd></div>
+          <div><dt>Báo cáo chi tiết &amp; Pre-push Review</dt><dd><a href="TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md">TV1_F1_02_F1_07_IMPLEMENTATION_REPORT.md</a> · <a href="TV1_TIMETABLE_PR_BODY.md">TV1_TIMETABLE_PR_BODY.md</a> · <a href="tv1/PR19_PRE_PUSH_REVIEW.md">tv1/PR19_PRE_PUSH_REVIEW.md</a> · Trạng thái local: <strong>READY FOR TECH LEAD REVIEW</strong> (<code>Firebase Cloud: NOT TESTED</code>).</dd></div>
+        </dl>
+      </article>
+      <article id="tv1-f102-main">
+        <figure>
+          <a href="images/tv1/f102-main.png">
+            <img src="images/tv1/f102-main.png" alt="Màn hình chính Thời khóa biểu ở chế độ Tất cả hiển thị ca học lặp hằng tuần phòng A101 và ca học một lần phòng B202" loading="lazy">
+          </a>
+          <figcaption>Chế độ <code>Tất cả</code> (<code>ALL</code>) hiển thị ca lặp hằng tuần phòng <code>A101</code> và ca một lần phòng <code>B202</code> đọc học kỳ/môn học từ TV4.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Màn hình chính Thời khóa biểu (Tất cả)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Timetable Management (danh sách ca học theo học kỳ &amp; lọc theo thứ)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code>, tài khoản <code>a@abc.cc</code></dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>a@abc.cc</code>, mở tab Academic, tạo ca lặp hằng tuần (<code>A101</code>) và ca một lần (<code>B202</code>), chọn <code>Làm mới</code> và xem ở tab <code>Tất cả</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng 2 thẻ ca học thuộc <code>Học kỳ demo</code> / <code>Môn demo</code> kèm nhãn <code>Hằng tuần</code> và <code>Một lần</code>, có đủ nút <code>Chi tiết</code>, <code>Sửa</code>, <code>Xóa</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: cả hai ca học hiển thị đầy đủ từ Firestore Emulator (cũng đã kiểm chứng persistence sau <code>am force-stop</code>).</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-week-view">
+        <figure>
+          <a href="images/tv1/f102-week-view.png">
+            <img src="images/tv1/f102-week-view.png" alt="Chế độ xem Theo tuần hiển thị tuần 2026-12-14 đến 2026-12-20 với badge đếm lịch T2 14 (1) và T5 17 (1)" loading="lazy">
+          </a>
+          <figcaption>Chế độ <code>Theo tuần</code> (<code>WEEK</code>) với điều hướng tuần và badge tổng lịch theo ngày <code>T2 14 (1)</code>, <code>T5 17 (1)</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Chế độ xem Theo tuần &amp; Badge đếm lịch</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Chuyển tuần (<code>← Tuần trước</code> / <code>Tuần này</code> / <code>Tuần sau →</code>) và nhóm ca học theo ngày</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Chuyển sang tab <code>Theo tuần</code>, kiểm tra <code>← Tuần trước</code> (chuyển về <code>2026-12-07 → 2026-12-13</code>), bấm <code>Tuần sau →</code> và <code>Tuần này</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị tuần <code>2026-12-14 → 2026-12-20</code>, chip ngày mang badge <code>T2 14 (1)</code>, <code>T5 17 (1)</code> và nhóm đúng ca học <code>A101</code> (Thứ Hai), <code>B202</code> (Thứ Năm).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Khớp hoàn toàn giữa badge chip ngày và danh sách ca học theo từng ngày trong tuần.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-day-view">
+        <figure>
+          <a href="images/tv1/f102-day-view.png">
+            <img src="images/tv1/f102-day-view.png" alt="Chế độ xem Theo ngày hiển thị Thứ Hai 2026-12-14 với ô nhảy ngày yyyy-MM-dd và ca học phòng A101" loading="lazy">
+          </a>
+          <figcaption>Chế độ <code>Theo ngày</code> (<code>DAY</code>) tại <code>Thứ Hai · 2026-12-14</code> sau khi nhảy tới ngày <code>2026-12-14</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Chế độ xem Theo ngày &amp; Nhảy tới ngày</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Xem lịch theo từng ngày (<code>← Trước</code> / <code>Hôm nay</code> / <code>Sau →</code> / nhập <code>yyyy-MM-dd</code>)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Mở <code>Theo ngày</code>, kiểm tra <code>← Trước</code> (sang <code>2026-12-16</code> trống), <code>Hôm nay</code>, rồi nhập <code>2026-12-14</code> vào ô <code>Chuyển tới ngày (yyyy-MM-dd)</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị tiêu đề <code>Thứ Hai · 2026-12-14</code> cùng ca học <code>Môn demo · 08:00–09:30 · Phòng A101</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cập nhật ngày và danh sách ca học chính xác theo múi giờ <code>Asia/Bangkok</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-create-form">
+        <figure>
+          <a href="images/tv1/f102-create-form.png">
+            <img src="images/tv1/f102-create-form.png" alt="Hộp thoại Thêm ca học hiển thị lỗi validation Nhập phòng học khi để trống phòng học" loading="lazy">
+          </a>
+          <figcaption>Form <code>Thêm ca học</code> báo lỗi inline <code>Nhập phòng học</code> khi bấm lưu mà bỏ trống phòng học.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Form Thêm ca học &amp; Validation</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Nhập ca học mới và kiểm tra dữ liệu đầu vào phía UI/domain</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Bấm <code>Thêm ca học</code>, giữ nguyên <code>Phòng học</code> trống và nhấn <code>Thêm ca</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chặn ghi dữ liệu lên Firestore và hiển thị thông báo lỗi <code>Nhập phòng học</code> ngay dưới múi giờ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Thông báo đỏ <code>Nhập phòng học</code> xuất hiện rõ ràng trong <code>SessionEditor</code>, hộp thoại vẫn mở để sửa.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-create-success">
+        <figure>
+          <a href="images/tv1/f102-create-success.png">
+            <img src="images/tv1/f102-create-success.png" alt="Thông báo Đã lưu ca học và thẻ ca học Môn demo phòng A101 hiển thị ngay sau khi lưu thành công" loading="lazy">
+          </a>
+          <figcaption>Banner <code>Đã lưu ca học</code> và thẻ ca học mới (<code>Phòng A101</code>) cập nhật ngay từ Firestore.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Lưu ca học thành công lên Firestore</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Tạo ca học lặp hằng tuần lưu vào <code>users/{uid}/events</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Chọn <code>Thứ Hai</code>, giờ <code>08:00</code>–<code>09:30</code>, phòng <code>A101</code>, hiệu lực <code>2026-12-07</code> → <code>2027-01-25</code>, bật <code>Lặp hằng tuần</code> và bấm <code>Thêm ca</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Đóng dialog, hiện banner <code>Đã lưu ca học</code> kèm nút <code>Đóng</code> và hiển thị thẻ <code>Phòng A101</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Lưu thành công vào Firestore Emulator và đồng bộ ngay qua snapshot listener.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-class-detail">
+        <figure>
+          <a href="images/tv1/f102-class-detail.png">
+            <img src="images/tv1/f102-class-detail.png" alt="Hộp thoại Chi tiết ca học hiển thị đầy đủ thông tin môn học, học kỳ, giờ học, phòng học, hiệu lực, mã ca học và nút Xóa Đóng Sửa" loading="lazy">
+          </a>
+          <figcaption><code>ClassDetailDialog</code> hiển thị đầy đủ metadata của ca học kèm hành động <code>Xóa</code>, <code>Đóng</code>, <code>Sửa</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Chi tiết ca học (ClassDetailDialog)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 · Xem chi tiết, chỉnh sửa (<code>Sửa</code>) và xóa (<code>Xóa</code>) ca học chuẩn</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Bấm nút <code>Chi tiết</code> trên thẻ ca học <code>Môn demo · Phòng A101</code>; sau đó kiểm tra bấm <code>Sửa</code> để đổi phòng sang <code>A102</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đầy đủ tên môn/mã môn, học kỳ, thứ, thời lượng (<code>90 phút</code>), phòng, hiệu lực, múi giờ, mã ca học, nguồn <code>TIMETABLE</code>; khi bấm <code>Sửa</code> không tự báo conflict với chính ca đang sửa.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: toàn bộ trường hiển thị chính xác và cập nhật <code>A101 → A102</code> không gặp self-conflict.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f107-conflict-warning">
+        <figure>
+          <a href="images/tv1/f107-conflict-warning.png">
+            <img src="images/tv1/f107-conflict-warning.png" alt="Hộp thoại Thêm ca học hiển thị cảnh báo đỏ Cảnh báo trùng lịch: Trùng lịch với 1 ca học đã lưu: Môn demo (08:00-09:30) và khóa nút Thêm ca" loading="lazy">
+          </a>
+          <figcaption><code>F1.07</code> cảnh báo <code>Cảnh báo trùng lịch: Trùng lịch với 1 ca học đã lưu: Môn demo (08:00–09:30)</code> và khóa nút <code>Thêm ca</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Cảnh báo trùng lịch &amp; Chặn lưu (F1.07)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.07 · Schedule Conflict Detection khi tạo ca học trùng khung giờ đã lưu</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Mở <code>Thêm ca học</code>, chọn <code>Thứ Hai</code>, nhập <code>08:30</code>–<code>10:00</code>, phòng <code>C303</code>, khoảng hiệu lực <code>2026-12-07</code> → <code>2027-01-25</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị rõ tên môn và khung giờ bị trùng (<code>08:00–09:30</code>), đồng thời khóa nút <code>Thêm ca</code> (<code>enabled = false</code>).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cảnh báo màu đỏ hiển thị ngay trong dialog và nút <code>Thêm ca</code> chuyển sang trạng thái vô hiệu hóa đúng thiết kế.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-f102-legacy-detail">
+        <figure>
+          <a href="images/tv1/f102-legacy-detail.png">
+            <img src="images/tv1/f102-legacy-detail.png" alt="Hộp thoại Lịch cũ (chỉ xem) trên nền cảnh báo 1 bản ghi không có khoảng giờ hợp lệ và không hiện Empty state song song" loading="lazy">
+          </a>
+          <figcaption><code>LegacyDetailDialog</code> chỉ xem cho bản ghi <code>legacy-demo</code> kèm banner <code>1 bản ghi không có khoảng giờ hợp lệ.</code> ở nền sau.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 1.2 · Tương thích bản ghi Legacy &amp; Empty State</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F1.02 / F1.07 · Đọc an toàn <code>LegacyClassInterval</code>, bản ghi lỗi và không hiển thị Empty state song song</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>37f6f54</code>, Android Emulator <code>Medium_Phone</code> (API 36), Firebase Emulator <code>demo-uniflow</code> (seed REST <code>legacy-demo</code>, <code>malformed-demo</code>, <code>unreadable-demo</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Seed 3 bản ghi legacy bằng REST API khi chưa có <code>CLASS</code> mới, bấm <code>Làm mới</code>, kiểm tra các tab <code>Tất cả</code>, <code>Theo tuần</code> (chip <code>T2 14 (1)</code>, <code>T4 16 (1)</code>), <code>Theo ngày</code> (<code>2026-12-14</code>), bấm thẻ <code>Lịch cũ học kỳ</code> và kiểm tra REST <code>GET</code> sau khi đọc.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không hiện thông báo trống khi còn legacy hợp lệ ở cả 3 chế độ; báo <code>1 bản ghi không có khoảng giờ hợp lệ.</code> không crash; mở <code>LegacyDetailDialog</code> chỉ có nút <code>Đóng</code> và bản ghi trên Firestore không bị tự ghi đè thêm <code>repeatsWeekly</code>.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cả 3 chế độ đều ẩn Empty state đúng; dialog chỉ xem hiển thị đầy đủ; REST <code>GET</code> xác nhận <code>legacy-demo</code> giữ nguyên 5 trường gốc.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv1-pr20-a04-a05-status">
+        <h3>PR #20 · A04 UID Session Isolation, A05 Firestore Rules &amp; Timetable Follow-up · PASS trên <code>70aab74</code></h3>
+        <dl class="details">
+          <div><dt>Phạm vi</dt><dd>A04 (<code>SessionCoordinator</code>, <code>key(currentState.uid)</code> trong <code>MainActivity</code>, <code>FirestoreAcademicReferences</code> safe-cast), A05 (<code>validClassEvent</code> + <code>validDeadline</code> field allowlist <code>hasOnly</code>, <code>nonBlank</code>, lịch Gregorian trong <code>validIsoDate</code>, bất biến <code>createdAt</code> khi update) và bổ sung kiểm tra trùng lịch xuyên học kỳ / tên môn học / retry state / lint hints cho TV1.</dd></div>
+          <div><dt>Commit và môi trường</dt><dd>Nhánh <code>feat/foundation-a04-a05-tv1-rules</code> sau merge <code>origin/develop</code> (<code>3c098c1</code>, gồm PR #15 + PR #16): code snapshot <code>decaca8</code>, <code>9032c8a</code>, <code>70aab74</code>. Môi trường: Android Studio JBR <code>25.0.3</code>, AVD <code>Medium_Phone</code> (Android 16 / API 36, <code>1080x2400</code>), Firebase Emulator <code>demo-uniflow</code> (JBR <code>21.0.11</code>).</dd></div>
+          <div><dt>Kết quả kiểm chứng</dt><dd><code>testDebugUnitTest</code>: <strong>183/183 PASS</strong> (<code>core.auth</code>: 7/7, <code>core.firebase</code>: 2/2, <code>core.settings</code>: 5/5, <code>feature.academic</code>: 68/68, <code>feature.career</code>: 14/14, <code>feature.learning</code>: 54/54, <code>feature.performance</code>: 18/18, <code>feature.project</code>: 14/14, <code>ExampleUnitTest</code>: 1/1; 0 fail/error/skip). <code>assembleDebug</code> &amp; <code>assembleDebugAndroidTest</code>: <strong>PASS</strong>. <code>lintDebug</code>: <strong>PASS</strong> (<code>0 errors, 44 warnings</code>, 0 TV1 lint hints). <code>node firebase/tests/emulator-smoke.mjs</code>: <strong>52/52 checks PASS</strong>. <code>FirestoreTimetableInstrumentedTest</code> trên <code>Medium_Phone</code> + <code>demo-uniflow</code>: <strong>PASS</strong> (<code>OK (2 tests)</code>, <code>8.933s</code>, gồm CRUD/conflict/legacy/cross-user + malformed Course/Semester safe-cast). Luồng đổi tài khoản <code>a@abc.cc → Sign out → b@abc.cc</code>: <strong>VERIFIED (5 ảnh thật)</strong>. <strong>Firebase Cloud: NOT TESTED</strong>.</dd></div>
+          <div><dt>Quy ước <code>requestId</code> &amp; <code>createdAt</code></dt><dd>Khi retry thao tác tạo mới bị gián đoạn mạng, client giữ nguyên <code>requestId</code> và <code>createdAt</code> gốc (idempotency); khi chỉnh sửa deadline đã tồn tại, client gửi <code>requestId</code> mới, giữ nguyên <code>createdAt</code> bất biến (Rules bắt buộc <code>request.resource.data.createdAt == resource.data.createdAt</code>) và cập nhật <code>updatedAt >= createdAt</code>.</dd></div>
+        </dl>
+      </article>
+      <article id="tv1-a04-account-a">
+        <figure>
+          <a href="images/tv1/a04-01-account-a-timetable.png">
+            <img src="images/tv1/a04-01-account-a-timetable.png" alt="Tài khoản a@abc.cc mở tab Schedule hiển thị Học kỳ demo trong thời khóa biểu" loading="lazy">
+          </a>
+          <figcaption>Bước 1: Đăng nhập <code>a@abc.cc</code> và mở tab <code>Schedule</code> hiển thị <code>Học kỳ demo</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 1: Phiên <code>a@abc.cc</code> xem dữ liệu Timetable riêng</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · UID-scoped Session &amp; Timetable listener isolation</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code> (<code>--seed</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Xóa dữ liệu app, đăng nhập <code>a@abc.cc</code> và chuyển sang tab <code>Schedule</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd><code>SessionCoordinator</code> kích hoạt scope của <code>a@abc.cc</code> và tải được <code>Học kỳ demo</code> thuộc UID A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng <code>Học kỳ demo</code>; thanh <code>UniFlow</code> trên cùng giữ khoảng cách <code>safeDrawingPadding()</code> chuẩn API 36.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-settings-signout">
+        <figure>
+          <a href="images/tv1/a04-02-settings-account-signout.png">
+            <img src="images/tv1/a04-02-settings-account-signout.png" alt="Hộp thoại Account trong Settings hiển thị email a@abc.cc và nút Sign out" loading="lazy">
+          </a>
+          <figcaption>Bước 2: Mở <code>Settings → Account</code> xác nhận đúng phiên <code>a@abc.cc</code> trước khi <code>Sign out</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 2: Đăng xuất qua <code>Settings → Account</code></h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Gọi <code>FirebaseServices.sessionCoordinator.signOut()</code> từ <code>MainActivity</code> + <code>SettingsScreen</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Từ màn hình chính bấm icon bánh răng (<code>open-settings</code>) → chọn mục <code>Account</code> → bấm <code>Sign out</code> và xác nhận trên hộp thoại.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng email <code>a@abc.cc</code>; sau khi xác nhận <code>Sign out</code>, scope coroutine/listener của UID A bị hủy ngay.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng <code>a@abc.cc</code> và nút <code>Sign out</code> hoạt động trơn tru qua <code>SessionCoordinator</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-signed-out">
+        <figure>
+          <a href="images/tv1/a04-03-signed-out-auth.png">
+            <img src="images/tv1/a04-03-signed-out-auth.png" alt="Màn hình đăng nhập AuthScreen sau khi đăng xuất khỏi tài khoản A" loading="lazy">
+          </a>
+          <figcaption>Bước 3: Sau khi xác nhận <code>Sign out</code>, app chuyển sạch về <code>AuthScreen</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 3: Trở về <code>SignedOut</code> (<code>AuthScreen</code>)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Session state chuyển sang <code>SessionState.SignedOut</code></dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Xác nhận <code>Sign out</code> trên dialog <code>Sign out of UniFlow?</code>.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Thoát khỏi đồ thị signed-in ngay lập tức, không còn giữ dữ liệu hoặc back stack của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>App chuyển ngay về màn hình <code>Sign in</code> sạch.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-account-b-reset">
+        <figure>
+          <a href="images/tv1/a04-04-account-b-projects-reset.png">
+            <img src="images/tv1/a04-04-account-b-projects-reset.png" alt="Tài khoản b@abc.cc sau khi đăng nhập được reset về tab mặc định Projects" loading="lazy">
+          </a>
+          <figcaption>Bước 4: Đăng nhập <code>b@abc.cc</code>, <code>key(currentState.uid)</code> reset <code>RootNavGraph</code> về tab mặc định <code>Projects</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 4: Reset navigation khi đăng nhập tài khoản B</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · <code>key(currentState.uid) { RootNavGraph(...) }</code> xóa back stack UID cũ</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập <code>b@abc.cc</code> từ <code>AuthScreen</code> ngay sau khi đăng xuất <code>a@abc.cc</code> (trước đó đang ở tab <code>Schedule</code>).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>App khởi tạo lại <code>RootNavGraph</code> tại điểm bắt đầu mặc định (<code>Projects</code>), không giữ lại tab <code>Schedule</code> của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Mở thẳng tab <code>Projects</code> sạch theo đúng mặc định của <code>RootNavGraph</code>.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv1-a04-account-b-isolated">
+        <figure>
+          <a href="images/tv1/a04-05-account-b-timetable-isolated.png">
+            <img src="images/tv1/a04-05-account-b-timetable-isolated.png" alt="Tab Schedule của b@abc.cc hiển thị trạng thái chưa có học kỳ và không lộ dữ liệu của a@abc.cc" loading="lazy">
+          </a>
+          <figcaption>Bước 5: Tab <code>Schedule</code> của <code>b@abc.cc</code> hiển thị <code>Chưa có học kỳ</code>, không rò rỉ dữ liệu của <code>a@abc.cc</code>.</figcaption>
+        </figure>
+        <div>
+          <h3>A04 · Bước 5: Cách ly dữ liệu Timetable cho tài khoản B</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>A04 · Không lộ state/cache/listener từ UID A sang UID B</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>70aab74</code>, <code>Medium_Phone</code> (Android 16 / API 36), Firebase Emulator <code>demo-uniflow</code></dd></div>
+            <div><dt>Các bước</dt><dd>Từ phiên <code>b@abc.cc</code> chọn tab <code>Schedule</code> để kiểm tra học kỳ và danh sách ca học.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị trạng thái trống của tài khoản B (<code>Chưa có học kỳ. Chờ dữ liệu từ TV4.</code>), không thấy <code>Học kỳ demo</code> của tài khoản A.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: không có bất kỳ dữ liệu hay cache nào của <code>a@abc.cc</code> còn sót lại.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv2" aria-labelledby="tv2-title">
       <h2 id="tv2-title">TV2 · Huỳnh Vĩnh An · Learning &amp; Web Upload</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article id="tv2-f201-my-courses-grid">
+        <figure>
+          <a href="images/tv2/f201-my-courses-grid.png">
+            <img src="images/tv2/f201-my-courses-grid.png" alt="Màn hình 2.1 Môn học của tôi hiển thị lưới 4 môn học kỳ HK1 2025-2026 trên dữ liệu minh họa" loading="lazy">
+          </a>
+          <figcaption>Trạng thái Success: lưới 2 cột đều chiều cao, chip học kỳ, ô tìm kiếm, banner Dữ liệu minh họa và thanh tiến độ quiz.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 2.1 · Môn học của tôi (Success)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.01 · My Courses (danh sách môn học theo học kỳ trên dữ liệu mock)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>1d819f6</code>, Android Emulator Medium_Phone (API 37), nguồn dữ liệu: <code>LearningDataMode.MOCK</code> (<code>MockSeed</code>)</dd></div>
+            <div><dt>Các bước</dt><dd>Build debug từ nhánh <code>feature/tv2-an-my-courses</code>, mở tab Learning (Screen 2.1) ở học kỳ mặc định HK1 2025-2026.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiện banner &ldquo;Dữ liệu minh họa&rdquo;, 2 chip học kỳ, ô tìm kiếm và lưới 4 thẻ môn đều nhau kèm số tài liệu READY, số ghi chú và % quiz (không chia cho 0).</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đầy đủ 4 môn (CSC13009: 80%, CSC13002: 50%, CSC14003 &amp; CSC10008: &ldquo;Chưa có&rdquo;), chiều cao thẻ cân đối, không lỗi bố cục.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f201-my-courses-search">
+        <figure>
+          <a href="images/tv2/f201-my-courses-search.png">
+            <img src="images/tv2/f201-my-courses-search.png" alt="Tìm kiếm không dấu từ khóa mang lọc ra môn Mạng máy tính và tự ẩn bàn phím khi chạm ra ngoài" loading="lazy">
+          </a>
+          <figcaption>Tìm kiếm tiếng Việt không dấu (<code>mang</code> &rarr; CSC10008 Mạng máy tính) kèm nút Xóa và ẩn bàn phím khi chạm vùng trống.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 2.1 · Tìm kiếm tiếng Việt không dấu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.01 · Lọc môn học theo tên hoặc mã học phần (không phân biệt hoa/thường, có/không dấu)</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>1d819f6</code>, Android Emulator Medium_Phone (API 37), nguồn dữ liệu: <code>LearningDataMode.MOCK</code></dd></div>
+            <div><dt>Các bước</dt><dd>Tại HK1 2025-2026, chạm ô tìm kiếm, nhập <code>mang</code>, sau đó chạm ra ngoài ô tìm kiếm.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Lọc chính xác môn &ldquo;Mạng máy tính&rdquo; (CSC10008), hiển thị nút Xóa và tự đóng bàn phím ảo khi chạm ngoài.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Đúng như mong đợi: chỉ còn 1 thẻ CSC10008 &ldquo;Mạng máy tính&rdquo;, bàn phím ảo đóng gọn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f201-my-courses-empty-semester">
+        <figure>
+          <a href="images/tv2/f201-my-courses-empty-semester.png">
+            <img src="images/tv2/f201-my-courses-empty-semester.png" alt="Trạng thái Empty khi chọn học kỳ HK2 2025-2026 chưa có môn học" loading="lazy">
+          </a>
+          <figcaption>Trạng thái Empty khi chuyển sang chip học kỳ HK2 2025-2026.</figcaption>
+        </figure>
+        <div>
+          <h3>Screen 2.1 · Học kỳ trống (Empty)</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.01 · Chuyển học kỳ và xử lý trạng thái Empty</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>1d819f6</code>, Android Emulator Medium_Phone (API 37), nguồn dữ liệu: <code>LearningDataMode.MOCK</code></dd></div>
+            <div><dt>Các bước</dt><dd>Chạm chip học kỳ <code>HK2 2025-2026</code> ở thanh chọn học kỳ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị trạng thái Empty với thông báo &ldquo;Chưa đăng ký môn nào&rdquo;.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chip HK2 2025-2026 chuyển sang trạng thái chọn và màn hình hiển thị đúng thông báo &ldquo;Chưa đăng ký môn nào&rdquo;.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f202-library-course">
+        <figure>
+          <a href="images/tv2/f202-library-course.png">
+            <img src="images/tv2/f202-library-course.png" alt="Năm tài liệu của môn CSC13009 trong chế độ minh họa." loading="lazy">
+          </a>
+          <figcaption>Năm tài liệu của môn CSC13009 trong chế độ minh họa.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Thư viện theo môn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Learning, chọn CSC13009, quay lại rồi mở CSC13002.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mỗi môn chỉ hiển thị tài liệu READY của người dùng hiện tại thuộc môn đó, thanh lọc hiển thị đủ 4 chip không bị cắt chữ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>CSC13009 có 5 tài liệu READY (gồm Chuong_01_Jetpack_Compose.pdf), đủ 4 chip lọc (Tất cả, PDF, Ảnh, Văn bản) và nút sắp xếp riêng hàng; không trộn chéo tài liệu giữa các môn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f202-library-search">
+        <figure>
+          <a href="images/tv2/f202-library-search.png">
+            <img src="images/tv2/f202-library-search.png" alt="Kết quả tìm kiếm với từ khóa stateflow." loading="lazy">
+          </a>
+          <figcaption>Kết quả tìm kiếm với từ khóa stateflow.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tìm theo tên tài liệu</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, nhập <code>stateflow</code> rồi ẩn bàn phím.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tìm theo tên không phân biệt chữ hoa và chữ thường.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Chỉ còn Ghi_chu_StateFlow_Coroutines.txt.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-mock-upload-ready">
+        <figure>
+          <a href="images/tv2/f203-mock-upload-ready.png">
+            <img src="images/tv2/f203-mock-upload-ready.png" alt="Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009." loading="lazy">
+          </a>
+          <figcaption>Tệp TXT vừa tải lên xuất hiện trong thư viện CSC13009.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Tải tệp TXT lên bộ nhớ đệm</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong CSC13009, chọn Tải lên, chọn <code>uniflow-demo-upload.txt</code> (49 byte).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Sau khi sao chép vào cache, tệp xuất hiện trong danh sách READY.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng vẫn mở và hiển thị uniflow-demo-upload.txt (49 B) ở đầu thư viện READY. Không gửi tệp lên Firebase Storage.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-oversize">
+        <figure>
+          <a href="images/tv2/f203-oversize.png">
+            <img src="images/tv2/f203-oversize.png" alt="Thông báo giới hạn dung lượng khi chọn tệp TXT 20 MiB." loading="lazy">
+          </a>
+          <figcaption>Thông báo giới hạn dung lượng khi chọn tệp TXT 20 MiB.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Từ chối tệp quá lớn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.03</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), đăng nhập qua Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn Tải lên rồi chọn <code>uniflow-oversize.txt</code> (20 MiB).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chỉ nhận tệp nhỏ hơn 20 MiB. Từ chối tệp đúng 20 MiB và giữ nguyên danh sách.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ứng dụng báo “Dung lượng tệp phải nhỏ hơn 20 MiB.” Tệp 20 MiB không xuất hiện trong danh sách và tệp TXT hợp lệ vẫn còn.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv2-f203-account-b">
+        <figure>
+          <a href="images/tv2/f203-account-b.png">
+            <img src="images/tv2/f203-account-b.png" alt="Tài khoản B trong CSC13009 chỉ thấy năm tệp mẫu sau khi A đăng xuất." loading="lazy">
+          </a>
+          <figcaption>Thư viện của B sau khi A đã tải tệp và đăng xuất trên cùng thiết bị.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn hình 2.2 · Chuyển tài khoản</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F2.02 và F2.03 · Cách ly tài liệu theo UID</dd></div>
+            <div><dt>Commit và môi trường</dt><dd><code>c5a35be</code> · Android 14 (Pixel 7 AVD, API 34), Firebase Auth Emulator, Learning dùng <code>MOCK</code>.</dd></div>
+            <div><dt>Các bước</dt><dd>Đăng nhập A, tải <code>uniflow-demo-upload.txt</code> vào CSC13009, đăng xuất rồi đăng nhập B. Mở lại CSC13009 mà không xóa cache.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>B chỉ thấy dữ liệu của B và các tệp mẫu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Danh sách của B có 5 tệp mẫu, không có tệp A vừa tải lên. <code>LearningIsolationTest</code> kiểm tra riêng việc B không đọc hoặc xóa được cache của A, kể cả khi hai tài liệu trùng mã.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <p>Kiểm tra <code>c5a35be</code> trên Windows trong thư mục <code>android/</code> bằng <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain</code>. Build thành công, 87/87 unit test đạt (54 test Learning), lint 0 lỗi. Chưa tích hợp Firebase Storage thật hoặc tệp dự án.</p>
     </section>
 
     <section class="member" id="tv3" aria-labelledby="tv3-title">
       <h2 id="tv3-title">TV3 · Nguyễn Quốc Nam · Project &amp; Team Management</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv3-p1-develop-merge-5c3abc7">
+        <div>
+          <h3>P1 · Đồng bộ develop và kiểm tra tích hợp · 5c3abc7</h3>
+          <dl class="details">
+            <div><dt>Source và môi trường</dt><dd>Merge commit <code>5c3abc779159adb73d34cfbb5b863f4125de796f</code> tích hợp <code>develop 6460d7a</code>; Linux, OpenJDK 17.0.21.0.3, Gradle 9.6.0 và Android SDK cục bộ.</dd></div>
+            <div><dt>Xung đột đã xử lý</dt><dd><code>MainActivity</code> dùng <code>SessionCoordinator</code> để giữ session scope của develop, đồng thời giữ Settings/avatar/splash và dock appearance của PR. Learning placeholder giữ shared top bar, course/document IDs và nội dung riêng cho thư viện/trình xem bằng tài nguyên Việt/Anh. Cập nhật test Settings theo API hiện tại.</dd></div>
+            <div><dt>Android kiểm tra</dt><dd><code>cd android &amp;&amp; ./gradlew clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --no-daemon --max-workers=1</code> — BUILD SUCCESSFUL: APK build, JVM unit tests, lint và instrumentation-test compilation đều qua. Instrumentation chưa chạy trên device/AVD.</dd></div>
+            <div><dt>Storage Rules</dt><dd><code>npx --yes firebase-tools@14.14.0 emulators:exec --config firebase/firebase.json --only auth,storage --project demo-uniflow "node firebase/tests/storage-smoke.mjs"</code> — 15 checks passed. Chưa deploy lên Cloud.</dd></div>
+            <div><dt>UI runtime và ảnh</dt><dd>Chưa có thiết bị ADB hoặc Android Emulator trong môi trường; chưa chụp UI từ merge candidate. Ảnh lịch sử ở các mục P1 khác không đại diện cho commit này.</dd></div>
+            <div><dt>Kết quả</dt><dd>Không còn xung đột; Android build/unit/lint/test compilation và Storage Rules Emulator qua. UI trực tiếp, upload avatar qua Firebase SDK và Cloud chưa được xác nhận.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-p1-pr-validation-e9993f8">
+        <div>
+          <h3>P1 · Workspace, appearance và profile · candidate e9993f8</h3>
+          <dl class="details">
+            <div><dt>Source và môi trường</dt><dd>Commit <code>e9993f8edf9771bbeb18dd48b9c3bada8f8b2bdd</code>; Linux, OpenJDK 17.0.21.0.3, Gradle 9.6.0, Android SDK đã cấu hình cục bộ. Storage Emulator dùng Node 26.12.1/Firebase Tools 14.14.0 và demo project <code>demo-uniflow</code>; không dùng Cloud hay dữ liệu cá nhân.</dd></div>
+            <div><dt>Build, unit và lint</dt><dd><code>cd android &amp;&amp; ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin --no-daemon --max-workers=1</code> — BUILD SUCCESSFUL. Android instrumentation test được biên dịch, không chạy trên thiết bị.</dd></div>
+            <div><dt>Storage Rules</dt><dd><code>npx --yes firebase-tools@14.14.0 emulators:exec --config firebase/firebase.json --only auth,storage --project demo-uniflow "node firebase/tests/storage-smoke.mjs"</code> — 15 checks passed, gồm upload/read/delete avatar, từ chối UID khác, MIME không hợp lệ và file đạt giới hạn 5 MiB. Firebase CLI phát cảnh báo Node 26 nằm ngoài engine đã khai báo của một dependency, nhưng Emulator và test hoàn tất thành công.</dd></div>
+            <div><dt>UI runtime và ảnh</dt><dd>Chưa kiểm tra UI runtime/chưa có ảnh của candidate này: <code>adb devices -l</code> không liệt kê thiết bị và Android Emulator không có sẵn trong môi trường. Ảnh P1 ở các mục bên dưới thuộc các commit 17bb74a/65b14f1, không dùng làm minh chứng cho candidate e9993f8.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Workspace/theme/settings/avatar hiển thị và thao tác đúng trên thiết bị; cần reviewer kiểm tra dock, dark spotlights, profile/avatar và các trang dùng shared title trên máy thật hoặc AVD.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build, unit tests, lint, compile instrumentation và Storage Rules Emulator đã qua. Hành vi UI trực tiếp, upload avatar qua Firebase SDK và hiển thị trên điện thoại chưa được xác nhận.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv3-p1-gradient">
+        <figure><a href="images/tv3/p1-gradient-2026-12-18/workspace-overview-light.png"><img src="images/tv3/p1-gradient-2026-12-18/workspace-overview-light.png" alt="P1 light: gradient xanh olive đào, thẻ kính trắng và dock tối nối liền khung nội dung" loading="lazy"></a><figcaption>Ảnh runtime gốc · source 65b14f1 · 18/12/2026.</figcaption></figure>
+        <div><h3>P1 · Light theme sát mẫu hơn</h3><dl class="details">
+          <div><dt>Môi trường</dt><dd>tv3-p1, source 65b14f1. AVD Android 15/API 35, 540×1080, KVM; fixture tổng hợp example.test qua SDK Auth/Firestore/Functions Emulator. Không dùng Cloud hoặc dữ liệu cá nhân.</dd></div>
+          <div><dt>Thay đổi</dt><dd>Gradient xanh/olive/đào rõ hơn, card trắng trong mờ và viền trắng. Bỏ header UniFlow riêng ở Project light, dùng nút Settings/tìm kiếm tròn. Gradient vẽ sau status bar; dock charcoal phủ tới navigation area. Thanh tiến độ chuyển màu hồng/vàng/xanh biểu diễn 1/4 task hoàn thành = 25%.</dd></div>
+          <div><dt>Kiểm tra cuối</dt><dd>Build app/test APK, lint và 79 JVM tests qua, không failure/error/skip. 1 style flow + 16 regression UI tests qua, không skip; gồm tìm kiếm/không kết quả/xóa query, chuyển công cụ giữ draft, lịch tháng, theme/locale và mở Settings ở root tab khác. Một lượt sơ bộ timeout local callable lúc build/startup; lượt cuối qua khi dịch vụ sẵn sàng.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/p1-gradient-2026-12-18/workspace-list-light.png">Danh sách light</a> · <a href="images/tv3/p1-gradient-2026-12-18/meetings-light.png">Lịch họp light</a> · <a href="images/tv3/p1-gradient-2026-12-18/workspace-overview-dark.png">Overview dark regression</a>. Giữ nguyên PNG từ runtime.</dd></div>
+          <div><dt>Điện thoại/phạm vi</dt><dd>APK cuối đã cài và mở trên Realme RMX5062, Status: ok; SHA-256 bản cài khớp bản đã kiểm tra (ghi trong <a href="../../development/TV3_P1.md">nhật ký P1</a>). Không tự động đổi theme/locale trên máy thật. Shared header/insets cần Khoa review; không sửa package feature của thành viên khác, chưa merge develop mới, deploy Cloud hoặc bật upload.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-p1-style">
+        <figure><a href="images/tv3/p1-style-2026-12-18/workspace-overview-light.png"><img src="images/tv3/p1-style-2026-12-18/workspace-overview-light.png" alt="P1 Overview với tiến độ thực 25%, thẻ bo tròn và thanh điều hướng tối" loading="lazy"></a><figcaption>Ảnh runtime nguyên bản trên AVD, không chỉnh nội dung.</figcaption></figure>
+        <div><h3>P1 · Workspace theo mẫu thiết kế · 18/12/2026</h3><dl class="details">
+          <div><dt>Nguồn và môi trường</dt><dd>tv3-p1, source 17bb74a gồm visual milestone bce5f68. Android 15/API 35 AVD, 540×1080, KVM; SDK Auth/Firestore/Functions Emulator, fixture tổng hợp example.test. Không dùng dữ liệu cá nhân hay Cloud.</dd></div>
+          <div><dt>Thay đổi</dt><dd>Nền xanh/kem nhẹ, thẻ trong mờ, chữ mực và dock tối có pill đang chọn. Overview mở nhanh Planning/Meetings/Delivery/Insights. Tiến độ 1/4 task Done = 25%; không dựng lịch sử hiệu suất hay bảng xếp hạng giả. Đổi công cụ mở đầu trang và giữ bản nháp theo tài khoản/dự án.</dd></div>
+          <div><dt>Kiểm chứng</dt><dd>Build app/test APK và lint qua; 79 JVM tests không failure/error/skip. 1 style flow + 16 Auth/Settings/Project regression UI tests qua, không skip. Style flow kiểm tra shortcut, lịch tháng và giữ nội dung đã nhập khi rời/quay lại Planning.</dd></div>
+          <div><dt>Theme/ngôn ngữ/font</dt><dd>Ảnh English/light, English/dark và Vietnamese/dark. Kiểm tra thủ công font hệ thống 150% chỉ trên danh sách dự án và dock; chưa nghiệm thu toàn bộ form ở mọi cỡ chữ. Theme/locale automation chỉ chạy AVD.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/p1-style-2026-12-18/workspace-list-light.png">Danh sách</a> · <a href="images/tv3/p1-style-2026-12-18/planning-light.png">Planning</a> · <a href="images/tv3/p1-style-2026-12-18/delivery-light.png">Delivery</a> · <a href="images/tv3/p1-style-2026-12-18/board-light.png">Board</a> · <a href="images/tv3/p1-style-2026-12-18/insights-light.png">Insights</a> · <a href="images/tv3/p1-style-2026-12-18/workspace-overview-dark.png">Overview tối</a> · <a href="images/tv3/p1-style-2026-12-18/planning-vi-dark.png">Planning Việt/tối</a> · <a href="images/tv3/p1-style-2026-12-18/workspace-large-text.png">Danh sách font 150%</a></dd></div>
+          <div><dt>Phạm vi/review</dt><dd>Shared RootNavGraph đổi diện mạo có chủ ý, cần Khoa review. Đợt refresh không sửa package Academic/Learning/Performance/Career so với baseline 40b0856 (develop đã tích hợp e3d851e); develop 6460d7a mới hơn chưa được merge trong đợt này. APK đã cài trên Realme RMX5062; không tự động đổi theme/ngôn ngữ trên điện thoại. Chưa deploy Cloud, đổi storage hoặc hoàn tất mọi tích hợp P1. <a href="../../development/PROJECT_UPLOAD_OPTIONS.md">Đề xuất upload</a>.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-p1-style-calendar">
+        <figure><a href="images/tv3/p1-style-2026-12-18/meetings-light.png"><img src="images/tv3/p1-style-2026-12-18/meetings-light.png" alt="Lịch tháng và cuộc họp Weekly check-in đã được xác nhận trong dự án" loading="lazy"></a><figcaption>Ảnh gốc của cùng lượt style flow, source 17bb74a.</figcaption></figure>
+        <div><h3>P1 · Lịch họp đã xác nhận</h3><p>Lưới tháng lấy cuộc họp đã chốt của dự án, đánh dấu ngày và có nút tháng trước/sau. Test tạo Weekly check-in qua SDK callable, mở Meetings và thao tác hai nút tháng. Không đọc lịch cá nhân hay thay phần đồng bộ calendar của TV1.</p></div>
+      </article>
+      <article class="text-only" id="tv3-p1">
+        <div>
+          <h3>P1 · Kế hoạch, họp nhóm, bàn giao và báo cáo</h3>
+          <dl class="details">
+            <div><dt>Nguồn và môi trường</dt><dd>Nhánh tv3-p1 từ feature/tv3-project / 514e9b9. Backend 85a0800; Android b8e4b930a1a9a8a7d79efe10f03bbacb5dac542d. Kiểm tra trên nội dung worktree tương ứng trước khi tạo commit, 14/12/2026; Node 22.24.0, JDK 25. Không cài, mở hoặc tự động thao tác điện thoại.</dd></div>
+            <div><dt>Phạm vi</dt><dd>AI đề bài dạng text và kế hoạch batch cần xác nhận; phân công theo kỹ năng/giờ tự khai; giờ rảnh có consent và trạng thái unknown, poll/vote/Meet; bình luận và biên bản cần duyệt; tài nguyên link, nộp và review có phiên bản; workload/risk, CSV và checklist nộp bên ngoài. Bản Việt/Anh theo cài đặt hiện có.</dd></div>
+            <div><dt>Build và unit</dt><dd>Gradle assembleDebug, testDebugUnitTest, lintDebug và assembleDebugAndroidTest với firebaseEnvironment=cloud: BUILD SUCCESSFUL. 58 JVM tests, 0 failure/error/skip; lint còn warnings hiện có. TypeScript build và 10 unit tests backend qua. Build test APK không đồng nghĩa instrumentation đã chạy.</dd></div>
+            <div><dt>Emulator</dt><dd>10 kiểm tra Rules, 58 kiểm tra P0 và 92 assertions P1 qua trên demo-uniflow. Bao gồm batch đồng thời/chống trùng và atomic failure; quyền/thu hồi/stale version; consent/quota trước AI; poll/Meet; biên bản tay, unknown và outsider deny; nộp lại, yêu cầu sửa, chặn tự duyệt và chặn vượt review bằng task editor. Lượt regression cuối không gọi AI thật.</dd></div>
+            <div><dt>PoC Gemini thật</dt><dd>Chạy trong lúc triển khai với cùng source AI/P1 cuối cùng: hai mẫu tiếng Việt tổng hợp, không dữ liệu cá nhân, qua callable có Auth trong Emulator. gemini-3.5-flash-lite trả draft có trích dẫn; tạo 3 task sau xác nhận; ghi chú chưa thống nhất trả 0 quyết định và 0 action item. Không phải bằng chứng đã deploy backend Cloud.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Chưa có ảnh runtime hoặc nghiệm thu UI P1 trên thiết bị: locale/theme/font, picker, recreation, realtime hai tài khoản và lưu CSV còn chờ. PDF/ảnh, upload file theo A05/TV2 và đồng bộ lịch/thông báo TV1 còn pending; không dùng fake để tuyên bố đã hoàn tất. Không deploy, đổi billing hay commit API key. Không đánh dấu toàn bộ P1 DONE.</dd></div>
+            <div><dt>Lặp lại</dt><dd><a href="../../development/TV3_P1.md">Hướng dẫn P1</a>: project-dev.sh services/phone/test; project-ai-poc.mjs --live-ai chỉ khi chủ động muốn gọi provider. Root .env và Functions .secret.local được Git bỏ qua. Cần Khoa, peer và producer/consumer liên quan review trước tích hợp.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-pr16-review"><div><h3>PR #16 · Xử lý review và runtime 17/12</h3><p>Đã đồng bộ develop e3d851e và gỡ toàn bộ diff trong package Academic/Learning/Performance/Career. Shared Auth/Settings/Project vẫn cần Khoa review. Build/lint, 73 JVM, 4 unit backend, 10 Rules, 58 kiểm tra Project Emulator và 17 instrumentation tests (1 full runtime + 16 regression) qua. Bản này đã cài và mở trên Realme RMX5062; automation và ảnh dưới đây chỉ chạy trên AVD.</p><p>Đã sửa hai lỗi phát hiện khi chạy thật: SDK Functions kiểm tra định dạng key demo, và Settings tạo lại Activity liên tục khi đổi theme. Khóa demo là giả; root .env/.secret.local không commit. Các hạn chế runtime trong mục 14/12 là kết quả lịch sử, được thay bằng kết quả có phạm vi ở đây; không tuyên bố Cloud backend đã deploy.</p></div></article>
+      <article id="tv3-pr16-workspace">
+        <figure><a href="images/tv3/review-2026-12-17/project-list.png"><img src="images/tv3/review-2026-12-17/project-list.png" alt="Project Workspace · F3.01/F3.14 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Project Workspace · F3.01/F3.14</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Fixture tạo dự án và 5 task qua SDK callable, mở danh sách rồi Overview.</dd></div>
+          <div><dt>Kết quả</dt><dd>Danh sách có dự án được cấp quyền; Overview tính 1/5 Done = 20%.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-overview.png">Overview và tiến độ</a> · <a href="images/tv3/review-2026-12-17/project-other-account-empty.png">Tài khoản B không có dự án A</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-kanban">
+        <figure><a href="images/tv3/review-2026-12-17/project-kanban-todo.png"><img src="images/tv3/review-2026-12-17/project-kanban-todo.png" alt="Kanban · F3.07/F3.08 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Kanban · F3.07/F3.08</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở Board và chọn lần lượt To do, In progress, In review, Done, Blocked.</dd></div>
+          <div><dt>Kết quả</dt><dd>Cả 5 trạng thái có task đúng. Trên màn hình hẹp dùng tab trạng thái; ảnh mỗi tab được giữ nguyên từ runtime.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-kanban-in_progress.png">In progress</a> · <a href="images/tv3/review-2026-12-17/project-kanban-review.png">In review</a> · <a href="images/tv3/review-2026-12-17/project-kanban-done.png">Done</a> · <a href="images/tv3/review-2026-12-17/project-kanban-blocked.png">Blocked</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-task">
+        <figure><a href="images/tv3/review-2026-12-17/project-task-editor.png"><img src="images/tv3/review-2026-12-17/project-task-editor.png" alt="Chi tiết và chỉnh task · F3.08 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Chi tiết và chỉnh task · F3.08</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở task TODO, xem checklist/lịch sử, mở form chỉnh rồi hủy khi chưa đổi dữ liệu.</dd></div>
+          <div><dt>Kết quả</dt><dd>Thông tin assignee, deadline, estimate, checklist và lịch sử hiển thị; 9 form tests qua, có validation và giữ draft.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-task-detail.png">Chi tiết task và lịch sử</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-milestones">
+        <figure><a href="images/tv3/review-2026-12-17/project-milestones.png"><img src="images/tv3/review-2026-12-17/project-milestones.png" alt="Milestone · F3.09 trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Milestone · F3.09</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Mở Milestones với 5 task gắn P0 acceptance.</dd></div>
+          <div><dt>Kết quả</dt><dd>Danh sách task theo trạng thái và tiến độ milestone 20% (1/5) khớp Overview.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd>Ảnh gốc ở liên kết bên cạnh.</dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-settings">
+        <figure><a href="images/tv3/review-2026-12-17/settings-en-light.png"><img src="images/tv3/review-2026-12-17/settings-en-light.png" alt="Settings · Theme, ngôn ngữ và định dạng trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Settings · Theme, ngôn ngữ và định dạng</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Chọn Light/Dark, đổi Việt/Anh và ISO/12h; tạo lại Activity.</dd></div>
+          <div><dt>Kết quả</dt><dd>Light/Dark, nhãn Việt/Anh và định dạng giữ đúng. Test draft Project qua đổi locale và test lưu Settings/recreation đều qua sau sửa cache Application.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/settings-en-dark.png">Settings English Dark</a> · <a href="images/tv3/review-2026-12-17/settings-vi-dark.png">Settings tiếng Việt Dark</a> · <a href="images/tv3/review-2026-12-17/settings-formats.png">ISO và 12 giờ</a></dd></div>
+        </dl></div>
+      </article>
+      <article id="tv3-pr16-account">
+        <figure><a href="images/tv3/review-2026-12-17/settings-account.png"><img src="images/tv3/review-2026-12-17/settings-account.png" alt="Tài khoản · Đăng xuất và cách ly A/B trên app chạy thật với fixture local" loading="lazy"></a><figcaption>Ảnh nguyên bản từ AVD, không dựng lại hoặc chỉnh nội dung.</figcaption></figure>
+        <div><h3>Tài khoản · Đăng xuất và cách ly A/B</h3><dl class="details">
+          <div><dt>Commit và môi trường</dt><dd>70f71d5 (MainActivity/Settings fix 83ebf7c, callable demo config ce03b87). 17/12/2026 · AVD Android 15/API 35, 540×1080, KVM; Auth/Firestore/Functions Emulator demo-uniflow qua ADB reverse. Dữ liệu tổng hợp, email example.test; không dùng Cloud hoặc tài khoản cá nhân.</dd></div>
+          <div><dt>Các bước</dt><dd>Xem email fixture, xác nhận đăng xuất; đăng ký B rồi trở lại A.</dd></div>
+          <div><dt>Kết quả</dt><dd>B không thấy dự án A; đăng nhập A lại thấy dự án. Ảnh chỉ chứa email giả example.test.</dd></div>
+          <div><dt>Ảnh liên quan</dt><dd><a href="images/tv3/review-2026-12-17/project-other-account-empty.png">Trạng thái tài khoản B</a></dd></div>
+        </dl></div>
+      </article>
+      <article class="text-only" id="tv3-develop-sync">
+        <div>
+          <h3>Đồng bộ develop · Kiểm tra bản tích hợp</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>ab6cd0cb05804fdb24a8cf5c780b9fdc87391b7b, merge develop af1574babcdaa6f16821d492824775fa29e8e7b6; 14/12/2026. JDK 25, SDK 37, debug Cloud; Realme RMX5062 / Android 16.</dd></div>
+            <div><dt>Phạm vi</dt><dd>Giữ màn My Courses/mock của TV2, route thư viện theo courseId và nút quay lại; giữ Project, Auth và settings của TV3. Xử lý 4 conflict tài liệu/placeholder; tab Học tập vẫn được chọn khi mở route con. Giữ Foundation v1 và phân biệt implementation P0 với schema đích.</dd></div>
+            <div><dt>Kiểm tra trên máy tính</dt><dd>assembleDebug, testDebugUnitTest, lintDebug, assembleDebugAndroidTest với firebaseEnvironment=cloud đều thành công. 52 JVM test qua, không failure/error/skip. scripts/verify_site.py qua. Không còn unmerged file hoặc conflict marker trong các file đã giải quyết.</dd></div>
+            <div><dt>Thiết bị</dt><dd>adb install -r thành công, MainActivity launch Status: ok. Ca settings tiếp theo timeout ở UI đầu vào; ca còn lại bị dừng khi Nam yêu cầu ngừng tự chuyển màn hình. Đã dừng tiến trình test. Không ghi nhận hai ca này là pass, không tự chạy lại hoặc chụp màn hình sau yêu cầu dừng.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Runtime smoke My Courses/thư viện và ảnh bản merge chưa được xác nhận đầy đủ. My Courses vẫn là mock và còn chuỗi Việt được mang từ develop. Cloud Project callable deployment không thuộc lần đồng bộ này. Shared changes cần Khoa và owner/consumer liên quan review.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-compact-settings">
+        <div>
+          <h3>Compact UI · Ngôn ngữ, theme và định dạng</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>274f020363e9657a880852372594a53a18b9aad5, nền settings df49bd1; 14/12/2026. Realme RMX5062 / Android 16, JDK 25, SDK 37; debug Cloud. Nhóm setting đã được Nam duyệt trong cuộc trò chuyện.</dd></div>
+            <div><dt>Thay đổi</dt><dd>Header và empty state gọn, danh sách dự án phẳng, bớt khung và padding; điều hướng chính một hàng. Nút Cài đặt cho Việt/Anh/hệ thống, Sáng/Tối/hệ thống, Gọn/Tiêu chuẩn, định dạng ngày và giờ 12/24h. Tài khoản xem email và xác nhận trước đăng xuất. Tùy chọn lưu bằng DataStore; locale dùng AppCompat.</dd></div>
+            <div><dt>Các bước</dt><dd>Gradle assembleDebug, testDebugUnitTest, lintDebug, assembleDebugAndroidTest với firebaseEnvironment=cloud; build thêm bản emulator; adb install -r và mở MainActivity. Chạy ProjectFormsTest, AuthScreenTest, AccountSettingsTest và SettingsFlowTest qua am instrument trên máy.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>UI gọn nhưng giữ vùng bấm 48dp và cỡ chữ hệ thống. Đổi ngôn ngữ không mất bản nháp; setting còn sau Activity recreation. Theme Sáng/Tối thay đổi màu bề mặt và màu icon thanh hệ thống; ngày/giờ hiển thị theo lựa chọn, timestamp/backend payload được giữ đúng hợp đồng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build Cloud/Emulator và APK test thành công; lint qua; 35 JVM test qua, 0 failed/error/skipped. 14 test UI form/Auth/tài khoản giả qua. Mở được danh sách Project compact và settings; chọn Sáng thủ công đổi màu bề mặt và hiển thị giá trị đã chọn. Đã sửa icon thanh hệ thống của dialog theo theme sau kiểm tra ảnh.</dd></div>
+            <div><dt>Chưa kiểm tra bản cuối</dt><dd>Hai ca MainActivity settings chưa có kết quả cuối: máy khóa màn hình giữa lần chạy tiếp. Test đã bổ sung giữ sáng riêng Activity kiểm thử và dọn cờ đó sau test, không sửa timeout hệ thống. Chờ mở khóa để xác nhận persistence, đổi locale với bản nháp và ảnh Light/Dark cuối; không lấy ảnh trung gian hoặc mockup làm minh chứng bản cuối.</dd></div>
+            <div><dt>Giới hạn</dt><dd>Không ghi dữ liệu Project lên Cloud trong các test này. Backend callable Cloud là hạng mục độc lập. Chưa triển khai avatar/tên hồ sơ, thông báo hoặc đồng bộ preferences theo tài khoản. Xem docs/development/UI_SETTINGS.md.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article id="tv3-cloud-auth">
+        <figure>
+          <a href="images/tv3/cloud-auth.png"><img src="images/tv3/cloud-auth.png" alt="UniFlow bản Cloud trên máy thật: Google Sign-In khả dụng, form email và mật khẩu" loading="lazy"></a>
+          <figcaption>Ảnh thật trước khi đăng nhập; không chứa tài khoản cá nhân hoặc dữ liệu demo dựng lại.</figcaption>
+        </figure>
+        <div>
+          <h3>Cloud debug · Google Sign-In và form Auth</h3>
+          <dl class="details">
+            <div><dt>Commit và môi trường</dt><dd>b14a2409a86dd01d68425ba52cff817f3d6dfecb, 13/12/2026. Realme RMX5062 / Android 16, JDK 25, SDK 37. Firebase test riêng; root JSON và SHA-1 đã khớp, có Android + web OAuth client. Không commit JSON.</dd></div>
+            <div><dt>Các bước</dt><dd>Build/lint/JVM và APK test với -PfirebaseEnvironment=cloud; kiểm tra project_id trong resource được sinh và cờ emulator=false; adb install -r, mở MainActivity, chụp màn hình. Chạy hai lớp ProjectFormsTest và AuthScreenTest bằng am instrument, rồi mở lại app chính. Chủ điện thoại tự chọn tài khoản Google.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Bản Cloud dùng root config dù có fixture demo trong src/debug. Google token được đổi qua Firebase Auth; hủy chooser không gửi đăng nhập. Thiếu OAuth thì chỉ tắt hành động Google. Project form giữ validation, bản nháp và chặn bản sửa cũ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Cloud build/lint qua, 30 JVM test qua. Android TestRunner trên máy thật báo 13 tests, 0 failed, 0 ignored (9 Project + 4 Auth cô lập). Host ADB ghi log bị ngắt; kết quả cuối được thu trực tiếp từ log TestRunner của tiến trình kiểm thử. Ảnh xác nhận Google button khả dụng. Người dùng xác nhận Google Sign-In thật thành công; quan sát được hành động Đăng xuất và màn Project danh sách trống. Các test Auth dùng fake calls, không thay thế kết quả đăng nhập thật này.</dd></div>
+            <div><dt>Kiểm tra chế độ local</dt><dd>Build và JVM test lại với firebaseEnvironment=emulator thành công; resource chọn demo-uniflow và cờ emulator=true. Cloud và local không dùng chung tài khoản demo.</dd></div>
+            <div><dt>Giới hạn</dt><dd>GET endpoint projectCommand ở region us-central1 của project test trả HTTP 404. CLI chưa đăng nhập nên chưa xác minh được deployment ở region khác; chưa deploy Functions/Rules/indexes hoặc đổi billing. Luồng tạo/sửa Project trên Cloud và kiểm thử nhiều tài khoản vẫn cần backend đúng region. Không chụp tài khoản Google hoặc nội dung cá nhân sau đăng nhập.</dd></div>
+          </dl>
+        </div>
+      </article>
+      <article class="text-only" id="tv3-project-input-ux">
+        <div>
+          <h3>Project · Mobile forms, Kanban và validation</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F3.01, F3.03, F3.06–F3.09: form dự án/mã mời/công việc/cột mốc; tìm kiếm và lọc Kanban.</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>605cc112d8426eb12d9d11423803d79b0d5b3ab0, nhánh feature/tv3-project, 13/12/2026. JDK 25, SDK 37, debug host 127.0.0.1. Thiết bị kết nối: Realme RMX5062 / Android 16. Chỉ cấu hình demo-uniflow; không triển khai Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Trong android/: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest -PfirebaseEmulatorHost=127.0.0.1. Thử connectedDebugAndroidTest trên điện thoại; tiếp đó thử cài lại APK chính bằng adb install -r.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Build/lint/test qua; input sai được chặn tại app. Form cuộn được khi bật bàn phím, giữ bản nháp, xác nhận trước khi bỏ thay đổi. Không gửi bản sửa khi vai trò/phiên bản thay đổi. Kanban trên điện thoại có thẻ rộng và chọn trạng thái.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Build APK chính và APK test thành công, lint qua, 26 JVM test qua (0 failed/error/skipped). Validation có ca Unicode, giới hạn độ dài, số giờ, mã mời, checklist, ngày/múi giờ và tìm kiếm tiếng Việt. Chín Compose interaction test đã biên dịch; chưa thực thi thành công trên máy.</dd></div>
+            <div><dt>UI lần kiểm tra trước — Chưa kiểm tra</dt><dd>Máy từ chối cài APK test với mã -99. Bộ chạy test đã gỡ bản app cũ; cài lại APK chính cũng trả về -99. Màn hình khóa và trình cài đặt đang cần thao tác trên máy. Chưa có ảnh app mới hoặc kết quả kiểm tra bàn phím, sáng/tối và xoay máy; không dùng mockup làm minh chứng. Dòng BUILD SUCCESSFUL của connected task không được tính là UI test qua.</dd></div>
+            <div><dt>Kiểm tra tiếp</dt><dd>Mở khóa và xác nhận cài APK, chạy lại lớp ProjectFormsTest, sau đó scripts/project-dev.sh phone để cài/mở app chính. Chụp trạng thái thật của form validation và Kanban; bổ sung ảnh vào images/tv3/ với SHA nguồn mới nếu có sửa code.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv4" aria-labelledby="tv4-title">
       <h2 id="tv4-title">TV4 · Trương Lê Vũ Hoàng · Academic Performance</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article id="tv4-f401-academic-roadmap">
+        <figure>
+          <a href="images/tv4/f401-academic-roadmap.png">
+            <img src="images/tv4/f401-academic-roadmap.png" alt="Màn hình 4.1 Khung CTĐT & Lộ trình 8 kỳ hiển thị môn học theo kỳ và bộ lọc khối kiến thức" loading="lazy">
+          </a>
+          <figcaption>4.1 Lộ trình 8 kỳ: lọc Bắt buộc/Tự chọn, khối kiến thức, trạng thái môn và nút thêm môn.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.1 · Khung CTĐT &amp; Lộ trình 8 kỳ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.01 Curriculum Management, F4.03 Academic Roadmap</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa c833810), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Mở tab GPA &rarr; chọn tab 4.1 Lộ trình &rarr; thử lọc Bắt buộc/Tự chọn, khối kiến thức và mở form + Thêm môn.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hiển thị đúng nhóm học kỳ 1&ndash;8, tổng tín chỉ đã qua/khung, trạng thái Đã qua/Đang học/Rớt môn/Chưa học và thêm môn mới hợp lệ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng 12/50 TC đã qua, danh sách môn theo kỳ 1&ndash;8 và bộ lọc hoạt động ổn định.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f405-course-results">
+        <figure>
+          <a href="images/tv4/f405-course-results.png">
+            <img src="images/tv4/f405-course-results.png" alt="Màn hình 4.2 Điểm môn & Thành phần hiển thị chi tiết tỷ trọng điểm và quy đổi hệ 4" loading="lazy">
+          </a>
+          <figcaption>4.2 Điểm môn &amp; Thành phần: nhập điểm quá trình/giữa kỳ/cuối kỳ, tỷ trọng % và quy đổi thang 4.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.2 · Điểm môn &amp; Thành phần</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.05 Course Result Management, F4.06 Course Assessment Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa e3424a9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.2 Điểm môn &rarr; mở rộng một môn học &rarr; nhập điểm thành phần/tỷ trọng (tổng 100%) &rarr; bấm Lưu &amp; Quy đổi.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Validate tổng tỷ trọng 100%, tính điểm hệ 10, quy đổi hệ 4/chữ và hỗ trợ thêm lần học lại/cải thiện.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị đúng điểm chữ (A, B, B+, F), điểm thành phần và cập nhật trạng thái tức thì.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f410-goal-simulator">
+        <figure>
+          <a href="images/tv4/f410-goal-simulator.png">
+            <img src="images/tv4/f410-goal-simulator.png" alt="Màn hình 4.3 GPA & Mục tiêu tốt nghiệp hiển thị GPA hiện tại và kết quả mô phỏng" loading="lazy">
+          </a>
+          <figcaption>4.3 Mục tiêu: chọn xếp loại tốt nghiệp, tổng tín chỉ và tính GPA trung bình cần đạt.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.3 · GPA &amp; Mục tiêu tốt nghiệp</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.09 GPA Tracking, F4.10 Graduation Goal Simulator</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Cập nhật sau review trên develop, Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.3 Mục tiêu &rarr; đổi chip Xuất sắc/Giỏi/Khá và tổng tín chỉ 130/138/140 TC.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tách riêng GPA Credits (16) và Earned Credits (12), còn lại 126 TC, tính đúng GPA cần đạt (3.17) và cảnh báo đỏ nếu vượt 4.00.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị GPA 2.63/4.00 (16 TC tính GPA), Đã tích lũy 12/138 TC (khớp màn 4.5), Còn lại 126 TC và mục tiêu Giỏi 3.20 cần 3.17.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f412-conduct-score">
+        <figure>
+          <a href="images/tv4/f412-conduct-score.png">
+            <img src="images/tv4/f412-conduct-score.png" alt="Màn hình 4.4 Điểm rèn luyện hiển thị phiếu tự đánh giá và lịch sử điểm rèn luyện" loading="lazy">
+          </a>
+          <figcaption>4.4 Rèn luyện: nhập điểm 3 tiêu chí theo học kỳ và xem xếp loại độc lập với GPA.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.4 · Điểm rèn luyện</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.12 Conduct Score Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 1671ef9), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.4 Rèn luyện &rarr; nhập học kỳ và 3 điểm tiêu chí (0&ndash;35, 0&ndash;30, 0&ndash;35) &rarr; bấm Lưu điểm rèn luyện.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Validate đúng miền từng tiêu chí, tính tổng điểm 0&ndash;100 và xếp loại Xuất sắc/Tốt/Khá/Trung bình.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị form nhập kèm lịch sử HK1_2026_2027 (83/100 &middot; Tốt) và HK2_2026_2027 (92/100 &middot; Xuất sắc).</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv4-f415-graduation-progress">
+        <figure>
+          <a href="images/tv4/f415-graduation-progress.png">
+            <img src="images/tv4/f415-graduation-progress.png" alt="Màn hình 4.5 Tiến độ tốt nghiệp hiển thị % tín chỉ theo khối kiến thức và môn bắt buộc còn nợ" loading="lazy">
+          </a>
+          <figcaption>4.5 Tiến độ: tổng hợp tín chỉ tích lũy, % từng khối kiến thức và danh sách môn bắt buộc còn nợ.</figcaption>
+        </figure>
+        <div>
+          <h3>Màn 4.5 · Tiến độ tốt nghiệp</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F4.15 Graduation Progress Tracker</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>f32c498 (kế thừa 3db7b3e), Pixel_7 (AVD), Android 14, FakePerformanceRepository (dữ liệu demo)</dd></div>
+            <div><dt>Các bước</dt><dd>Chọn tab 4.5 Tiến độ &rarr; kiểm tra thẻ tổng hợp tín chỉ, thanh tiến độ theo khối và danh sách môn nợ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tính đúng % hoàn thành tổng và theo từng khối kiến thức, liệt kê chính xác môn bắt buộc chưa qua.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Hiển thị 12/138 TC (9%), thanh tiến độ Đại cương 50%, Cơ sở ngành 50% và 7 môn bắt buộc còn nợ.</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
     <section class="member" id="tv5" aria-labelledby="tv5-title">
       <h2 id="tv5-title">TV5 · Trần Tiến Đạt · Student Growth &amp; Career</h2>
-      <p class="empty">Chưa có minh chứng được ghi vào báo cáo.</p>
+      <article class="text-only" id="tv5-p0-rereview-scope">
+        <h3>P0 · Kiểm chứng sau sửa Calendar opt-in · 16/12/2026</h3>
+        <dl class="details">
+          <div><dt>Review được xử lý</dt><dd><a href="https://github.com/MartialKingHcmus/UniFlow/pull/8#pullrequestreview-6327934433">Review Tech Lead PR #8</a>: tạo application luôn <code>syncToCalendar = false</code>, chỉ phát sự kiện khi người dùng bật; opt-out và xóa rút sự kiện. Commit sửa nghiệp vụ và regression test: <code>43eef5fc647cdfa95e0e14d788c8e87cb66a7409</code>.</dd></div>
+          <div><dt>Minh chứng thiết bị</dt><dd>19 ảnh gốc TV5 chụp trên Samsung SM-A325F, Android 11/API 30, giao diện tối; đăng nhập tài khoản Emulator demo. TV5 xác nhận “tất cả đều pass” cho kịch bản đã cung cấp: default OFF, lưu ngày giờ không tự cấp consent, bật/tắt/bật lại, xóa và tạo lại OFF, checklist/tracking, vị trí/mục tiêu/kỹ năng/JD/Portfolio/chứng chỉ, validation URL/ngày/trùng URL; không ghi nhận crash trong lượt thử này.</dd></div>
+          <div><dt>Commit ảnh và cấu hình</dt><dd>Ảnh phản ánh bản P0 đã sửa <code>43eef5f</code>, sau Foundation/App Shell. Điện thoại cài version 1.0, lastUpdateTime 16/12/2026 22:23:10. Kết nối USB dùng host 127.0.0.1 và cleartext debug local, reverse Auth 9099/Firestore 8080; patch đó không có trong commit và không đổi nghiệp vụ Career. Không khẳng định APK trên thiết bị là binary của cấu hình AVD nguyên gốc. Các ảnh dùng fixture và dữ liệu nhập thử.</dd></div>
+          <div><dt>Đồng bộ mới nhất</dt><dd>Nhánh P0 đã merge develop <code>af1574b</code> sau lượt chụp. Mã Career, root navigation và FirebaseServices không đổi so với <code>43eef5f</code>; thay đổi kế thừa mới là phần Learning của TV2 và tài liệu chung. Build/unit/lint sau merge được ghi riêng dưới đây; ảnh không được dùng để xác nhận luồng mới của TV2.</dd></div>
+          <div><dt>Phạm vi đã có ảnh</dt><dd>5.1/F5.01–04, 5.3/F5.08/F5.10, 5.4/F5.13–14 và Empty state sau xóa, 5.5/F5.15–16. Ảnh 03/04/09/010 cần xem theo chuỗi để đối chiếu hạn, lịch và công tắc. UI thông báo bật/tắt không thay thế kiểm thử Flow sự kiện.</dd></div>
+          <div><dt>Giới hạn còn lại</dt><dd>Loading và Error do lỗi repository/mạng chưa được kích hoạt có chủ đích; các ảnh validation là lỗi nhập liệu, không được đánh dấu thay cho Error state. Chưa kiểm chứng đổi tài khoản/cách ly dữ liệu Career, persistence thật, File/ProjectRepository thật, Cloud, hoặc Calendar consumer TV1. Trạng thái <code>LOCAL_IMPLEMENTED</code> cho nghiệp vụ đã thử; <code>INTEGRATION_PENDING</code> cho LinkedEvent và điểm nối thật; chưa DONE/INTEGRATION_VERIFIED/CLOUD_VERIFIED.</dd></div>
+        </dl>
+      </article>
+
+      <article id="tv5-p0-rereview-app-shell">
+        <figure>
+          <a href="images/tv5/p0-rereview-01-foundation-app-shell.jpg"><img src="images/tv5/p0-rereview-01-foundation-app-shell.jpg" alt="Ảnh 01 hiển thị tài khoản demo, tiêu đề 5.3 Cổng cơ hội (P0), cơ hội Mẫu thử và cả thanh Career lẫn App Shell. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Bản P0 sau Foundation/App Shell; fixture được gắn nhãn Mẫu thử.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Mở Career qua Foundation/App Shell</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>P0 Career navigation; F5.08 Opportunity Hub</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Chạy bản P0 sau sửa consent, đăng nhập tài khoản demo trên Firebase Emulator rồi chọn Career trên App Shell.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mở Cổng cơ hội P0 và hiển thị thanh điều hướng dùng chung, không cần sửa điểm mở đầu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 01 hiển thị tài khoản demo, tiêu đề 5.3 Cổng cơ hội (P0), cơ hội Mẫu thử và cả thanh Career lẫn App Shell. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-opportunity-deadline">
+        <figure>
+          <a href="images/tv5/p0-rereview-02-opportunity-deadline-saved.jpg"><img src="images/tv5/p0-rereview-02-opportunity-deadline-saved.jpg" alt="Ảnh 02 có nhãn Cá nhân, tiêu đề demo, hạn 2026-12-31, nút Đã lưu và số đã lưu 1. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Dữ liệu tự nhập phục vụ kiểm tra consent; không phải học bổng thật.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Nhập/lưu cơ hội có deadline</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.08 Opportunity Hub; F5.10 Manual Import</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Nhập [Demo P0] Hoc bong Calendar, nguồn Don vi minh hoa, URL https://example.com/p0-calendar-consent-20261216 và hạn 2026-12-31; lưu cá nhân rồi đánh dấu lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Có cơ hội cá nhân mới với hạn 2026-12-31 và trạng thái Đã lưu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 02 có nhãn Cá nhân, tiêu đề demo, hạn 2026-12-31, nút Đã lưu và số đã lưu 1. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-default-off">
+        <figure>
+          <a href="images/tv5/p0-rereview-03-application-default-sync-off.jpg"><img src="images/tv5/p0-rereview-03-application-default-sync-off.jpg" alt="Ảnh 03 hiển thị checklist chưa đánh dấu và công tắc Đồng bộ hạn/PV sang Lịch TV1 tắt. TV5 xác nhận đây là hồ sơ mới từ cơ hội có hạn và tình huống PASS. Thông tin hạn đối chiếu ảnh 02 và 09." loading="lazy"></a>
+          <figcaption>Minh chứng blocker: deadline không tự cấp quyền đồng bộ. Không phát sự kiện trước opt-in được xác nhận thêm bằng regression test.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Có deadline nhưng mặc định đồng bộ tắt</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.13/14; Calendar explicit opt-in regression</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Từ cơ hội có hạn trong ảnh 02, bấm Chuẩn bị hồ sơ; chưa thao tác công tắc, cuộn xuống phần đồng bộ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hạn được giữ nhưng syncToCalendar mặc định false; công tắc tắt, chưa có consent.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 03 hiển thị checklist chưa đánh dấu và công tắc Đồng bộ hạn/PV sang Lịch TV1 tắt. TV5 xác nhận đây là hồ sơ mới từ cơ hội có hạn và tình huống PASS. Thông tin hạn đối chiếu ảnh 02 và 09.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-schedule-no-consent">
+        <figure>
+          <a href="images/tv5/p0-rereview-04-interview-saved-without-opt-in.jpg"><img src="images/tv5/p0-rereview-04-interview-saved-without-opt-in.jpg" alt="Ảnh 04 hiển thị hạn 2026-12-31, phỏng vấn 2026-12-28 09:00 và ghi chú. Công tắc nằm ngoài khung ảnh; TV5 xác nhận đã kiểm tra nó vẫn tắt và tình huống PASS." loading="lazy"></a>
+          <figcaption>Phần lưu lịch và trạng thái consent dựa trên ảnh cùng xác nhận kiểm tra thủ công; không nhầm với việc đã phát sự kiện TV1.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Lưu hạn/phỏng vấn không tự bật đồng bộ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.14 Application Tracking; Calendar consent</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Khi công tắc còn tắt, mở Đặt lịch/Ghi chú; giữ hạn 2026-12-31, nhập phỏng vấn 2026-12-28 09:00 và ghi chú chưa cho phép đồng bộ; lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Ngày giờ và ghi chú được lưu, consent vẫn false.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 04 hiển thị hạn 2026-12-31, phỏng vấn 2026-12-28 09:00 và ghi chú. Công tắc nằm ngoài khung ảnh; TV5 xác nhận đã kiểm tra nó vẫn tắt và tình huống PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-explicit-opt-in">
+        <figure>
+          <a href="images/tv5/p0-rereview-05-calendar-explicit-opt-in.jpg"><img src="images/tv5/p0-rereview-05-calendar-explicit-opt-in.jpg" alt="Ảnh 05 hiển thị thông báo Đã bật đồng bộ hạn/phỏng vấn sang Lịch TV1. Công tắc bật được thấy thêm ở ảnh 07. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Consent chủ động. Sự kiện producer được kiểm thử tự động, Calendar consumer vẫn INTEGRATION_PENDING.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Người dùng chủ động bật đồng bộ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.14; LinkedEvent producer consent</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Chủ động bật Đồng bộ hạn/PV sang Lịch TV1 trên hồ sơ demo đã có hạn và lịch phỏng vấn.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Consent được bật sau thao tác của người dùng; có phản hồi đã bật.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 05 hiển thị thông báo Đã bật đồng bộ hạn/phỏng vấn sang Lịch TV1. Công tắc bật được thấy thêm ở ảnh 07. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-opt-out">
+        <figure>
+          <a href="images/tv5/p0-rereview-06-calendar-opt-out.jpg"><img src="images/tv5/p0-rereview-06-calendar-opt-out.jpg" alt="Ảnh 06 hiển thị thông báo Đã tắt đồng bộ sang Lịch TV1; TV5 xác nhận trạng thái tắt PASS. Việc rút deadline/interview events được regression test theo dõi qua Flow." loading="lazy"></a>
+          <figcaption>Không dùng thông báo UI để kết luận sự kiện đã xóa trên Calendar TV1 thật.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Người dùng tắt đồng bộ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.14; LinkedEvent consent revocation</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Tắt công tắc đồng bộ trên cùng hồ sơ sau khi đã bật.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Consent false, có phản hồi tắt; producer không còn phát sự kiện của hồ sơ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 06 hiển thị thông báo Đã tắt đồng bộ sang Lịch TV1; TV5 xác nhận trạng thái tắt PASS. Việc rút deadline/interview events được regression test theo dõi qua Flow.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-submitted-checklist">
+        <figure>
+          <a href="images/tv5/p0-rereview-07-submitted-checklist-opt-in.jpg"><img src="images/tv5/p0-rereview-07-submitted-checklist-opt-in.jpg" alt="Ảnh 07 hiển thị SUBMITTED, cả ba checkbox được chọn và công tắc bật. TV5 xác nhận chuỗi thao tác PASS; chống trùng sự kiện được kiểm tra thêm bằng regression test." loading="lazy"></a>
+          <figcaption>Giấy tờ định danh chỉ đánh dấu cục bộ. Không xác nhận đã nộp hồ sơ ngoài đời hoặc upload file.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Checklist hoàn tất và bật lại đồng bộ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.13 Application Checklist; F5.14 Tracking</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Đánh dấu ba mục giấy tờ, chuyển PREPARING rồi SUBMITTED; bật lại đồng bộ để thử xóa hồ sơ đang opt-in.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Ba mục hoàn thành, trạng thái SUBMITTED, công tắc bật do thao tác chủ động; không nhân đôi khi bật lại.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 07 hiển thị SUBMITTED, cả ba checkbox được chọn và công tắc bật. TV5 xác nhận chuỗi thao tác PASS; chống trùng sự kiện được kiểm tra thêm bằng regression test.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-delete-application">
+        <figure>
+          <a href="images/tv5/p0-rereview-08-delete-application-empty.jpg"><img src="images/tv5/p0-rereview-08-delete-application-empty.jpg" alt="Ảnh 08 hiển thị Chưa có hồ sơ chuẩn bị nào và nút mở Cổng cơ hội. TV5 xác nhận PASS; phần rút sự kiện được regression test xác nhận riêng." loading="lazy"></a>
+          <figcaption>Ảnh runtime của Empty state sau xóa. Không khẳng định consumer Calendar đã xử lý xóa.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Xóa hồ sơ đang đồng bộ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.14; Empty state; LinkedEvent deletion regression</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Ở hồ sơ trong ảnh 07 đang bật đồng bộ, bấm Xóa hồ sơ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hồ sơ biến mất; khi không còn hồ sơ nào, hiển thị Empty state. Producer rút các sự kiện liên quan.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 08 hiển thị Chưa có hồ sơ chuẩn bị nào và nút mở Cổng cơ hội. TV5 xác nhận PASS; phần rút sự kiện được regression test xác nhận riêng.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-recreate-deadline">
+        <figure>
+          <a href="images/tv5/p0-rereview-09-recreated-application-deadline.jpg"><img src="images/tv5/p0-rereview-09-recreated-application-deadline.jpg" alt="Ảnh 09 hiển thị lại hồ sơ demo, hạn 2026-12-31, SAVED và checklist 0/3. Ảnh 010 là phần dưới của hồ sơ mới với công tắc tắt. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Hai ảnh 09/010 là một tình huống tạo lại hồ sơ; hạn và consent được đối chiếu giữa hai khung.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Tạo lại hồ sơ sau xóa</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.13/14; Consent reset on new application</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Quay về Cơ hội, bấm Chuẩn bị hồ sơ cho cơ hội demo vừa xóa hồ sơ.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Tạo hồ sơ mới với hạn gốc, trạng thái SAVED, checklist 0/3; không kế thừa consent của hồ sơ đã xóa.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 09 hiển thị lại hồ sơ demo, hạn 2026-12-31, SAVED và checklist 0/3. Ảnh 010 là phần dưới của hồ sơ mới với công tắc tắt. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-recreate-off">
+        <figure>
+          <a href="images/tv5/p0-rereview-10-recreated-sync-default-off.jpg"><img src="images/tv5/p0-rereview-10-recreated-sync-default-off.jpg" alt="Ảnh 010 hiển thị checklist rỗng và công tắc tắt. TV5 xác nhận PASS cho tình huống tạo lại mặc định OFF." loading="lazy"></a>
+          <figcaption>Consent thuộc lựa chọn của hồ sơ hiện tại, không tự suy ra từ deadline hoặc hồ sơ đã xóa.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Hồ sơ mới không kế thừa consent</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.14; Calendar opt-in default</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Sau khi tạo lại ở ảnh 09, cuộn xuống công tắc trước khi thay đổi bất kỳ lựa chọn đồng bộ nào.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Công tắc vẫn tắt dù hồ sơ trước đã từng bật.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 010 hiển thị checklist rỗng và công tắc tắt. TV5 xác nhận PASS cho tình huống tạo lại mặc định OFF.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-explorer">
+        <figure>
+          <a href="images/tv5/p0-rereview-11-career-explorer.jpg"><img src="images/tv5/p0-rereview-11-career-explorer.jpg" alt="Ảnh 011 hiển thị Software Engineer, mô tả, Kotlin/Jetpack Compose/Git/REST API/SQL và nút Đặt làm mục tiêu; AI Engineer phía dưới. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Minh chứng mới bổ sung F5.01 trên candidate sau Foundation; danh mục là dữ liệu mẫu phát triển.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Danh mục nghề nghiệp</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.01 Career Explorer</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Hồ sơ → Vị trí; quan sát Software Engineer, AI Engineer và kỹ năng gợi ý.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Danh mục vị trí được tải, có mô tả/kỹ năng và nút Đặt làm mục tiêu.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 011 hiển thị Software Engineer, mô tả, Kotlin/Jetpack Compose/Git/REST API/SQL và nút Đặt làm mục tiêu; AI Engineer phía dưới. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-goal">
+        <figure>
+          <a href="images/tv5/p0-rereview-12-career-goal-active.jpg"><img src="images/tv5/p0-rereview-12-career-goal-active.jpg" alt="Ảnh 012 hiển thị thông báo đã lưu Software Engineer, hạn 2027-06-30 và ACTIVE được chọn. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Mục tiêu tự nhập lưu local; không có đồng bộ dữ liệu Career thật.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Mục tiêu ACTIVE có hạn</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.02 Career Goal Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Từ Software Engineer chọn Đặt làm mục tiêu; nhập hạn 2027-06-30, chọn ACTIVE rồi lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mục tiêu có đúng tên, hạn và trạng thái.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 012 hiển thị thông báo đã lưu Software Engineer, hạn 2027-06-30 và ACTIVE được chọn. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-skill">
+        <figure>
+          <a href="images/tv5/p0-rereview-13-kotlin-skill.jpg"><img src="images/tv5/p0-rereview-13-kotlin-skill.jpg" alt="Ảnh 013 có Kotlin, TECHNICAL, INTERMEDIATE và thông báo đã lưu. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Không có minh chứng file/link trong ảnh; không coi đây là kiểm chứng FileRepository thật.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Khai báo kỹ năng Kotlin</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.03 Personal Skill Profile</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Kỹ năng → Thêm kỹ năng; nhập Kotlin, chọn TECHNICAL và INTERMEDIATE; lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Kỹ năng và mức độ khai báo được hiển thị.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 013 có Kotlin, TECHNICAL, INTERMEDIATE và thông báo đã lưu. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-manual-jd">
+        <figure>
+          <a href="images/tv5/p0-rereview-14-manual-jd.jpg"><img src="images/tv5/p0-rereview-14-manual-jd.jpg" alt="Ảnh 014 hiển thị Android Developer — Demo Company, nội dung đã nhập, ba kỹ năng yêu cầu và SQL ưu tiên; banner nêu Skill Gap thuộc P1. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Bổ sung runtime evidence F5.04; không nhầm JD thủ công với thuật toán F5.05.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Lưu JD thủ công</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.04 Job Description manual input</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở JD đã lưu → Lưu JD; công ty Demo Company, vị trí Android Developer; bắt buộc Kotlin, Jetpack Compose, Git; ưu tiên SQL và nội dung JD minh họa; lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>JD lưu đúng vị trí/công ty, tách yêu cầu và ưu tiên. P0 chưa chạy Skill Gap.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 014 hiển thị Android Developer — Demo Company, nội dung đã nhập, ba kỹ năng yêu cầu và SQL ưu tiên; banner nêu Skill Gap thuộc P1. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-portfolio">
+        <figure>
+          <a href="images/tv5/p0-rereview-15-private-portfolio.jpg"><img src="images/tv5/p0-rereview-15-private-portfolio.jpg" alt="Ảnh 015 hiển thị dữ liệu dự án, nhãn Riêng tư và công tắc Cho phép công khai tắt. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Gợi ý dự án TV3 ở phía trên dùng fake; không xác nhận quyền đọc dự án thật hoặc chia sẻ Cloud.</figcaption>
+        </figure>
+        <div>
+          <h3>5.5 · Portfolio mặc định riêng tư</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.15 Project Portfolio</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Thêm [Demo] UniFlow; vai trò Android Developer, mô tả Xay dung phan he Career P0, kỹ năng Kotlin/Jetpack Compose; Lưu (Riêng tư).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Dự án mới có nhãn riêng tư và công tắc công khai tắt.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 015 hiển thị dữ liệu dự án, nhãn Riêng tư và công tắc Cho phép công khai tắt. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-certificate">
+        <figure>
+          <a href="images/tv5/p0-rereview-16-certificate.jpg"><img src="images/tv5/p0-rereview-16-certificate.jpg" alt="Ảnh 016 hiển thị thông báo đã lưu, loại CERTIFICATE, tên demo, đơn vị và ngày 2026-12-16. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Bổ sung F5.16 sau Foundation. Chứng chỉ là dữ liệu thử, không phải xác minh với đơn vị cấp.</figcaption>
+        </figure>
+        <div>
+          <h3>5.5 · Lưu chứng chỉ minh họa</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.16 Certificate &amp; Achievement Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Chứng chỉ &amp; Thành tích → Thêm mới; tên [Demo] Kotlin Fundamentals, đơn vị Don vi minh hoa, loại CERTIFICATE, ngày cấp 2026-12-16; lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Chứng chỉ hiển thị tên, đơn vị, loại và ngày đúng.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 016 hiển thị thông báo đã lưu, loại CERTIFICATE, tên demo, đơn vị và ngày 2026-12-16. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-invalid-url">
+        <figure>
+          <a href="images/tv5/p0-rereview-17-invalid-url.jpg"><img src="images/tv5/p0-rereview-17-invalid-url.jpg" alt="Ảnh 017 hiển thị abc và lỗi URL nguồn phải hợp lệ (http:// hoặc https://). TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Runtime validation, không phải Error state do lỗi repository hoặc mạng.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Chặn URL không hợp lệ</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.10 Manual Import validation</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Nhập cơ hội, điền tiêu đề/nguồn, nhập URL abc và bấm Lưu cá nhân.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Form giữ dữ liệu và báo URL phải là http/https hợp lệ.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 017 hiển thị abc và lỗi URL nguồn phải hợp lệ (http:// hoặc https://). TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-duplicate-url">
+        <figure>
+          <a href="images/tv5/p0-rereview-18-duplicate-url.jpg"><img src="images/tv5/p0-rereview-18-duplicate-url.jpg" alt="Ảnh 018 hiển thị URL gốc và lỗi Cơ hội có URL này đã tồn tại trong danh sách. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Minh chứng chống trùng import ở UI local; không đại diện chống trùng crawler hoặc Firestore.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Chặn cơ hội trùng URL</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.10 Manual Import deduplication</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Nhập lại URL https://example.com/p0-calendar-consent-20261216 đã lưu, ngày 2026-12-31 hợp lệ; bấm Lưu cá nhân.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không tạo thêm cơ hội có cùng canonical URL, báo đã tồn tại.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 018 hiển thị URL gốc và lỗi Cơ hội có URL này đã tồn tại trong danh sách. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-p0-rereview-invalid-date">
+        <figure>
+          <a href="images/tv5/p0-rereview-19-invalid-date.jpg"><img src="images/tv5/p0-rereview-19-invalid-date.jpg" alt="Ảnh 019 hiển thị 2026-02-30 và lỗi Hạn nộp phải đúng định dạng YYYY-MM-DD. TV5 xác nhận PASS." loading="lazy"></a>
+          <figcaption>Thông báo đang dùng chung cho định dạng và ngày không tồn tại; tình huống thử là ngày 30/02.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Chặn ngày không tồn tại</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.10 Manual Import date validation</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>TV5 kiểm tra ngày 16/12/2026, Samsung SM-A325F / Android 11 API 30, giao diện tối; ảnh runtime sau Foundation/App Shell trên mã P0 43eef5fc647cdfa95e0e14d788c8e87cb66a7409. Firebase demo-uniflow qua USB reverse 9099/8080 và cấu hình host local 127.0.0.1; cấu hình thử máy thật không commit. Career InMemory/fake; không phải Cloud. TV5 xác nhận tất cả tình huống theo kịch bản PASS.</dd></div>
+            <div><dt>Các bước</dt><dd>Dùng URL hợp lệ https://example.com; nhập hạn 2026-02-30 rồi bấm Lưu cá nhân.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Không lưu ngày không tồn tại, hiển thị thông báo validation.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh 019 hiển thị 2026-02-30 và lỗi Hạn nộp phải đúng định dạng YYYY-MM-DD. TV5 xác nhận PASS.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="text-only" id="tv5-p0-rereview-tests">
+        <h3>P0 · Regression test opt-in và kiểm tra candidate</h3>
+        <dl class="details">
+          <div><dt>Regression</dt><dd>Test liên tục collect Flow: tạo hồ sơ có deadline không phát event; thêm lịch phỏng vấn vẫn không tự bật; bật consent phát đúng deadline/interview; tắt rút cả hai; bật lại không trùng; xóa hồ sơ đang opt-in rút sự kiện và hồ sơ. Test cũ đã đổi kỳ vọng mặc định thành false.</dd></div>
+          <div><dt>Kết quả mới</dt><dd>Ngày 16/12/2026 trên candidate <code>de62ccf072a062c207f6f0623d579d1f07000f02</code> (merge develop <code>af1574b</code>): <code>.\gradlew.bat --offline testDebugUnitTest assembleDebug lintDebug --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process</code> đạt BUILD SUCCESSFUL; 43/43 test, 0 failures/errors/skipped (14 Career, 17 TV2, 11 TV4, 1 test mẫu); APK debug được tạo, lint 0 errors / 7 warnings. JDK 25, Android SDK Platform 37, Windows; config demo và local.properties giữ ngoài Git. Commit báo cáo/ảnh sau đó không đổi mã Android.</dd></div>
+          <div><dt>Nguồn kết quả thủ công</dt><dd>TV5 xác nhận toàn bộ kịch bản PASS trên máy thật. Công cụ kiểm tra báo cáo/ảnh và build/test được ghi riêng, không tự coi đã thao tác lại UI điện thoại. LinkedEvent producer pass không xác nhận consumer Calendar TV1.</dd></div>
+        </dl>
+      </article>
+
+      <article class="text-only" id="tv5-p0-scope">
+        <h3>P0 · Minh chứng lịch sử 05/12/2026 (trước Foundation)</h3>
+        <dl class="details">
+          <div><dt>PR và trạng thái</dt><dd><a href="https://github.com/MartialKingHcmus/UniFlow/pull/8">PR #8</a> · UI_IMPLEMENTED / LOCAL_IMPLEMENTED; tích hợp dữ liệu thật và kiểm tra quyền còn INTEGRATION_PENDING. Chưa xác nhận DONE hoặc CLOUD_VERIFIED.</dd></div>
+          <div><dt>Nguồn ảnh</dt><dd>Năm ảnh gốc do TV5 chụp ngày 05/12/2026 khi chạy Career tại commit <code>4dda83d8e4324aa2917702442d58bb173daa420e</code>. Giữ nguyên nội dung ảnh. Đây là minh chứng lịch sử của các thao tác P0; không phải ảnh của candidate sau khi merge develop hoặc của P1.</dd></div>
+          <div><dt>Cấu hình lần chụp</dt><dd>Thay đổi local tạm thời trong RootNavGraph.kt: import CAREER_ROUTE và đặt startDestination = CAREER_ROUTE để mở Career. Thay đổi đó không được commit vào P0. Dữ liệu dùng bộ nhớ tạm và fixture, có thể mất khi tiến trình app kết thúc.</dd></div>
+          <div><dt>Điểm nối</dt><dd>FileRepository TV2 và ProjectSummaryRepository TV3 đang dùng fake. CareerLinkedEventRepository đã có kiểm thử nghiệp vụ local; các ảnh không xác nhận tài liệu thật, phân quyền theo UID hoặc sự kiện xuất hiện trong lịch TV1.</dd></div>
+          <div><dt>Sau khi đồng bộ develop</dt><dd>Candidate có Firebase Foundation và App Shell từ develop. Reviewer cần tạo debug config demo, khởi động Auth/Firestore Emulator, seed tài khoản rồi đăng nhập và chọn tab Career. Career vẫn dùng dữ liệu local với UID phát triển; không coi đây là dữ liệu theo tài khoản hoặc đã kiểm tra cách ly người dùng. Không cần sửa RootNavGraph.kt để mở Career trên nền mới.</dd></div>
+          <div><dt>Chưa kiểm tra UI</dt><dd>Nhận định này thuộc lượt 05/12. Lượt 16/12 ở đầu mục TV5 đã bổ sung ảnh sau Foundation, F5.01/F5.04/F5.16, Empty sau xóa và validation. Loading/Error do repository/mạng, quyền truy cập thật, đổi tài khoản và Cloud vẫn chưa có minh chứng riêng.</dd></div>
+        </dl>
+      </article>
+
+      <article id="tv5-f502-career-goal">
+        <figure>
+          <a href="images/tv5/p0-f502-career-goal.png"><img src="images/tv5/p0-f502-career-goal.png" alt="Ảnh hiển thị thông báo đã lưu mục tiêu Software Engineer, thẻ mục tiêu với ACTIVE đang chọn; hạn mục tiêu chưa đặt." loading="lazy"></a>
+          <figcaption>Mục tiêu Software Engineer đã lưu, trạng thái ACTIVE. Chưa đặt hạn mục tiêu.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Tạo mục tiêu Software Engineer</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.02 — Career Goal Management</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Hồ sơ → Vị trí; chọn Software Engineer, bấm Đặt làm mục tiêu; lưu mục tiêu và chuyển trạng thái ACTIVE trong tab Mục tiêu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Mục tiêu Software Engineer xuất hiện và trạng thái ACTIVE được chọn.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo đã lưu mục tiêu Software Engineer, thẻ mục tiêu với ACTIVE đang chọn; hạn mục tiêu chưa đặt.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f503-skill-profile">
+        <figure>
+          <a href="images/tv5/p0-f503-skill-profile.png"><img src="images/tv5/p0-f503-skill-profile.png" alt="Ảnh hiển thị thông báo đã lưu kỹ năng Kotlin và thẻ Kotlin với TECHNICAL, ADVANCED. Chưa có minh chứng tài liệu/link trong ảnh." loading="lazy"></a>
+          <figcaption>Kotlin, TECHNICAL, ADVANCED. Ảnh chưa kiểm chứng liên kết minh chứng TV2.</figcaption>
+        </figure>
+        <div>
+          <h3>5.1 · Thêm kỹ năng Kotlin</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.03 — Personal Skill Profile</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Hồ sơ → Kỹ năng → Thêm kỹ năng; nhập Kotlin, chọn nhóm TECHNICAL và mức ADVANCED, rồi lưu.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Kỹ năng Kotlin được lưu cùng nhóm và mức độ đã khai báo.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo đã lưu kỹ năng Kotlin và thẻ Kotlin với TECHNICAL, ADVANCED. Chưa có minh chứng tài liệu/link trong ảnh.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f508-f510-opportunity-hub">
+        <figure>
+          <a href="images/tv5/p0-f508-f510-opportunity-hub.png"><img src="images/tv5/p0-f508-f510-opportunity-hub.png" alt="Ảnh hiển thị [Demo], nguồn Source, nhãn Cá nhân và Đã lưu; số đã lưu là 1. Các thông báo fixture bên dưới có nhãn Mẫu thử. Hạn nộp chưa xác định." loading="lazy"></a>
+          <figcaption>Cơ hội cá nhân và thông báo mẫu được gắn nhãn riêng. Ảnh chưa chứng minh validation URL/ngày hoặc chống trùng.</figcaption>
+        </figure>
+        <div>
+          <h3>5.3 · Nhập và lưu cơ hội cá nhân</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.08 — Opportunity Hub; F5.10 — Manual Opportunity Import</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Cơ hội → Nhập cơ hội; nhập thông báo minh họa với tiêu đề [Demo], nguồn Source và URL hợp lệ; lưu cá nhân, rồi lưu cơ hội để theo dõi.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Cơ hội vừa nhập xuất hiện trong danh sách; phân biệt dữ liệu Cá nhân với fixture Mẫu thử; trạng thái Đã lưu được hiển thị.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị [Demo], nguồn Source, nhãn Cá nhân và Đã lưu; số đã lưu là 1. Các thông báo fixture bên dưới có nhãn Mẫu thử. Hạn nộp chưa xác định.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f513-f514-application">
+        <figure>
+          <a href="images/tv5/p0-f513-f514-application.png"><img src="images/tv5/p0-f513-f514-application.png" alt="Ảnh hiển thị SUBMITTED, checklist 3/3 với CV, bảng điểm và giấy tờ định danh được đánh dấu; stage NONE. Hạn chưa đặt, đồng bộ lịch đang tắt." loading="lazy"></a>
+          <figcaption>Chứng minh checklist và trạng thái ứng tuyển. Không xác nhận đã nộp hồ sơ thật, tải file hoặc tích hợp lịch TV1.</figcaption>
+        </figure>
+        <div>
+          <h3>5.4 · Hồ sơ SUBMITTED và checklist 3/3</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.13 — Application Checklist; F5.14 — Application Tracking</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Ở Cơ hội, bấm Chuẩn bị hồ sơ trên học bổng mẫu CTSV; đánh dấu ba mục checklist đã chuẩn bị và chọn trạng thái SUBMITTED.</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Hồ sơ hiển thị trạng thái SUBMITTED và checklist hoàn thành 3/3.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị SUBMITTED, checklist 3/3 với CV, bảng điểm và giấy tờ định danh được đánh dấu; stage NONE. Hạn chưa đặt, đồng bộ lịch đang tắt.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article id="tv5-f515-private-portfolio">
+        <figure>
+          <a href="images/tv5/p0-f515-private-portfolio.png"><img src="images/tv5/p0-f515-private-portfolio.png" alt="Ảnh hiển thị thông báo đã lưu UniFlow, vai trò Android Developer, nhãn Riêng tư và công tắc Cho phép công khai tắt. Các gợi ý dự án TV3 phía trên là fixture." loading="lazy"></a>
+          <figcaption>Trạng thái riêng tư ở dữ liệu local; chưa kiểm chứng chia sẻ công khai hoặc đọc dự án thật của TV3.</figcaption>
+        </figure>
+        <div>
+          <h3>5.5 · Portfolio UniFlow mặc định riêng tư</h3>
+          <dl class="details">
+            <div><dt>Tính năng</dt><dd>F5.15 — Project Portfolio</dd></div>
+            <div><dt>Commit và môi trường</dt><dd>Bản Career P0 4dda83d (trước khi đồng bộ develop); chụp ngày 05/12/2026 trên Medium Phone API 36.0 / Android 16, qua cửa sổ scrcpy UniFlow-Career. InMemoryCareerDataSource, fixture phát triển và dữ liệu người dùng tự nhập; không phải Firebase Cloud.</dd></div>
+            <div><dt>Các bước</dt><dd>Mở Portfolio → Thêm dự án; nhập UniFlow với vai trò Android Developer và lưu bằng Lưu (Riêng tư).</dd></div>
+            <div><dt>Kết quả mong đợi</dt><dd>Dự án UniFlow được lưu, có vai trò đã nhập; nhãn Riêng tư và công tắc công khai tắt.</dd></div>
+            <div><dt>Kết quả thực tế</dt><dd>Ảnh hiển thị thông báo đã lưu UniFlow, vai trò Android Developer, nhãn Riêng tư và công tắc Cho phép công khai tắt. Các gợi ý dự án TV3 phía trên là fixture.</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="text-only" id="tv5-p0-verification">
+        <h3>P0 · Build và unit test</h3>
+        <dl class="details">
+          <div><dt>Kết quả lịch sử</dt><dd>Trên P0 <code>4dda83d</code>, đã ghi nhận <code>.\gradlew.bat testDebugUnitTest assembleDebug</code> thành công, 14/14 test (gồm test có sẵn của dự án). Kết quả này không đại diện candidate sau khi đồng bộ develop.</dd></div>
+          <div><dt>Kiểm tra candidate</dt><dd>Candidate <code>8a291cb6e9e07e3ba08675dfb5659c764253ffb4</code> sau khi merge develop <code>6ac66fb</code>; ngày 13/12/2026, Windows/JDK 25/Android SDK Platform 37, debug demo-uniflow. Đã chạy <code>.\gradlew.bat testDebugUnitTest assembleDebug lintDebug --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process</code>: BUILD SUCCESSFUL; 25/25 unit test pass (0 failed, 0 errors, 0 skipped; gồm 13 test Career, 11 test TV4 và 1 test mẫu), sinh APK; lint 0 errors, 10 warnings. Config debug được sinh bằng <code>node firebase/tests/write-demo-google-services.mjs</code> và giữ ngoài Git. Commit tiếp theo chỉ bổ sung báo cáo/ảnh, không đổi mã Android.</dd></div>
+          <div><dt>Giới hạn</dt><dd>Build/unit test không xác nhận giao diện trên thiết bị, Firebase Auth/Firestore integration, Rules, cách ly UID hay Firebase Cloud.</dd></div>
+        </dl>
+      </article>
     </section>
   </main>
 </body>

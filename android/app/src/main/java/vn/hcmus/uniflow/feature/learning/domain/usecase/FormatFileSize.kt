@@ -1,0 +1,14 @@
+package vn.hcmus.uniflow.feature.learning.domain.usecase
+
+import java.util.Locale
+
+fun formatFileSize(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val kb = 1024.0
+    val mb = kb * 1024.0
+    return when {
+        bytes < 1024L -> "$bytes B"
+        bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / kb)
+        else -> String.format(Locale.US, "%.1f MB", bytes / mb)
+    }
+}

@@ -1,5 +1,6 @@
 # Android Studio and Gradle
 .gradle/
+.kotlin/
 **/build/
 local.properties
 .idea/
@@ -10,6 +11,7 @@ captures/
 
 # Local credentials and environment files
 .env
+.secret.local
 .env.*
 !.env.example
 secrets.properties
@@ -33,9 +35,13 @@ Thumbs.db
 node_modules/
 google-services.json
 *service-account*.json
+*firebase-adminsdk*.json
 .firebase/
 firebase-debug.log
 firestore-debug.log
 .gradle-local/
 .npm-cache/
 functions/lib/
+android/supabase.properties
+supabase/.temp/
+supabase/functions/project-api/_shared/
