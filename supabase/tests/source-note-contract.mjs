@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 // Shared by the File API CI suite (Storage HTTP fixture) and the real-local-Storage
 // runner. All note CRUD requests use Firebase ID tokens against the actual Rules.
@@ -61,6 +62,10 @@ export async function verifySourceNoteLifecycle({
     courseId, fileName: "note-source.pdf", mimeType: "application/pdf", sizeBytes: pdf.length,
     sha256: createHash("sha256").update(pdf).digest("hex"),
   };
+  const replacementPdf = await readFile(new URL("./fixtures/source-note-replacement.pdf", import.meta.url));
+  const replacementMetadata = { ...metadata, fileName: "note-source-v2.pdf", sizeBytes: replacementPdf.length,
+    sha256: createHash("sha256").update(replacementPdf).digest("hex") };
+  assert.notEqual(replacementMetadata.sha256, metadata.sha256, "Version fixtures must differ in bytes");
   const intent = await api("POST", "upload-intent", metadata, "reserve", 201);
   assert.equal(intent.versionId, "v1");
   const note = {
@@ -71,20 +76,20 @@ export async function verifySourceNoteLifecycle({
   // A cannot anchor a not-yet-ready version. A valid source is required even for the owner.
   await writeNote(notePath, note, tokenA, 403, true);
 
-  async function uploadAndFinalize(upload, key) {
+  async function uploadAndFinalize(upload, key, content, expected) {
     const sent = await fetchFiles(upload.signedUploadUrl, {
       method: "PUT", headers: { "Content-Type": metadata.mimeType, "x-upsert": "false" },
-      body: pdf, redirect: "error",
+      body: content, redirect: "error",
     });
     await sent.body?.cancel();
     assert.ok(sent.ok, "Signed PDF upload");
     const ready = await api("POST", "finalize", { intentId: upload.intentId, versionId: upload.versionId },
       key, 200);
     assert.equal(ready.status, "READY");
-    assert.equal(ready.sha256, metadata.sha256);
+    assert.equal(ready.sha256, expected.sha256);
   }
 
-  await uploadAndFinalize(intent, "finalize");
+  await uploadAndFinalize(intent, "finalize", pdf, metadata);
   await writeNote(notePath, { ...note, sourceVersionId: string("v999") }, tokenA, 403, true);
   await writeNote(notePath, { ...note, courseId: string(courseId + "-other") }, tokenA, 403, true);
   await writeNote(notePath, { ...note, pageNumber: integer(0) }, tokenA, 403, true);
@@ -105,10 +110,10 @@ export async function verifySourceNoteLifecycle({
   assert.equal(denied.error.code, "PERMISSION_DENIED");
 
   const latest = await api("POST", "upload-intent", {
-    ...metadata, documentId: intent.documentId, expectedVersion: 1, fileName: "note-source-v2.pdf",
+    ...replacementMetadata, documentId: intent.documentId, expectedVersion: 1,
   }, "replace-reserve", 201);
   assert.equal(latest.versionId, "v2");
-  await uploadAndFinalize(latest, "replace-finalize");
+  await uploadAndFinalize(latest, "replace-finalize", replacementPdf, replacementMetadata);
 
   // v2 is real and READY; a client still cannot repoint the existing note.
   for (const change of [
@@ -134,11 +139,17 @@ export async function verifySourceNoteLifecycle({
 
   const current = await api("POST", "download-url", { documentId: intent.documentId }, null, 200);
   assert.match(new URL(current.signedUrl).pathname, /\/v2\/[^/]+_note-source-v2\.pdf$/);
+  const currentBytes = await fetchFiles(current.signedUrl, { method: "GET", redirect: "error" });
+  assert.ok(currentBytes.ok, "Read replacement PDF");
+  const actualReplacement = new Uint8Array(await currentBytes.arrayBuffer());
+  assert.deepEqual(actualReplacement, new Uint8Array(replacementPdf));
   const pinned = await api("POST", "download-url", { documentId: intent.documentId, versionId: "v1" }, null, 200);
   assert.match(new URL(pinned.signedUrl).pathname, /\/v1\/[^/]+_note-source\.pdf$/);
   const fetched = await fetchFiles(pinned.signedUrl, { method: "GET", redirect: "error" });
   assert.ok(fetched.ok, "Read pinned PDF");
-  assert.deepEqual(new Uint8Array(await fetched.arrayBuffer()), new Uint8Array(pdf));
+  const actualPinned = new Uint8Array(await fetched.arrayBuffer());
+  assert.deepEqual(actualPinned, new Uint8Array(pdf));
+  assert.notDeepEqual(actualPinned, actualReplacement, "Pinned PDF v1 differs from replacement v2");
 
   // A source note is not a deletion-blocking pack/submission reference.
   await api("DELETE", intent.documentId, { expectedVersion: 2 }, "delete-source", 202);
@@ -149,5 +160,5 @@ export async function verifySourceNoteLifecycle({
   await writeNote(notePath + "-new", note, tokenA, 403, true);
   await deleteNote(tokenA, 200);
   await readNote(notePath, tokenA, 404);
-  console.log("PASS source-note lifecycle: A/B Rules CRUD, immutable anchor and optimistic version, pinned PDF v1 after v2, source deletion retains note");
+  console.log("PASS source-note lifecycle: A/B Rules CRUD, immutable anchor and optimistic version, pinned PDF v1 after v2 with distinct SHA-256 and bytes, source deletion retains note");
 }
