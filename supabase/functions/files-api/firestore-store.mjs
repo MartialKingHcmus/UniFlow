@@ -65,10 +65,37 @@ export function createFirestoreMetadataStore(db) {
     return { doc, data };
   }
 
+  async function readDeleteDocument(tx, input) {
+    const doc = docRef(input.ownerUid, input.documentId);
+    const record = (await tx.get(doc)).data();
+    if (!record) fail(410, "GONE", "Document has been deleted.");
+    if (record.provider !== PROVIDER || record.ownerUid !== input.ownerUid) {
+      fail(404, "NOT_FOUND", "Document not found.");
+    }
+    return { doc, record };
+  }
+
+  function assertDeleteOperation(record, operationId) {
+    if (!TOMBSTONES.has(record.status) || record.deleteOperationId !== operationId) {
+      fail(409, "STALE_VERSION", "Delete operation is no longer current.");
+    }
+  }
+
+  function assertDeletionVersions(versions) {
+    if (versions.some((version) => version.get("provider") !== PROVIDER)) {
+      fail(409, "CONFLICT", "Document versions belong to a different storage provider.");
+    }
+  }
+
+  async function readDeletionVersions(tx, doc) {
+    const versions = (await tx.get(doc.collection("versions"))).docs;
+    assertDeletionVersions(versions);
+    return versions;
+  }
+
   async function resolveFinalize(tx, input) {
     const op = operationRef(input, "finalize");
     const operation = readOperation((await tx.get(op)).data(), input.payloadHash);
-    if (operation?.result) return { result: operation.result };
 
     const intent = intents.doc(input.intentId);
     const pointer = (await tx.get(intent)).data();
@@ -77,10 +104,18 @@ export function createFirestoreMetadataStore(db) {
 
     const doc = docRef(input.ownerUid, pointer.documentId);
     const docData = (await tx.get(doc)).data();
-    if (!docData || TOMBSTONES.has(docData.status)) fail(410, "GONE", "Document has been deleted.");
+    if (!docData) fail(410, "GONE", "Document has been deleted.");
+    if (docData.provider !== PROVIDER || docData.ownerUid !== input.ownerUid) {
+      fail(404, "NOT_FOUND", "Document not found.");
+    }
+    if (!operation?.result && TOMBSTONES.has(docData.status)) fail(410, "GONE", "Document has been deleted.");
     const version = versionRef(input.ownerUid, pointer.documentId, pointer.versionId);
     const record = (await tx.get(version)).data();
     if (!record || record.intentId !== input.intentId) fail(404, "NOT_FOUND", "Upload intent not found.");
+    if (record.provider !== PROVIDER) fail(409, "CONFLICT", "Document version belongs to a different storage provider.");
+    // A successful idempotency result is usable only while its document and version
+    // still belong to this provider; beginFinalize and commitFinalize share this check.
+    if (operation?.result) return { result: operation.result };
 
     if (record.status === "READY") {
       const result = readyResult(record);
@@ -111,8 +146,14 @@ export function createFirestoreMetadataStore(db) {
           const pointer = (await tx.get(intent)).data();
           const doc = (await tx.get(docRef(input.ownerUid, previous.documentId))).data();
           const record = (await tx.get(versionRef(input.ownerUid, previous.documentId, previous.versionId))).data();
-          if (!pointer || !doc || TOMBSTONES.has(doc.status) || !record ||
-              !UPLOAD_STATES.has(record.status) || record.expiresAt.toMillis() <= input.nowMs) {
+          if (!pointer || !doc || !record) fail(410, "GONE", "This upload intent is no longer active.");
+          if (doc.provider !== PROVIDER || doc.ownerUid !== input.ownerUid) {
+            fail(404, "NOT_FOUND", "Document not found.");
+          }
+          if (record.provider !== PROVIDER) {
+            fail(409, "CONFLICT", "Document version belongs to a different storage provider.");
+          }
+          if (TOMBSTONES.has(doc.status) || !UPLOAD_STATES.has(record.status) || record.expiresAt.toMillis() <= input.nowMs) {
             fail(410, "GONE", "This upload intent is no longer active.");
           }
           if (!pointer.cleanupAt || pointer.cleanupAt.toMillis() < input.cleanupAtMs) {
@@ -223,7 +264,9 @@ export function createFirestoreMetadataStore(db) {
     async getVersion(documentId, versionId) {
       const located = await lookupDocument(documentId);
       if (!located) return null;
-      return (await located.doc.collection("versions").doc(versionId).get()).data() ?? null;
+      const version = (await located.doc.collection("versions").doc(versionId).get()).data();
+      // Used both before signing and during the post-sign access recheck.
+      return version?.provider === PROVIDER ? version : null;
     },
 
     async getPackGrant(targetUid, documentId, versionId, purpose, nowMs) {
@@ -267,14 +310,18 @@ export function createFirestoreMetadataStore(db) {
       return db.runTransaction(async (tx) => {
         const op = operationRef(input, "delete");
         const replay = readOperation((await tx.get(op)).data(), input.payloadHash);
-        if (replay) return { result: replay.result, complete: replay.complete };
-
         const owner = (await tx.get(owners.doc(input.documentId))).get("ownerUid");
         if (!owner) fail(404, "NOT_FOUND", "Document not found.");
         if (owner !== input.ownerUid) fail(403, "PERMISSION_DENIED", "You do not own this document.");
-        const doc = docRef(owner, input.documentId);
-        const record = (await tx.get(doc)).data();
-        if (!record || record.status === "DELETED") fail(410, "GONE", "Document has been deleted.");
+        const { doc, record } = await readDeleteDocument(tx, input);
+
+        if (replay) {
+          assertDeleteOperation(record, replay.result.operationId);
+          await readDeletionVersions(tx, doc);
+          return { result: replay.result, complete: replay.complete };
+        }
+
+        if (record.status === "DELETED") fail(410, "GONE", "Document has been deleted.");
         if (record.status === "DELETING" || record.version !== input.expectedVersion) {
           fail(409, "STALE_VERSION", "Document version has changed; reload before deleting.", { retryable: false });
         }
@@ -283,6 +330,7 @@ export function createFirestoreMetadataStore(db) {
         if (kinds.length) {
           fail(409, "REFERENCED", "Document is referenced and cannot be deleted.", { refKinds: kinds, retryable: false });
         }
+        await readDeletionVersions(tx, doc);
 
         const result = { status: "DELETING", operationId: input.operationId };
         const updatedAt = new Date(input.nowMs);
@@ -294,39 +342,52 @@ export function createFirestoreMetadataStore(db) {
       });
     },
 
-    async listDeletionPaths(uid, documentId) {
-      const versions = await docRef(uid, documentId).collection("versions").get();
-      return versions.docs
-        .filter((version) => version.get("status") !== "DELETED")
-        .map((version) => version.get("objectPath"));
+    async listDeletionPaths(input) {
+      return db.runTransaction(async (tx) => {
+        const { doc, record } = await readDeleteDocument(tx, input);
+        assertDeleteOperation(record, input.operationId);
+        const versions = await readDeletionVersions(tx, doc);
+        return versions.filter((version) => version.get("status") !== "DELETED")
+          .map((version) => version.get("objectPath"));
+      });
     },
 
     async commitDelete(input) {
-      const doc = docRef(input.ownerUid, input.documentId);
       const op = operationRef(input, "delete");
       const deletedAt = new Date(input.nowMs);
-      const versions = (await doc.collection("versions").get()).docs;
+      const versions = await db.runTransaction(async (tx) => {
+        const { doc, record } = await readDeleteDocument(tx, input);
+        assertDeleteOperation(record, input.operationId);
+        return readDeletionVersions(tx, doc);
+      });
+
       for (let offset = 0; offset < versions.length; offset += 200) {
-        const batch = db.batch();
-        const markers = new Map();
-        for (const version of versions.slice(offset, offset + 200)) {
-          const record = version.data();
-          if (record.status !== "DELETED") {
-            batch.update(version.ref, { status: "DELETED", updatedAt: deletedAt, deletedAt });
+        const refs = versions.slice(offset, offset + 200).map((version) => version.ref);
+        await db.runTransaction(async (tx) => {
+          const { record } = await readDeleteDocument(tx, input);
+          assertDeleteOperation(record, input.operationId);
+          if (record.status === "DELETED") return;
+
+          const current = await tx.getAll(...refs);
+          assertDeletionVersions(current);
+          const markers = new Map();
+          for (const version of current) {
+            const data = version.data();
+            if (data.status !== "DELETED") {
+              tx.update(version.ref, { status: "DELETED", updatedAt: deletedAt, deletedAt });
+            }
+            const matches = await hashMatches(input.ownerUid, data.courseId, data.sha256);
+            const marker = matches.doc(input.documentId);
+            markers.set(marker.path, marker);
           }
-          const matches = await hashMatches(input.ownerUid, record.courseId, record.sha256);
-          const marker = matches.doc(input.documentId);
-          markers.set(marker.path, marker);
-        }
-        for (const marker of markers.values()) batch.delete(marker);
-        await batch.commit();
+          for (const marker of markers.values()) tx.delete(marker);
+        });
       }
+
       await db.runTransaction(async (tx) => {
-        const snapshot = (await tx.get(doc)).data();
-        if (snapshot?.deleteOperationId !== input.operationId) {
-          fail(409, "STALE_VERSION", "Delete operation is no longer current.");
-        }
-        if (snapshot.status === "DELETED") return;
+        const { doc, record } = await readDeleteDocument(tx, input);
+        assertDeleteOperation(record, input.operationId);
+        if (record.status === "DELETED") return;
         tx.update(doc, { status: "DELETED", currentVersionId: null, deletedAt, updatedAt: deletedAt });
         tx.update(op, { complete: true });
       });
@@ -362,7 +423,9 @@ export function createFirestoreMetadataStore(db) {
         const docData = (await tx.get(doc)).data();
         const version = doc.collection("versions").doc(pointer.versionId);
         const record = (await tx.get(version)).data();
-        if (!docData || !record) return null;
+        if (docData?.provider !== PROVIDER || record?.provider !== PROVIDER || record.intentId !== intentId) {
+          return null;
+        }
         if (docData.status === "DELETING") {
           if (!dryRun) tx.update(intent, { cleanupAt: new Date(nowMs + ORPHAN_RECHECK_MS) });
           return null;
@@ -392,11 +455,15 @@ export function createFirestoreMetadataStore(db) {
         await assertLease(tx, leaseId, nowMs);
         const intent = intents.doc(intentId);
         const pointer = (await tx.get(intent)).data();
+        if (!pointer) fail(409, "LEASE_HELD", "Orphan claim is no longer current.");
         const doc = docRef(pointer.ownerUid, pointer.documentId);
         const docData = (await tx.get(doc)).data();
         const version = doc.collection("versions").doc(pointer.versionId);
         const record = (await tx.get(version)).data();
-        if (record?.orphanLeaseId !== leaseId) fail(409, "LEASE_HELD", "Orphan claim is no longer current.");
+        if (docData?.provider !== PROVIDER || record?.provider !== PROVIDER || record.intentId !== intentId ||
+            record.orphanLeaseId !== leaseId) {
+          fail(409, "LEASE_HELD", "Orphan claim is no longer current.");
+        }
         const deletedAt = new Date(nowMs);
         tx.update(version, { status: "DELETED", deletedAt, updatedAt: deletedAt });
         tx.set(intent, intentIdentity(record));

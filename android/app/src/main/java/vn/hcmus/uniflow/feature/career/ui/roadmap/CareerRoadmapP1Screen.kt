@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedCard
+import vn.hcmus.uniflow.core.designsystem.AppCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,7 +74,7 @@ fun CareerRoadmapP1Screen(
             }
         } else {
             items(events, key = { "${it.sourceType}_${it.sourceId}" }) { event ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         CareerTagChip(event.sourceType)
                         Spacer(modifier = Modifier.height(4.dp))

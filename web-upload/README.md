@@ -74,6 +74,8 @@ Web dùng Firebase Auth để đăng nhập và Firestore để đọc môn họ
 
 Đổi script trong lệnh trên thành `supabase/tests/learning-clients.integration.mjs` để chạy bài kiểm thử tích hợp. Bài kiểm thử tự tạo tài khoản và dữ liệu demo. Đặt `UNIFLOW_RUN_BROWSER_INTEGRATION=1` để chạy thêm bài kiểm thử Chromium khi Python đã có Playwright và Chromium.
 
+Để kiểm tra **cùng documentId PDF từ Chromium sang Android MainActivity, v1/trang ghim sau v2, xóa nguồn và A/B**, bật thêm `UNIFLOW_RUN_ANDROID_INTEGRATION=1` và `UNIFLOW_RUN_CROSS_CLIENT_PDF=1`, chọn AVD riêng. Xem [lệnh tái lập, kết quả real local Storage và giới hạn](../docs/development/TV2_POC1_STORAGE.md#kiểm-thử-tích-hợp-web--android--ghi-chú-ghim-pdf-thật).
+
 ### Cấu hình triển khai
 
 Dùng [mẫu Web riêng](.env.example) để tạo `uniflow-client.env` ngoài repo. Không dùng mẫu `.env.example` ở gốc repo (dành riêng cho Gemini/AI local), và không đưa khóa Gemini hay backend vào cấu hình Web. Điền Firebase Web client config và File API URL theo [hướng dẫn staging](../docs/development/TEAM_SETUP.md#web-client-staging). Giữ nguyên placeholder `public/js/firebase-config.js` trong Git.

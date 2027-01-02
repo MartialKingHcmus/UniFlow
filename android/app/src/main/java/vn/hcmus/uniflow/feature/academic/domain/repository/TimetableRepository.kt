@@ -11,6 +11,7 @@ interface TimetableRepository {
         draft: ClassSessionDraft,
         editingId: String? = null,
         title: String = "Lịch học",
+        expectedVersion: Long? = null,
     )
     suspend fun delete(ownerUid: String, sessionId: String)
 }

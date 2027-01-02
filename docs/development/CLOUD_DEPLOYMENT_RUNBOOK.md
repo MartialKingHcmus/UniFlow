@@ -40,3 +40,24 @@ No raw values, passwords, tokens, private keys or signed URLs in process argumen
 - Hosting: retain the previous release/version ID before publishing; roll back to it if E2E fails.
 
 Run positive and negative smoke checks after any approved deploy or rollback. Stop on a security/data-integrity failure. Do not enable Blaze, deploy Firebase Functions/Storage, expose a bucket or migrate business data to PostgreSQL.
+
+## Cloud E2E cases prepared for F6
+
+Use two disposable Firebase accounts A and B plus an unauthenticated client. Record the candidate SHA, app build variant, Web artifact SHA256.json digest, endpoint, device, and request IDs. Never record ID tokens, signed URLs, object bytes, or secret values. These cases run only after F3–F5 have been explicitly approved and deployed.
+
+| ID | Path | Action | Expected result |
+|---|---|---|---|
+| AUTH-01 | Android and Web | Sign in as A, sign out, sign in as B, then restart each client | Current UID changes cleanly. No A data, cached view, or listener result appears in B's session |
+| DB-01 | Android | A creates, reads, edits with next version, and deletes an owned test record | Each accepted write persists and reads back. A stale version is denied |
+| DB-02 | Android, Web REST | B and anonymous client read or write A's path | Every cross-UID and unauthenticated operation is denied |
+| FILE-01 | Web Upload | A requests intent, uploads bytes, finalizes, then obtains download URL | Owner can retrieve exact bytes. SHA-256 and byte count match the source |
+| FILE-02 | Android | A reads the finalized file using the returned document/version reference | Android receives the same bytes, hash, and version as Web uploaded |
+| FILE-03 | Web Upload and API | Repeat intent/finalize with the same idempotency key, then retry after a simulated lost response | One logical document/version is created. Retry returns the stable result without duplicate bytes |
+| FILE-04 | API | B and anonymous client request A's download or delete | Denied with no signed URL or metadata disclosure |
+| FILE-05 | API | A owns the uploaded file. Verify B is denied before sharing. Use an approved fixture or producer to grant B access, verify download, then revoke B's grant | B cannot obtain a new URL after revocation. A retains access and anonymous access stays denied. Record the expiry and verify the lifetime of B's previously issued URL. Mark this case BLOCKED if no approved grant fixture or producer exists. FILE-01 covers owner upload separately |
+| FILE-06 | API maintenance | Run orphan cleanup with valid, missing, and wrong cron header | Only the valid header can run cleanup. Eligible orphan is removed and live object remains |
+| CORS-01 | Browser | Send preflight and authenticated request from approved and unapproved origins | Approved origin receives exact CORS headers. Unapproved origin is rejected without data access |
+| SESSION-01 | Android | Switch A to B while request/listener is active, then logout while another request is pending | Old session results are discarded, listener is removed, and UI returns to signed-out state |
+| RESTART-01 | Android and Web | Restart after a successful upload and read the stored version | Owner can load durable metadata and bytes again. Emulator-only cache is not counted as cloud persistence |
+
+Collect request status, safe document IDs, version, byte length and hashes. Scrub tokens and signed URLs before attaching evidence. Hosted files tests create and delete disposable records and objects. Use a dedicated test account and verify cleanup afterward.

@@ -29,6 +29,7 @@ internal fun AccountAvatar(
     session: SessionState.SignedIn,
     sessionState: StateFlow<SessionState>,
     currentUid: () -> String?,
+    onSaved: () -> Unit = {},
 ) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
@@ -50,7 +51,10 @@ internal fun AccountAvatar(
             try {
                 if (!isCurrentSession()) return@launch
                 DeviceAvatar.save(context, session.uid, source)
-                if (isCurrentSession()) revision++
+                if (isCurrentSession()) {
+                    revision++
+                    onSaved()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
