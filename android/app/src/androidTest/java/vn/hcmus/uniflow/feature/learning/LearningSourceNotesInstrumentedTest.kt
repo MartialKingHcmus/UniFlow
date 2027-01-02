@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -32,7 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import vn.hcmus.uniflow.BuildConfig
 import vn.hcmus.uniflow.MainActivity
-import vn.hcmus.uniflow.R
 import vn.hcmus.uniflow.core.firebase.FirebaseServices
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.HttpLearningFilesApi
 import vn.hcmus.uniflow.feature.learning.data.datasource.remote.awaitLearning
@@ -104,7 +105,8 @@ class LearningSourceNotesInstrumentedTest {
 
                 val activity = ActivityScenario.launch(MainActivity::class.java)
                 try {
-                    tapText(context.getString(R.string.nav_learning))
+                    ui.waitUntil(timeoutMillis = 30_000) { ui.onAllNodesWithTag("nav-learning").fetchSemanticsNodes().isNotEmpty() }
+                    ui.onNodeWithTag("nav-learning").performClick()
                     tapText("Lý thuyết đồ thị")
                     tapText("Ghi chú")
                     awaitText("Mở nguồn · v1 · Trang 2")
