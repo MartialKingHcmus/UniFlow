@@ -13,7 +13,7 @@ try {
   const parent = fs.realpathSync(path.dirname(output));
   const resolved = path.join(parent, path.basename(output));
   const relative = path.relative(root, resolved);
-  if (!relative.startsWith('..' + path.sep) && relative !== '..' && !relative.startsWith('build' + path.sep)) throw Error('Use a staging directory outside the source tree or under build');
+  if (!path.isAbsolute(relative) && !relative.startsWith('..' + path.sep) && relative !== '..' && !relative.startsWith('build' + path.sep)) throw Error('Use a staging directory outside the source tree or under build');
   fs.mkdirSync(resolved);
   fs.cpSync(source, path.join(resolved, 'public'), { recursive: true, errorOnExist: true });
   const config = path.join(resolved, 'public', 'js', 'firebase-config.js');
